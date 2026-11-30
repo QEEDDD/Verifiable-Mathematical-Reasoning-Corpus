@@ -1,0 +1,1133 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=26mm,top=24mm,bottom=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,array,xcolor}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\definecolor{ink}{HTML}{19344B}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection.}{.55em}{}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\setlength{\emergencystretch}{2em}
+\allowdisplaybreaks
+\title{\color{ink}\bfseries Discrepancy and random access in binary de Bruijn cycles}
+\author{Research manuscript prepared for Keio}
+\date{27 November 2026}
+\hypersetup{pdftitle={Discrepancy and random access in binary de Bruijn cycles}}
+\begin{document}
+\maketitle
+\begin{abstract}
+A binary de Bruijn cycle of order $n$ visits every $n$-bit word exactly once. We prove that the discrepancy of the 1977 Fredricksen--Kessler lexicographic-composition cycle equals
+$N^2/2-N^{3/2}+O(N)$, where $N=n-1$. This resolves the outstanding Lex-comp clause of Gabric and Sawada's Conjecture~3.1. In the rotation starting with $1^n0^n$, the positive prefix maximum is exactly $\lfloor N^2/4\rfloor+1-\mathbf 1_{4\mid N}$ for $n\ge6$. Every global negative minimum is attained at an index with base-two logarithm $N-\sqrt N/2+O(N^{1/4})$. An explicit early-time formula has a transition at $u=1/2$ when the cutoff is $2^{N-u\sqrt N}$.
+
+For the original Prefer-same and Prefer-opposite cycles we give deterministic polynomial-time rank and unrank algorithms. In both cases a cycle-joining subtree is counted by a prefix of a least binary rotation. Its size and signed weight can be evaluated without generating the cycle. The paper includes executable reference code.
+\end{abstract}
+\section{The published conjecture and its scope}
+Let $D(W)$ denote the maximum, over all circular factors of $W$, of the
+absolute difference between the numbers of ones and zeros in that
+factor. Gabric and Sawada's Conjecture~3.1 appears in their 2020
+preprint and 2022 journal article:
+\begin{quote}
+The de Bruijn sequences constructed by the Pref-same and Lex-comp
+algorithms have discrepancy $\Theta(n^2)$. \cite[Conjecture~3.1]{GSdis}
+\end{quote}
+The order parameter $n$ and the circular discrepancy are retained here.
+A rotation is specified only to give separate meanings to the two signed
+prefix extrema. Fredricksen and Kessler introduced the Lex-comp
+construction in 1977 \cite{FK77}. It is distinct from the greedy
+Prefer-same construction. Their discrepancies agree at the orders
+tabulated by Gabric and Sawada, but equality at every order is an
+additional question; the two clauses of Conjecture~3.1 ask only for their
+orders of growth. The PRR-based proposal of Sala, Sawada and Alhakim
+gives a third object. Their Conjecture~26 asks whether this proposal
+generates the original Lex-comp sequence \cite{SSA}. Our discrepancy
+proof works with the original composition list and weaving rules.
+
+The computational question is to recover the word at a position, or the position of a word, when the full cycle has $2^n$ bits. A step-by-step successor already exists for each greedy cycle \cite{SSA}. Section~\ref{sec:greedydecode} gives direct access. The common auxiliary problem is to count the portion of a composition list or a cycle-joining tree that precedes a cut. For Lex-comp we also keep its signed weight.
+
+\section{The Fredricksen--Kessler discrepancy}
+Put $N=n-1$. Write $\mathcal L_n$ for the original Fredricksen--Kessler
+lexicographic-composition de Bruijn cycle, rotated to start in $1^n0^n$.
+Give the symbols $1,0$ weights $1,-1$, respectively. Let $H_n,h_n$ denote
+the maximum and minimum of the signed prefix sums.
+\begin{theorem}\label{thm:lexdis}
+The Fredricksen--Kessler construction satisfies
+\[
+ H_n=N^2/4+O(N),\qquad h_n=-N^2/4+N^{3/2}+O(N),\qquad
+ D(\mathcal L_n)=N^2/2-N^{3/2}+O(N).
+\]
+In particular the Lex-comp assertion of Gabric--Sawada Conjecture 3.1 holds.
+\end{theorem}
+
+\paragraph{The two lists.}
+Consider all compositions of $N$ that are lexicographically largest among
+their cyclic rotations, listed in decreasing order. Omit $(N)$, accounted
+for by the initial $1^n0^n$. Write $c=q^e$ in parts, where $q$ is
+primitive. The one-start block $U(c)$ has successive alternating runs of
+lengths $q_1,\ldots,q_{|q|}$, beginning with ones. Its zero-start partner is
+its bitwise complement. Here $|c|$ counts parts, not the integer they sum to.
+The original construction interleaves the two lists of blocks.
+We use Fredricksen's exposition of the original weaving rules
+\cite[pp.~214--215, Section~3(g)]{FredSurvey} for the construction of
+Fredricksen and Kessler \cite{FK77}. Specifically, the one-start column is
+read in descending order. A block beginning and ending in one triggers an
+inspection of the zero-start column from its top: earlier, still unused
+even blocks within the run-count threshold are emitted, then the
+complement of the triggering odd block is emitted, and the scan of
+the one-start column resumes. The estimates below use three consequences
+of the run-count rule. A primitive odd row with $2r+1$ parts has threshold
+$2r$. No odd row $d$ has threshold greater than $|d|-1$. An even row $c$
+requires a threshold of at most $|c|$, and a primitive even row requires
+$|c|$. These bounds suffice regardless of proper repetitions. The operational proof of exact release appears in the section on the prefix formula. In these three statements all vertical bars refer to the fully
+expanded compositions. Periodic rows emit one period of bits.
+All earlier odd blocks have already received their complements, by
+induction on the episodes. The operational successor rules for the
+same Lex-comp construction are also recorded by Sawada \cite{SawadaCode}. The vertical-bar notation
+for the primitive period always counts parts. In particular an even row
+means $|q|$ is even. Its expanded length $|c|$ is then even as well.
+
+For an even row $c$ let $j=j(c)$ be the last position containing an entry
+greater than one. If $c=(u,b,1^t)$, where $b>1$ and $u$ is the prefix
+before this position, define
+\[
+             F(c)=(u,b-1,1^{t+1}).
+\]
+The all-ones composition has primitive period of length one and never
+needs this definition.
+If $j>1$, then $F(c)$ is strictly largest among its nontrivial rotations.
+Indeed a rotation starting at $2\le i\le j$ has initial segment
+$c_i,\ldots,c_{j-1},c_j-1$ strictly smaller than the equally long
+prefix of $F(c)$. The corresponding segment before the decrease was at
+most the prefix of $c$, and the latter prefix ends before position $j$.
+All later rotations start in a one, strictly below $c_1$.
+For $j=1$, the first part of $F(c)$ is uniquely largest unless
+$c_1=2$, in which case $F(c)$ is all ones.
+Consequently $F(c)$ is an odd row, either primitive of odd length
+$|c|+1$ or the all-ones row.
+
+\begin{lemma}\label{lem:lexrows}
+An even row $c$ is discharged (its zero-start partner is emitted) no later
+than the episode of $F(c)$. If $c$ is primitive, then it is outstanding
+immediately after the one-start block of $F(c)$ and before that episode.
+\end{lemma}
+\begin{proof}
+First suppose $F(c)$ is primitive. It triggers an odd episode with
+$|c|+1$ parts. Its threshold is $|c|$, so every outstanding zero-start
+partner at $c$ qualifies: its required threshold is at most $|c|$, and its row
+lies above $F(c)$ in the list. If $c>d>F(c)$, then $d$ must share the
+prefix $(u,b-1)$ of $F(c)$ and have a later entry greater than one.
+Its number of parts is thus at most $|c|$: filling the remainder with
+ones would have given $|c|+1$. If $d$ triggers an odd episode, its threshold is at most
+$|d|-1\le |c|-1$. It cannot qualify the partner of a primitive $c$, which has $|c|$
+runs. No earlier episode can qualify $c$ before its one-start block:
+each zero-start scan stops upon reaching its triggering odd row.
+
+If $F(c)$ is all ones then $c=(2,1^{N-2})$ is the last nonterminal
+row and is primitive. There is no intermediate row, so it remains
+outstanding at the beginning of the terminal episode. The construction
+uses each complementary block exactly once and ends in the terminal
+zero, hence it is discharged by the end of that episode.
+\end{proof}
+
+\paragraph{The outstanding blocks.}
+After $U(c)$ has been written but before its partner has appeared, call
+an even row $c$ outstanding. The initial two constant blocks cancel.
+Among simultaneously outstanding even rows, the indices $j(c)$ strictly
+increase in their order of appearance. In fact, if $c$ occurs before
+another such row $d$, the descending order satisfies $c>d>F(c)$.
+The last inequality is strict because $d$ is even. Between $c=(u,b,1^t)$
+and $F(c)=(u,b-1,1^{t+1})$ a row must begin with $(u,b-1)$ and some
+later part must exceed one. This proves $j(d)>j(c)$.
+
+Fix a cut in the output during the writing of a one-start row $d$ or its
+zero-start episode. Write $k=|d|$, with the full composition used in this
+notation. For each earlier outstanding even row $c$, we have
+$c>d\ge F(c)$, thus
+\[
+ c=(d_1,\ldots,d_{j-1},d_j+1,1^t),\qquad j=j(c)\le k .
+\]
+This includes equality $d=F(c)$. As every two unpaired even rows have
+distinct $j$, there are at most $k$ such earlier blocks.
+Write $\varepsilon_i=(-1)^{i+1}$. The signed weight of the alternating
+word over the full parts of $c$ is
+$\sum_{i\le j}\varepsilon_i d_i+\varepsilon_j+
+\sum_{i=j+1}^{j+t}\varepsilon_i$. Because $|c|=j+t$ is even, this equals
+$\sum_{i\le j}\varepsilon_i d_i-\mathbf1_{2\mid j}$.
+In particular its magnitude is at most
+$2+\sum_{i\le j}(d_i-1)\le N-k+2$.
+For even primitive length, the expanded word repeats $U(c)$ exactly
+$e$ times, so the same bound holds for the block actually used.
+Within a partially emitted negative block, count its full positive
+partner among the outstanding rows and charge the negative block
+piece separately. The current positive block and any partially emitted
+block each cost at most $N$; the initial run costs at most $n$.
+Hence uniformly over cuts,
+\[
+             |\text{signed prefix}|
+       \le k(N-k+2)+O(N)\le N^2/4+O(N).
+\]
+
+\paragraph{The deficit on the negative side.}
+Set $E=N-k$, $x_i=d_i-1$, and $A=x_1=\max_i x_i$.
+For an earlier outstanding row with index $j$, the negative part of its
+signed weight is bounded by
+\[
+ 1+\min\{(E-2A)_+,\lfloor j/2\rfloor A\},\qquad y_+=\max(0,y).
+\]
+Indeed the signed weight before division by the repetition count is
+$\sum_{i\le j}\varepsilon_i x_i+\varepsilon_j$. The positive
+positions include $x_1=A$, while all negative positions together use at
+most $E-A$ units. There are at most $\lfloor j/2\rfloor$ negative positions.
+Sum over $1\le j\le k$, assigning zero to absent indices. Outside
+$N/3\le k,E\le 2N/3$, the bound $kE+O(N)\le 2N^2/9+O(N)$ suffices.
+If $A=0$ or $E-2A\le0$, the negative weights sum to $O(N)$.
+If $E-2A>kA/2$, they sum to at most
+$k(k+1)A/4+O(N)\le kE/2+O(N)$. In the remaining range, the
+saving from $kE$ is at least
+\[
+ 2kA+\sum_{j=1}^k(E-2A-jA/2)_+-O(N)
+ \ge 2kA+(E-2A)^2/A-O(N)
+ \ge 2E\sqrt{2k}-O(N).
+\]
+The middle inequality integrates the decreasing triangular function from
+zero to $2(E-2A)/A\le k$, losing at most its initial height. The last
+inequality uses $2kA+E^2/A\ge 2E\sqrt{2k}$.
+Writing $k=N/2+x$, we have $kE=N^2/4-x^2$. On the balanced range,
+the derivative of $2(N-k)\sqrt{2k}$ is $O(\sqrt N)$, so
+$2E\sqrt{2k}=N^{3/2}+O(\sqrt N|x|)$. Completing the square gives
+\[
+             -h_n\le N^2/4-N^{3/2}+O(N).
+\]
+
+\paragraph{Positive and negative witnesses.}
+Choose $K=N/2+O(1)$ with $T=N-K$ even, so $w=(K,1^T)$ is a
+primitive odd row. For $1\le s<T$, the even primitive rows
+\[
+             c_s=(K,1^{s-1},2,1^{T-1-s})
+\]
+have $F(c_s)=w$; for large $N$ their unique largest part is $K$.
+Just after $U(w)$ and before its episode, these $T-1$ rows are
+all outstanding. They use indices $2,\ldots,T$. Any earlier
+outstanding row has $j\le |w|-1=T$: the common-prefix description
+would otherwise increase the sum past $N$. Thus at most one more even
+row occurs. Each $c_s$ has weight $K+O(1)$, and the odd block $w$
+and the possibly remaining row together cost $O(N)$.
+This gives $H_n\ge (T-1)K-O(N)=N^2/4-O(N)$.
+
+For a negative prefix, let $B>0$ be an even integer with
+$B=\sqrt N/2+O(1)$, and put $R=B+1$. Choose $e\in\{1,2\}$ so that
+$A=B+e\equiv N-1\pmod 2$. Take $t$ to be a nearest integer to
+$(N/2-A)/B$ and put $E=A+tB$, $k=N-E$. Then $k$ is odd,
+$k,E=N/2+O(\sqrt N)$, and $T=k-2t>1$ for large $N$.
+Define the $k$-part odd row
+\[
+                  w=(R+e,R,1,R,1,R,\ldots,1,R,1^T),
+\]
+with $t$ copies of $R$ in the even positions of its first $2t$ parts.
+Its excess over all ones is $E$, hence its parts sum to $N$. Its unique
+largest part is first, so it is primitive and maximal.
+For each $1\le j\le k-1$ consider
+\[
+ c_j=(w_1,\ldots,w_{j-1},w_j+1,
+               1^{N-\sum_{i\le j}w_i-1}).
+\]
+This composition of $N$ has even length: its length is
+$N-1-\sum_{i\le j}(w_i-1)$, and this prefix excess is $A$ plus a
+multiple of the even number $B$. Its first part is uniquely largest
+unless $e=1$ and a copy of $R$ is increased. In that case the two
+largest parts tie. A rotation beginning at the increased part is
+followed by a one, whereas the first part is followed by a part at least
+$R$. The claimed trailing one exists because the increase is within the
+anchor and $T>1$. Thus $c_j$ is always primitive and strictly maximal.
+We have $c_j>w\ge F(c_j)$. By the no-earlier-discharge argument for primitive rows in Lemma~\ref{lem:lexrows}, all these $k-1$ rows are outstanding
+just after $U(w)$ and before its episode. They exhaust the possible
+indices, as an earlier outstanding row cannot have $j=k$ by the
+total-sum constraint. Its signed weight at index $j$ is exactly
+\[
+ A-B\min(\lfloor j/2\rfloor,t)+\varepsilon_j .
+\]
+Summing and using $\sum_{j=1}^{2t-1}(t-\lfloor j/2\rfloor)=t^2$,
+the signed prefix, including an $O(N)$ contribution from $U(w)$, equals
+\[
+ \begin{aligned}
+ (k-1)(A-tB)+Bt^2+O(N)
+      &=-kE+2kA+E^2/B+O(N)\\
+      &=-N^2/4+N^{3/2}+O(N).
+ \end{aligned}
+\]
+Indeed $Bt^2=(E-A)^2/B=E^2/B+O(N)$, $A,B=\sqrt N/2+O(1)$,
+and $kE=N^2/4+O(N)$.
+This proves the two extrema bounds. The total signed sum of a de Bruijn
+cycle is zero, so its circular discrepancy is their difference, proving
+Theorem~\ref{thm:lexdis}.
+
+\begin{theorem}[Exact positive extremum]\label{thm:exactH}
+For $n\ge6$ and $N=n-1$,
+\[
+ H_n=1+\max_{\substack{1\le k\le N\\k\ {\rm odd}}} k(N-k)
+    =\left\lfloor N^2/4\right\rfloor+1-\mathbf1_{4\mid N}.
+\]
+For $n=3,4,5$ the respective values are $3,4,5$.
+\end{theorem}
+\begin{proof}
+Write $T_N$ for the middle expression, including the initial one.
+For $N\ge5$ it is at least $1+3(N-3)\ge N+1$, which covers the
+initial constant runs. The terminal all-ones row has only a single bit
+in its period. In its episode the only possible earlier outstanding
+row is $(2,1^{N-2})$ by the last-nonunit description, and this arises
+only for odd $N$. Its positive block has total weight one and
+nonnegative prefixes. Thus the terminal row costs at most two.
+
+For any other row $d$, let $k=|d|$, $x_i=d_i-1$, $E=N-k$ and
+$P=\sum_{i\ {\rm odd}}x_i$. Its largest part is first, so $P\ge1$.
+An earlier outstanding even row at $j$ has full-part weight
+$\sum_{i\le j}\varepsilon_i x_i+\varepsilon_j$ and emitted weight
+equal to this divided by its repetition count. Its emitted weight
+is at most $P+\varepsilon_j$, a nonnegative bound even for absent
+indices. One has $j\le k-1$, since increasing $d_k$ after keeping
+its entire prefix would exceed the total $N$. The current positive
+block, whether emitted in full or in part, contributes at most
+$P+1$. This also bounds the net contribution of an odd block being
+paired with a partial complement, since the net is a suffix of
+the positive block. To see these bounds, regard each run as one unit
+plus its excess; the unit contributions to a prefix or suffix sum to
+at most one, and the total excess on odd runs in the emitted period
+is at most $P$.
+
+If the cut is inside the complementary block of an earlier even row
+$c$, its net contribution with its positive partner is a suffix of
+the latter. It ends with a zero run. The unit contribution is at
+most zero at run boundaries, and a maximum suffix starts at a run
+boundary (or is empty). The excess in the positive runs of the
+emitted period is at most $P+\mathbf1_{j\ {\rm odd}}$, by the
+single increment at $j$. Relative to using the full-block bound
+$P+\varepsilon_j$, this costs at most one. There is at most one
+such correction. If $P<E$ and $k\ge3$, summation now gives
+\[
+ \mathrm{prefix}\le kP+2+\mathbf1_{2\mid k}\le kE.
+\]
+For odd $k$, $kE<T_N$. For even $k$ with $1<k<N$ at least one of
+the adjacent odd lengths has product at least $kE-1$, so $kE\le T_N$.
+
+If $P=E$, every even-position excess of $d$ vanishes. The earlier
+even row $c$ therefore has at most one unit of even-position excess,
+coming from the increment if $j$ is even. The first part has excess
+at least one. Every prefix of its emitted positive word has
+nonnegative weight, as is seen at the ends of its zero runs.
+Hence partial complementation never increases its contribution over
+its full weight. For odd $k$ we get $kE+1\le T_N$. For even $k$, the
+index $j=k-1$ cannot occur: the expanded length of that candidate is
+$N-1-\sum_{i\le k-1}x_i=k-1$, since $x_k=0$, whereas every even
+row has even expanded length. The remaining $k-2$ indices have
+alternating signs of total zero. This bounds the cut by
+$(k-1)E+1\le kE\le T_N$.
+
+For completeness, if $k=2$ and $P<E$, then $d_2\ge2$.
+The only possible earlier index is $j=1$; its full row is
+$(d_1+1,1^{d_2-1})$ and has nonnegative positive prefixes.
+If present, it is even and its weight is $d_1$. The current
+block contributes at most $d_1$, also after partial complementation.
+Thus $2d_1\le 2N-4\le T_N$. No one-part row remains after the
+initial constants.
+
+Choose an odd $k$ nearest $N/2$, taking $k\ge3$ and $E=N-k\ge2$.
+The row $w=(E+1,1^{k-1})$ is primitive and odd. Just after its
+positive block, there is an outstanding primitive even row for each
+$1\le j\le k-1$: increase $w_j$ by one and remove the last one.
+Each has a unique largest first part (since $E+1\ge3$) and is
+discharged at $w$. These are all the possible indices. Their weights
+are $E+\varepsilon_j$, with alternating corrections of total zero.
+The block of $w$ contributes $E+1$, giving the required prefix of
+weight $kE+1$. Maximizing the integer quadratic gives the formula.
+The three small cases follow by running the listed weaving rules.
+\end{proof}
+
+\begin{corollary}[All maximizing cuts]
+For $n\ge6$, the cuts attaining $H_n$ are precisely the ends of the
+odd-numbered runs of $U(E+1,1^{k-1})$, for the odd $k$ nearest $N/2$
+and $E=N-k$. Their number is the sum of $(k+1)/2$ over these $k$.
+\end{corollary}
+For example, at order $1001$ the exact maximum is $250000$, attained at precisely $501$ cuts in a cycle of length $2^{1001}$. The maximizing part counts are $499$ and $501$.
+\begin{proof}
+The initial and terminal bounds are strict. For $P<E$ and $k\ge3$,
+the bound $kP+2+\mathbf1_{2\mid k}$ is at most $kE-1$ (an even
+$k$ here is at least four). The $k=2$ bound is also strict because
+$T_N\ge3N-8>2N-4$ for $N\ge5$. In the $P=E$ case an even $k$
+with $E\ge2$ gives at most $kE-1$; $E=1$ gives at most $N<T_N$.
+An odd maximizing length therefore has $P=E$, $kE+1=T_N$, and
+$E\ge2$. Every one of the $k-1$ individual positive caps
+$E+\varepsilon_j$ is strictly positive and must be attained.
+At $j=1$ the full weight is at most $x_1+1$, and taking a suffix
+cannot increase it in this case. It follows that $x_1=E$, hence
+$d=(E+1,1^{k-1})$. All its $k-1$ previously described partners
+remain outstanding throughout its one-start block. A nonempty
+prefix of each such even positive word has strictly positive
+weight: the initial excess is at least two and all even excesses
+sum to at most one. Thus the complementary episode cannot return
+to the maximum once any symbol is written. Within $U(d)$ exactly
+the terminal positions of odd runs attain excess $E+1$.
+\end{proof}
+
+\section{The shape of a composition at a minimizing cut}
+An individual prefix of the binary cycle has an associated one-start row
+$d$, including the zero-start episode triggered by that row. The proof of
+Theorem~\ref{thm:lexdis} also determines the structure of every row close
+to the negative extremum. Extend $d_i-1$ by zero for $i>|d|$.
+\begin{theorem}\label{thm:lexinverse}
+Suppose a cut has signed prefix sum at most $h_n+CN$, where $C$ is fixed.
+Put $k=|d|$, $x_i=d_i-1$, and $A=x_1$. Then
+\[
+ k=N/2+O(\sqrt N),\qquad A=\sqrt N/2+O(N^{1/4}),\qquad
+ \sum_{\substack{i>1\\i\ {\rm odd}}}x_i=O(1).
+\]
+Uniformly for all real $t\ge0$,
+\[
+ \sum_{i\le t\sqrt N,\ i\ge1}x_{2i}
+       =\tfrac N2\min(t,1)+O(N^{3/4}).
+\]
+Among the integers $3\sqrt N\le j\le k$, all but $O(1)$ label an
+outstanding primitive even row at this cut. All implicit constants may
+depend on $C$.
+\end{theorem}
+\begin{proof}
+Write $V$ for the negative of the signed prefix sum. By the matching
+construction in Theorem~\ref{thm:lexdis},
+$V\ge N^2/4-N^{3/2}-O(N)$. Thus only the balanced range and the
+triangular-sum case in its upper-bound proof are possible. For $E=N-k$
+those estimates give
+\[
+ V\le kE-2kA-E^2/A+O(N)
+   = kE-2E\sqrt{2k}
+      -\bigl(\sqrt{2kA}-E/\sqrt A\bigr)^2+O(N).
+\]
+Write $x=k-N/2$. Since
+$2E\sqrt{2k}=N^{3/2}+O(\sqrt N\,|x|)$ and
+$kE=N^2/4-x^2$, comparison with the lower bound gives
+$x^2\le O(N+\sqrt N\,|x|)$. Hence $x=O(\sqrt N)$, and the square in the
+display is $O(N)$. The first inequality also gives
+$2kA+E^2/A=O(N^{3/2})$, so $A$ is between positive multiples of
+$\sqrt N$. Rewriting the square shows
+$|A-E/\sqrt{2k}|=O(N^{1/4})$, which gives the asserted first-part scale.
+
+Put $Q=\sum_{i>1,\ i\ {\rm odd}}x_i$ and $m=E-A-Q$, the total even-position
+excess. Each earlier row with last-nonunit index $j$ contributes at most
+$1+\min\{(E-2A-Q)_+,\lfloor j/2\rfloor A\}$ to $V$. There are $O(N)$
+units of residual error from the current blocks and the additive ones.
+As $V$ has quadratic order, $E-2A-Q>0$ for large $N$. Integrating the
+triangular deficit as before yields
+\[
+ V\le kE-2kA-kQ-(E-2A-Q)^2/A+O(N).
+\]
+Relative to the same bound at $Q=0$, the additional loss is at least
+$(k-2E/A)Q$. The bound at $Q=0$ is at most
+$N^2/4-N^{3/2}+O(N)$ by the proof of Theorem~\ref{thm:lexdis}, and
+$k-2E/A\ge N/3$ for large $N$. We conclude that $Q=O(1)$.
+
+Set $v_s=\sum_{i=1}^sx_{2i}$ and $M_s=\min(sA,m)$, so $v_s\le M_s$.
+For $s=\lfloor j/2\rfloor$, the negative contribution at index $j$ is
+at most $(v_s-A)_++1$, also when the index is absent. Define
+$G_j=(M_s-A)_+$. Its sum over $1\le j\le k$ is bounded by
+$N^2/4-N^{3/2}+O(N)$, since
+$G_j\le\min\{(E-2A)_+,\lfloor j/2\rfloor A\}$ and the earlier
+triangular bound applies to that sum. Therefore
+\[
+ \sum_{j=1}^k\bigl(G_j-(v_{\lfloor j/2\rfloor}-A)_+\bigr)=O(N).
+\]
+For $s\ge2$ we have $M_s\ge2A$ once $N$ is large. For $0\le v\le M_s$
+the difference $M_s-v$ is then at most twice
+$(M_s-A)_+-(v-A)_+$. The omitted initial indices cost $O(A)$.
+This gives $\sum_{s=0}^{\lfloor k/2\rfloor}(M_s-v_s)=O(N)$.
+The nonnegative sequence $M_s-v_s$ starts at zero and consecutive
+terms differ by at most $A$. If it reaches height $D$, summing backwards
+from the first such point gives $D^2/(2A)-O(D)$ as a lower bound for
+its sum. Thus $\sup_s(M_s-v_s)=O(N^{3/4})$. Since
+$m=N/2+O(\sqrt N)$ and $A=\sqrt N/2+O(N^{1/4})$, substituting
+$s=\lfloor t\sqrt N\rfloor$ proves the uniform profile (both linear
+caps have been reached for $t\ge2$).
+
+Finally, $G_j=m-A\ge N/3$ throughout $3\sqrt N\le j\le k$ for all
+large $N$. An absent index contributes zero, and a repeat of multiplicity
+at least two contributes at most $(G_j+1)/2$. As
+$\sum_jG_j-V=O(N)$ up to the $O(N)$ residual, only $O(1)$ such losses
+are possible.
+\end{proof}
+
+\section{When the minimum first becomes accessible}\label{sec:phase}
+Write $S_n(t)$ for the signed sum of the first $t$ symbols in the
+$1^n0^n$ rotation, and put $S_n(0)=0$. For a fixed real $u\ge0$,
+stop after
+\[
+ T_N(u)=\lfloor 2^{N-u\sqrt N}\rfloor,\qquad
+ M_N(u)=\min_{0\le t\le T_N(u)} S_n(t).
+\]
+We treat $n$ as tending to infinity, so this time is positive.
+\begin{theorem}[The early minimum]\label{t:phase}
+Let $b=\max\{u,1/2\}$. For each fixed $u\ge0$,
+\[
+ M_N(u)=-\frac{N^2}4+
+ \left(b+\frac{1}{4b}\right)N^{3/2}
+ +\left(1-\frac{1}{4b^2}\right)N\log_2 N+O_u(N).
+\]
+If $t_*$ is any time attaining the minimum on the whole cycle, then
+\[
+ \log_2 t_*=N-\frac{\sqrt N}2+O(N^{1/4}).
+\]
+In particular, for $0\le u<1/2$ we have $M_N(u)=h_n$ for all sufficiently
+large $N$. For $u>1/2$, the early minimum exceeds $h_n$ by
+$((2u-1)^2/(4u)+o(1))N^{3/2}$.
+\end{theorem}
+
+\begin{proof}
+We first convert the position of a cut into a condition on the largest
+part of its current row. Encode a composition $c$ by replacing each part
+$a$ with $0^{a-1}1$. The largest cyclic rotation in parts encodes the
+least circular rotation in bits. Within a zero run, a later start has a
+shorter initial run of zeros, and comparison at a common boundary reverses
+the order of unequal parts. Thus the rows, including $(N)$, correspond
+to all nonzero binary necklaces of length $N$. If the primitive
+composition has mass $m$, the necklace contains precisely $m$ distinct
+indexed binary words, as $m$ is the least period of the binary code.
+This follows by rotating between the positions immediately after successive
+ones. In particular the number of indexed words in a family of these
+necklaces is the sum of the lengths of their positive blocks.
+
+Let $d$ be the row followed by the current cut, in its positive block or
+its zero-start episode, and put $A=d_1-1$. All strictly earlier rows have
+already supplied their positive blocks, and none of the later rows has
+supplied any symbols. A word with at least $A+1$ consecutive circular
+zeros belongs to an earlier row. By prescribing $10^{A+1}$ at the start,
+at least $2^{N-A-2}$ distinct indexed words qualify whenever $A\le N-2$.
+At most $N$ of them come from the omitted $(N)$ row. Conversely every
+row counted so far has a circular run of at least $A$ zeros. A union
+bound over the starting places gives at most $N2^{N-A}$ indexed words.
+Each row can supply both blocks. Consequently, at time $t$,
+\begin{equation}\label{e:clock}
+ 2^{N-A-2}-N\le t\le 2n+2N2^{N-A}.
+\end{equation}
+The initial constant blocks have nonnegative signed prefixes and cannot attain the negative witness for large orders.
+Now suppose $A$ lies between fixed positive multiples of $\sqrt N$.
+At a given starting place on the circle, $10^{A+1}$ occurs in precisely
+$2^{N-A-2}$ words. At two distinct places the events are either
+incompatible, if the positions overlap, or simultaneously occur in
+$2^{N-2A-4}$ words. The first two terms of inclusion--exclusion
+therefore count at least
+\[
+ N2^{N-A-2}-\binom N2 2^{N-2A-4}
+\]
+words having a qualifying run. Removing at most $N$ exceptional indexed
+words and using the upper bound in \eqref{e:clock} gives
+\begin{equation}\label{e:sharpclock}
+ \log_2 t=N-A+\log_2 N+O(1).
+\end{equation}
+The inverse estimate for $A$ in
+Theorem~\ref{thm:lexinverse} now gives the assertion about every $t_*$.
+
+For the value at the cutoff, we construct a negative witness as in the
+proof of Theorem~\ref{thm:lexdis}. Choose an even
+$B\in[b\sqrt N+\log_2 N+4,b\sqrt N+\log_2 N+6)$ and $A=B+e$ with $e\in\{1,2\}$ chosen
+there for parity. The same construction yields
+$k=N/2+O_u(\sqrt N)$ and $E=N-k$. Its displayed prefix sum is
+$-kE+2kA+E^2/B+O_u(N)$. The upper bound in \eqref{e:clock} places
+the witness before $T_N(u)$. Put $f_N(y)=Ny+N^2/(4y)$.
+Since $B$ and $A$ differ by at most two and $k-N/2=O_u(\sqrt N)$,
+the displayed value is $-N^2/4+f_N(B)+O_u(N)$. At $B=b\sqrt N+
+\log_2 N+O(1)$ a Taylor expansion gives
+\[
+ f_N(B)=\left(b+\frac1{4b}\right)N^{3/2}
+   +\left(1-\frac1{4b^2}\right)N\log_2 N+O_u(N).
+\]
+Indeed $f_N''(y)=N^2/(2y^3)=O_u(\sqrt N)$ in this range.
+
+At a cut realizing the early minimum let $V=-S_n(t)$. The witness
+guarantees $V\ge N^2/4-O_u(N^{3/2})$, so the balanced case in the
+triangular estimate of Theorem~\ref{thm:lexdis} applies. In particular
+\[
+ V\le kE-2kA-E^2/A+O(N).
+\]
+It follows that $A$ is bounded above and below by positive multiples
+of $\sqrt N$ depending only on $u$. Now \eqref{e:sharpclock} and
+$t\le T_N(u)$ imply $A\ge u\sqrt N+\log_2 N-O_u(1)$.
+Write $k=N/2+x$.
+Expanding the preceding inequality gives
+\[
+ V\le N^2/4-NA-\frac{N^2}{4A}
+       -x^2+O_u(\sqrt N\,|x|)+O(N)
+ \le N^2/4-NA-\frac{N^2}{4A}+O_u(N).
+\]
+If $u\le1/2$, then $f_N(A)\ge N^{3/2}$ by the
+arithmetic--geometric mean inequality. If $u>1/2$, then $f_N$ is
+increasing on the admissible interval for $N$ large. Its value at
+$u\sqrt N+\log_2 N-O_u(1)$ has the expansion already computed with
+$b=u$. These inequalities prove the reverse bound for $M_N(u)$.
+The final two statements follow from the location
+estimate and the formula for $h_n$.
+\end{proof}
+
+For example the coefficients of the first two correction terms in
+Theorem~\ref{t:phase} are
+\[
+\begin{array}{c|ccc}
+ u & 1/2 & 1 & 2\\ \hline
+ N^{3/2} &1&5/4&17/8\\
+ N\log_2 N &0&3/4&15/16
+\end{array}
+\]
+in the expansion of $M_N(u)+N^2/4$. The interval of indices being
+searched has relative length $2^{-1-u\sqrt N}+O(2^{-n})$.
+
+\section{An exact prefix formula and a concatenation rule}
+The four operational transitions for Lex-comp \cite{SawadaCode} give a
+more detailed finite description than is required by the asymptotic bounds.
+For a row $d$ let $C_j(d)$ denote
+\[
+ (d_1,\ldots,d_{j-1},d_j+1,1^{N-1-\sum_{i\le j}d_i}),
+ \qquad 1\le j<|d|,
+\]
+and discard it if it is not a largest rotation or its primitive period
+has odd length. Let $e_j$ be the multiplicity of its primitive period.
+Then the signed sum at the cut just before $U(d)$ is exactly
+\[
+ \sum_{j:\,C_j(d)\ \mathrm{retained}}
+ \frac{(-1)^{j+1}+\sum_{i=1}^j(-1)^{i+1}(d_i-1)}{e_j}.       \tag{**}
+\]
+Indeed, throughout the operational algorithm, a complementary even block
+$c$ belongs to the episode of exactly $F(c)$. To see this, the first
+zero-start transition after an odd block either copies its complement
+or increases a part of its composition, removes a last unit and tests
+the resulting even candidate. When a zero-start even row
+$c=(u,b,1^t)$ has been emitted, the next row is $F(c)$ or, if $t>0$,
+$(u,b-1,2,1^{t-1})$. The latter choice is another even preimage of
+$F(c)$, with its last nonunit one place farther on. Each complementary
+block appears once in the construction, so all such preimages occur,
+in increasing order of the index of their last nonunit.
+Every retained $C_j(d)$ satisfies $C_j(d)>d\ge F(C_j(d))$:
+the suffix of $F(C_j(d))$ after the shared first $j$ parts is all ones.
+Conversely, every outstanding row at this cut has that form.
+The weight computation in Theorem~\ref{thm:lexdis} now gives $(**)$.
+For cuts later in the same episode append the actual prefix of $U(d)$
+and of the complementary blocks with $F(c)=d$, followed where applicable
+by the complement of $U(d)$. This also gives an explicit concatenation rule for the original cycle, addressing the construction question in item 2 of \cite{SawadaOpen}. There are at most $N$ candidate rows.
+Direct comparison against every rotation, together with determination
+of the primitive periods, takes $O(N^3)$ elementary operations
+in total, and the signed contributions have $O(\log N)$ bits.
+Thus a cut specified by its row and offset admits exact signed evaluation
+in polynomial time.
+
+\section{Random access to both greedy cycles}\label{sec:greedydecode}
+
+Sala, Sawada and Alhakim's Problem~P3 asks for efficient decoding of
+the Prefer-same, Prefer-opposite or lexicographic-composition cycles
+\cite{SSA}. Liu and Li study decoding the third cycle \cite{LiuLi}.
+The two greedy cycles remain listed separately in Sawada's research problem~10 \cite{SawadaOpen}. Mitchell, Etzion and Paterson credit an unpublished milestone-based decoding method of Fredricksen for Prefer-same in their acknowledgments \cite{MEPdecode}. That notice gives no complexity bound. A rank is the zero-based
+starting position of a given $n$-bit word, modulo $2^n$. Unranking
+returns the entire $n$-bit word starting at a specified position.
+
+\begin{theorem}\label{thm:greedydecode}
+For both the original binary Prefer-same and Prefer-opposite cycles,
+rank and unrank can be computed deterministically in time and space
+polynomial in $n$, with polynomial preprocessing. In particular the
+algorithms can be run on a single query without constructing the cycle.
+\end{theorem}
+
+\paragraph{The cycle-joining tree.}
+The following details specify the construction used in the proof.
+Order $n=1$ is immediate. Assume $n\ge2$, set $N=n-1$, and write
+$T(w_1\cdots w_n)=w_2\cdots w_n(w_1\oplus w_2\oplus w_n)$.
+Write $\widehat w$ for $w$ with its first bit flipped. For the derivative
+$\delta(w)_i=w_i\oplus w_{i+1}$, the map $T$ rotates $\delta(w)$ by one
+place. Each orbit has at most $2N$ states since a derivative has precisely
+two complementary lifts to an $n$-bit word.
+
+Use the proved successor descriptions of \cite{SSA} for the two greedy
+cycles. Here are their representatives, including the exceptional
+classes. For Prefer-same, $\sigma$ maximizes the tuple of run lengths
+in its $T$-orbit, preferring initial bit one in a tie. If all runs have
+length one or the word is constant, put $\alpha=\sigma$. Otherwise, if
+$\sigma$ begins and ends in zero and has run tuple
+$(2,1^{2x})^y1^z$ with $x\ge0$ and $y,z\ge2$, set $\alpha=\sigma$.
+In other cases write $v$ for the number of terminal unit runs of
+$\sigma$ and set $\alpha=T^{-(v+1)}\sigma$. Superscripts here repeat
+parts of a tuple.
+For Prefer-opposite, $\sigma$ minimizes the run tuple, preferring initial
+bit zero. For constants put $\alpha=\sigma$. Every other such $\sigma$
+has run tuple $(1,c_1,\ldots,c_k)$. If it starts in one and the tuple
+after the initial one is $(x^z,y)$ with $z$ odd and $y>x$, put
+$\alpha=\sigma$. Otherwise set $\alpha=T^{-c_k}\sigma$.
+
+In each construction the nonroot orbit $C$ has as parent the orbit
+containing $\widehat{\alpha(C)}$. In the order in which the greedy
+sequence visits the states, the local list for $C$ is
+$T\alpha,\ldots,T^{|C|}\alpha=\alpha$. Immediately after visiting
+$\widehat{\alpha(B)}$ in this list one inserts the entire subtree of
+each child $B$ at its indicated location. This follows either by
+swapping the two successors at each joining pair or directly from
+Observation~15 of \cite{SSA}. The Prefer-same root is the alternating
+orbit. The Prefer-opposite root is $\{0^n\}$. For the rotations of the
+greedy cycles in \cite{SSA}, start the root list at the alternating
+word ending in one for Prefer-same and at $0^n$ for Prefer-opposite.
+These are exactly the initial $(n-1)$-symbol seed followed by the
+first appended symbol. Thus the state visited at index $i$ starts at
+position $i-N\pmod{2^n}$ in the published output with the seed removed.
+
+\paragraph{Binary labels for the parent map.}
+Let $X(C)$ be the lexicographically least rotation of $\delta(w)$ for
+Prefer-same and of $\overline{\delta(w)}$ for Prefer-opposite, for
+any $w\in C$. It is the corresponding derivative or complemented
+derivative of $\sigma$ itself: between two words, the first difference
+of run lengths occurs when one word first changes symbol while the
+other continues its run. At that position the derivative of the
+shorter run has one. For a label $X$, let $d(X)$ be its least bit
+period. The orbits with label $X$ have $2d(X)$ states in total.
+Indeed there are $d(X)$ distinct rotations and two lifts of each.
+Exactly one orbit of the label has $\sigma$ beginning in the preferred
+tie bit (one for Prefer-same, zero for Prefer-opposite). Both lifts
+of $X$ either lie in one orbit, or belong to two orbits that each
+contain just one lift of $X$.
+
+Apart from the constant leaf $1^n$ of Prefer-opposite, the parent
+label is obtained by changing the rightmost zero of $X$ to one, for
+every nonroot whose label contains a zero. Its parent is always the
+unique orbit of that label with the preferred tie bit.
+We justify both assertions in the notation of the published parent
+calculation \cite[proofs of Propositions~20 and~24, Claims~28 and~31]{SSA}.
+In the ordinary Prefer-same case write the run tuple as
+$r_1,\ldots,r_m,1^v$, ending its nonunit portion with $r_m\ge2$.
+The parent's tuple is
+$r_1,\ldots,r_{m-1},r_m-1,1^{v+1}$. This changes the terminal zero of
+the derivative into one. In the special case the tuple
+$(2,1^{2x})^y1^z$ becomes $(2,1^{2x})^{y-1}1^{z+2x+2}$,
+with the same effect. For a constant singleton the conjugate has just
+one change, so its label is $0^{N-1}1$ and its orbit includes both lifts.
+In the ordinary Prefer-opposite case the complemented derivative of
+$\sigma$ is
+\[
+       X=01^{c_1-1}01^{c_2-1}\cdots01^{c_k-1}.
+\]
+For $k\ge2$ the parent's tuple retains the leading one and merges the
+last two parts $c_{k-1},c_k$. In the special case
+$(x^z,y)$ becomes $(x^{z-1},x+y)$, giving the same merger. Both
+are exactly the stated zero-to-one edit. The preferred initial bits
+of the parents are part of Claims~28 and~31 of \cite{SSA}. The
+remaining nonconstant Prefer-opposite orbit with $k=1$ has label
+$01^{N-1}$; it contains both lifts since its uncomplemented derivative
+has one one. Its representative is $10^N$, whose conjugate is $0^n$.
+The conjugate of $1^n$ lies in this same $k=1$ orbit.
+
+\paragraph{Subtree sizes by circular prefix counting.}
+For a binary prefix $u$ of length at most $N$, let $A_N(u)$ count
+indexed $N$-bit strings whose least cyclic rotation starts with $u$.
+For a label $X$ with a zero, let $u(X)$ be its prefix through its
+rightmost zero. For the preferred orbit $C$ of this label, its number
+of descendant states, excluding its own states, is
+\[
+  2\bigl(A_N(u(X))-d(X)\bigr)
+    +\mathbf1_{\{\text{Prefer-opposite and }X=01^{N-1}\}}.
+\]
+In fact repeated changes to the rightmost zero send $Y$ to $X$
+precisely when $Y$ begins with $u(X)$. There are $d(X)$ indexed
+strings for $X$ itself. For any other qualifying label, both lifts
+of each indexed string descend to $C$ since each parent is the
+preferred orbit. The extra singleton is the constant leaf described
+above. A nonpreferred orbit has no children. Each root has total
+subtree size $2^n$ and the exceptional constant leaf has size one.
+Adding $|C|$ to the displayed formula supplies all other subtree sizes.
+
+For completeness, compute $A_N(u)$ by a finite automaton. For a
+threshold $V\in\{0,1\}^N$, let $G(V)$ count indexed words all of
+whose rotations are at least $V$. These are exactly the periodic
+words avoiding every string $V_1\cdots V_{j-1}0$ with $V_j=1$.
+Keep as state the longest suffix that is a proper prefix of $V$,
+including the empty string. On adding a bit, discard the transition
+if a forbidden string ends there, and otherwise update the longest
+suffix. Every active shorter prefix is a suffix of the stored one.
+Let $M$ count allowed transitions between states, including their
+multiplicities. Then $G(V)=\operatorname{tr}(M^N)$. Indeed, an
+allowed circular word determines a closed walk, and the state at
+its indexed starting point is uniquely determined by the last
+$N-1$ symbols of its periodic history. Conversely every closed walk
+reads an allowed indexed word, by the same suffix property. Subtract
+the values of $G$ at the two endpoints of the binary prefix interval
+$[u0\cdots0,(u+1)0\cdots0)$, using zero for $G$ above $1^N$.
+This gives $A_N(u)$. Related automata for ranking necklaces and
+Lyndon words are classical \cite{KRRdecode}.
+
+\paragraph{Rank and unrank.}
+At a state $w$ of a local list there is at most one child entry.
+Test whether $\widehat w$ is the representative $\alpha$ of its own
+orbit and that orbit is not the root. Orbit enumeration takes at
+most $2N$ steps. The local list is now a sequence of individual
+states, each of size one, interspersed with pointers to child
+subtrees of known size.
+To unrank, subtract these sizes in list order; return the state
+if the index lies at a single state, and recurse if it lies in a
+child subtree. To rank a given word, first find its orbit, then
+iterate the parent map to the root. Scan back down this chain,
+adding the sizes of entries skipped before each required child
+or before the requested state. Converting between visit indices
+and starting positions uses the shift $N$ described above.
+The height is at most $N+2$ by the zero-to-one rule and the single
+exception. There are $O(n^2)$ local entries along a search. Each
+trace has $O(n)$ states and can be computed by $N$ sparse transition
+steps from each initial state using $O(n^3)$ additions of $O(n)$-bit
+integers. Even constructing every transition by direct suffix
+comparison, $O(n^8)$ bit operations and polynomial space suffice
+for either query. This proves Theorem~\ref{thm:greedydecode}.
+Both directions were checked against the direct greedy definitions
+on every word at orders $2$ through $12$.
+
+\section{Exact interval sums without writing the cycle}\label{s:interval}
+\begin{corollary}
+Given the two endpoints of a circular interval, its exact numbers of
+ones and zeros can be obtained in time polynomial in $n$ in each of
+the three original binary cycles considered here.
+\end{corollary}
+\begin{proof}
+For either greedy tree, assign the state $w$ the signed weight
+$2w_1-1$. These are the bits at the starting positions of the successive
+windows. In a whole subtree the strict descendants corresponding to
+each proper descendant label come in complementary lifts. Their total
+signed weight is zero since flipping every bit negates the weight.
+Thus the weight of the subtree is the weight of its own orbit, obtained
+by at most $2N$ steps, with the extra $+1$ for the exceptional
+Prefer-opposite constant leaf when it lies below the orbit in question.
+Use zero for the total weight of the root, and the actual state weight
+for a leaf. During unranking, accumulate the weights of the skipped
+subtrees and states. This gives the weight up to any specified
+position in the traversal. A shift of origin and the difference of two
+prefix weights give the desired circular interval sum.
+
+For Lex-comp let $m(c)$ be the mass of the primitive period of the row
+$c$. If $d$ is an indexed positive row and $J(d)$ is the set of rows
+outstanding just before it, the start position of $U(d)$, numbered
+from zero, equals
+\[
+ 2n+2\sum_{c>d,\ c\ne(N)}m(c)-\sum_{c\in J(d)}m(c).
+\]
+Here $J(d)$ is explicitly given by the at most $N-1$ retained candidates
+in the prefix formula. The first sum counts indexed words whose least bit rotation
+precedes the encoding of $d$, by the necklace correspondence in
+Theorem~\ref{t:phase}. Exclude both the all-zero word and the necklace
+associated with $(N)$. The automaton in Section~\ref{sec:greedydecode}
+computes these weighted ranks for arbitrary binary thresholds in
+polynomial time, subtracting the excluded words whenever they are
+in the interval.
+
+To locate a given position, view the positive rows as an auxiliary
+list in which row $c$ occurs $m(c)$ times. For any index of this list,
+its row is found by binary search over the $N$-bit thresholds, using
+the weighted ranks to find the first threshold whose inclusive count
+exceeds the index. The displayed start position is nondecreasing along
+the auxiliary list. A second binary search finds the last entry
+with start position at most the requested one. Both searches use
+$O(N)$ comparisons. Within the resulting row and its episode there
+are at most $N+2$ blocks of length at most $N$ to inspect. The initial
+constant runs are direct. The signed prefix formula then evaluates
+any difference of two prefixes. For an interval of length $m$ and
+signed sum $s$, the counts are $(m+s)/2$ and $(m-s)/2$.
+\end{proof}
+
+\section{Consequences and finite checks}
+The corpus manuscript \cite[Sections on binary greedy constructions and
+the leading constant for Prefer-opposite]{VMRC218} proves that the
+Prefer-same cycle $S_n$ has $D(S_n)=\Theta(n^2)$. Its scope paragraph
+expressly leaves the Lex-comp clause of Conjecture~3.1 pending. Together
+with Theorem~\ref{thm:lexdis} this yields both clauses. The same manuscript
+gives $D(O_n)=N^2/2+O(N)$ for the Prefer-opposite cycle $O_n$.
+Consequently
+\[
+ D(O_n)-D(\mathcal L_n)=N^{3/2}+O(N).
+\]
+In particular, the two discrepancies are eventually strictly ordered,
+although their quadratic leading coefficients coincide. Both deductions
+use the cited public research manuscript, which is distinct from the
+published Gabric--Sawada paper. The proof for Lex-comp and its inverse
+theorem are independent of these two uses of the corpus.
+
+\paragraph{The other clause of Conjecture~3.1.}
+For clarity we give the argument for Prefer-same from \cite{VMRC218}
+in the tree notation of Section~\ref{sec:greedydecode}. Let $v(C)$ count
+terminal unit runs in the canonical run tuple. The parent operation
+increases $v$ on going up the tree. The contribution of a completed
+subtree is the signed weight of its own orbit, by the complementary-lift
+argument above, hence has absolute value at most $2N$.
+An orbit with an even number of runs is balanced, since $T^N$ interchanges
+its bits with their complements. Parity of the number of runs changes
+across a join, as flipping the first bit toggles one derivative bit.
+
+Follow the unfinished branch at a prefix cut. Its partially visited
+local lists contain $O(n^2)$ states in total. At odd-run nodes the
+completed child subtrees are balanced. At an even-run node $C$ followed
+by an internal child $B$, the canonical representative of $B$ starts in
+one by Claim~28 of \cite{SSA}. It is ordinary. Formula (1) in Section~10
+of that paper places its join at an advance of at most $v(C)-v(B)$:
+if the last nonunit in $B$ exceeds two the difference is one,
+and otherwise the difference includes the newly exposed preceding
+unit runs. The one-nonunit case away from the root gives advance one,
+by the calculation immediately preceding that formula.
+Thus at most $v(C)-v(B)$ completed siblings can precede the join.
+These increases sum to at most $n$ along the branch. At the root,
+the final node, and a descent to a terminal child, the direct
+$2N$-child bound suffices. This proves the quadratic upper bound.
+
+For the lower bound choose an odd $v=n/2+O(1)$, set $K=n-v$, and
+take the orbit with maximal run tuple $(K,1^v)$. For all sufficiently
+large $n$ its children include the one-start odd orbits with tuples
+$(K,1^a,2,1^{v-2-a})$, $0\le a\le v-3$. The unique largest run
+makes each tuple canonical and gives period $N$ for the first $N$
+bits. Their orbit weights are $K$ or $K-2$ by counting those bits.
+Their joins occur at advances $a+2$ by the same formula (1);
+the joins of their complements occur in the second half of the
+parent orbit. Inverting the parent operation gives only the additional
+tuple $(K+1,1^{v-1})$, in its two lifts. Its one-start join is at
+advance one and has positive weight, and the complementary join is
+in the second half. The special rule has no children here since $K>2$.
+The segment from the start of this local traversal through the children
+at advance $v-1$ therefore has weight at least $(v-2)(K-2)-(v-1)$.
+This is quadratic in $n$. Together with Theorem~\ref{thm:lexdis} this proves
+the full named order-of-growth conjecture.
+
+\paragraph{Finite checks.} We checked the finite-order computations in two ways. First, we
+generated every composition of $N$, retained only the largest cyclic
+rotations, and reduced each row to one period. Following the
+four-transition operational rule, we grouped the even complementary
+blocks by their $F$-image, preserving the decreasing order of their
+rows within each group. The resulting bits were identical to the output
+of Sawada's reference program \cite{SawadaCode} for every $3\le n\le18$.
+Second, we replaced bit printing in the reference program by a signed
+run sum, recording both extreme values after every run. The output length
+was $2^n$ for $3\le n\le30$. Selected values are shown below.
+\begin{center}
+\begin{tabular}{r|rrrrrr}
+$n$ & 5&10&15&20&25&30\\ \hline
+$H_n$ & 5&21&50&91&144&211\\
+$h_n$ & 0&$-3$&$-9$&$-23$&$-43$&$-75$\\
+$D(\mathcal L_n)$ & 5&24&59&114&187&286
+\end{tabular}
+\end{center}
+A separate direct count of all maximizing cuts agreed with the equality classification at every order from 6 through 20. The finite checks exercise repeated rows, the terminal all-ones row and
+the complement order. The global bounds use the estimates and explicit
+families of compositions in the proof.
+
+\paragraph{An order-100 query.}
+At the zero-based position $10^{30}$ in a cycle of length $2^{100}$,
+the implementation in the appendix returns the words below. The groups
+of ten bits are reading aids. Feeding each word to its corresponding
+rank algorithm returned $10^{30}$.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+Cycle & Word, left to right across successive lines\\\midrule
+Prefer-same & \texttt{1110111101 0000101111 0110101110 1001010010 1011111001}\\
+ & \texttt{0011111001 0111111010 0100010010 1001100101 0110101110}\\
+Prefer-opposite & \texttt{0100010111 1010000101 1100000100 0011111000 0001010011}\\
+ & \texttt{1001011010 1101010000 1110111000 0011001111 1100000100}\\
+\bottomrule\end{tabular}\end{center}
+\paragraph{Scope of the claims.}
+The original target for discrepancy is Conjecture~3.1 of \cite{GSdis}.
+The new proof treats the actual Lex-comp construction at every order;
+the separate Prefer-same implication above uses corpus item [218].
+The random-access problem uses the original greedy cycles and their
+published rotations. In particular, the known $O(n)$-per-bit successors
+in \cite{SSA} are inputs to a different query. The new step identifies
+a whole subtree by a prefix of a least rotation, so the algorithm can
+skip exponentially many positions in one calculation. The source
+comparison includes the maintained research problems, the 1996 milestone
+attribution and the 2026 paper of Liu and Li. Historical priority remains subject to independent review. The 1996 account gives no polynomial complexity bound for the unpublished milestone method.
+
+\appendix
+\section{Reference implementation of the greedy decoders}
+The following Python~3 code uses only the standard library. At order four, position three in Prefer-same returns the word 1000. In Prefer-opposite that word starts at position twelve.
+The flag selects Prefer-same when true and Prefer-opposite when false.
+\begingroup\footnotesize
+\begin{verbatim}
+from itertools import groupby
+
+def runs(w):
+    return tuple(len(list(it)) for _, it in groupby(w))
+
+def hat(w):
+    return str(1-int(w[0])) + w[1:]
+
+def deriv(w):
+    return ''.join(str(int(a != b)) for a,b in zip(w,w[1:]))
+
+def step(w):
+    return w[1:] + str(int(w[0]) ^ int(w[1]) ^ int(w[-1]))
+
+def geq(V):
+    n = len(V)
+    prefixes = [V[:j] for j in range(n)]
+    forbidden = [V[:j]+'0' for j in range(n) if V[j]=='1']
+    arcs = []
+    for p in prefixes:
+        row = []
+        for b in '01':
+            q = p+b
+            if not any(q.endswith(f) for f in forbidden):
+                row.append(max(j for j,prefix in enumerate(prefixes)
+                               if q.endswith(prefix)))
+        arcs.append(row)
+    ans = 0
+    for i in range(n):
+        a = [0]*n
+        a[i] = 1
+        for _ in range(n):
+            h = [0]*n
+            for j, count in enumerate(a):
+                for k in arcs[j]:
+                    h[k] += count
+            a = h
+        ans += a[i]
+    return ans
+
+class Decoder:
+    def __init__(self,n,prefer_same):
+        assert n >= 1
+        self.n, self.N, self.same = n, n-1, prefer_same
+        self.start = ('01'*n)[-n:] if prefer_same else '0'*n
+
+    def orbit(self,w):
+        seq = [w]
+        v = step(w)
+        while v != w:
+            seq.append(v)
+            v = step(v)
+        choose = max if self.same else min
+        s = choose(seq,key=lambda x: (runs(x),x[0]))
+        a, r = s, runs(s)
+        X = deriv(s)
+        if self.same:
+            if len(r) not in (1,self.n):
+                v = len(r) - max(j+1 for j,x in enumerate(r) if x!=1)
+                special = False
+                if s[0]==s[-1]=='0':
+                    for gap in range(0,len(r),2):
+                        block = (2,) + (1,)*gap
+                        y = r.count(2)
+                        z = len(r)-y*len(block)
+                        if y>=2 and z>=2 and r==block*y+(1,)*z:
+                            special = True
+                            break
+                if not special:
+                    a = seq[(seq.index(s)-v-1) % len(seq)]
+        else:
+            X = ''.join('1' if b=='0' else '0' for b in X)
+            if len(r)>1:
+                c = r[1:]
+                special = (s[0]=='1' and len(c)%2==0 and
+                           len(set(c[:-1]))==1 and c[-1]>c[0])
+                if not special:
+                    a = seq[(seq.index(s)-c[-1]) % len(seq)]
+        j = seq.index(a)+1
+        return s,a,X,seq[j:]+seq[:j]
+
+    def isroot(self,s):
+        return self.start in self.orbit(s)[3]
+
+    def mass(self,s):
+        s,_,X,seq = self.orbit(s)
+        if self.isroot(s):
+            return 1<<self.n
+        if s[0]!=('1' if self.same else '0'):
+            return len(seq)
+        j = X.rindex('0')+1
+        lo = X[:j] + '0'*(self.N-j)
+        hi = (int(X[:j],2)+1) << (self.N-j)
+        cnt = geq(lo)
+        if hi < 1<<self.N:
+            cnt -= geq(format(hi,'0%db'%self.N))
+        d = next(i for i in range(1,self.N+1) if X[i:]+X[:i]==X)
+        leaf = int(not self.same and X == '0'+'1'*(self.N-1))
+        return len(seq) + 2*(cnt-d) + leaf
+
+    def items(self,s):
+        seq = self.orbit(s)[3]
+        if self.start in seq:
+            i = seq.index(self.start)
+            seq = seq[i:]+seq[:i]
+        for v in seq:
+            yield v,False,1
+            child,a,_,_ = self.orbit(hat(v))
+            if a==hat(v) and not self.isroot(child):
+                yield child,True,self.mass(child)
+
+    def unrank(self,pos):
+        if self.n==1:
+            return ('10' if self.same else '01')[pos%2]
+        i = (pos+self.N) % (1<<self.n)
+        s = self.orbit(self.start)[0]
+        while True:
+            for v,is_child,size in self.items(s):
+                if i>=size:
+                    i -= size
+                elif is_child:
+                    s = v
+                    break
+                else:
+                    return v
+
+    def rank(self,w):
+        if self.n==1:
+            return ('10' if self.same else '01').index(w)
+        s = self.orbit(w)[0]
+        path = [s]
+        while not self.isroot(s):
+            s = self.orbit(hat(self.orbit(s)[1]))[0]
+            path.append(s)
+        i = 0
+        while path:
+            for v,is_child,size in self.items(path.pop()):
+                if not is_child and v==w:
+                    return (i-self.N) % (1<<self.n)
+                if is_child and path and v==path[-1]:
+                    break
+                i += size
+\end{verbatim}
+\endgroup
+
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{FK77} H. Fredricksen and I. Kessler,
+Lexicographic compositions and deBruijn sequences,
+\emph{J. Combin. Theory Ser. A} \textbf{22} (1977), 17--30.
+\url{https://doi.org/10.1016/0097-3165(77)90059-0}.
+\bibitem{FredSurvey} H. Fredricksen,
+A survey of full length nonlinear shift register cycle algorithms,
+\emph{SIAM Rev.} \textbf{24} (1982), 195--221, especially pp.~214--215.
+\url{https://doi.org/10.1137/1024041}.
+\bibitem{GSdis} D. Gabric and J. Sawada,
+Investigating the discrepancy property of de Bruijn sequences,
+\emph{Discrete Math.} \textbf{345} (2022), 112780.
+\url{https://doi.org/10.1016/j.disc.2021.112780}.
+Preprint, 2020: \url{https://arxiv.org/abs/2005.01638}.
+\bibitem{SSA} E. Sala, J. Sawada and A. Alhakim,
+Efficient constructions of the Prefer-same and Prefer-opposite de
+Bruijn sequences, \emph{ACM Trans. Algorithms} \textbf{21}(1) (2025), 1--33.\newline\url{https://doi.org/10.1145/3679015}.
+\url{https://arxiv.org/abs/2010.07960}.
+\bibitem{SawadaCode} J. Sawada, Lexicographic compositions,
+reference implementation in C, March 2017.
+\url{https://debruijnsequence.org/db/code/concat/lex_compositions.c}.
+\bibitem{VMRC218} Taisho, Round 125, and subsequent extensions,
+Discrepancy of de Bruijn cycles: Extremal tours, probability, and greedy
+constructions, Verifiable Mathematical Reasoning Corpus, manuscript
+[218], revision \texttt{e73bae9}, consulted 27 November 2026.
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/e73bae9fd0c319129b19aacc5c317f7abf2865ef}.
+\bibitem{LiuLi} Y. Liu and M. Li, A decoding algorithm for the
+lexicographic composition de Bruijn sequence, \emph{Proc. IEEE Int.
+Symp. Inf. Theory} (2026), 1--6.
+\url{https://doi.org/10.1109/ISIT62367.2026.11654022}.
+\bibitem{KRRdecode} T. Kociumaka, J. Radoszewski and W. Rytter,
+Efficient ranking of Lyndon words and decoding lexicographically minimal
+de Bruijn sequence, \emph{SIAM J. Discrete Math.} \textbf{30} (2016),
+2027--2046. \url{https://doi.org/10.1137/15M1043248}.
+\bibitem{SawadaOpen} J. Sawada, De Bruijn Sequence and Universal Cycle
+Constructions, Research Problems, items~2 and~10, consulted November 27, 2026.
+\url{https://debruijnsequence.org/db/problems}.
+\bibitem{MEPdecode} C. J. Mitchell, T. Etzion and K. G. Paterson,
+A method for constructing decodable de Bruijn sequences,
+\emph{IEEE Trans. Inf. Theory} \textbf{42} (1996), 1472--1478.
+\url{https://etzion.net.technion.ac.il/files/2016/02/P42.pdf}.
+\end{thebibliography}
+\end{document}

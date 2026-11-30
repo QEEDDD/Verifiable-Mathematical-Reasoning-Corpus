@@ -1,0 +1,1137 @@
+\begin{filecontents*}[overwrite]{verify_degree_indices.py}
+#!/usr/bin/env python3
+"""Replay script for "The absolute radius and degree-based graph indices".
+
+Part A certifies, in exact rational arithmetic, every numerical inequality
+used in Sections 5 and 6.  Square roots are enclosed by integer square roots
+at scale 10^30, so every comparison below is a proof, not a float test.
+
+Part B checks the theorems on all connected graphs with at most N vertices.
+It uses nauty's geng (as `nauty-geng` or `geng`) when available; otherwise it
+falls back to brute force over labelled graphs with at most 6 vertices.
+
+Usage:  python3 verify_degree_indices.py [N]      (default N = 8)
+Only the Python standard library is required.
+"""
+import sys, math, shutil, subprocess, itertools
+from fractions import Fraction as Fr
+
+# ---------------------------------------------------------------- Part A
+SCALE = 10 ** 30
+
+def sqrt_lo(q):
+    q = Fr(q)
+    return Fr(math.isqrt(q.numerator * SCALE * SCALE // q.denominator), SCALE)
+
+def sqrt_hi(q):
+    lo = sqrt_lo(q)
+    hi = lo + Fr(1, SCALE)
+    assert hi * hi >= Fr(q) and lo * lo <= Fr(q)
+    return hi
+
+class Iv:
+    """Closed interval with exact rational endpoints."""
+    def __init__(self, lo, hi=None):
+        self.lo = Fr(lo)
+        self.hi = Fr(lo) if hi is None else Fr(hi)
+    @staticmethod
+    def of(x):
+        return x if isinstance(x, Iv) else Iv(x)
+    def __add__(self, o):
+        o = Iv.of(o); return Iv(self.lo + o.lo, self.hi + o.hi)
+    __radd__ = __add__
+    def __sub__(self, o):
+        o = Iv.of(o); return Iv(self.lo - o.hi, self.hi - o.lo)
+    def __rsub__(self, o):
+        return Iv.of(o) - self
+    def __mul__(self, k):
+        k = Fr(k); assert k >= 0
+        return Iv(self.lo * k, self.hi * k)
+    __rmul__ = __mul__
+
+def isqrt_iv(q):
+    return Iv(sqrt_lo(q), sqrt_hi(q))
+
+def inv_sqrt(m):
+    return Iv(1 / sqrt_hi(m), 1 / sqrt_lo(m))
+
+def h_chi(a, b):
+    return inv_sqrt(a + b) - Fr(1, max(a, b))
+
+C0 = inv_sqrt(5) + inv_sqrt(3) - 1
+THR = Fr(1, 2) + C0
+
+def strictly_greater(x, y):
+    return Iv.of(x).lo > Iv.of(y).hi
+
+def part_a():
+    tests = [
+        ("c0 > 0", C0, 0),
+        ("eta = 0, Delta = 3: sqrt(3/2) - 1 > c0", isqrt_iv(Fr(3, 2)) - 1, C0),
+        ("Delta >= 5: sqrt(5/2) - 1 > 1/2 + c0", isqrt_iv(Fr(5, 2)) - 1, THR),
+        ("Delta = 4, case A: 7 h(4,4) > 1/2 + c0", 7 * h_chi(4, 4), THR),
+        ("Delta = 4, case B: 4 h(3,4) + 4 h(3,3) > 1/2 + c0",
+         4 * h_chi(3, 4) + 4 * h_chi(3, 3), THR),
+        ("Delta = 4, case C: h(2,4) + 3 h(3,4) > 1/2 + c0",
+         h_chi(2, 4) + 3 * h_chi(3, 4), THR),
+        ("Delta = 3, k = 2: h(3,3) + 4 h(2,3) > 1/2 + c0",
+         h_chi(3, 3) + 4 * h_chi(2, 3), THR),
+        ("Delta = 3, k = 3: 3 h(3,3) + 3 h(2,3) > 1/2 + c0",
+         3 * h_chi(3, 3) + 3 * h_chi(2, 3), THR),
+        ("Delta = 3, k = 4: 5 h(3,3) + 2 h(2,3) > 1/2 + c0",
+         5 * h_chi(3, 3) + 2 * h_chi(2, 3), THR),
+        ("Delta = 3, k >= 5: (15/2) h(3,3) > 1/2 + c0", Fr(15, 2) * h_chi(3, 3), THR),
+        ("cubic, n >= 6: 9 h(3,3) > 1/2 + c0", 9 * h_chi(3, 3), THR),
+        ("h(2,3) - h(3,3)/2 > 0", h_chi(2, 3) - Fr(1, 2) * h_chi(3, 3), 0),
+        ("tadpole, l = 1: 2/sqrt5 - 1/2 > c0", 2 * inv_sqrt(5) - Fr(1, 2), C0),
+        ("tadpole, l >= 2, l >= floor(c/2): 3/sqrt5 + 1/sqrt3 - 7/4 > c0",
+         3 * inv_sqrt(5) + inv_sqrt(3) - Fr(7, 4), C0),
+        ("tadpole, l >= 2, l < floor(c/2): 3/sqrt5 + 1/sqrt3 - 1 > c0",
+         3 * inv_sqrt(5) + inv_sqrt(3) - 1, C0),
+        ("K4: sqrt6 - 1 > c0", isqrt_iv(6) - 1, C0),
+        ("odd paths: 2/sqrt3 - 1 > 0", 2 * inv_sqrt(3) - 1, 0),
+        ("even paths: 3/2 - 2/sqrt3 > 0", Fr(3, 2) - 2 * inv_sqrt(3), 0),
+        ("P2 above longer even paths: (1/sqrt2 - 1) - (2/sqrt3 - 3/2) > 0",
+         (inv_sqrt(2) - 1) - (2 * inv_sqrt(3) - Fr(3, 2)), 0),
+    ]
+    ok = True
+    for label, lhs, rhs in tests:
+        good = strictly_greater(lhs, rhs)
+        ok &= good
+        print("%s  %s" % ("ok  " if good else "FAIL", label))
+    # monotonicity and sign facts for the table of h(a,b), 1 <= a <= b <= 4
+    for b in range(1, 5):
+        for a in range(1, b):
+            good = strictly_greater(h_chi(a, b), h_chi(a + 1, b))
+            ok &= good
+            if not good:
+                print("FAIL  h(%d,%d) > h(%d,%d)" % (a, b, a + 1, b))
+    print("%s  h(a,b) strictly decreasing in a for b <= 4" % ("ok  " if ok else "FAIL"))
+    return ok
+
+# ---------------------------------------------------------------- Part B
+def graphs_geng(n, exe):
+    out = subprocess.run([exe, "-cq", str(n)], capture_output=True, text=True,
+                         check=True).stdout.split()
+    for s in out:
+        m = ord(s[0]) - 63
+        bits = []
+        for ch in s[1:]:
+            v = ord(ch) - 63
+            bits.extend((v >> (5 - i)) & 1 for i in range(6))
+        adj = [[] for _ in range(m)]
+        k = 0
+        for j in range(1, m):
+            for i in range(j):
+                if bits[k]:
+                    adj[i].append(j); adj[j].append(i)
+                k += 1
+        yield adj
+
+def graphs_brute(n):
+    pairs = list(itertools.combinations(range(n), 2))
+    for mask in range(1 << len(pairs)):
+        adj = [[] for _ in range(n)]
+        for t, (i, j) in enumerate(pairs):
+            if mask >> t & 1:
+                adj[i].append(j); adj[j].append(i)
+        seen = {0}; stack = [0]
+        while stack:
+            u = stack.pop()
+            for w in adj[u]:
+                if w not in seen:
+                    seen.add(w); stack.append(w)
+        if len(seen) == n:
+            yield adj
+
+def distances(adj):
+    n = len(adj); D = []
+    for s in range(n):
+        d = [-1] * n; d[s] = 0; q = [s]
+        for u in q:
+            for w in adj[u]:
+                if d[w] < 0:
+                    d[w] = d[u] + 1; q.append(w)
+        D.append(d)
+    return D
+
+def is_spider_11even(adj, deg):
+    # S(1,1,L) with L even >= 2: a tree, one vertex of degree 3 with exactly two leaf neighbours
+    n = len(adj)
+    if sum(deg) != 2 * (n - 1) or sorted(deg).count(3) != 1 or max(deg) != 3:
+        return False
+    v = deg.index(3)
+    leaves = sum(1 for w in adj[v] if deg[w] == 1)
+    L = n - 3
+    return leaves == 2 and L >= 2 and L % 2 == 0
+
+def part_b(N):
+    exe = shutil.which("nauty-geng") or shutil.which("geng")
+    if exe is None:
+        N = min(N, 6)
+        print("nauty geng not found: brute force up to n = %d" % N)
+    c0 = 1 / math.sqrt(5) + 1 / math.sqrt(3) - 1
+    tol = 1e-9
+    total = 0; bad = []; eq_chi = []; conj_min = {}
+    for n in range(1, N + 1):
+        gen = graphs_geng(n, exe) if exe else graphs_brute(n)
+        for adj in gen:
+            total += 1
+            deg = [len(a) for a in adj]
+            Delta = max(deg) if n > 1 else 0
+            E = [(u, w) for u in range(n) for w in adj[u] if u < w]
+            D = distances(adj)
+            r = min(max(row) for row in D) if n > 1 else 0
+            rho = Fr(r)
+            for (u, w) in E:
+                rho = min(rho, Fr(1, 2) + max(min(D[u][x], D[w][x]) for x in range(n)))
+            eta = r - rho
+            M = sum((Fr(1, max(deg[u], deg[w])) for u, w in E), Fr(0))
+            H = sum((Fr(2, deg[u] + deg[w]) for u, w in E), Fr(0))
+            R = sum(1 / math.sqrt(deg[u] * deg[w]) for u, w in E)
+            chi = sum(1 / math.sqrt(deg[u] + deg[w]) for u, w in E)
+            m = len(E)
+            path = (Delta <= 2 and m == n - 1)
+            cycle = (Delta == 2 and m == n)
+            if M < rho: bad.append(("M >= rho", n, deg))
+            if eta not in (0, Fr(1, 2)): bad.append(("eta", n, deg))
+            if Delta >= 2 and R - r < math.sqrt(Delta) - 1.5 - tol: bad.append(("R", n, deg))
+            if Delta >= 2 and H - r < Fr(Delta - 3, 2 * (Delta + 1)): bad.append(("H", n, deg))
+            if Delta >= 3 and H - r < Fr(1, 15): bad.append(("H 1/15", n, deg))
+            if Delta >= 3:
+                s = chi - r
+                if s < c0 - tol or s < math.sqrt(Delta / 2) - 1.5 - tol:
+                    bad.append(("chi", n, deg))
+                if abs(s - c0) < 1e-9:
+                    eq_chi.append(n)
+                    if not is_spider_11even(adj, deg): bad.append(("chi equality", n, deg))
+            even_path = path and n % 2 == 0
+            if (chi < r - tol) != even_path: bad.append(("chi < r class", n, deg))
+            if (abs(chi - r) < tol) != (n == 1 or (cycle and n % 2 == 0)):
+                bad.append(("chi = r class", n, deg))
+            if n >= 5:
+                ad = sum(D[i][j] for i in range(n) for j in range(i + 1, n)) / (n * (n - 1) / 2)
+                if chi - ad <= tol: bad.append(("chi > ad", n, deg))
+                cur = conj_min.get(n)
+                if cur is None or chi - ad < cur[0] - 1e-9:
+                    conj_min[n] = [chi - ad, 1, path]
+                elif abs(chi - ad - cur[0]) <= 1e-9:
+                    cur[1] += 1
+                    cur[2] = cur[2] and path
+    print("connected graphs checked: %d (1 <= n <= %d)" % (total, N))
+    print("violations: %d %s" % (len(bad), bad[:3]))
+    print("orders of graphs with chi - rad = c0 (Delta >= 3): %s" % eq_chi)
+    for n in sorted(conj_min):
+        v, cnt, p = conj_min[n]
+        print("n = %d: min (chi - ad) = %.6f, number of minimizers = %d, all are paths: %s"
+              % (n, v, cnt, p))
+    return not bad
+
+if __name__ == "__main__":
+    N = int(sys.argv[1]) if len(sys.argv) > 1 else 8
+    a = part_a()
+    b = part_b(N)
+    print("ALL CHECKS PASSED" if (a and b) else "SOME CHECK FAILED")
+    sys.exit(0 if (a and b) else 1)
+\end{filecontents*}
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\rad}{rad}
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\ecc}{ecc}
+\DeclareMathOperator{\cyc}{cyc}
+\DeclareMathOperator{\ad}{ad}
+\newcommand{\cz}{c_0}
+
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,
+        breaklines=true,frame=single,showstringspaces=false}
+\setlength{\emergencystretch}{3em}
+
+\title{The absolute radius and degree-based graph indices\\[4pt]
+\large A unified proof of the radius conjectures of Fajtlowicz,
+Caporossi--Hansen and Deng--Tang--Zhang, and a sharp radius theorem for
+the sum-connectivity index}
+% Replace the author line by the responsible author(s).
+\author{Verifiable Mathematical Reasoning Corpus (working manuscript)}
+\date{25 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For a finite connected graph $G$ with degrees $d_v$ and a symmetric weight
+$\varphi$ on pairs of degrees, put $I_\varphi(G)=\sum_{uv\in E(G)}\varphi(d_u,d_v)$.
+We organize radius inequalities for such indices around one structural
+theorem: the modified Randi\'c index
+$M(G)=\sum_{uv\in E(G)}1/\max(d_u,d_v)$ is at least the absolute radius
+$\rho(G)$, the minimax distance from a point of the metric graph to the
+vertices. Two principles follow for every index that dominates $M$ edgewise:
+a \emph{local slack principle}
+$I_\varphi(G)-\rad(G)\ge\sum_{e}(\varphi-1/\max)(e)-(\rad(G)-\rho(G))$, and a
+\emph{transfer principle} that bounds $I_\varphi(G)-\rad(G)$ from below in
+terms of the maximum degree $\Delta$. They give short proofs of the
+conjectures of Fajtlowicz ($R\ge\rad-1$), of Caporossi and Hansen
+($R\ge\rad$ except for paths of even order) and of Deng, Tang and Zhang
+(the same statement for the harmonic index $H$), with the quantitative
+bounds $R-\rad\ge\sqrt\Delta-3/2$ (with the optimal coefficient of
+$\sqrt\Delta$) and, for $\Delta\ge3$, the sharp bound $H-\rad\ge1/15$.
+As a new application we prove that the sum-connectivity index
+$\chi(G)=\sum_{uv\in E(G)}(d_u+d_v)^{-1/2}$, which is not edgewise comparable
+with $H$, satisfies
+\[
+\chi(G)-\rad(G)\ \ge\ \max\Bigl\{\tfrac1{\sqrt5}+\tfrac1{\sqrt3}-1,\ \sqrt{\Delta/2}-\tfrac32\Bigr\}
+\qquad(\Delta\ge3),
+\]
+with equality in the first bound exactly for the spiders $S(1,1,2t)$.
+Consequently $\chi(G)<\rad(G)$ exactly for paths of even order, and
+$\chi(G)=\rad(G)$ exactly for $K_1$ and the even cycles. We conjecture that
+$\chi(G)>\ad(G)$ for every connected graph of order at least five, where
+$\ad$ is the average distance. All numerical inequalities used in the
+proofs are certified in exact arithmetic by the embedded script, which also
+confirms every statement on all $273{,}193$ connected graphs with at most
+nine vertices.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+
+\subsection{Degree-based indices}
+All graphs are finite, simple and undirected. For a graph $G$ write $d_v$
+for the degree of $v$, $\Delta=\Delta(G)$ for the maximum degree, $\rad(G)$
+for the vertex radius, $\diam(G)$ for the diameter and $\ad(G)$ for the
+average distance over unordered pairs of distinct vertices. For a symmetric
+function $\varphi$ on pairs of positive integers put
+\[
+ I_\varphi(G)=\sum_{uv\in E(G)}\varphi(d_u,d_v).
+\]
+The indices used below are listed in Table~\ref{tab:indices}. The first
+four lie in the edgewise order $1/\max(a,b)\le 2/(a+b)\le
+((a^p+b^p)/2)^{-1/p}\le 1/\sqrt{ab}$ for $0<p\le1$, since power means of
+order $p\in[0,1]$ lie between the geometric and the arithmetic mean. The
+sum-connectivity index of Zhou and Trinajstić~\cite{ZT} is different: on every
+edge except one joining two leaves it dominates $M$, but it is smaller than
+$H$ on edges with $a+b<4$ and larger on edges with $a+b>4$.
+
+\begin{table}[ht]\centering\small
+\caption{Indices $I_\varphi$ treated in this paper ($a=d_u$, $b=d_v$).}
+\label{tab:indices}
+\begin{tabular}{@{}lll@{}}\toprule
+Index & $\varphi(a,b)$ & Name\\\midrule
+$M$ & $1/\max(a,b)$ & modified Randi\'c index~\cite{DLS}\\
+$H$ & $2/(a+b)$ & harmonic index\\
+$I_p$ & $((a^p+b^p)/2)^{-1/p}$, $0<p\le1$; $I_0=R$ & reciprocal power-mean indices\\
+$R$ & $1/\sqrt{ab}$ & Randi\'c index~\cite{Randic}\\
+$\chi$ & $1/\sqrt{a+b}$ & sum-connectivity index~\cite{ZT}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The radius conjectures}
+In 1988 Fajtlowicz~\cite{Faj} proposed, on the basis of the program Graffiti,
+that $R(G)\ge\rad(G)-1$ for every connected graph. In 2000 Caporossi and
+Hansen~\cite{CH} conjectured the stronger statement $R(G)\ge\rad(G)$ for every
+connected graph that is not a path of even order, and proved it for trees.
+Both statements are listed as open conjectures 6.3 and 6.4 in the survey of
+Li and Shi~\cite{LiShi}. Partial results include unicyclic and bicyclic graphs
+(Zuo~\cite{Zuo}), graphs of maximum degree at most four
+(Cygan, Pilipczuk and \v{S}krekovski~\cite{CPS}), bounds in terms of the
+cyclomatic number (Deng, Tang and Zhang~\cite{DTZ}) and cactus graphs
+\cite{cactus,Doig}. Deng, Tang and Zhang~\cite[Conjecture 6.1]{DTZ} proposed the
+analogous statement $H(G)\ge\rad(G)$, except for paths of even order. Since
+$H\le R$ edgewise, it is stronger than the Caporossi--Hansen conjecture.
+
+\subsection{Results}
+The basic tool is the following structural inequality, in which
+$\rho(G)$ denotes the absolute radius defined in Section~\ref{sec:prelim}.
+
+\begin{theorem}[absolute-radius inequality]\label{thm:abs}
+Every finite connected graph satisfies $M(G)\ge\rho(G)$.
+\end{theorem}
+
+Theorem~\ref{thm:abs} implies two general principles
+(Propositions~\ref{prop:slack} and~\ref{prop:transfer}), from which we derive
+the following results.
+
+\begin{theorem}[Randi\'c index]\label{thm:R}
+If $G$ is connected and $\Delta\ge2$, then $R(G)-\rad(G)\ge\sqrt\Delta-3/2$.
+Moreover $R(G)<\rad(G)$ exactly when $G$ is a path of even order at least
+four, and $R(G)=\rad(G)$ exactly when $G$ is $K_1$, $K_2$ or an even cycle.
+\end{theorem}
+
+\begin{theorem}[harmonic index]\label{thm:H}
+If $G$ is connected and $\Delta\ge2$, then
+$H(G)-\rad(G)\ge(\Delta-3)/(2(\Delta+1))$, and if $\Delta\ge3$, then
+$H(G)-\rad(G)\ge1/15$; the constant $1/15$ is attained. The exceptional and
+equality classes are the same as in Theorem~\ref{thm:R}, and
+$H(G)\ge\rad(G)-1/6$ for every connected graph.
+\end{theorem}
+
+\begin{theorem}[sum-connectivity index]\label{thm:chi}
+Let $\cz=1/\sqrt5+1/\sqrt3-1=0.024563\ldots$ and let $G$ be connected.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item If $\Delta\ge3$, then
+$\chi(G)-\rad(G)\ge\max\{\cz,\ \sqrt{\Delta/2}-3/2\}$, and
+$\chi(G)-\rad(G)=\cz$ exactly when $G$ is a spider $S(1,1,2t)$ with $t\ge1$.
+\item $\chi(G)<\rad(G)$ exactly when $G$ is a path of even order;
+$\chi(G)=\rad(G)$ exactly when $G$ is $K_1$ or an even cycle; and
+$\chi(G)\ge\rad(G)-(3/2-2/\sqrt3)$, with equality exactly for the paths of
+even order at least four.
+\end{enumerate}
+\end{theorem}
+
+Here $S(\ell_1,\ell_2,\ell_3)$ is the tree formed by three paths of lengths
+$\ell_i\ge1$ with one common end vertex; $S(1,1,2t)$ is obtained from the
+path on $2t+2$ vertices by attaching a pendant vertex to its second vertex.
+Unlike $R$ and $H$, the index $\chi$ also fails at $K_2$, where
+$\chi(K_2)=1/\sqrt2<1$.
+
+The power-mean indices inherit Theorem~\ref{thm:H}
+(Corollary~\ref{cor:Ip}). The average-distance conjectures 6.5 and 6.6 of
+\cite{LiShi} are treated in separate corpus manuscripts~\cite{VMRC226,VMRC227,VMRC260}
+and are not reproduced here; Section~\ref{sec:ad} records the corresponding
+open question for $\chi$.
+
+\subsection{Provenance and status}
+Theorem~\ref{thm:abs} and its use for $R$ and $H$ are the arguments of the
+corpus manuscripts~\cite{VMRC161} and~\cite{VMRC171}, reorganized here; the
+proof in Section~\ref{sec:abs} follows~\cite{VMRC161} with editorial changes.
+The formulation of the two principles in Section~\ref{sec:principles} and
+Theorem~\ref{thm:chi} with its proof are new in this manuscript. The work was
+prepared with the assistance of large language models; the responsible
+author is accountable for its content. It has not been refereed and has not
+been formalized in a proof assistant. The embedded script
+(Appendix~\ref{app:verify}) certifies the numerical inequalities used in
+Sections~\ref{sec:RH} and~\ref{sec:chi} exactly and checks all theorems on
+every connected graph with at most nine vertices. An independent exhaustive
+computation over all connected graphs with at most eleven vertices (about
+$1.02\times10^9$ graphs) found no violation of Theorems~\ref{thm:abs}--\ref{thm:H}.
+
+%======================================================================
+\section{Preliminaries}\label{sec:prelim}
+
+Give every edge of a connected graph $G$ length one and let $|G|$ be the
+resulting metric space; distances between vertices in $|G|$ are graph
+distances. The \emph{absolute radius} is
+\[
+ \rho(G)=\min_{x\in|G|}\ \max_{w\in V(G)}\dist_{|G|}(x,w),
+\]
+so the centre may lie inside an edge while the demand points are the
+vertices. The minimum exists by compactness. Put $\eta(G)=\rad(G)-\rho(G)$.
+
+\begin{lemma}\label{lem:half}
+An absolute centre can be chosen at a vertex or at the midpoint of an edge.
+Consequently $\rho(G)\in\frac12\mathbb Z$ and $\eta(G)\in\{0,\tfrac12\}$.
+\end{lemma}
+\begin{proof}
+On an edge $uv$, with coordinate $t\in[0,1]$ measured from $u$, the distance
+to a vertex $w$ is $\min\{\dist(u,w)+t,\ \dist(v,w)+1-t\}$. Two affine
+functions with integer intercepts and slopes $\pm1$ meet only at
+half-integers, so every distance function, and hence their maximum, is affine
+on each open half-edge. Its minimum over the edge is attained at an end or at
+the midpoint. Distances from such a point to vertices are multiples of $1/2$.
+Rounding an absolute centre to a nearest vertex increases every distance by
+at most $1/2$, so $\rad(G)-1/2\le\rho(G)\le\rad(G)$.
+\end{proof}
+
+\begin{lemma}\label{lem:tree}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item A tree $T$ of diameter $L$ satisfies $\rho(T)=L/2$ and $\rad(T)=\lceil L/2\rceil$.
+\item If a connected graph $Q$ on $m$ vertices has a vertex incident with at
+least $j\ge2$ edges, then $Q$ has a spanning tree of diameter at most
+$m-j+1$; in particular $2\rad(Q)\le m-j+2$.
+\item Every connected graph $G$ of order $n$ with $\Delta\ge2$ satisfies
+$n-2\rad(G)\ge\Delta-2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Let $a,b$ be the ends of a longest path, of length $L$. The branch of a
+vertex $w$ meets this path at distance $s$ from $a$, and $w$ is at distance
+$t\le\min(s,L-s)$ from the path, since otherwise the path could be
+lengthened. So the midpoint of the path is within $|s-L/2|+t\le L/2$ of $w$,
+and $a,b$ force eccentricity at least $L/2$ at every point. Rounding the
+midpoint gives the vertex radius.
+(b) Extend $j$ edges at the given vertex $v$ to a spanning tree $T$. The $j$
+branches of $T$ at $v$ each contain a leaf of $T$ (a vertex of the branch
+farthest from $v$). A longest path of $T$ uses at most two leaves, so it has
+at most $m-(j-2)$ vertices. Distances in $Q$ are at most those in $T$, and
+(a) gives $2\rad(Q)\le\diam(T)+1$.
+(c) Apply (b) with $j=\Delta$.
+\end{proof}
+
+If $G$ has no isolated vertices, every vertex $v$ contributes $1/d_v$ once for
+each of its $d_v$ edges, so
+\begin{equation}\label{eq:count}
+ \sum_{uv\in E(G)}\Bigl(\frac1{d_u}+\frac1{d_v}\Bigr)=n .
+\end{equation}
+
+%======================================================================
+\section{The absolute-radius inequality}\label{sec:abs}
+
+This section proves Theorem~\ref{thm:abs}, following~\cite{VMRC161}. Small
+cases: $M(K_1)=\rho(K_1)=0$; $M(K_2)=1>1/2=\rho(K_2)$; a star with $s\ge2$
+leaves has $M=\rho=1$; a path on $m\ge3$ vertices has $M=\rho=(m-1)/2$.
+
+Suppose the theorem fails. Write $\cyc(G)=|E(G)|-|V(G)|+1$ and choose a
+counterexample $G$ minimizing $(\cyc(G),|E(G)|)$ lexicographically. Every
+connected graph that is smaller in this order satisfies $M\ge\rho$.
+
+\begin{lemma}\label{lem:delete}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item If $e$ is not a bridge of $G$, then $M(G-e)>M(G)$.
+\item Let $z$ be a leaf of a connected graph $F$ with at least three
+vertices, let $v$ be its neighbour, $d=d_v\ge2$, and let $b$ be the number of
+other neighbours of $v$ of degree less than $d$. Then
+\[
+ M(F)-M(F-z)=\frac1d-\frac{b}{d(d-1)}\ge0,\qquad
+ 0\le\rho(F)-\rho(F-z)\le\frac12 .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Deleting a non-bridge keeps the vertex set, removes possible centre
+locations and cannot shorten distances; hence $\rho(G-e)\ge\rho(G)$. As
+$\cyc(G-e)<\cyc(G)$, minimality gives $M(G-e)\ge\rho(G-e)\ge\rho(G)>M(G)$.
+
+(b) Deleting $z$ removes the weight $1/d$. Each other edge from $v$ to a
+neighbour of degree less than $d$ changes weight from $1/d$ to $1/(d-1)$;
+all other weights are unchanged. Since $b\le d-1$, the difference is
+nonnegative. A centre of $F$ lying on the segment $vz$ may be projected to $v$
+without increasing distances to the vertices of $F-z$, so
+$\rho(F-z)\le\rho(F)$. Conversely let $y$ be a vertex or edge-midpoint centre
+of $F-z$ and $r_0=\rho(F-z)\ge1/2$. If $\dist(y,v)\le r_0-1/2$, then $y$ has
+eccentricity at most $r_0+1/2$ in $F$. Otherwise $\dist(y,v)=r_0$ by
+Lemma~\ref{lem:half}; moving $y$ by $1/2$ towards $v$ along a geodesic raises
+the other distances by at most $1/2$ and puts $z$ at distance $r_0+1/2$.
+\end{proof}
+
+\begin{lemma}\label{lem:support}
+In $G$, every neighbour of a leaf has degree at least three and is adjacent to
+exactly one leaf.
+\end{lemma}
+\begin{proof}
+Let $z$ be a leaf with neighbour $v$. If $d_v=2$, the other neighbour of $v$
+has degree at least two, since $G$ is not a path on three vertices. Then
+$b=0$ and $M(G-z)=M(G)-1/2<\rho(G)-1/2\le\rho(G-z)$, a smaller counterexample.
+If $v$ has two leaves $z,z'$, then in $G-z$ some absolute centre lies outside
+the open segment $vz'$: projecting such a point to $v$ does not increase the
+distances to the other vertices and puts $z'$ at distance one, which is at
+most the eccentricity because $v$ keeps another neighbour. Restoring $z$
+gives it the same distance as $z'$, so $\rho(G)=\rho(G-z)$, while
+$M(G-z)\le M(G)$ by Lemma~\ref{lem:delete}(b). Again $G-z$ is a smaller
+counterexample.
+\end{proof}
+
+\begin{lemma}[splitting at a cut vertex]\label{lem:split}
+For every vertex $v$ of $G$, at most one component of $G-v$ contains an edge.
+\end{lemma}
+\begin{proof}
+Otherwise split $V(G)\setminus\{v\}=A\sqcup B$ into unions of components of
+$G-v$, each containing an edge. Let $t_A,t_B\ge1$ be the numbers of
+neighbours of $v$ in $A,B$ and $m_A,m_B\ge1$ the numbers of edges inside
+$A,B$. Form $G_A$ from $G[A\cup\{v\}]$ by attaching $t_B$ new leaves to $v$,
+and define $G_B$ symmetrically. All original degrees are preserved,
+$\cyc(G_A)+\cyc(G_B)=\cyc(G)$ and $|E(G_A)|=|E(G)|-m_B$, so both graphs are
+smaller than $G$. The $d_v$ new pendant edges have weight $1/d_v$ each, whence
+\[
+ M(G_A)+M(G_B)=M(G)+1 .
+\]
+Let $r_A=\rho(G_A)$ and $r_B=\rho(G_B)$. In $G_A$ a new leaf and a retained
+neighbour of $v$ are at distance two, so $r_A\ge1$. Choose a centre $y_A$ of
+$G_A$ in the retained part (project a centre on a new pendant edge to $v$);
+since a new leaf is at distance $\dist(y_A,v)+1$, we have
+$s_A:=\dist(y_A,v)\le r_A-1$. Define $y_B$, $s_B$ similarly. The geodesic of
+$|G|$ from $y_A$ through $v$ to $y_B$ has length $s_A+s_B$. At signed
+position $u\in[-s_A,s_B]$ (negative on the $A$-side), every vertex of
+$A\cup\{v\}$ is within $r_A+s_A+u$ and every vertex of $B\cup\{v\}$ within
+$r_B+s_B-u$. If the two bounds cross inside the interval, the crossing value
+is $(r_A+s_A+r_B+s_B)/2\le r_A+r_B-1$; otherwise an end of the interval gives
+$\max\{r_A,r_B\}\le r_A+r_B-1$. Hence
+$\rho(G)\le r_A+r_B-1\le M(G_A)+M(G_B)-1=M(G)$, a contradiction.
+\end{proof}
+
+\begin{proposition}\label{prop:core}
+$G$ consists of a two-connected induced subgraph $K$ of order at least three
+together with at most one pendant vertex attached to each vertex of $K$. Every
+edge of $K$ lies on a cycle of $K$.
+\end{proposition}
+\begin{proof}
+If $G$ were a tree, Lemma~\ref{lem:split} applied to the middle vertex of a
+path with four edges shows that $\diam(G)\le3$. Trees of diameter at most two
+are $K_1$, $K_2$ and stars; a tree of diameter three is a double star whose
+two centres carry one leaf each by Lemma~\ref{lem:support}, that is, a path.
+These were excluded. So $G$ contains a cycle; let $K$ be a maximal vertex
+set inducing a two-connected subgraph that contains it. A component of $G-K$
+with two attachment vertices in $K$ would give an ear and contradict
+maximality. A component with one attachment $v$ that contained an edge would
+contradict Lemma~\ref{lem:split} at $v$, because $K-v$ is connected with at
+least two vertices. So every component of $G-K$ is a single leaf, and
+Lemma~\ref{lem:support} allows at most one per vertex. Every vertex of $K$
+has two neighbours in $K$, so each edge of $K$ lies on a cycle of $K$.
+\end{proof}
+
+For a vertex $v$ of $K$ put $p_v=1$ if $v$ carries a leaf and $p_v=0$
+otherwise. Degrees are always taken in $G$. Let
+\[
+ \lambda_v=\#\{w\sim v:\ d_w<d_v\},\quad \bar\lambda_v=d_v-\lambda_v,\quad
+ g_v=d_v(d_v-1),\quad \alpha_v=\lambda_v/g_v,\quad \beta_v=\bar\lambda_v/g_v,
+\]
+so that $\lambda_v$ counts the leaf when $p_v=1$.
+
+\begin{lemma}\label{lem:local}
+Every vertex of $K$ has $d_v\ge3$ and $\lambda_v\ge1$, and every edge $uv$ of
+$K$ with $d_u<d_v$ satisfies $\alpha_u>\beta_v$.
+\end{lemma}
+\begin{proof}
+Deleting an edge $uv$ of $K$ raises by $1/g_x$ the weight of every remaining
+edge at an end $x$ whose other end has degree below $d_x$, and removes the
+weight of $uv$. Hence
+\[
+ M(G-uv)-M(G)=\begin{cases}
+ \alpha_u+\dfrac{\lambda_v-1}{g_v}-\dfrac1{d_v}=\alpha_u-\beta_v,& d_u<d_v,\\[8pt]
+ \dfrac{\lambda_u+\lambda_v}{d(d-1)}-\dfrac1d,& d_u=d_v=d,
+ \end{cases}
+\]
+and both values are positive by Lemma~\ref{lem:delete}(a). If $\lambda_u=0$,
+then $u$ has no leaf; a neighbour of larger degree would give
+$-\beta_v>0$, and a neighbour of equal degree would need
+$\lambda_v>d-1$, impossible because $u$ itself is not lower. As all
+neighbours of $u$ are then of these two kinds, $\lambda_u\ge1$. A vertex of
+degree two in $K$ has no leaf and no lower neighbour, so $d_v\ge3$.
+\end{proof}
+
+A vertex of $K$ of least degree has a lower neighbour, necessarily its leaf,
+so $G\ne K$ and $K$ is smaller than $G$. Put $\delta=M(G)-M(K)$. Deleting the
+leaves one at a time and using Lemma~\ref{lem:delete}(b),
+\begin{equation}\label{eq:delta}
+ 0\le\delta<\rho(G)-\rho(K)\le1 ,
+\end{equation}
+the last step because a centre of $K$ reaches every leaf within
+$\rho(K)+1$. If $\Delta=3$, every vertex of $K$ has degree three and its only
+possible lower neighbour is its leaf, so $\lambda\equiv1$ and the equal-degree
+case above gives $M(G-uv)=M(G)$ for every edge of $K$, a contradiction. Hence
+$\Delta\ge4$.
+
+\begin{proposition}[degree-cut estimate]\label{prop:cut}
+For an integer $3\le k<\Delta$ let $S_k=\{v\in V(K):d_v\le k\}$ and let $N_k$
+be the number of edges of $K$ with exactly one end in $S_k$. Then
+$N_k\le k(k-1)\,\delta$.
+\end{proposition}
+\begin{proof}
+Write $S=S_k$ and orient every edge of $K$ with unequal end degrees from the
+lower to the higher end. Let $I$ be the set of such directed edges inside $S$
+and $F$ the set leaving $S$; every edge counted by $N_k$ lies in $F$. Let
+$e_v$ be the number of neighbours of $v$ in $K$ of degree $d_v$. At $v$ there
+are $\lambda_v-p_v$ incoming and $\bar\lambda_v-e_v$ outgoing directed edges,
+and $\bar\lambda_v\alpha_v=\lambda_v\beta_v$ gives
+$p_v\beta_v=(\bar\lambda_v-e_v)\alpha_v-(\lambda_v-p_v)\beta_v+e_v\alpha_v$.
+Summing over $v\in S$,
+\begin{equation}\label{eq:flow}
+ \sum_{v\in S}p_v\beta_v=\sum_{(u,v)\in I}(\alpha_u-\beta_v)
+ +\sum_{(u,v)\in F}\alpha_u+\sum_{v\in S}e_v\alpha_v ,
+\end{equation}
+and every term of the first sum is positive by Lemma~\ref{lem:local}.
+
+Delete exactly the leaves whose neighbour lies in $S$, giving $G_S$. A deleted
+leaf at $v$ removes $1/d_v$, and each of the $\lambda_v-1$ edges from $v$ to a
+lower vertex of $K$ gains $1/g_v$: on an edge with end degrees $d<e$ the new
+maximum is $e-1$ when the higher end loses its leaf, whatever happens at the
+lower end. So each deleted leaf costs exactly $\beta_v$. An edge of $K$ whose
+ends have the same degree $d$ gains $1/(d(d-1))$ exactly when both ends lose a
+leaf; let $Q$ be the set of these edges. Thus
+\[
+ M(G)-M(G_S)=\sum_{v\in S}p_v\beta_v-\sum_{uv\in Q}\frac1{g_u}.
+\]
+For $uv\in Q$ the last sum in \eqref{eq:flow} contains
+$\alpha_u+\alpha_v\ge2/g_u$, and all its other terms are nonnegative.
+Deleting the remaining leaves can only lower $M$ further, so
+\[
+ \sum_{(u,v)\in F}\alpha_u\le M(G)-M(G_S)\le M(G)-M(K)=\delta .
+\]
+Each $(u,v)\in F$ has $d_u\le k$ and $\lambda_u\ge1$, so
+$\alpha_u\ge1/(k(k-1))$.
+\end{proof}
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:abs}]
+Let $n_K=|V(K)|$ and $t=\sum_vp_v$. By \eqref{eq:count},
+$n_K+t-2M(G)=\sum_{uv\in E(G)}|1/d_u-1/d_v|$. A pendant edge at $v$
+contributes $1-1/d_v$, and an edge of $K$ with end degrees $d<e$ contributes
+$\sum_{k=d}^{e-1}1/(k(k+1))$, one term for each degree cut it crosses. Hence
+\[
+ n_K-2M(G)=\sum_{k=3}^{\Delta-1}\frac{N_k}{k(k+1)}-\sum_{v\in V(K)}\frac{p_v}{d_v}.
+\]
+Deleting all leaves can only raise the weights of the edges of $K$, so
+$\sum_vp_v/d_v\ge\delta$. Proposition~\ref{prop:cut}, $\Delta\ge4$ and
+\eqref{eq:delta} give
+\[
+ n_K-2M(G)\le\Bigl(\sum_{k=3}^{\Delta-1}\frac{k-1}{k+1}-1\Bigr)\delta
+ \le(\Delta-4)\delta\le\Delta-4 .
+\]
+A vertex of $K$ of degree $\Delta$ has at least $\Delta-1$ neighbours in $K$,
+so by Lemma~\ref{lem:tree}(b) $K$ has a spanning tree of diameter at most
+$n_K-\Delta+2$. Adding the leaves gives a spanning tree $T$ of $G$ with
+$\diam(T)\le n_K-\Delta+4$. Distances in $G$ from the midpoint of a longest
+path of $T$ are at most those in $T$, so by Lemma~\ref{lem:tree}(a)
+\[
+ 2\rho(G)\le\diam(T)\le n_K-\Delta+4\le2M(G),
+\]
+contradicting $M(G)<\rho(G)$.
+\end{proof}
+
+\begin{remark}
+By the classical reduction of Hassin and Tamir~\cite{HT}, $2\rho(G)$ is the
+least diameter of a spanning tree of $G$. Theorem~\ref{thm:abs} therefore says
+that every connected graph has a spanning tree of diameter at most
+$2\sum_{uv\in E}1/\max(d_u,d_v)$, with equality for paths.
+\end{remark}
+
+%======================================================================
+\section{Two principles}\label{sec:principles}
+
+For a weight $\varphi$ define, for degrees $a\le b$,
+\[
+ h_\varphi(a,b)=\varphi(a,b)-\frac1b,\qquad
+ g_\varphi(a,b)=\frac1a+\frac1b-2\varphi(a,b).
+\]
+Then $I_\varphi(G)-M(G)=\sum_eh_\varphi(e)$ and, by \eqref{eq:count},
+$n-2I_\varphi(G)=\sum_eg_\varphi(e)$ for every connected $G$ with $n\ge2$.
+
+\begin{proposition}[local slack principle]\label{prop:slack}
+For every connected graph $G$ with $n\ge2$,
+\[
+ I_\varphi(G)-\rad(G)=\sum_{e\in E(G)}h_\varphi(e)+\bigl(M(G)-\rho(G)\bigr)-\eta(G)
+ \ \ge\ \sum_{e\in E(G)}h_\varphi(e)-\eta(G).
+\]
+\end{proposition}
+\begin{proof}
+Write $I_\varphi-\rad=(I_\varphi-M)+(M-\rho)-(\rad-\rho)$ and use
+Theorem~\ref{thm:abs}.
+\end{proof}
+
+\begin{proposition}[transfer principle]\label{prop:transfer}
+Let $G$ be connected with $\Delta\ge2$, and let $\kappa\ge0$ be such that
+every edge $e$ of $G$ satisfies $h_\varphi(e)\ge0$ and
+$g_\varphi(e)\le\kappa\,h_\varphi(e)$. Then
+\[
+ (\kappa+2)\bigl(I_\varphi(G)-\rad(G)\bigr)\ \ge\ n-2\rad(G)-\kappa\,\eta(G)
+ \ \ge\ \Delta-2-\kappa/2 .
+\]
+\end{proposition}
+\begin{proof}
+Summing the edge inequalities, $n-2I_\varphi\le\kappa(I_\varphi-M)\le
+\kappa(I_\varphi-\rho)=\kappa(I_\varphi-\rad+\eta)$ by Theorem~\ref{thm:abs}.
+Rearranging gives the first inequality; the second follows from
+Lemma~\ref{lem:tree}(c) and $\eta\le1/2$.
+\end{proof}
+
+The transfer principle captures growth in $\Delta$; the local slack
+principle is sharp when only a few edges carry slack, which is the situation
+of the extremal graphs.
+
+%======================================================================
+\section{The Randi\'c, harmonic and power-mean indices}\label{sec:RH}
+
+\begin{proof}[Proof of Theorem~\ref{thm:R}]
+For $a\le b$,
+\[
+ g_R(a,b)=\Bigl(\frac1{\sqrt a}-\frac1{\sqrt b}\Bigr)^2
+ =\Bigl(\sqrt{b/a}-1\Bigr)\Bigl(\frac1{\sqrt{ab}}-\frac1b\Bigr)
+ =\Bigl(\sqrt{b/a}-1\Bigr)h_R(a,b),
+\]
+with $h_R\ge0$ and $\sqrt{b/a}\le\sqrt\Delta$. Proposition~\ref{prop:transfer}
+with $\kappa=\sqrt\Delta-1$ gives
+\[
+ R-\rad\ge\frac{\Delta-2-(\sqrt\Delta-1)/2}{\sqrt\Delta+1}
+ =\frac{(2\sqrt\Delta-3)(\sqrt\Delta+1)}{2(\sqrt\Delta+1)}=\sqrt\Delta-\frac32 ,
+\]
+which is positive for $\Delta\ge3$. A connected graph with $\Delta\le2$ is
+$K_1$, $K_2$, a path or a cycle. For $n\ge3$,
+$R(P_n)=\sqrt2+(n-3)/2$, $R(C_n)=n/2$ and $\rad(P_n)=\rad(C_n)=\lfloor n/2\rfloor$,
+so $R-\rad$ equals $\sqrt2-3/2$, $\sqrt2-1$, $0$ and $1/2$ for even paths,
+odd paths, even cycles and odd cycles; $K_1$ and $K_2$ have $R=\rad$.
+\end{proof}
+
+The coefficient of $\sqrt\Delta$ cannot be increased: subdividing one edge of
+the star $K_{1,\Delta}$ gives a tree of radius two with
+$R-\rad=\sqrt\Delta-2+1/\sqrt2-(1-1/\sqrt2)/\sqrt\Delta$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:H}]
+For $a\le b$ one checks
+$g_H(a,b)=(b/a-1)\,h_H(a,b)$ with $h_H(a,b)=2/(a+b)-1/b\ge0$. With
+$\kappa=\Delta-1$, Proposition~\ref{prop:transfer} gives
+$H-\rad\ge(\Delta-2-(\Delta-1)/2)/(\Delta+1)=(\Delta-3)/(2(\Delta+1))$, which
+is at least $1/10$ for $\Delta\ge4$.
+
+Let $\Delta=3$ and $s=H-\rad$. Since $b/a\le3$ on every edge,
+\[
+ n-2H=\sum_e(b/a-1)h_H(e)=2(H-M)-C,\qquad C=\sum_e(3-b/a)h_H(e)\ge0 .
+\]
+The only nonzero terms of $C$ come from edges with degrees $(1,2)$ and
+$(2,3)$, which contribute $1/6$ and $1/10$; write $C=m_{12}/6+m_{23}/10$.
+Using $M\ge\rho=\rad-\eta$ we get $n-2\rad-2s\le2(s+\eta)-C$, so
+$4s\ge n-2\rad-1+C$. If $n-2\rad\ge2$, then $s\ge1/4$. Otherwise
+$n-2\rad=1$ by Lemma~\ref{lem:tree}(c), so $n$ is odd and some vertex has
+degree two (if all degrees were one or three, $n$ would be even). The
+vertices of degree two induce paths (a cycle would be a component of $G$),
+and each such path sends exactly two edges to vertices of degree one or
+three. Hence $m_{12}+m_{23}\ge2$, $C\ge1/5$ and $s\ge1/20$. All edge weights
+$2/(a+b)$ with $a,b\le3$ lie in $\frac1{30}\mathbb Z$, so $s\in\frac1{30}\mathbb Z$
+and $s\ge1/15$.
+
+The spider $S(1,1,2)$ has radius two and $H=1+2/5+2/3=31/15$, so the constant
+is attained. For $\Delta\le2$ one has $H(P_n)=n/2-1/6$ and $H(C_n)=n/2$ for
+$n\ge3$, giving $H-\rad=-1/6,\ 1/3,\ 0,\ 1/2$ in the four cases above, and
+$H=\rad$ for $K_1,K_2$.
+\end{proof}
+
+\begin{corollary}[power-mean indices]\label{cor:Ip}
+For $0\le p\le1$ and every connected $G$ with $\Delta\ge3$,
+$I_p(G)-\rad(G)\ge H(G)-\rad(G)\ge1/15$. The exceptional and equality classes
+of $I_p$ are those of Theorem~\ref{thm:R}.
+\end{corollary}
+\begin{proof}
+Edgewise $I_p\ge H$. For $n\ge3$, $I_p(C_n)=n/2$ and
+$I_p(P_n)=2c_p+(n-3)/2$ with $c_p=((1+2^p)/2)^{-1/p}$ ($c_0=1/\sqrt2$); since
+$2/3\le c_p\le1/\sqrt2<3/4$, even paths have $I_p<\rad$ and odd paths
+$I_p>\rad$.
+\end{proof}
+
+%======================================================================
+\section{The sum-connectivity index}\label{sec:chi}
+
+Throughout this section $h(a,b)=h_\chi(a,b)=1/\sqrt{a+b}-1/\max(a,b)$ and
+$\cz=1/\sqrt5+1/\sqrt3-1$.
+
+\begin{lemma}[local values]\label{lem:hvalues}
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item For fixed $b$, $h(a,b)$ is strictly decreasing in $a\in\{1,\dots,b\}$.
+One has $h(1,1)<0$, $h(2,2)=0$, and $h(a,b)>0$ for all other $a\le b$.
+\item For $b\ge2$ and $a\le b$, $h(a,b)\ge h(b,b)=1/\sqrt{2b}-1/b$, and
+$b\,h(b,b)=\sqrt{b/2}-1$ is increasing in $b$.
+\item The values used below are
+\begin{center}\small
+\begin{tabular}{@{}cll@{\qquad}cll@{}}\toprule
+$(a,b)$ & $h(a,b)$ & value & $(a,b)$ & $h(a,b)$ & value\\\midrule
+$(1,2)$ & $1/\sqrt3-1/2$ & $0.077350\ldots$ & $(1,4)$ & $1/\sqrt5-1/4$ & $0.197213\ldots$\\
+$(1,3)$ & $1/6$ & $0.166666\ldots$ & $(2,4)$ & $1/\sqrt6-1/4$ & $0.158248\ldots$\\
+$(2,3)$ & $1/\sqrt5-1/3$ & $0.113880\ldots$ & $(3,4)$ & $1/\sqrt7-1/4$ & $0.127964\ldots$\\
+$(3,3)$ & $1/\sqrt6-1/3$ & $0.074914\ldots$ & $(4,4)$ & $1/\sqrt8-1/4$ & $0.103553\ldots$\\\bottomrule
+\end{tabular}
+\end{center}
+and $\frac12+\cz\approx0.524564$. Every strict inequality between such
+numbers stated in this section is certified in exact arithmetic by Part~A of
+the script in Appendix~\ref{app:verify}.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(i) $1/\sqrt{a+b}$ decreases in $a$. For $b\ge3$,
+$h(a,b)\ge h(b,b)>0$ since $2b<b^2$; and $h(1,2)>0=h(2,2)$, $h(1,1)<0$.
+(ii) follows from (i).
+\end{proof}
+
+Since only $K_2$ has an edge joining two leaves, every connected graph other
+than $K_2$ has $h(e)\ge0$ on all edges, and Proposition~\ref{prop:slack}
+gives
+\begin{equation}\label{eq:chislack}
+ \chi(G)-\rad(G)\ \ge\ \sum_{e\in E(G)}h(e)-\eta(G)\qquad(G\ne K_2).
+\end{equation}
+
+\begin{lemma}[one branch vertex]\label{lem:onebranch}
+If $\Delta(G)=3$ and exactly one vertex $v$ has degree three, then $G$ is a
+spider $S(\ell_1,\ell_2,\ell_3)$ with centre $v$, or a tadpole $T(c,\ell)$: a
+cycle $C_c$ ($c\ge3$) through $v$ together with a path of length $\ell\ge1$
+whose only common vertex with the cycle is $v$.
+\end{lemma}
+\begin{proof}
+All vertices other than $v$ have degree at most two, so the components of
+$G-v$ are paths and cycles. A cycle component would carry no edge to $v$, so
+all components are paths. An edge from $v$ ends at a vertex of degree at most
+one in its component, so a component receives one edge from $v$, or two
+edges at its two ends. Three edges leave $v$: either three components receive
+one each (a spider), or one component receives two, closing a cycle through
+$v$, and another receives one (a tadpole).
+\end{proof}
+
+\begin{lemma}[spiders]\label{lem:spider}
+For a spider $S=S(\ell_1,\ell_2,\ell_3)$ let $j$ be the number of legs of
+length at least two. Then $\sum_eh(e)=\tfrac12+j\cz$. Moreover
+$\chi(K_{1,3})-\rad(K_{1,3})=\tfrac12$, and for $L\ge2$
+\[
+ \chi(S(1,1,L))-\rad(S(1,1,L))=\begin{cases}\cz,& L\text{ even},\\
+ \tfrac12+\cz,& L\text{ odd}.\end{cases}
+\]
+\end{lemma}
+\begin{proof}
+A leg of length one is an edge of type $(1,3)$, with $h=1/6$. A leg of length
+$\ell\ge2$ has edges of types $(2,3)$, $(2,2)$ (that is, $\ell-2$ of them) and
+$(1,2)$, with total $h(2,3)+h(1,2)=1/\sqrt5+1/\sqrt3-5/6=\tfrac16+\cz$.
+For $S(1,1,L)$ one has $\chi=1+1/\sqrt5+(L-2)/2+1/\sqrt3=L/2+1+\cz$, and the
+tree has diameter $L+1$, so $\rad=\lceil(L+1)/2\rceil$ by
+Lemma~\ref{lem:tree}(a).
+\end{proof}
+
+\begin{lemma}[tadpoles]\label{lem:tadpole}
+Every tadpole satisfies $\chi(T(c,\ell))-\rad(T(c,\ell))\ge
+3/\sqrt5+1/\sqrt3-7/4>\cz$.
+\end{lemma}
+\begin{proof}
+Put $c'=\lfloor c/2\rfloor\ge1$. Every vertex of the cycle is within $c'$ of
+$v$. The vertex of the pendant path at distance $t$ from $v$ has eccentricity
+at most $\max\{\ell-t,\ t+c'\}$; taking $t=0$ if $\ell\le c'$ and
+$t=\lfloor(\ell-c')/2\rfloor$ otherwise gives
+\[
+ \rad(T(c,\ell))\le\max\bigl\{c',\ \lceil(\ell+c')/2\rceil\bigr\}.
+\]
+The two cycle edges at $v$ have type $(2,3)$ and the other $c-2$ cycle edges
+type $(2,2)$. If $\ell=1$, the pendant edge has type $(1,3)$, $\rad\le c'$
+and $\chi-\rad\ge(c-2)/2+2/\sqrt5+1/2-c/2=2/\sqrt5-1/2$. If $\ell\ge2$,
+\[
+ \chi=\frac c2+\frac\ell2+\frac3{\sqrt5}+\frac1{\sqrt3}-2 .
+\]
+When $\ell\ge c'$, $\rad\le(\ell+c'+1)/2\le(\ell+c/2+1)/2$ and
+$\chi-\rad\ge c/4+3/\sqrt5+1/\sqrt3-5/2\ge3/\sqrt5+1/\sqrt3-7/4$. When
+$\ell<c'$, $\rad\le c/2$ and $\chi-\rad\ge\ell/2+3/\sqrt5+1/\sqrt3-2\ge
+3/\sqrt5+1/\sqrt3-1$. The smallest of the three bounds is
+$3/\sqrt5+1/\sqrt3-7/4\approx0.168991$.
+\end{proof}
+
+\begin{lemma}[several vertices of degree three]\label{lem:many}
+Let $\Delta(G)=3$ with $k\ge2$ vertices of degree three. If $G$ is not cubic,
+then
+\[
+ \sum_eh(e)\ \ge\ h(3,3)+4h(2,3)\ >\ \tfrac12+\cz .
+\]
+If $G$ is cubic of order $n\ge6$, then $\sum_eh(e)=\tfrac{3n}2h(3,3)>\tfrac12+\cz$.
+\end{lemma}
+\begin{proof}
+Let $e_{33}$ be the number of edges joining two vertices of degree three and
+$f$ the number joining a vertex of degree three to one of degree at most two.
+Counting incidences, $2e_{33}+f=3k$. The former edges have $h=h(3,3)$ and the
+latter $h\ge h(2,3)$ by Lemma~\ref{lem:hvalues}; all edges have $h\ge0$. Hence
+\[
+ \sum_eh(e)\ \ge\ e_{33}h(3,3)+f\,h(2,3)
+ =\tfrac{3k}2h(3,3)+f\bigl(h(2,3)-\tfrac12h(3,3)\bigr),
+\]
+and the coefficient of $f$ is positive. Since $e_{33}\le\binom k2$,
+$f\ge k(4-k)$. If $G$ is connected and not cubic, some vertex of degree three
+has a neighbour of smaller degree, so $f\ge1$; also $f\equiv k\pmod2$.
+Therefore $f\ge4$ for $k=2$, $f\ge3$ for $k=3$ and $f\ge2$ for $k=4$, giving
+the lower bounds $h(3,3)+4h(2,3)$, $3h(3,3)+3h(2,3)$ and $5h(3,3)+2h(2,3)$;
+for $k\ge5$ the first term alone gives $\tfrac{15}2h(3,3)$. All four exceed
+$\tfrac12+\cz$ and the first is the smallest. In the cubic case every edge has
+type $(3,3)$ and $|E|=3n/2\ge9$.
+\end{proof}
+
+\begin{lemma}[maximum degree four]\label{lem:four}
+If $\Delta(G)=4$, then $\sum_eh(e)>\tfrac12+\cz$.
+\end{lemma}
+\begin{proof}
+Let $v$ have degree four with neighbours $u_1,\dots,u_4$ of degrees
+$a_1,\dots,a_4\le4$; recall that $h(a,4)$ decreases in $a$.
+\emph{(A)} If some $a_i=4$, the four edges at $v$ and the three further edges
+at $u_i$ are seven distinct edges at vertices of degree four, each with
+$h\ge h(4,4)$; so $\sum_eh\ge7h(4,4)$.
+\emph{(B)} If all $a_i=3$, the edges at $v$ give $4h(3,4)$; each $u_i$ has two
+further edges, each with $h\ge h(3,3)$, and these eight incidences belong to
+at least four edges not incident with $v$; so $\sum_eh\ge4h(3,4)+4h(3,3)$.
+\emph{(C)} Otherwise every $a_i\le3$ and some $a_i\le2$, so
+$\sum_eh\ge h(2,4)+3h(3,4)$.
+All three bounds exceed $\tfrac12+\cz$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:chi}]
+(i) Let $\Delta\ge3$ and $s=\chi(G)-\rad(G)$. Then $G\ne K_2$, so
+\eqref{eq:chislack} applies. A vertex of degree $\Delta$ carries $\Delta$
+edges with $h\ge h(\Delta,\Delta)$, so by Lemma~\ref{lem:hvalues}(ii)
+$\sum_eh(e)\ge\sqrt{\Delta/2}-1$ and $s\ge\sqrt{\Delta/2}-3/2$.
+
+If $\eta(G)=0$, then $s\ge\sqrt{\Delta/2}-1\ge\sqrt{3/2}-1>\cz$. Let
+$\eta(G)=1/2$; it suffices to show $s>\cz$ unless $G\cong S(1,1,2t)$.
+If $\Delta\ge5$, then $\sum_eh\ge\sqrt{5/2}-1>\tfrac12+\cz$. If $\Delta=4$,
+Lemma~\ref{lem:four} applies. If $\Delta=3$ and at least two vertices have
+degree three, Lemma~\ref{lem:many} applies, except for the cubic graph $K_4$,
+for which $s=\sqrt6-1>\cz$. In these cases $s\ge\sum_eh-\tfrac12>\cz$.
+Finally, if exactly one vertex has degree three, $G$ is a spider or a tadpole
+by Lemma~\ref{lem:onebranch}. Tadpoles have $s>\cz$ by
+Lemma~\ref{lem:tadpole}. For spiders, Lemma~\ref{lem:spider} gives $s=1/2$
+when $j=0$, the stated values when $j=1$, and $s\ge(\tfrac12+j\cz)-\tfrac12\ge2\cz$
+when $j\ge2$. Hence $s\ge\cz$, with equality exactly for $S(1,1,L)$ with $L$
+even.
+
+(ii) For $\Delta\le2$: $\chi(K_1)=0=\rad(K_1)$; $\chi(K_2)=1/\sqrt2<1$; for
+$n\ge3$, $\chi(P_n)=2/\sqrt3+(n-3)/2$ and $\chi(C_n)=n/2$, so $\chi-\rad$
+equals $2/\sqrt3-3/2<0$ for even paths, $2/\sqrt3-1>0$ for odd paths, $0$ for
+even cycles and $1/2$ for odd cycles. Together with (i), $\chi<\rad$ exactly
+for paths of even order, $\chi=\rad$ exactly for $K_1$ and even cycles, and
+the minimum of $\chi-\rad$ is $2/\sqrt3-3/2$, attained exactly by the even
+paths of order at least four, because $1/\sqrt2-1>2/\sqrt3-3/2$.
+\end{proof}
+
+\begin{remark}
+The transfer principle alone does not suffice for $\chi$ at small maximum
+degree: on an edge of type $(1,2)$ the ratio $g_\chi/h_\chi$ is about $4.46$,
+whereas Proposition~\ref{prop:transfer} needs $\kappa<2(\Delta-2)$. The local
+slack principle avoids this, because pendant paths carry slack $h(1,2)>0$ and
+the extremal graphs have few edges with positive slack.
+\end{remark}
+
+%======================================================================
+\section{Average distance}\label{sec:ad}
+
+The average-distance conjectures of Fajtlowicz ($R\ge\ad$) and of Caporossi
+and Hansen ($R-\ad\ge\sqrt{n-1}-2+2/n$), conjectures 6.5 and 6.6 of
+\cite{LiShi}, and the stronger inequality $\ad\le H$ are proved in the corpus
+manuscripts~\cite{VMRC226,VMRC227,VMRC260} through the weighted distance
+inequality $\max_p\,p^{\mathsf T}Kp\le M+1$, where $K(x,y)=\dist(x,y)$ for
+$x\ne y$ and $K(x,x)=2$. Because $\chi$ is not edgewise comparable with $H$,
+the analogue for $\chi$ does not follow from these results.
+
+\begin{conjecture}\label{conj:ad}
+Every connected graph of order $n\ge5$ satisfies $\chi(G)>\ad(G)$.
+\end{conjecture}
+
+The order condition is needed: $P_3$ and $P_4$ violate the inequality and
+$K_{1,3}$ attains equality. On all connected graphs with $5\le n\le9$ the
+conjecture holds, and the minimum of $\chi-\ad$ is attained uniquely by the
+path, with value $n/6+2/\sqrt3-11/6$ (Appendix~\ref{app:verify}). Paths are
+not extremal in general: the star has
+$\chi-\ad=(n-1)/\sqrt n-2+2/n$, which is smaller than the path value from
+$n=13$ on. Determining $\min(\chi-\ad)$ at each order is open.
+
+%======================================================================
+\section{Remarks and further problems}\label{sec:further}
+\begin{enumerate}[label=(\arabic*)]
+\item Theorem~\ref{thm:abs}, with Lemma~\ref{lem:half}, reduces every radius
+inequality $I_\varphi\ge\rad-c$ to the local quantities $h_\varphi$ and
+$g_\varphi$. It would be natural to characterize the weights $\varphi$ for
+which $I_\varphi\ge\rad$ holds outside the even paths; normalization at
+paths and cycles requires $\varphi(2,2)=1/2$ and makes even paths exceptional
+exactly when $\varphi(1,2)<3/4$.
+\item For each fixed $\Delta\ge4$ the exact minimum of $\chi-\rad$, and of
+$R-\rad$ and $H-\rad$, is not determined here.
+\item Conjecture~\ref{conj:ad}, and the exact extremal problem for
+$\chi-\ad$, may be accessible through the weighted distance inequality
+combined with the local values of Lemma~\ref{lem:hvalues}.
+\item The proofs of Sections~\ref{sec:abs}--\ref{sec:chi} are elementary and
+short enough for a formalization in a proof assistant.
+\end{enumerate}
+
+%======================================================================
+\appendix
+\section{Verification}\label{app:verify}
+
+Compiling this file writes the script \texttt{verify\_degree\_indices.py}
+(standard library only). Part~A certifies, in exact rational arithmetic with
+integer square-root enclosures, every strict numerical inequality used in
+Sections~\ref{sec:RH} and~\ref{sec:chi}. Part~B enumerates all connected
+graphs with at most $N$ vertices using nauty's \texttt{geng} and checks
+Theorems~\ref{thm:abs}--\ref{thm:chi} (the absolute radius and the indices
+$M$ and $H$ in exact rational arithmetic, $R$ and $\chi$ in floating point
+with tolerance $10^{-9}$), the equality cases of Theorem~\ref{thm:chi} and
+Conjecture~\ref{conj:ad}. The run with $N=9$ produced:
+
+\begin{lstlisting}
+$ python3 verify_degree_indices.py 9
+ok    c0 > 0
+ok    eta = 0, Delta = 3: sqrt(3/2) - 1 > c0
+ok    Delta >= 5: sqrt(5/2) - 1 > 1/2 + c0
+ok    Delta = 4, case A: 7 h(4,4) > 1/2 + c0
+ok    Delta = 4, case B: 4 h(3,4) + 4 h(3,3) > 1/2 + c0
+ok    Delta = 4, case C: h(2,4) + 3 h(3,4) > 1/2 + c0
+ok    Delta = 3, k = 2: h(3,3) + 4 h(2,3) > 1/2 + c0
+ok    Delta = 3, k = 3: 3 h(3,3) + 3 h(2,3) > 1/2 + c0
+ok    Delta = 3, k = 4: 5 h(3,3) + 2 h(2,3) > 1/2 + c0
+ok    Delta = 3, k >= 5: (15/2) h(3,3) > 1/2 + c0
+ok    cubic, n >= 6: 9 h(3,3) > 1/2 + c0
+ok    h(2,3) - h(3,3)/2 > 0
+ok    tadpole, l = 1: 2/sqrt5 - 1/2 > c0
+ok    tadpole, l >= 2, l >= floor(c/2): 3/sqrt5 + 1/sqrt3 - 7/4 > c0
+ok    tadpole, l >= 2, l < floor(c/2): 3/sqrt5 + 1/sqrt3 - 1 > c0
+ok    K4: sqrt6 - 1 > c0
+ok    odd paths: 2/sqrt3 - 1 > 0
+ok    even paths: 3/2 - 2/sqrt3 > 0
+ok    P2 above longer even paths: (1/sqrt2 - 1) - (2/sqrt3 - 3/2) > 0
+ok    h(a,b) strictly decreasing in a for b <= 4
+connected graphs checked: 273193 (1 <= n <= 9)
+violations: 0 []
+orders of graphs with chi - rad = c0 (Delta >= 3): [5, 7, 9]
+n = 5: min (chi - ad) = 0.154701, number of minimizers = 1, all are paths: True
+n = 6: min (chi - ad) = 0.321367, number of minimizers = 1, all are paths: True
+n = 7: min (chi - ad) = 0.488034, number of minimizers = 1, all are paths: True
+n = 8: min (chi - ad) = 0.654701, number of minimizers = 1, all are paths: True
+n = 9: min (chi - ad) = 0.821367, number of minimizers = 1, all are paths: True
+ALL CHECKS PASSED
+\end{lstlisting}
+
+These computations support the proofs but are not used in them, apart from
+the certified constants of Part~A.
+
+\lstinputlisting[language=Python,caption={The embedded verification script}]{verify_degree_indices.py}
+
+%======================================================================
+\begin{thebibliography}{99}
+\bibitem{CH} G. Caporossi and P. Hansen, Variable neighborhood search for
+extremal graphs 1: The AutoGraphiX system, \emph{Discrete Math.} 212 (2000),
+29--44.
+\bibitem{CPS} M. Cygan, M. Pilipczuk and R. \v{S}krekovski, On the inequality
+between radius and Randi\'c index for graphs, \emph{MATCH Commun. Math.
+Comput. Chem.} 67 (2012), 451--466.
+\bibitem{DTZ} H. Deng, Z. Tang and J. Zhang, On a conjecture of Randi\'c
+index and graph radius, \emph{Filomat} 29 (2015), 1369--1375;
+arXiv:1210.2543.
+\bibitem{Doig} M. I. Doig, Block eccentricity, a radius bound, and an
+application to the Randi\'c index, arXiv:2309.11613 (2023).
+\bibitem{cactus} Randi\'c index, radius, and diameter for cactus graphs,
+arXiv:2107.00071 (2021).
+\bibitem{DLS} Z. Dvo\v{r}\'ak, B. Lidick\'y and R. \v{S}krekovski, Randi\'c
+index and the diameter of a graph, \emph{European J. Combin.} 32 (2011),
+434--442.
+\bibitem{Faj} S. Fajtlowicz, On conjectures of Graffiti, \emph{Discrete
+Math.} 72 (1988), 113--118.
+\bibitem{HT} R. Hassin and A. Tamir, On the minimum diameter spanning tree
+problem, \emph{Inform. Process. Lett.} 53 (1995), 109--111.
+\bibitem{LiShi} X. Li and Y. Shi, A survey on the Randi\'c index,
+\emph{MATCH Commun. Math. Comput. Chem.} 59 (2008), 127--156.
+\bibitem{Randic} M. Randi\'c, On characterization of molecular branching,
+\emph{J. Amer. Chem. Soc.} 97 (1975), 6609--6615.
+\bibitem{ZT} B. Zhou and N. Trinajsti\'c, On a novel connectivity index,
+\emph{J. Math. Chem.} 46 (2009), 1252--1270.
+\bibitem{Zuo} L. Zuo, About a conjecture on the Randi\'c index of graphs,
+\emph{Bull. Malays. Math. Sci. Soc. (2)} 35 (2012), 411--424.
+\bibitem{VMRC161} Verifiable Mathematical Reasoning Corpus, manuscript [161],
+\emph{Randi\'c index and vertex radius}, November 2026,
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+\bibitem{VMRC171} Verifiable Mathematical Reasoning Corpus, manuscript [171],
+\emph{Harmonic index and radius: a strengthening of the Caporossi--Hansen
+inequality}, November 2026.
+\bibitem{VMRC226} Verifiable Mathematical Reasoning Corpus, manuscript [226],
+\emph{Fajtlowicz average distance proof}, November 2026.
+\bibitem{VMRC227} Verifiable Mathematical Reasoning Corpus, manuscript [227],
+\emph{Fajtlowicz proof audit}, November 2026.
+\bibitem{VMRC260} Verifiable Mathematical Reasoning Corpus, manuscript [260],
+\emph{The sharp additive Randi\'c--mean-distance inequality of Caporossi and
+Hansen}, November 2026.
+\end{thebibliography}
+
+\end{document}
