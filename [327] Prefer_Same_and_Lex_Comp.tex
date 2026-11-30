@@ -1,0 +1,2159 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=25mm,top=23mm,bottom=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,array,xcolor}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec,listings}
+\lstdefinestyle{verify}{language=C++,basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,breaklines=true,breakatwhitespace=false,showstringspaces=false,aboveskip=6pt,belowskip=6pt}
+\definecolor{ink}{HTML}{19344B}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection.}{.55em}{}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\setlength{\emergencystretch}{2.5em}
+\allowdisplaybreaks
+\hypersetup{pdftitle={Where Prefer-same and Lex-comp first disagree},pdfsubject={De Bruijn cycles, lexicographic compositions, and cross-joins}}
+\title{\color{ink}\bfseries Where Prefer-same and Lex-comp first disagree}
+\author{Research manuscript prepared for Keio}
+\date{28 November 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+The greedy Prefer-same cycle and the Fredricksen--Kessler lexicographic-composition cycle both visit all $2^n$ binary words of length $n$. We determine their first and last unequal bits in the original rotations. For $n\ge10$ the first disagreement leaves $2L_{n-1}-c_n$ bits of the cycle, where $L_j$ is the Lucas number and $c_n$ is an explicit linear function in each residue class modulo four. The proof identifies the Fredricksen--Kessler weaving, with its original seed, with the precise shift-register successor of Sala, Sawada and Alhakim. The cycles differ at exactly $4s_n$ feedback states, where $s_n\sim n\log n/4$. Their entire shortest-path interval under cross-joins is a Boolean cube of dimension $s_n$. Every vertex of this cube has exactly the same running maxima and minima at every prefix length and the same sets of global extremizing positions. In particular all these distinct cycles have the same circular discrepancy. The suffix after the first mismatch occupies a vanishing fraction of the cycle, yet its largest absolute factor imbalance is asymptotically $4/11$ of the discrepancy of the entire cycle, uniformly across the interval. Finally, the construction extends to every alphabet size, including composite sizes, and the original binary greedy cycles admit constant-delay generation with polynomial workspace.
+\end{abstract}
+\section{The two cycles and the questions}
+A de Bruijn cycle of order $n$ lists symbols on a circle so that every length-$n$ word occurs exactly once as a sliding window. In a binary cycle the length is $2^n$. The same collection of windows permits very different orders. Here the two orders being compared come from a greedy choice of individual bits and from a prescribed weaving of run-length blocks.
+
+Let $S_n$ denote the published Prefer-same word. Initialize with the alternating $(n-1)$-word ending in zero and append a one to form the first marked $n$-word. At each further step try the previous bit first and its complement second, choosing the first extension that gives an unmarked $n$-word. Mark it and continue. The emitted word includes the first appended one and has length $2^n$ \cite{SSA}. Let $L_n$ denote the Fredricksen--Kessler word in its published rotation beginning with $1^n0^n$ \cite{FK77}. Section~\ref{sec:lex26} specifies the ordered composition blocks used to define it. The words coincide through order six. At order seven the first difference is at bit 105 of 128.
+
+Fredricksen and Kessler's long-prefix question dates to 1977; Fredricksen subsequently printed a proposed run pattern and congruence for the first departure \cite{FK77,FredSurvey,SSA}. Sala's 2018 Conjecture~4.4.3 asks whether a particular register admits a system of joins producing $L_n$ at every order \cite{SalaThesis}. Sala, Sawada and Alhakim later specified the joins and the seed, and asked in Conjecture~26 (their P4) whether the resulting word is exactly $L_n$. They reported agreement for $n<30$ \cite{SSA}. Our Theorem~\ref{thm:conj26} proves the seeded identity, and Theorems~\ref{thm:lcp26} and~\ref{thm:fk-suffix} give the two ends of the disagreement. All positions count emitted bits, starting at one.
+
+The intermediate problem we use is to determine what moving a collection of short tours can do to a long circular word. Give each tour two permitted attachment sites. Which resulting successor tables still describe a single cycle? Which cuts in those cycles can attain the largest signed prefix sums? For the two published constructions these questions become tractable because deleting their exceptional tours leaves the very same ordered cycle. We determine all the eligible tours, prove that their chords have a matching as interlacement graph, and locate the prefix excursions where their movement can affect a signed sum. The general finite calculation in Section~\ref{sec:localchoices} explains why exponentially many attachment choices can be analyzed at once.
+
+Two further published questions concern generation. P1 of \cite{SSA} asks for constant-time-per-symbol concatenation using polynomial space, and P5 asks for an extension of the Fredricksen--Kessler construction to larger alphabets. Theorems~\ref{thm:constant-delay} and~\ref{thm:qary} use the same derivative rows in both settings. For P5 the binary specialization, including its phase, is proved explicitly. This matters because the classical Fredricksen--Maiorana construction \cite{FM78} also uses necklace concatenation, but its binary specialization is the lexicographically extremal cycle. Fredricksen's survey discusses both notions of generalization \cite[pp.~215--217]{FredSurvey}.
+
+\paragraph{Relation to the corpus and to prior methods.}
+Corpus manuscript [218] studies discrepancy by signed excursions in Euler tours, and bounds it for the greedy Prefer-same cycle \cite{VMRC218}. We use its distinction between the size of a discrepancy and the cuts that realize it. Corpus manuscript [068] uses characters to separate orbit constraints \cite{VMRC68}. In the generation proof a primitive character distinguishes two candidate children obtained by moving a single digit, and bounds the cost at every node. We combine these ideas with the published register descriptions \cite{SSA}, composition weaving \cite{FK77,FredSurvey}, and the relation between cycle joining and concatenation \cite{SSTWconcat}. The proofs below use the actual published successor and reproduce the necessary signed bounds. Earlier work supplies the necklace prefix test \cite{CATneck}, additive lifts \cite{AA,NW}, and the circuit-nullity formula \cite{CohnLempel}. Our use of these facts identifies the attachment sites, their order in each signed lift, and the first and last changed exits. Gabric and Sawada reported equal discrepancies at the orders they tested; their numbered Conjecture~3.1 asks for quadratic growth \cite{GSdis}.
+
+\section{The lexicographic-composition successor}\label{sec:lex26}
+
+Let $n\ge2$ and $N=n-1$. Fredricksen and Kessler's $L_n$ is their binary
+de Bruijn cycle of order $n$, written from the run $1^n$.
+Sala, Sawada and Alhakim ask whether their successor $LC$ gives this
+very cycle \cite[Section 8, Conjecture 26 in the revised preprint]{SSA}.
+The result below identifies the individual conjugate-pair joins.
+\begin{theorem}\label{thm:conj26}
+For every $n\ge2$ the successor $LC$ generates $L_n$. From the $n$-bit
+seed $0\operatorname{alt}(n-1)$, where $\operatorname{alt}(m)$ is the
+alternating word of length $m$ ending in zero, the appended bits give
+the Fredricksen--Kessler rotation beginning with $1^n$.
+\end{theorem}
+
+\paragraph{The original weaving order.}
+A row $c=(c_1,\ldots,c_k)$ is a composition of $N$ that is maximal
+among its cyclic rotations. Write $c=q^e$ in parts with $q$ primitive.
+Let $U_r(c)$ be the alternating-run word having run lengths $q$ and
+initial bit $r$. The row is called even or odd according as the number
+of parts of $q$ is even or odd. This usage concerns one period even
+when the full row repeats that period.
+For any row with a part exceeding one write $c=(u,b,1^t)$ with $b>1$
+and put
+\[
+ F(c)=(u,b-1,1^{t+1}).
+\]
+This is again a row. For a rotation starting at an index $i$ from $2$
+through the position $j$ of $b$, the segment through $b-1$ is strictly
+smaller than the corresponding prefix: that segment before the decrease
+was at most the prefix, which ends strictly before $j$. A later
+rotation starts with one. If $j=1$, the first part is uniquely largest
+unless $F(c)$ is all ones. Thus every image except the all-ones row is
+primitive.
+
+We recall the precise block order of the original weaving
+\cite{FK77,FredSurvey,SawadaCode}. List rows in descending lexicographic
+order. On reading $c$, write $U_1(c)$. If $c$ is odd, write in addition
+$U_0(x)$ for the even rows $x$ such that $F(x)=c$, in their descending
+row order, and finally $U_0(c)$. At the row $(N)$ replace its pair of
+runs $1^N0^N$ by $1^n0^n$. For clarity, the grouping of the
+zero-start column follows also directly from the four operational
+transitions of the original construction. Cases 1 and 3 advance the
+one-start column by one row. At an odd row $c$, Case 2 enters its
+zero-start copy or undoes the decrement in $F$ at a nonunit or at a
+later unit and removes the final unit. Each accepted detour has image
+$c$. Such a detour has even primitive length: its expanded length is
+even since its image, if nonconstant, is primitive of odd length,
+and the test excludes proper repetitions of odd primitive length.
+For the all-ones image the edit is attempted only at odd expanded
+length. From a zero-start even $x=(u,b,1^t)$, Case 4 visits $F(x)$
+directly or, for $t>0$, visits $(u,b-1,2,1^{t-1})$, another even
+preimage with strictly later last nonunit. Each complementary block is
+used once in the original construction. It follows that the detours in
+the episode of $c$ exhaust its even preimages in precisely the stated
+order. This description uses no shift-register identification.
+
+\paragraph{The tree of derivative words.}
+For $w=w_1\ldots w_n$ let $\delta(w)_i=w_i\oplus w_{i+1}$,
+$1\le i\le N$, and put
+$T(w)=w_2\cdots w_n(w_1\oplus w_2\oplus w_n)$. Under $T$, the
+derivative rotates one place left and the old last bit changes by the
+first derivative bit. Conjugation, denoted by a hat, flips the first bit
+of $w$, changing only its first derivative and leaving its last bit fixed.
+The successor $LC$ exchanges the two outgoing $T$-edges at each pair
+$\alpha,\widehat\alpha$, where $\alpha$ ranges over all nonroot
+LC representatives \cite[Theorem 16 and Section 6]{SSA}.
+The root is the alternating orbit. The representative for an ordinary
+orbit is defined from its maximum run-length representative $\sigma$,
+with ties in favor of initial bit one. If the run tuple of $\sigma$
+ends in $v$ unit parts, $\alpha=T^{-(v+1)}\sigma$. The two constant
+singletons use themselves as representatives.
+
+Encode a row as the binary word
+\[
+ Z(c)=0^{c_1-1}1\cdots0^{c_k-1}1.
+\]
+These are exactly the least rotations of the nonzero derivative
+necklaces. Indeed the zeros before each one specify a composition and
+a larger next part gives a smaller derivative rotation. Starting inside
+a nontrivial zero run shortens that first run.
+If $m$ is the bit length of $Z(q)$, then $m$ is the least bit period.
+Let $l$ be the number of parts of $q$. A full turn of $m$ derivative
+positions changes the last-bit sign by $l\bmod2$. Thus an even row
+gives two $T$-orbits with raw canonical bit labels $X=U_1(c)$ or
+$X=U_0(c)$; an odd row gives one orbit with raw labels
+$X=U_1(c)U_0(c)$. Here and below a raw label at time $i$ is the
+\emph{old last bit} of the state on the outgoing edge.
+The emitted new bits give the same circular word, shifted by one.
+
+Number derivative positions from $0$. If $Z(c)$ contains both symbols,
+write $p$ for its last zero. For the lift of the canonical derivative
+with first bit $r$, its $n$-bit run tuple is $(c_1,\ldots,c_k,1)$.
+This maximizes run-length encoding in its orbit: a start inside a run
+has first run strictly smaller than the largest one, while starting at
+a run boundary reduces comparison to the cyclic compositions.
+The two available tie signs are in a single orbit exactly for odd $l$;
+in that case $r=1$ is chosen. The tuple has $v=N-p-1$ terminal
+unit parts (the final $1$ of $Z(c)$ counts toward the trailing string
+of ones), so $T^{-(v+1)}\sigma$ starts its derivative at $p$.
+In particular its first derivative bit is zero.
+On the virtual length-$N$ traversal ending at $\sigma$, position zero
+has old last bit $r$: the last bit at $\sigma$ is $r\oplus(k\bmod2)$,
+and going backward $N$ steps toggles it $k\bmod2$ times.
+Consequently the old-last labels on this traversal are the length-$N$
+prefix of $X^\infty$ in the sign convention above, and its occurrence
+at $p$ is $\alpha$. This observation specifies the phase also for a
+properly periodic row.
+
+Conjugation replaces that last zero of $Z(c)$ by one, leaving
+the aligned word $Z(F(c))$. By the equality of the last bit at the two
+states, their canonical initial labels in this alignment agree: their
+derivative prefixes of length $p$ agree. Thus the child attaches at
+position $p$ in the parent lane with initial bit $r$. A lane is one
+canonical run block of the indicated sign. Odd children attach only
+to the one-start lane; an even row attaches by its two separate
+orbits, one to each sign. A child of a nonroot, nonconstant parent
+always has pivot strictly later than the parent's pivot, since its
+new zero lies in the parent's terminal string of ones.
+If a parent has children it is primitive, except for the all-ones root
+(row $(1^N)$); this follows from the strict maximality of $F(c)$ above.
+Nonroot periodic rows are therefore leaves. For the root there is a
+single child label $01^{N-1}$ at position zero, with the eligible signs
+just described. The omitted all-zero derivative gives the two constant
+singletons. Their conjugates attach to $0^{N-1}1=Z((N))$ at its last
+position $N-1$, in the matching sign lane, since both last bits equal
+the constant sign. For $N=1$ the four bits are verified directly.
+
+\paragraph{Straightening an excursion.}
+We give the word calculation because the parent map alone does not
+determine the order of output. Exchanging two outgoing edges splices
+a child tour before the continuing parent edge. Label that first
+switched edge by the old last bit of the child representative, which
+equals the parent's last bit at its conjugate. After visiting the
+child through its other edges, the switched return from its representative
+has the parent's label, for the same reason. Iterating this operation
+down the rooted tree gives ordinary insertion of a whole child
+excursion at each indicated parent position. All statements here
+concern literal bit labels and remain true when two states with the
+same last bit have different derivatives.
+
+For an orbit with raw canonical word $X$, define $B$ lane by lane:
+before a canonical lane write the straightened words $B'$ of all its
+children in increasing pivot order, then write that raw lane. For
+a two-lane orbit take the one-start lane first. For a child attached
+at $p$, let $T_p$ be the excursion emitted from its attachment until
+control returns to the triggering parent position, excluding the
+parent edge on resumption. Then
+\[
+                     P T_p=B P,
+ \qquad P=X^\infty[0:p),                                     \tag{1}
+\]
+where the prefix has length $p$. For a leaf, $T_p$ is one period
+of $X^\infty$ beginning at $p$, so both sides are its prefix of length
+$p+|X|$ from position zero. This proof permits $p\ge|X|$, which can
+occur for a periodic leaf. Constants satisfy the same identity with
+their one-letter word at $p=N-1$.
+For a nonroot internal orbit, the row is primitive, and its entrance
+lies in its first lane with $p<N$. Every insertion in that first lane
+lies strictly later than $p$; the remaining insertions are in the
+second lane if one is present. Hence prepending $P$ to the excursion
+produces one full decorated canonical word from position zero, followed
+by the same undecorated $P$. At a child pivot $p'$ in any lane the
+raw prefix of that lane equals the corresponding child's prefix
+$X'^\infty[0:p')$, by the aligned derivatives and sign agreement.
+Apply (1) for the child: its straightened word is moved in front
+of the raw lane prefix, which is restored and continues to the next
+pivot. Repeating in chronological order produces $B$ and proves (1)
+by induction. Applying the same reductions at the root, starting at
+its positive canonical position, shows that the successor's circular
+word is the root's two straightened lanes.
+
+\paragraph{Identification and anchor.}
+In the one-start lanes, dropping the sign leaves precisely the tree
+on the canonical row words obtained by flipping the last zero to one.
+Its postorder, with children visited in increasing pivot order, lists
+the row words in increasing binary lexicographic order. Indeed,
+descendants of a word $Y$ with last zero at $p$ are exactly the
+canonical words that agree with $Y$ through $p$: repeatedly deleting
+their later zeros takes them back to $Y$, since every intermediate
+parent is canonical. For a child pivot $j$ its descendants have
+the parent's bits through $j-1$ and a zero at $j$. All descendants
+with a smaller $j$ therefore precede those with a larger $j$, and
+all precede the parent. The root case is identical with empty
+prefix. This gives exactly the descending composition order.
+A zero-start orbit of any even row is a leaf, since a preimage of a
+primitive row of even expanded length has odd expanded length and
+hence odd primitive part-count; such a preimage attaches only at
+a one-start lane. A periodic even row has no children. Thus at an odd
+row $c$ its negative lane lists just the negative copies of the even
+preimages of $c$, in descending row order, followed by $U_0(c)$.
+The two constant leaves give one more copy of each corresponding bit
+at $(N)$, converting its two runs to $1^n0^n$. These are exactly
+the original blocks, signs and order.
+
+For $N\ge3$ the last nonterminal row is $s=(2,1^{N-2})$.
+For odd $N$ it is even, and the last $N+1$ symbols are $U_0(s)0$.
+For even $N$ it is odd, and the word ends in $U_0(s)10$.
+In either case the suffix of length $N+1$ is $0\operatorname{alt}(N)$.
+For $n=2,3$ the strings are $1100$ and $11100010$, with the same
+suffix property. The unique $n$-bit seed therefore precedes the
+displayed $1^n$ run in the successor's circular word.
+This proves the asserted linear as well as cyclic equality.
+\qed
+
+\section{The first disagreement with Prefer-same}\label{sec:exactlcp}
+Write $J_n$ for the common-prefix length of Prefer-same and Lex-comp in
+the rotations starting with $1^n$, and $L_N^{\rm Luc}=
+\varphi^N+(-\varphi)^{-N}$, where $N=n-1$ and
+$\varphi=(1+\sqrt5)/2$. The following gives the individual state of
+first disagreement as well as its precise position.
+
+Fredricksen's survey \cite[pp.~214--215, Section~3(g)]{FredSurvey}
+constructs a sequence of span $n+1$ from compositions of the integer
+denoted there by $n$. That integer is $N$ here. Its conjectured first
+departure is marked by a composition consisting of an initial string of
+twos, a string of $t$ ones, and a final two, with
+$4-t\equiv N\pmod4$. The theorem gives the exact witnessing window
+and the differing bit. The window has $t\in\{1,2,3,4\}$, fixing the
+representative of the residue class. A sliding window and a designated
+composition block are distinct objects here. In particular the displayed
+noncanonical run tuple occurs as a window in the greedy sequence.
+
+\begin{theorem}\label{thm:lcp26}
+For $n\ge10$ the common-prefix length is
+\[
+ J_n=2^n-2L_N^{\rm Luc}+
+ \begin{cases}
+ 2n-3 & n\equiv0\pmod4,\\
+ 10n-7 & n\equiv1\pmod4,\\
+ 6n-7 & n\equiv2\pmod4,\\
+ 2n+1 & n\equiv3\pmod4 .
+ \end{cases}
+\]
+For $n=7,8,9$ it is $104,211,477$, respectively; through order six
+the two cycles agree. For every $n\ge7$, take the largest $y$ with
+$z=n-2y\ge2$ and $y+z$ odd. The first differing successor is at the
+first-bit conjugate of the word starting in zero with run tuple
+$(2^y,1^z)$. At the differing position Lex-comp writes one and
+Prefer-same writes zero. The $N$-bit window ending at that zero has
+run tuple $(2^{y-1},1^{z-1},2)$. In particular $2^n-J_n\sim2\varphi^{n-1}$.
+\end{theorem}
+\begin{proof}
+Retain the tree and zero-based derivative positions from
+Theorem~\ref{thm:conj26}. For the linearization let $\omega_0$ be the
+seed $0\operatorname{alt}(N)$ and $\omega_i$ the state after $i$ steps;
+a first disagreement of the successor at $\omega_i$ gives $J_n=i$.
+
+The only representative changes between the two successors arise in
+SSA's same-special orbits \cite[Section 6]{SSA}. In such an orbit the
+Prefer-same representative $\sigma$ starts and ends in zero, with run
+tuple $(2,1^{2x})^a1^t$, $x\ge0$, $a,t\ge2$. Thus $a+t$ is odd.
+The $LC$ representative $\alpha$ is in the same negative even orbit.
+Four states can see a changed successor: these two representatives and
+their first-bit conjugates. Put $d=2x+2$. The canonical derivative
+of $\sigma$ is $(01^{d-1})^a1^{t-1}$. Changing its last zero to one gives
+the parent in the $LC$ tree. Its conjugate $\widehat\alpha$ occurs at
+the deleted zero, in the negative parent lane. Changing the first
+zero to one instead gives the derivative of $\widehat\sigma$: its least
+rotation begins at the next original zero, at position $d$, because the zero preceding this next zero has the unique enlarged cyclic gap. For $a=2$ it is the sole remaining zero. Thus
+$\widehat\sigma$ is in the same parent at position $N-d$ and in the
+\emph{positive} lane. Indeed its last bit is zero, and in the preceding
+$N-d$ derivative positions there are $a-1$ zeros, so the sign change
+is $N-d-a+1\equiv a+t\equiv1\pmod2$.
+All four derivatives avoid adjacent cyclic zeros. For the orbit that will produce the first disagreement ($x=0$, $a=y$,
+$t=z$), $\sigma$ and $\alpha$ are distinct. Its derivative
+$(01)^y1^{z-1}$ has a single long gap between successive zeros and
+hence least period $N$, while the inverse shift from $\sigma$ to
+$\alpha$ has length $z+1<N$. The state $\widehat\sigma$ itself has
+unequal first bits, so it is neither successor's representative.
+Its conjugate $\sigma$ is the Prefer-same representative in its own
+orbit and cannot be the LC representative of another orbit. Thus
+there is an actual change of successor at this pair.
+
+Call a derivative with adjacent cyclic zeros high. Exactly
+$L_N^{\rm Luc}$ length-$N$ words are not high: these are counted
+by the trace of the $N$th power of the zero-one transition matrix
+$\left(\begin{smallmatrix}0&1\\1&1\end{smallmatrix}\right)$.
+Let $u_r=(2^r,1^{N-2r})$. At time $1$ we are in the alternating
+root with last bit one. At time $2$ we are in the positive traversal
+of $u_1$ at position one: its zero-position entrance has just fired.
+Position one is the attachment of $c=(3,1^{N-3})$, whose derivative
+is $001^{N-2}$. Every canonical high derivative starts with $00$,
+so lies in the unsigned subtree of $c$, including the constant leaves.
+In the signed tree all such states descend from the positive copy of
+$c$, except the negative copy of $c$ itself when $N$ is even. That
+negative copy is a leaf with $N$ states. This follows since both
+signed copies of any even descendant attach to the two lanes of
+its single odd parent, and an odd row attaches to a positive lane.
+Thus the initial high excursion occupies $\omega_3$ through
+$\omega_{M+2}$ with
+\[
+                  M=2^n-2L_N^{\rm Luc}-N\mathbf1_{2\mid N}.
+\]
+There is no changed state in it. More explicitly, the unordered pair
+of derivatives at $\omega_0,\widehat\omega_0$ consists of $1^N$ and
+$01^{N-1}$. The same holds at $\omega_1,\widehat\omega_1$. At
+$\omega_2,\widehat\omega_2$ the derivatives are $1^{N-1}0$ and
+$01^{N-2}0$. The first has a single zero and the second has cyclically
+adjacent zeros. No representative of a same-special orbit occurs
+among these pairs, since every such representative has at least two
+isolated cyclic zeros.
+
+Suppose $n\ge11$ and set $b=y-1$. Then $b\ge3$, $2\le z\le5$. After
+the excursion, $\omega_{M+3}$ lies in the positive lane of $u_1$ at
+position two. This is the attachment of $u_2$. The ensuing traversal
+follows the positive chain $u_2,\ldots,u_b$: for $r\ge2$ the last zero
+of $Z(u_r)$ has position $2r-2$, and its earliest child pivot is $2r$.
+A zero at $2r-1$ would create adjacent zeros away from the initial
+$01$, violating least rotation. The state immediately after entering
+$u_b$ is $\omega_{M+2b}$ at phase $2b-1$.
+No intervening state of a positive lane can be one of the negative
+special representatives or $\widehat\alpha$. For $r\ge2$ a special
+parent $u_r$ with at least two initial twos must have $x=0$, and then
+the other changed state $\widehat\sigma$ is at phase $N-2$, strictly
+later than the visited phases for $r<b$. For $r=1$ a special parent
+would have $a=2$, and $N-d=d+t-1>2$, so its positive changed state
+was not visited either.
+
+All descendants of $u_b$ have at least $b$ initial twos: the fixed
+derivative prefix goes through zero at $2b-2$, and the following bit
+must be one since the label starts in $01$. (The constant derivative
+is outside this subtree.) Among special labels and their parent labels
+in this subtree there is only the choice $x=0$, $a=y$. Indeed an
+individual special label has $a$ twos and its parent $a-1$; admissible
+$a$ have the same parity as $y$ for $x=0$ and $a\le y$. Since $b=y-1$,
+these inequalities force $a=y$. Its two representatives lie in the
+negative child orbit, reached in the second parent lane,
+and $\widehat\alpha$ lies in that second lane. The first possible and
+actual differing state is therefore $\widehat\sigma$ in the positive
+lane of $u_b$ at phase $N-2$.
+Subtracting its entrance phase, $J_n=M+N-1+\Sigma$, where
+$\Sigma$ is the number of states in the positive child excursions
+with pivot strictly before $N-2$. The state at $N-2$ is counted
+before its outgoing edge, so a child attached there is excluded.
+The state $\widehat\sigma$ starts with $10$ and ends with zero, so the
+ordinary PRR next bit is one. Here Prefer-same flips that bit and
+Lex-comp keeps it. Dropping the first two bits of $\widehat\sigma$
+and appending the zero gives the stated length-$N$ run tuple.
+
+Here $N=2b+z+1$. The descendants contributing to $\Sigma$ have
+canonical derivative $(01)^b w$ with $|w|=z+1$ and at least one zero
+among the first $|w|-2$ places of $w$. For this short tail and $b\ge3$,
+canonicality requires either global alternation or a word avoiding
+$00$ that ends in $11$. A nonalternating word ending in $01$ has a
+strictly smaller rotation formed by extending its initial alternating
+stretch backwards. Conversely the initial $b$ or more pairs $01$ are
+the unique longest stretch in a word ending in $11$, since every
+other stretch lies in a tail of at most six bits ending in $11$ and
+has at most two pairs. Those words are all primitive.
+Each label contributes twice its least period, except for a direct
+even child, for which the negative copy is deferred to the negative
+parent lane. The direct children are precisely the tails having a
+single zero. Their number of ones in the entire label is $b+z$,
+which is even since $y+z$ is odd. This gives the following complete
+tail table; the globally alternating label has period two.
+\[
+\begin{array}{c|l|c}
+z&w&\Sigma\\ \hline
+2&011&N\\
+3&0101,\,0111,\,1011&2N+4\\
+4&01011,\,01111,\,10111,\,11011&5N\\
+5&010101,\,010111,\,011011,\,011111,\,101011,\,101111,\,110111,\,111011
+ &10N+4
+\end{array}
+\]
+The pairs $(n\bmod4,z)$ are $(0,2),(1,5),(2,4),(3,3)$.
+In particular the string of ones has $t=z-1$, with
+$4-t\equiv N\pmod4$. Substitution gives the four residue classes
+in the theorem.
+
+For orders $2$ through $10$, directly enumerating the canonical
+composition rows and running Prefer-same from its alternating seed gives
+the common-prefix lengths $4,\allowbreak 8,\allowbreak 16,\allowbreak 32,\allowbreak 64,\allowbreak 104,\allowbreak 211,\allowbreak 477,\allowbreak 925$, respectively.
+At the four first disagreements, the parameters $(y,z)$ are
+$(2,3),(3,2),(2,5),(3,4)$, in each case at the state
+$\widehat\sigma$. The small-order verification listing gives the full
+enumeration, including the signs of the mismatching bits and the run
+tuple of the conjugate state. These computations involve at most
+$1024$ bits per cycle. They also check the $n=10$ residue formula.
+\end{proof}
+
+\section{The last disagreement with Prefer-same}\label{sec:exactsuffix}
+Write $B_n$ for the common-suffix length in the same rotations as
+Theorem~\ref{thm:lcp26}. Whereas the first disagreement leaves a tail
+of order $\varphi^{n-1}$, the terminal stretch of agreement has
+linear length at odd orders and quadratic length at even orders.
+\begin{theorem}\label{thm:fk-suffix}
+For $2\le n\le6$, $B_n=2^n$. For odd $n\ge7$,
+\[
+ B_n=\begin{cases}
+ (5n+1)/2,&n\equiv1\pmod 4,\\
+ 2n,&n\equiv3\pmod 4.
+ \end{cases}
+\]
+For even $n\ge8$,
+\[
+ 3B_n=\begin{cases}
+ n^2+39n-27,&n\equiv0\pmod6,\\
+ n^2+7n-3,&n\equiv2\pmod6,\\
+ n^2+19n-11,&n\equiv4\pmod6.
+ \end{cases}
+\]
+\end{theorem}
+\begin{proof}
+Put $W=2^n$, $N=n-1$. Throughout this proof traverse the ordinary
+$LC$ cycle, with $\omega_i$ the $n$-bit state after $i$ output symbols,
+$0\le i\le W$, and $\omega_W=\omega_0=0\operatorname{alt}(N)$.
+Let $D$ be the set of states where the two successors differ. Since both
+are permutations and agree outside $D$, they have the same image of $D$.
+At every point of this image their predecessors differ, and at every
+other point the predecessors agree. Suppose $\omega_i$ is the last
+state in $D$ during the traversal, $1\le i<W$, with $i>N$.
+Starting backwards at the common terminal window, both walks therefore
+agree through $\omega_{i+1}$. Its bits occupy output positions
+$i+1-N,\ldots,i+1$ (one-based). Its two predecessors have different
+first bits and the same final $N$ bits. The last disagreement has index
+$i-N$, and hence
+\begin{equation}\label{eq:last-exit-count}
+ B_n=N+(W-i).
+\end{equation}
+The locations identified below are after the initial $1^n0^n$ block
+and before the terminal state.
+
+\paragraph{Locating the last changed state of one special.}
+Use the positive and negative lanes of Theorem~\ref{thm:conj26}.
+In a nonroot primitive orbit, its local states, omitting excursions,
+are $T^j\alpha$, $1\le j\le |C|$, with $\alpha$ the ordinary
+representative. A child enters immediately after its attachment
+state and its final local state is its representative.
+Express a least circular derivative with zeros by the cyclic list
+of the distances between successive zeros, starting at the least
+rotation. The gap list is then lexicographically least among its
+rotations: at the first difference the smaller gap reaches its next
+zero sooner. In a special the list has the form
+\[
+          (d^{a-1},d+t-1),\qquad d\ge2\text{ even},\quad
+          a,t\ge2,\quad n=ad+t,\quad a+t\text{ odd}.
+\]
+Here $d^{a-1}$ denotes $a-1$ consecutive copies of $d$. The special
+orbit is the zero-start lift with representative $s$ in Prefer-same
+and ordinary representative $\alpha$ in $LC$. The unique long gap makes
+the derivative primitive. Its weight $N-a$ is even, so the negative
+orbit has length $N$ and is a leaf. The two representatives are distinct,
+since the canonical derivative of $s$ starts at its first zero and that
+of $\alpha$ at its last zero, a different rotation.
+
+The four states $s,\alpha,\widehat s,\widehat\alpha$ all have altered
+exits. The two representatives begin with equal adjacent bits and
+their conjugates begin with unequal bits. Representatives of different
+specials lie in disjoint orbits, and conjugation is injective,
+so no exchanges cancel. In the common parent, the last zero has
+position $p=(a-2)d$ in its canonical derivative (for $a=2$, $p=0$).
+The parent is primitive and its derivative has odd weight, hence
+it has a single orbit of size $2N$. Its positive and negative visits
+to the pivot of this child occur at local times $d$ and $N+d$.
+Indeed the child pivot is $p+d$ and the two lanes are separated by
+$N$ steps. As computed with the derivative and its initial sign in
+Theorem~\ref{thm:lcp26}, $\widehat s$ is in the positive parent lane
+at phase $N-d$, or local time $N-d-p=d+t-1$.
+In particular
+\[
+                 d<d+t-1<N+d .
+\]
+The ordinary attachment $\widehat\alpha$ is the parent state at time
+$N+d$. The negative child follows it and returns at $\alpha$. Thus
+the last of the four changed states in the ordinary traversal is
+always $\alpha$, at the end of the corresponding negative-leaf
+excursion. This local description includes the one-zero parent.
+
+\paragraph{Odd order.}
+Suppose $n\ge7$ is odd. Then $N=2h$ is even and the one-zero
+derivative has a single two-lane orbit $V$ of size $2N$. Its
+two-zero children have gaps $(d,N-d)$, $1\le d\le h$.
+For $d<h$ these labels are primitive with even weight. Their
+positive and negative copies attach at times $d,N+d$ of $V$.
+Since $a$ is even, a special has either two zeros or at least four.
+Every special with at least four zeros is within a positive two-zero
+child subtree, all of which finish before local time $N$ of $V$:
+a negative two-zero copy is a leaf. Periodic rows are leaves as well.
+For $a=2$ precisely the even $d<h$ give special leaves. In fact
+$t=n-2d$ is odd and at least three, whereas $d=h$ would give $t=1$.
+Let $d_*$ be the largest even integer less than $h$. Thus the
+last changed exit is at the end of the negative child with gap $d_*$.
+
+There remain $N-d_*$ local states of $V$ after this child. For each
+$d_*<d<h$ there remains one negative leaf of $N$ states. At $d=h$
+the derivative has period $h$, with weight $h-1$ per period.
+If $h$ is odd it has two $h$-state leaves, one entered in each
+lane, so the second remains. If $h$ is even it has a single
+$N$-state leaf entered in the positive lane and none remains.
+There is also the final alternating root state. Thus
+\[
+ W-i=N-d_*+N(h-1-d_*)+\mathbf1_{h\ {\rm odd}}h+1 .
+\]
+With $d_*=h-1$ for odd $h$ and $d_*=h-2$ for even $h$,
+\eqref{eq:last-exit-count} gives the claimed values.
+
+\paragraph{Even order.}
+Suppose $n\ge8$ is even, and put $h=(N-1)/2$. The one-zero
+derivative has two $N$-state orbits; its negative copy is a leaf.
+Every two-zero label $(d,N-d)$, $1\le d\le h$, is primitive with
+odd weight. Its single two-lane orbit enters the positive one-zero
+orbit at time $d$. We have $a$ odd, $a\ge3$. The two-zero ancestor
+of a special with minimum gap $d$ is exactly $(d,N-d)$:
+deleting rightmost zeros preserves its first two zeros. Let $g$
+be the largest even integer with $3g\le n-2$, and set
+$z=n-3g\in\{2,4,6\}$. Thus all changed negative leaves lie in
+two-zero branches $d\le g$, and the last affected branch $X$,
+with $d=g$, really is affected by $(a,t)=(3,z)$.
+
+Inside $X$, every special with more than three zeros descends from
+a positive three-zero child because negative three-zero orbits are
+leaves. Positive child excursions start and finish in the first local
+pass of $X$. The only three-zero special here has gaps
+$(g,g,g+z-1)$. It attaches at local time $N+g$ in the second pass
+and its final state is the last changed exit. After it there remain
+$N-g$ local states of $X$. Its later attachments are exactly the
+negative three-zero leaves whose canonical gap lists are
+\[
+          (g,e,N-g-e),\qquad g<e\le N-2g-1.
+\]
+Indeed they attach at local time $N+e$. The last gap must exceed $g$,
+since a smaller gap would violate minimality, and equality would give
+the earlier rotation $(g,g,e)$. Conversely a strictly larger last
+gap makes $g$ uniquely smallest, giving a primitive label and
+an $N$-state negative leaf. There are $z-2$ such leaves.
+
+Next there remain $N-g$ local states of the positive one-zero parent.
+The branches at later times $d>g$ contain $2N(h-g)$ two-zero states.
+Their deeper states have exactly three zeros: their least gap is at
+least $g+1$, and $4(g+1)>N=3g+z-1$ since $g\ge2$ and $z\le6$.
+All three-zero states with all gaps at least $g+1$ do occur in
+these branches, by deleting their last zero. Their number is
+\[
+  \frac{2N}{3}\binom{z-2}{2}.
+\]
+To count even the periodic cases, mark a zero in an indexed circular
+derivative. There are $N$ choices for its position. Subtracting
+$g+1$ from each of the three ordered gaps leaves total $z-4$, with
+$\binom{z-2}{2}$ solutions (zero when $z=2$). Divide by the three
+possible marks and multiply by the two bit lifts of each indexed
+derivative. Finally the other alternating root state and the
+negative one-zero leaf give $1+N$ states. The root order follows
+from the anchor in Theorem~\ref{thm:conj26}: its positive state
+starts the positive one-zero excursion, and its other state precedes
+the negative one-zero excursion. In odd order it has no negative
+one-zero excursion. Combining the counts gives
+\[
+ B_n=N+(N-g)+N(z-2)+(N-g)+2N(h-g)
+      +\frac{2N}{3}\binom{z-2}{2}+1+N .
+\]
+Substitute $g=(n-z)/3$ with $z=6,2,4$ in the respective classes
+$n=0,2,4\pmod6$. This gives the three polynomials.
+For $n\le6$ there is no admissible special, proving identity.
+\end{proof}
+
+As a check on the two output anchors and the indexing, the original
+lexicographic-composition algorithm and direct greedy Prefer-same
+give the following first and last unequal bit positions, counted
+from one. Both positions are in the emitted strings, without the seed.
+\[
+\begin{array}{c|rrrrrr}
+ n&7&8&9&10&11&12\\ \hline
+ \text{first}&105&212&478&926&1826&3720\\
+ \text{last}&114&217&489&931&2026&3901
+\end{array}
+\]
+
+\section{The complete feedback difference and a common cycle}
+Let $P_n=S_n$ and $L_n$ be the Prefer-same and Lex-comp cycles and let
+$N=n-1$. We consider their permutations of the $2^n$ binary
+$n$-states and label each step by the old last bit of its departure
+state. Such labels give the associated bit cycle up to rotation.
+Write $K=\lfloor(n-2)/2\rfloor$, and put
+$D(m)=\sum_{i=1}^m\lfloor m/i\rfloor$ for $m\ge0$.
+Define
+\[
+ s_n=\begin{cases}
+ D(\lfloor K/2\rfloor),& n\text{ odd},\\
+ D(K)-D(\lfloor K/2\rfloor)-K,&n\text{ even}.
+ \end{cases}
+\]
+\begin{theorem}\label{t:exact-edits}
+The two successors differ at exactly $4s_n$ states.
+Their relative permutation is a product of $2s_n$ disjoint
+transpositions, so $2s_n$ exchanges of pairs of outgoing edges are
+necessary and sufficient to turn one successor into the other.
+Both cycles contain the same circular subsequence of
+$2^n-(n-1)s_n$ distinct $n$-states in the same order. It results by
+excising $s_n$ disjoint contiguous tours of length $n-1$ from each
+cycle. The two collections of excised tours are identical up to
+individual cyclic rotation. Consequently the cyclic bit strings admit a
+common subsequence of at least $2^n-(n-1)s_n$ bits, and their
+cyclic insertion--deletion distance is at most $2(n-1)s_n$.
+\end{theorem}
+\begin{proof}
+The exceptional run tuples have the form
+$(2,1^{2x})^a1^t$ with $x\ge0$, $a,t\ge2$, $a+t$ odd and
+$n=da+t$, where $d=2x+2$. These are the same-special representatives
+of \cite[Section 6]{SSA}. Conversely each such tuple represents a
+negative even orbit: the derivative $(01^{d-1})^a1^{t-1}$ has a unique
+long gap, hence is primitive; starting at the zero just after that gap
+gives its least rotation and the initial negative bit picks one of the
+two lifts. The number of ones in that derivative is $N-a$, even by the
+parity condition. Thus the tuples count actual orbits bijectively.
+For a fixed $a\ge2$, the possible even $d$ number
+$\lfloor K/a\rfloor$. The parity of $a$ is opposite that of $n$.
+Summing over even $a$ gives $D(\lfloor K/2\rfloor)$; summing over
+odd $a\ge3$ gives the second formula.
+
+Within each exceptional orbit the two representatives are distinct:
+their canonical derivative phases are $0$ and $p=(a-1)d$,
+with $0<p<N$. Both representatives start with equal bits. Their
+first-bit conjugates start with unequal bits; conjugation is injective.
+Representatives from different orbits are distinct, and neither of
+these two pairs is a switch for an unchanged orbit. Thus the two switch
+sets differ by exactly two disjoint conjugate-pair transpositions per
+exceptional orbit. For either successor the underlying PRR permutation
+is composed on the right with its product of switches. All switches in
+the union are disjoint or identical, so the relative permutation has
+the stated cycle type, up to conjugation depending on the order of
+composition. A transposition changes the number of permutation cycles
+by one, proving the minimum even if arbitrary pairs may be exchanged.
+Intermediate permutations in this distance need not be single cycles.
+
+Erase the joins from all the exceptional orbits in both constructions.
+All remaining switches now agree. In the $LC$ tree each exceptional
+negative even orbit is a leaf: a nonconstant child of any even row must
+have odd expanded part count, hence odd primitive part count and may
+attach only in the one-start lane. The two constant orbits attach
+to the distinct $(N)$ row. Reattaching an exceptional leaf using the
+Prefer-same switch joins it to an odd orbit, since conjugation changes
+one of the zeros of its derivative to a one, giving the parent described
+in Section~\ref{sec:exactlcp}; it cannot acquire an exceptional child
+this way. Equivalently, with the exceptional joins removed there is
+one cycle on the remaining states and $s_n$ untouched PRR cycles of
+length $N$. Each of the two full tours inserts these isolated leaf
+cycles into that same remaining cycle. Its cyclic order is preserved.
+Individual leaf excursions visit their raw PRR cycles from different
+entrance states and therefore differ only by rotation. Finally retain
+the old-last-bit labels on the common subsequence to obtain the
+asserted bit edit bound.
+\end{proof}
+
+For scale, the elementary Dirichlet hyperbola identity
+$D(m)=2\sum_{j\le\sqrt m}\lfloor m/j\rfloor-\lfloor\sqrt m\rfloor^2$
+gives $D(m)=m\log m+(2\gamma-1)m+O(\sqrt m)$, where $\gamma$ is
+Euler's constant. Thus
+\[
+ 4s_n=n\log n+
+ \begin{cases}
+ (2\gamma-1-\log4)n,&n\text{ odd},\\
+ (2\gamma-3)n,&n\text{ even}
+ \end{cases}
+ +O(\sqrt n).
+\]
+In particular only order $n\log n$ entries of the $2^n$-entry
+feedback table change. The common-backbone bit edit bound is
+$O(n^2\log n)$.
+
+\paragraph{The common factors of every length.}
+When $s_n>0$, write the $4s_n$ changed states in their cyclic order on
+$P_n$. Let $\ell_1,\ldots,\ell_{4s_n}$ be their consecutive cyclic
+distances in steps. Deleting the differing outgoing edges gives the
+same directed graph in both cycles. It consists of $4s_n$ maximal
+paths on $\ell_i$ vertices, with isolated vertices counted as paths.
+For $r\ge0$ the exact number of binary words of length $n+r$ occurring
+in both circular words is therefore
+\[
+                   \sum_{i=1}^{4s_n}(\ell_i-r)_+ .
+\]
+Indeed a common factor identifies its initial $n$-state uniquely in
+each cycle, and its next $r$ steps must be common edges. In particular
+the longest common circular factor has $n-1+\max_i\ell_i$ bits.
+The paths give the unique minimal partition of the
+cyclic state order into common contiguous directed paths.
+
+\paragraph{An isometric cube in the cross-join graph.}
+The vertices of the binary cross-join graph are de Bruijn cycles up to
+rotation. An edge exchanges the successors at two conjugate pairs:
+the first exchange splits the cycle into two and the second reconnects
+them into one. The $s_n$ choices of leaf attachment are independent.
+Starting from the common backbone, attach each of the $s_n$ missing
+cycles using either its $LC$ pair or its Prefer-same pair.
+The parent states all lie in the backbone, and no two choices use a
+common switch state. Every choice therefore gives a single de Bruijn
+cycle. Changing one choice splits off this leaf and rejoins it at its
+other attachment, which is precisely one cross-join.
+For two choices differing at $h$ leaves, the successor tables differ
+at $4h$ states. Any path between them in the full cross-join graph has
+length at least $h$, since one edge changes four entries. Flipping the
+$h$ chosen coordinates realizes equality. Thus the $2^{s_n}$ cycles
+form an isometric hypercube in that graph. Prefer-same and Lex-comp
+are antipodes at distance $s_n$. All vertices have
+the same $2^n-Ns_n$-state backbone. The number of cycles in this
+family is $\exp((\log 2)n\log n/4+O(n))$ as $n\to\infty$.
+
+
+\paragraph{Every shortest path stays in the cube.}
+In fact any two choices differing at $h$ coordinates have exactly $h!$
+shortest paths in the full cross-join graph. Their entire geodesic
+interval is the subcube on these coordinates. To see this, along a
+shortest path the discrepancy in the two feedback tables must decrease
+by four at every step. Hence both conjugate pairs of each step must
+be differences from the target. At a cube vertex the two available
+swaps at each differing leaf consist of removing its current attachment
+and adding its alternative. If either selected swap is a removal,
+perform it first. It isolates the whole leaf; the second swap must
+meet that leaf in order to reconnect it, so must be its own addition.
+
+It remains to rule out two simultaneous additions. On a directed cycle
+two disjoint swaps preserve a single cycle if and only if their
+endpoints interlace: the first swap splits the circle along its chord,
+and the second reconnects the two components exactly when one endpoint
+lies on each side. Each addition chord has one endpoint in its own
+leaf excursion and the other at the alternative site on the same
+parent orbit. Collapsing the current leaf excursion projects the two
+endpoints to the two possible sites: the positive lane at $N-d$ and
+the negative lane at $(a-1)d$, as computed in Section~\ref{sec:exactlcp}.
+This projection preserves endpoint order across distinct chords whenever
+the sites are distinct. It only removes stretches without other
+endpoints and slides an endpoint from inside its own leaf to its site.
+
+For chords with distinct parents, use the underlying rooted orbit tree,
+which is the same at all cube vertices. If one parent is ancestral to
+the other, then both endpoints of the descendant chord lie strictly
+inside the single excursion from the ancestor toward that parent.
+Neither endpoint of the ancestor chord lies there, since these are an
+ancestor site and a point in its own terminal exceptional leaf. If
+neither parent is ancestral to the other, their respective subtree
+excursions are disjoint. Neither configuration interlaces.
+
+For chords on the same parent, its canonical derivative has $a-1$
+zeros. If $a-1\ge2$, their consecutive gaps between the first and
+second zero determine $d$, and $n=da+t$ determines $t$. Thus two
+distinct leaves on one parent require $a=2$. Both parent lanes are
+traversed forward, with the positive one followed cyclically by the
+negative one. For $d_1<d_2$ the positive sites have the opposite order
+$N-d_2<N-d_1$, while the negative sites have order $d_1<d_2$.
+The two chords are nested, and their four sites are distinct regardless
+of which choice is currently active. This rules out two additions.
+All shortest paths therefore change just one leaf to its target
+attachment at each step. Conversely all orders of doing this work.
+
+\paragraph{Circuit counts on the entire face of feedback choices.}
+Label the $2s_n$ differing conjugate-pair swaps relative to $L_n$ by
+$R_i,A_i$ for the removal and addition at leaf $i$. On the initial
+cycle the chords $R_i,A_i$ interlace: removal isolates that leaf and
+its own addition reconnects it. No $R_i$ interlaces a chord of another
+leaf, since both endpoints of such a chord remain on the other
+component after the removal. No two addition chords interlace by the
+parent-site argument above. Thus the interlacement graph is the
+disjoint union of $s_n$ edges. For every subset $B$ of these swaps,
+let $c(B)$ count the cycles after applying $B$. The Cohn--Lempel
+circuit-nullity formula \cite{CohnLempel} says that $c(B)-1$ is the
+nullity over $\mathbb F_2$ of the adjacency matrix on the selected
+chords. A complete selected edge has nullity zero and a selected
+singleton has nullity one. Consequently
+\[
+ c(B)=1+\#\{i:|B\cap\{R_i,A_i\}|=1\},
+ \qquad \sum_B x^{|B|}z^{c(B)}
+       =z(1+2xz+x^2)^{s_n}.
+\]
+Among the $4^{s_n}$ possible feedback tables on these switches, exactly
+$2^{s_n}\binom{s_n}{r}$ give $1+r$ cycles. This gives another proof
+that the entire geodesic interval consists of the cube: every
+intermediate table on a shortest path lies on this face, and the
+single-cycle tables are precisely the paired choices.
+
+\begin{corollary}\label{thm:longest}
+For every $n\ge7$ the longest common circular factor of $S_n$ and $L_n$ is unique as a bit word and has exactly $J_n+B_n$ bits. It consists of their terminal $B_n$ bits followed across the seam by their initial $J_n$ bits. It occurs in every cycle in their cross-join interval.
+\end{corollary}
+\begin{proof}
+The first and last unequal bits make the displayed common factor maximal at both ends. It visits $k=J_n+B_n-n+1$ consecutive common $n$-states, hence is one of the maximal paths above. Such a factor can occur only once in each cycle because its initial $n$-state occurs only once. In fact $k>2^{n-1}$. Check $7\le n\le9$ directly from the two border formulas. For $n\ge10$, $J_n\ge2^n-2L_N^{\rm Luc}$, and $2L_N^{\rm Luc}+N<2^N$ for $N\ge6$. The last inequality holds at $N=6$ and persists by $L_{N+1}^{\rm Luc}<2L_N^{\rm Luc}$ and $N+1\le2N$. All other paths together have fewer than $k$ states. Finally, every cycle in the cube uses just the two endpoint feedback tables' differing pairs, and so preserves every common edge of this path.
+\end{proof}
+
+\section{Two attachment choices on a common cycle}\label{sec:localchoices}
+The following calculation applies to an arbitrary ordered backbone with two possible insertions for each of several tours. It will be used to interpret the signed estimates for the concrete cycles.
+\begin{lemma}\label{lem:envelope}
+Fix a linearization of a cyclic list with real letter weights. Tour $j$ can be inserted at either of two distinct slots and its two permitted words have the same total weight $a_j$. All slots are distinct and the choices are independent. At a backbone cut, let $F$ be the tours whose two slots have been passed, and $A$ the tours with just one slot passed. If $u$ is the bare backbone sum at the cut, the largest and smallest attainable weighted sums there are
+\[
+ u+\sum_{j\in F}a_j+\sum_{j\in A}\max(0,a_j),\qquad
+ u+\sum_{j\in F}a_j+\sum_{j\in A}\min(0,a_j).
+\]
+For a cut inside a tour, apply the same formulas to the other tours and add the partial weight of the fixed insertion at that slot.
+\end{lemma}
+\begin{proof}
+Each tour with both slots already passed contributes its full weight, and each with both slots ahead contributes zero. A tour straddling the cut contributes either zero or $a_j$ independently of every other choice. Both bounds are attained by choosing each such slot separately. Inside a tour its location and its partial sum are fixed, leaving the same independent problem for the other tours.
+\end{proof}
+
+\section{Signed prefix sums of the composition word}
+A cut is the position immediately after a prefix, including the empty prefix. Give one weight $+1$ and zero weight $-1$. Let $H_n$ be the largest signed prefix sum in $L_n$. We give the short positive-maximum argument here because the large positive witness in the next section has to occur before any movable leaf.
+
+At a cut in row $d$ write $\varepsilon_j=(-1)^{j+1}$. A previous even row $c$ is outstanding when its positive block has appeared and its negative partner is still due. By Section~\ref{sec:lex26}, $c>d\ge F(c)$. If $j$ is the position of the last nonunit of $c$, the two endpoints of this interval have the same prefix through $j-1$. At position $j$ their values differ by one. A row below $c$ cannot retain $c_j$ since the remaining tail of $c$ already consists entirely of ones. Hence $c=(d_1,\ldots,d_{j-1},d_j+1,1^t)$ for a unique possible $t$, and $j<|d|$. Before division by its repetition count, the signed sum of this row is $\sum_{i\le j}\varepsilon_i(d_i-1)+\varepsilon_j$: the unit parts cancel over its even expanded length. This accounts for every outstanding block, including equality at $d=F(c)$.
+
+\begin{theorem}[Exact positive extremum]\label{thm:exactH}
+For $n\ge6$ and $N=n-1$,
+\[
+ H_n=1+\max_{\substack{1\le k\le N\\k\ {\rm odd}}} k(N-k)
+    =\left\lfloor N^2/4\right\rfloor+1-\mathbf1_{4\mid N}.
+\]
+For $n=3,4,5$ the respective values are $3,4,5$.
+\end{theorem}
+\begin{proof}
+Write $T_N$ for the middle expression, including the initial one.
+For $N\ge5$ it is at least $1+3(N-3)\ge N+1$, which covers the
+initial constant runs. The terminal all-ones row has only a single bit
+in its period. In its episode the only possible earlier outstanding
+row is $(2,1^{N-2})$ by the last-nonunit description, and this arises
+only for odd $N$. Its positive block has total weight one and
+nonnegative prefixes. Thus the terminal row costs at most two.
+
+For any other row $d$, let $k=|d|$, $x_i=d_i-1$, $E=N-k$ and
+$P=\sum_{i\ {\rm odd}}x_i$. Its largest part is first, so $P\ge1$.
+An earlier outstanding even row at $j$ has full-part weight
+$\sum_{i\le j}\varepsilon_i x_i+\varepsilon_j$ and emitted weight
+equal to this divided by its repetition count. Its emitted weight
+is at most $P+\varepsilon_j$, a nonnegative bound even for absent
+indices. One has $j\le k-1$, since increasing $d_k$ after keeping
+its entire prefix would exceed the total $N$. The current positive
+block, whether emitted in full or in part, contributes at most
+$P+1$. This also bounds the net contribution of an odd block being
+paired with a partial complement, since the net is a suffix of
+the positive block. To see these bounds, regard each run as one unit
+plus its excess; the unit contributions to a prefix or suffix sum to
+at most one, and the total excess on odd runs in the emitted period
+is at most $P$.
+
+If the cut is inside the complementary block of an earlier even row
+$c$, its net contribution with its positive partner is a suffix of
+the latter. It ends with a zero run. The unit contribution is at
+most zero at run boundaries, and a maximum suffix starts at a run
+boundary (or is empty). The excess in the positive runs of the
+emitted period is at most $P+\mathbf1_{j\ {\rm odd}}$, by the
+single increment at $j$. Relative to using the full-block bound
+$P+\varepsilon_j$, this costs at most one. There is at most one
+such correction. If $P<E$ and $k\ge3$, summation now gives
+\[
+ \mathrm{prefix}\le kP+2+\mathbf1_{2\mid k}\le kE.
+\]
+For odd $k$, $kE<T_N$. For even $k$ with $1<k<N$ at least one of
+the adjacent odd lengths has product at least $kE-1$, so $kE\le T_N$.
+
+If $P=E$, every even-position excess of $d$ vanishes. The earlier
+even row $c$ therefore has at most one unit of even-position excess,
+coming from the increment if $j$ is even. The first part has excess
+at least one. Every prefix of its emitted positive word has
+nonnegative weight, as is seen at the ends of its zero runs.
+Hence partial complementation never increases its contribution over
+its full weight. For odd $k$ we get $kE+1\le T_N$. For even $k$, the
+index $j=k-1$ cannot occur: the expanded length of that candidate is
+$N-1-\sum_{i\le k-1}x_i=k-1$, since $x_k=0$, whereas every even
+row has even expanded length. The remaining $k-2$ indices have
+alternating signs of total zero. This bounds the cut by
+$(k-1)E+1\le kE\le T_N$.
+
+For completeness, if $k=2$ and $P<E$, then $d_2\ge2$.
+The only possible earlier index is $j=1$; its full row is
+$(d_1+1,1^{d_2-1})$ and has nonnegative positive prefixes.
+If present, it is even and its weight is $d_1$. The current
+block contributes at most $d_1$, also after partial complementation.
+Thus $2d_1\le 2N-4\le T_N$. No one-part row remains after the
+initial constants.
+
+Choose an odd $k$ nearest $N/2$, taking $k\ge3$ and $E=N-k\ge2$.
+The row $w=(E+1,1^{k-1})$ is primitive and odd. Just after its
+positive block, there is an outstanding primitive even row for each
+$1\le j\le k-1$: increase $w_j$ by one and remove the last one.
+Each has a unique largest first part (since $E+1\ge3$) and is
+discharged at $w$. These are all the possible indices. Their weights
+are $E+\varepsilon_j$, with alternating corrections of total zero.
+The block of $w$ contributes $E+1$, giving the required prefix of
+weight $kE+1$. Maximizing the integer quadratic gives the formula.
+The three small cases follow by running the listed weaving rules.
+\end{proof}
+
+
+
+\section{Identical prefix extrema on the entire cross-join interval}\label{sec:cubedis}
+\begin{theorem}\label{t:equalext}
+For every order $n\ge2$ and every vertex of the $s_n$-dimensional interval, the running maximum and the running minimum of the signed prefix sums agree with those of $L_n$ at every prefix length. All vertices have the same sets of positions attaining the global maximum or minimum. Their circular discrepancies are therefore exactly equal. For $n\ge7$, $n\ne8$, all global extremizing cuts lie in the shared initial segment. At order eight there is one further minimizing cut, at position $221$, in both words.
+\end{theorem}
+\begin{proof}
+We use the splicing tree, signed lanes, row map $F$, and the comparison
+of special representatives established above. A same-special row is
+negative and even. Its orbit is a leaf: an odd child attaches to a
+positive lane; an even child, periodic or primitive, has an odd parent,
+since its full length is even and $F$ increases that length by one.
+Changing the special representative attaches this leaf to a different
+position in the same odd parent orbit. Indeed its derivative label is
+$(01^{d-1})^y1^{z-1}$, with $d=2x+2$, $y,z\ge2$, $n=dy+z$,
+and $y+z$ odd. The two parent derivatives are obtained by deleting its
+last or first zero (that is, changing the zero to a one); they are
+rotations of the same label with $y-1$ equally spaced zeros followed
+by the longer gap. Its odd primitive lane count makes both lifts belong
+to the same parent orbit. Thus all changes concern leaves throughout
+the two trees.
+
+In the literal old-last-bit traversal, deleting every special leaf tour
+from any of the cycles in the cube gives identical labelled words. A reinserted leaf is a
+rotation of the negative alternating-run word with part tuple
+$(2,1^{d-2})^y1^{z-1}$; it is primitive since the cyclic distances
+between its zeros in the derivative have a unique longest gap.
+In the positive counterpart the unit contribution to each run-boundary
+prefix is $0$ or $1$. The extra units from the twos also have alternating
+signs because the $d-1$ parts in each repeated group are odd in number.
+Consequently all its canonical prefix sums lie in $[0,2]$ (extrema
+occur at run boundaries). Its total is $0$ for even $y$ and $1$ for
+odd $y$. In either sign, any prefix of any cyclic rotation has absolute
+weight at most $3$, by subtracting two canonical prefix sums and
+possibly adding the total.
+
+At a cut in the common word with the special tours deleted, a difference
+in \emph{completed} leaf contributions requires the parent still to be active:
+a completed parent has contributed exactly the same leaves in both
+tours, and a parent not yet entered has contributed none. Active parents
+are on one ancestral path. If $N$ is even, $y$ is even and all these
+weights vanish. If $N$ is odd, a nonzero leaf has $y\ge3$.
+Its parent has $y-1\ge2$ zeros; their first gap recovers $d$ in the
+canonical label, and $N$ then determines $z$. Hence there is at most
+one such leaf per parent. Each possible parent derivative has isolated
+circular zeros, and successive ancestors lose a zero, so their number
+is at most $\lfloor N/2\rfloor$. Choose the matching cut in Lex-comp
+before a special insertion if necessary. A partial special tour in
+Prefer-same costs at most three more units. This uniformly bounds the
+difference in prefix sums, at matched cuts, by
+\[
+                 e_N=5+\mathbf1_{N\ {\rm odd}}\lfloor N/2\rfloor.
+\tag{E1}
+\]
+The spare two units also permit either choice of endpoint for the
+one-place shift from old-last labels to appended bits. More precisely,
+an appended prefix through time $i$ has the old-last sum through time
+$i+1$ minus the old-last bit of the seed, which is common.
+
+The high excursion in the common-prefix proof contains no special
+leaf or attachment. In the straightened Lex-comp word all rows with
+a part at least three precede the first row with maximum part two.
+Only the even row $(3,1^{N-3})$ can have a high positive block and an
+$F$-image with maximum below three. Consequently the length before
+the first low row is $M=2^n-2L_N^{\rm Luc}-N\mathbf1_{2\mid N}$.
+Indeed the indexed circular words with adjacent zeros number
+$2^N-L_N^{\rm Luc}$; remove the all-zero word, double for the two
+lanes, and add the two replacement letters for $(N)$. The late
+negative block of $(3,1^{N-3})$ accounts for the last subtraction
+when present. No altered attachment occurs before the end of the high
+excursion (including the initial seed states, as checked above).
+Hence every post-disagreement cut in either word has a corresponding
+low-row cut in Lex-comp, with tolerance \textup{(E1)}. It suffices to
+bound all such low-row cuts strictly inside the extrema of the common
+initial segment.
+
+Write the current row as $d_i=1+x_i$, $x_i\in\{0,1\}$, $x_1=1$,
+$k=|d|$, and $E=\sum_i x_i=N-k$. Let $\epsilon_i=(-1)^{i+1}$,
+$e_j=\sum_{i\le j}x_i$, and $v_j=\sum_{i\le j}\epsilon_ix_i$.
+An earlier outstanding even row is specified by increasing $d_j$ and
+filling out with ones. Thus $j<k$, and if $j>1$ then necessarily
+$x_j=0$, since the increased part cannot exceed $d_1=2$.
+Its full length is $N-1-e_j$, which must be even. Its signed weight
+is $(v_j+\epsilon_j)$ divided by its repetition count. For
+$\sigma\in\{-1,1\}$ its contribution to the corresponding one-sided
+bound is therefore at most $[\sigma(v_j+\epsilon_j)]_+$.
+Absent rows also satisfy this inequality. The full or partial current
+block and a possible partially written complement of an earlier row
+cost at most $E+3$ in total beyond these bounds: in the negative
+direction the positive current block costs at most the even-position
+excess plus one; the partial complement costs at most the odd-position
+excess plus two (one for its increment, one for the alternating unit
+parts). Interchange the two parities for the positive direction.
+For a cut in the current row's own complement the paired remainder
+is a suffix, so the same bound applies directly. These arguments
+remain valid for a truncated primitive period. The terminal all-ones
+row costs at most two as in the positive-extremum proof.
+
+Discarding parity and existence restrictions gives uniformly
+$|S|\le N^2/8+4N$ on low cuts: apart from $E+3$ the bound is at most
+$\sum_{j=1}^k(1+\min(E,\lceil j/2\rceil))$.
+When $2E\le k$ this is at most $kE-E^2+2k\le N^2/8+2k$
+(since $kE-E^2=NE-2E^2$); otherwise it is at most
+$k^2/4+2k\le N^2/9+2k$, using $k\le2N/3$.
+
+There is an explicit early negative witness.
+Write $\delta=N\bmod2$, choose $t\ge1$, put $k=N-3-\delta-2t$,
+and suppose $T=k-2t\ge2$. Take the odd primitive row
+\[
+ w=(4,3+\delta,(1,3)^{t-1},1^T).
+\]
+Its first two parts make it strictly largest among its rotations, even
+when those two parts tie. At every $3\le j<k$ the potential outstanding
+row made by increasing $w_j$ and filling with ones is primitive,
+even and strictly maximal. Its first part is four; if another four is
+created at $j$, it is followed by a one, whereas the second part is
+at least three. If the second part is itself four, its successor is
+at most two, while the first part is followed by four.
+The length parity follows from $3+\delta$ plus an even number of
+units of total excess after the first two parts. Such a row is
+outstanding during $U(w)$, since $c>w\ge F(c)$. The indices $1,2$
+both qualify when $\delta=0$, and both fail when $\delta=1$ by
+parity and maximality, respectively. These are all possibilities.
+
+The boundary after the first $2t$ runs of $U(w)$ has weight
+$3-\delta-2t$. The full weight of the candidate at $j$ is
+$3-\delta-2\min(\lfloor j/2\rfloor,t)+\epsilon_j$, at every qualifying
+index. Formally assigning this expression also at the missing indices
+$1,2$ in the odd-$N$ case would add $3-1=2$. Since $k$ is odd and
+$\sum_{j=1}^{2t-1}(t-\lfloor j/2\rfloor)=t^2$, the negative of the
+signed prefix at this cut is exactly
+\begin{equation}
+ V_N(t)=k(2t-3+\delta)-2t^2+2\delta.\tag{E2}
+\end{equation}
+This witness has first part four and lies in the shared high segment.
+For $N\ge256$ we may take $t$ nearest to $N/6$:
+then $T\ge2$, and completing the square in
+$2Nt-6t^2$ gives $V_N(t)\ge N^2/6-4N$. Thus
+$V_N(t)>N^2/8+4N+e_N$. The positive witness
+$1+\max_{k\ {\rm odd}} k(N-k)$ has first part $N-k+1\ge3$
+and also exceeds this low-row bound. This proves the claim from
+$N=256$ onward.
+
+For $30\le N<256$ the following finite integer recurrence retains the
+low-row restrictions. At step $j$ store, for each $(e,v)$, the largest
+accumulated cap, initialized to zero at $(0,0)$ at step zero. Try
+$x=0,1$ (only $1$ at $j=1$), giving
+$e'=e+x$, $v'=v+\epsilon_j x$. Discard $j+e'>N$. At equality record
+the previous cap plus $e'+3$ and stop this branch. Otherwise add
+$[\sigma(v'+\epsilon_j)]_+$ precisely when $j=1$ or $x=0$, and
+$e'\equiv N-1\pmod2$ (both conditions are required).
+Retain the maximum at $(e',v')$. Write $C_N^\sigma$ for the largest
+terminal value. This relaxation contains every low row, and each
+transition was justified above. With $H_N=1+\lfloor N^2/4\rfloor
+-\mathbf1_{4\mid N}$ the exact integer outputs are
+\[
+\begin{split}
+ \min_{30\le N<256}\bigl(\max_{t:T\ge2}V_N(t)-e_N-C_N^-\bigr)
+     &=2\quad(N=30),\\
+ \min_{30\le N<256}\bigl(H_N-e_N-C_N^+\bigr)
+     &=131\quad(N=31).
+\end{split}
+\]
+\paragraph{Uniformity over all independent choices of representatives.}
+The comparison applies to every independent choice of attachments. Indeed moving any subset of the special leaves
+preserves the common word after erasure, the high excursion, and the
+bound \textup{(E1)}. All earlier and later possible insertion slots are
+after the high excursion. Before the first disagreement between the
+two end vertices no coordinate can distinguish a third vertex: at a
+fixed state either no special choice is seen, or it sees the unique
+special representative or its conjugate whose choice changes its
+successor. Thus the entire cube shares the prefix of length $J_n$.
+For $n\ge31$ every extremizing cut is in this common prefix and has
+the same index at every vertex.
+
+For clarity, the positive high witness used here can be checked
+directly. With odd $k$ nearest $N/2$ and $E=N-k\ge2$, the row
+$(E+1,1^{k-1})$ and its $k-1$ candidate outstanding rows are
+primitive. In each candidate the first part is uniquely largest because
+$E\ge2$. Every candidate has
+even length and has this row as its image. Their signed weights sum
+to $(k-1)E$ because the alternating corrections sum to zero. The
+odd positive block then gives $E+1$. Hence a cut in a high row has
+weight $H_N=1+\lfloor N^2/4\rfloor-\mathbf1_{4\mid N}$. For the
+terminal all-ones row the only possible earlier outstanding row is
+$(2,1^{N-2})$, which has an even period only for odd $N$. Its
+positive word has nonnegative prefixes and weight one. Its paired
+positive word and partial negative word have net weight between
+$-1$ and $1$; the single terminal bit and its complement cost at most
+one. Thus the terminal absolute bound two is valid in both directions.
+
+\paragraph{Finite end of the cube argument.}
+For $7\le n\le30$ one need only traverse the ordinary low states once
+per order, independently of the size of the cube. Retain the old-last
+output convention. At the end of the high excursion, the state at time
+$M+3$ has derivative $1^{N-2}01$ and last bit zero. Its corresponding
+appended-bit cut is $M+2$, of weight $2+2\mathbf1_{2\mid N}$:
+the straightened high prefix of length $M$ has weight zero except for
+the missing negative $(3,1^{N-3})$ block of weight $-2$ when $N$ is
+even, and the first low row starts with $11$.
+
+Start there and use the common successor with every special leaf
+omitted, until reaching the original seed. An ordinary edge is the
+usual PRR edge with the outgoing bit flipped when the state or its
+first-bit conjugate is a retained representative. The required
+representatives are found by enumerating derivative necklaces with
+no cyclic $00$, taking both bit lifts, and applying the run-tuple
+rule above. Also include the two possible lifts of $001^{N-2}$, to
+account for the deferred high leaf. At the two special slots for a
+leaf retain the raw orbit based at its corresponding representative.
+All remaining possible insertions are indexed independently.
+
+At the start of a skeleton position let $[l,h]$ be the two extreme
+attainable prefix weights. Each leaf of full weight $v$ contributes
+zero if neither slot has occurred, the optional alternatives $0,v$
+if just one slot has occurred, and exactly $v$ if both have occurred.
+Lemma~\ref{lem:envelope} gives the endpoints $l,h$ by adding these contributions to the bare prefix sum. At a slot evaluate also the cuts inside
+an inserted leaf. If its other slot has already been passed, remove
+$\min(0,v)$ from $l$ and $\max(0,v)$ from $h$, because insertion here
+conditions that leaf to have had zero earlier contribution. Add,
+respectively, the least and greatest prefix weights of the raw orbit
+starting at this slot. Then advance the slot count, restore the
+unconditioned bounds, and consume the skeleton letter.
+
+To verify enough high negative witnesses without generating an entire
+cycle, use the following rows in order, as strings of single-digit
+parts. For a listed row $d$, enumerate its earlier candidate rows
+$c_j$ by the increment-and-fill rule. Keep exactly those that are
+maximal under rotation and have even primitive period. Each satisfies
+$c_j>d\ge F(c_j)$ and is therefore outstanding at entry. Start from
+the sum of their one-period weights, write $U_1(d)$, and, for odd
+$d$, write the complements of the candidates with $F(c_j)=d$ in
+descending order, followed by $U_0(d)$. Record the least sum.
+\begin{center}\small
+\begin{tabular}{rll@{\qquad}rll}
+$n$&row&minimum&$n$&row&minimum\\\hline
+7&321&$-1$&19&33131211111&$-21$\\
+8&421&$-1$&20&441313111&$-23$\\
+9&521&$-1$&21&3313121111111&$-27$\\
+10&441&$-3$&22&44131311111&$-31$\\
+11&541&$-3$&23&3313131211111&$-33$\\
+12&44111&$-4$&24&44131313111&$-39$\\
+13&3312111&$-7$&25&331313121111111&$-43$\\
+14&661&$-5$&26&4413131311111&$-51$\\
+15&331211111&$-9$&27&4414131311111&$-54$\\
+16&4413111&$-11$&28&441313131111111&$-63$\\
+17&331312111&$-15$&29&441413131111111&$-68$\\
+18&441311111&$-15$&30&441313131311111&$-75$
+\end{tabular}
+\end{center}
+The computed smallest possible low sums over all these orders are,
+respectively,
+\[
+ \begin{gathered}
+ 0,-1,0,-1,0,-2,-2,-2,-4,-7,-6,-11,\\
+ -10,-15,-16,-19,-22,-24,-28,-32,-34,-40,-40,-48 .\end{gathered}
+\]
+The largest low sums are
+\[
+ \begin{gathered}
+ 5,3,6,4,7,7,8,11,12,15,18,19,\\
+ 24,23,30,29,36,37,42,45,48,53,58,61 .\end{gathered}
+\]
+They all lie strictly below the corresponding positive witnesses.
+Only at $n=8$ can any of these suffix cuts tie a high negative
+witness. Here the single switch gives two words, both attaining the
+suffix minimum precisely at cut $221$. Through $n=6$ no switch exists.
+Consequently for \emph{every} order the full sets of maximizing
+and minimizing cut indices, and thus the discrepancy, are identical
+at all cube vertices. For $n\ge7$, $n\ne8$, every extremizing cut
+lies in their common initial segment.
+Before the shared prefix ends, every running extremum agrees because all emitted bits agree. The positive and negative witnesses already occur there, and the remaining cuts stay between those two values, including the possible terminal tie at order eight. This proves the claim about running extrema. The total weight of a de Bruijn cycle is zero, so its maximum absolute weight over all circular factors is precisely its largest signed prefix sum minus its smallest.
+\end{proof}
+\begin{corollary}
+Gabric and Sawada's quadratic growth assertion holds for every cycle in the interval, with constants independent of the choices.
+\end{corollary}
+\begin{proof}
+At a cut of $L_n$ there are at most $N$ outstanding blocks, each of length at most $N$. The current block and a possible partial complement contribute at most $2N$ more. The initial runs are of length $n$. This gives an $O(n^2)$ discrepancy bound, and $H_n\asymp n^2$ gives the matching lower bound since the empty prefix has weight zero. Theorem~\ref{t:equalext} transfers the same value to every vertex.
+\end{proof}
+
+\section{The imbalance in the suffix after the first disagreement}
+Let $J_n$ be the common-prefix length of the two end vertices of the
+successor cube in the $1^n$ rotation. For a vertex $W$ write $S_W(t)$
+for its signed prefix sum, with $S_W(0)=0$ and weights $+1,-1$.
+\begin{theorem}\label{t:lowsharp}
+Uniformly over all vertices $W$ as $N=n-1\to\infty$,
+\[
+ \max_{J_n\le t\le2^n} S_W(t)= \frac{N^2}{11}+O(N),\qquad
+ \min_{J_n\le t\le2^n} S_W(t)=-\frac{N^2}{11}+O(N).
+\]
+The largest absolute imbalance of any contiguous factor inside this
+suffix is $2N^2/11+O(N)$.
+\end{theorem}
+\begin{proof}
+First consider Lex-comp and a row of maximum part two. Write
+$d_i=1+x_i$, $x_i\in\{0,1\}$, $x_1=1$, $k=|d|$,
+$\epsilon_i=(-1)^{i+1}$ and $e_j=\sum_{i\le j}x_i$.
+Fix a sign $\sigma\in\{-1,1\}$, set
+$b_j=\sigma\sum_{i\le j}\epsilon_i x_i$, $b_0=0$, and
+$B=\max_{0\le j\le k}b_j$. By the outstanding-row formula above,
+apart from a total error $O(N)$ the one-sided prefix sum is at most
+the sum of $[b_j]_+$ over indices $j<k$ such that $x_j=0$ and
+$e_j\equiv N-1\pmod2$. Indeed the signed correction at each index
+is bounded by one, dividing by a repetition count only decreases
+the positive cap, the exceptional index $j=1$ costs $O(1)$, and the
+current blocks cost $O(N)$. Notice $b_j\equiv e_j\pmod2$.
+
+Assume $B\ge1$. Give position $j$ its natural mass $1+x_j$, of
+total $N$. For each $h=1,\ldots,B$ mark the first step reaching
+$b_j=h$. These $B$ steps have $x_j=1$, cost two units each, and
+contribute no reward. For $h<B$ mark also the immediately following
+step: it exists since level $B$ is reached later, and its parity
+prevents another upward step. These $B-1$ further steps are distinct
+from the first marks. Assign one unit of mass to each. If $x_{j+1}=1$
+its reward is zero. Otherwise it remains at height $h$ and its reward
+is at most $h\mathbf1_{h\equiv N-1\ (2)}$. Every remaining unit of
+mass accounts for at most $B$. Consequently
+\[
+ \sigma S_W(t)\le B(N-3B+1)
+  +\sum_{\substack{1\le h<B\\h\equiv N-1\ (2)}}h+O(N)
+ \le NB-\frac{11}{4}B^2+O(N)\le\frac{N^2}{11}+O(N).
+\]
+For $B=0$ the initial bound is already $O(N)$.
+The terminal all-ones row is covered by its constant bound.
+
+For matching witnesses take $t=2N/11+O(1)$ with $t\equiv N\pmod2$
+and $k=N-t-1$. In each construction there are $t+1$ entries $x_j=1$,
+so the row has mass $N$ and odd length $k$. For the negative sign set
+$x_1=1$ and $x_{2i}=1$ for $1\le i\le t$, all other entries being
+zero. In parts the row begins $22(12)^{t-1}$, followed by ones.
+For the positive sign set $x_2=1$ and $x_{2i-1}=1$ for $1\le i\le t$,
+all other entries zero. This row begins in three twos, then continues
+with alternating ones and twos before its trailing ones. The initial
+pair or triple is the unique longest cyclic run of twos. Both rows
+are therefore primitive and strictly maximal.
+
+At a zero-excess position $j\le k-3$ increase $d_j=1$ to two and
+replace the remaining mass by ones. Apart from the unchanged earlier
+prefix, the candidate ends in at least two ones. In the positive
+construction its initial triple dominates any later pair created by
+the increase (increasing position four makes the initial stretch
+longer). In the negative construction increasing position three
+creates an initial triple. Otherwise any new terminal pair of twos is
+followed by at least two ones, whereas the initial pair is followed by
+$12$. If the increase is separated from the preceding two, there is
+no second pair. In every case relevant for large $N$, strict
+cyclic maximality and primitivity follow. Its length is $N-1-e_j$,
+hence every such candidate with $e_j\equiv N-1\pmod2$ is indeed an
+outstanding even row during the positive block, by $c>d\ge F(c)$.
+The excluded last two positions and the bounded number of initial
+indices other than these regular candidates can contribute only
+$O(N)$ in total.
+
+For $2\le i<t$ consider position $2i+1$ for the negative sign,
+or $2i$ for the positive sign. In either case $e_j=i+1$, the sign-adjusted
+height is $i-1$, and the candidate contributes $i-2$ when the
+parity condition holds, equivalently $i\equiv N\pmod2$. The sum of
+these contributions is $t^2/4+O(t)$. Beyond the alternating prefix
+there are $N-3t+O(1)$ zero-excess positions. Their final excess
+$t+1$ has the required parity, and each contributes $t+O(1)$ in
+the selected sign. The remaining alternating-prefix positions have
+$x_j=1$ and cannot yield any additional row apart from the first
+index. Reading through $U_1(d)$ adds $O(N)$. Thus each displayed
+witness attains, in its selected sign, at least
+\[
+ (N-3t)t+t^2/4-O(N)=N^2/11-O(N).
+\]
+
+We check the location in the literal suffix. As proved above, the
+straightened rows of maximum part at most two begin at cut $M$,
+and $J_n=M+O(N)$. No changed attachment occurs before the common
+high excursion ends, so a cut after $J_n$ at any vertex matches a
+low-row cut of Lex-comp upon deleting its moved leaf tours. The
+signed error in either direction at matched cuts is $O(N)$.
+The time displacement between such cuts is $O(N^3)$: there are at
+most $n^2$ special parameter pairs $(d,y)$, each tour has at most
+$2N$ bits, and cutting a partial tour adds at most $2N$.
+Both witnesses occur more than $N^3$ times any fixed constant after
+$M$ for all sufficiently large $N$. Indeed, for
+$m=\lfloor(N-10)/3\rfloor$ all
+\[
+ (2,2,2,2,1,\,P_1,\ldots,P_m,\,1^{N-9-3m}),
+ \qquad P_i\in\{(1,2),(2,1)\},
+\]
+are earlier low rows. The final run of ones is nonempty, and the
+initial four twos form the unique longest cyclic run, so these
+$2^m$ rows are distinct, primitive, and each contributes its positive
+block of mass $N$. Thus matching the witnesses to another vertex
+preserves their location after $J_n$ and changes their values by at
+most $O(N)$. This proves the two signed estimates. The absolute
+imbalance of a factor within the suffix is a difference of two
+prefix sums with both endpoints in the suffix; its maximum is the
+range of those sums, as asserted.
+\end{proof}
+
+\begin{corollary}\label{cor:ratio}
+For every vertex $W$ of the interval let $D_{\rm tail}(W)$ be the largest absolute imbalance of a factor lying entirely after bit $J_n$, and let $D(W)$ be its discrepancy over all circular factors. Uniformly in $W$,
+\[
+ \frac{D_{\rm tail}(W)}{D(W)}=\frac4{11}+O(n^{-1/2}),
+ \qquad \frac{2^n-J_n}{2^n}\sim\left(\frac{\varphi}{2}\right)^{n-1}.
+\]
+\end{corollary}
+\begin{proof}
+We record the leading term for the full discrepancy to make the comparison self-contained. At a cut in a row with $k$ parts in $L_n$ put $E=N-k$. Each of the at most $k-1$ earlier outstanding rows has full signed weight of magnitude at most $E+1$, by its increment-and-fill formula. Division by its repetition count can only improve this bound. The current block and a partial complement have total absolute contribution at most $2N$. Hence every absolute prefix sum is at most $N^2/4+O(N)$. The initial constant runs satisfy the same estimate. Theorem~\ref{thm:exactH} gives the matching positive leading term.
+
+For the negative leading term, let $b=2\lfloor\sqrt N/2\rfloor$, choose $a\in\{b+1,b+2\}$ with $a\equiv N-1\pmod2$, and put $t=\lfloor(N/2-a)/b\rfloor$, $k=N-a-bt$. For all sufficiently large $N$, $k$ is odd, $k=N/2+O(\sqrt N)$ and $k>2t+2$. Make a row of $k$ parts with excess $a$ at the first position, $b$ at the even positions $2,4,\ldots,2t$, and zero elsewhere. Its first part is uniquely largest. Each candidate outstanding row at $1\le j<k$ is obtained by increasing part $j$ and filling the remaining mass with ones. Its expanded length is even since its prefix excess is $a$ modulo two. It is strictly maximal among its rotations: if increasing an even part creates a tie with the first part, the new tied part is followed by ones while the first part is followed by a part of size at least $b+1$. The candidate is primitive and its image under $F$ is at or below the chosen row, so all $k-1$ candidates are outstanding. Put $\epsilon_j=(-1)^{j+1}$. Their weights are $a-b\min(t,\lfloor j/2\rfloor)+\epsilon_j$. At the cut after the first $2t$ runs of the positive block the current row contributes $a-bt$. Since $k$ is odd and $\sum_{j=1}^{2t-1}(t-\lfloor j/2\rfloor)=t^2$, the negative of the signed sum is
+\[
+ k(bt-a)-bt^2=k(N-k)-2ak-bt^2=N^2/4+O(N^{3/2}).
+\]
+The global range is therefore $D(L_n)=N^2/2+O(N^{3/2})$. Theorem~\ref{t:equalext} gives precisely the same range at every vertex. Division of Theorem~\ref{t:lowsharp} by this estimate gives the first assertion, and Theorem~\ref{thm:lcp26} gives the second.
+\end{proof}
+
+\section{Generating both greedy sequences with constant delay}\label{sec:stream}
+Sala, Sawada and Alhakim ask in P1 for a concatenation construction
+with constant time per output symbol and polynomial space \cite{SSA}.
+The following algorithm concatenates explicitly located substrings
+of binary register periods. It emits the bits of the original cycles.
+\begin{theorem}\label{thm:constant-delay}
+Prefer-same, Prefer-opposite and Lex-comp admit deterministic generation in
+their published rotations in $O(2^n)$ total time and polynomial space.
+After polynomial preprocessing, the worst-case delay between any two
+successive output bits is $O(1)$ on a word RAM with $O(\log n)$-bit words.
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:conj26}, Lex-comp uses the ordinary Prefer-same rule with its exceptional replacements suppressed. Its canonical parents, preferred child convention and root are the same. We give the two greedy algorithms below; this single change gives the third algorithm. We use the cycle joins of Sala, Sawada and Alhakim \cite{SSA}.
+Here are the details needed for both versions. Put $N=n-1$, $n\ge2$.
+Use the least circular rotation $X$ of the derivative for Prefer-same,
+and of the complemented derivative for Prefer-opposite. In the latter
+case $\sigma$ minimizes the run tuple with initial-zero tie break;
+in the former it maximizes it with initial-one tie break. For a fixed
+initial bit, comparison of run tuples is decided by the first place
+where just one of the two words changes bit. Hence $\sigma$ is aligned
+with exactly this canonical label. If $p$ is its least cyclic period,
+a period of the \emph{actual} derivative of odd weight has one orbit
+of length $2p$, and the preferred initial bit selects $\sigma$.
+An even-weight period has two orbits of length $p$, one for each sign.
+
+For Prefer-same use the ordinary and special representatives described
+above, with the constants representing themselves. For Prefer-opposite,
+the constants represent themselves. For every other $\sigma$ write
+its run tuple as $(1,c_1,\ldots,c_k)$. Its representative $\alpha$
+is $T^{-c_k}\sigma$, except that $\alpha=\sigma$ if $\sigma$ starts
+in one and $(c_1,\ldots,c_k)=(x^j,y)$ for odd $j$ and $y>x$.
+In both trees the parent label is obtained by replacing the last
+zero by one; the parent signed orbit is the preferred one for that
+label. To recall the parent calculation \cite[proofs of Propositions
+20 and 24, Claims 28 and 31]{SSA}, for Prefer-same it decreases the
+last nonunit run and appends a unit. A special with gap $d$ instead
+loses a first zero in an equally spaced string of zeros, giving
+the same canonical parent as deleting the last. For Prefer-opposite
+the label is $01^{c_1-1}\cdots01^{c_k-1}$; the ordinary parent merges
+the last two parts. The exceptional form $(x^j,y)$ merges a first
+$x$ to give $(x^{j-1},x+y)$, again the same canonical edit. At $k=1$
+the parent is $0^n$. The single exception to the edit rule is
+the Prefer-opposite leaf $1^n$, which attaches to the orbit with
+label $01^{N-1}$. The root labels are $1^N$. For Prefer-same the root
+is the alternating orbit. For Prefer-opposite it is $0^n$.
+Nonpreferred signed copies have no children.
+
+\paragraph{Concatenation rule.}
+The local list of an orbit $C$ is $T\alpha,\ldots,T^{|C|}\alpha$.
+Rotate the root list to start with the alternating word ending in
+one for Prefer-same or with $0^n$ for Prefer-opposite. Let
+$R_C$ be the string of last bits in this list, indexed starting
+at zero. For each child $D$ mark the position in $C$ of
+$\widehat{\alpha_D}$. These positions are distinct, since conjugation
+is injective. Split $R_C$ immediately after every mark. Concatenate
+the pieces in order, inserting the recursively generated word of the
+marked child after each cut. Leaves contribute the single block $R_C$.
+Swapping the two outgoing edges of a conjugate pair inserts precisely
+the child's full local tour at that position. Induction up the joining
+tree proves that the result is the desired greedy cycle. The root
+starts with the published seed followed by its first appended bit,
+so emitting last bits gives exactly the prescribed linearization.
+The concatenation has only $O(2^n/n)$ nonempty factors. Indeed, each
+node contributes at most one more factor than its number of children.
+There are at most two nodes per canonical label, and at most $2^d/d$
+primitive labels of length $d$, one per $d$ distinct rotations. Summing
+over $d\mid N$ gives $O(2^N/N)$ labels: the proper divisors satisfy
+$d\le N/2$. Thus the average factor has length of order $n$.
+
+A label with last zero $r$ has as its possible child labels precisely
+the canonical words obtained by changing one position $i>r$ to zero.
+For $1^N$ the only such label is $01^{N-1}$. Add the exceptional
+leaf explicitly for Prefer-opposite. Once a child is identified,
+all its data and its attachment can be found in $O(N)$ operations.
+Compute its least cyclic period by the prefix-function algorithm,
+use the parity test to select its one or two signs, and reconstruct
+a signed word by summing its derivative bits modulo two. The
+representative rules require one scan of its run tuple. In the
+Prefer-same exceptional test, the spacings between the positions of
+the parts equal to two must be constant; their value determines
+the parameter $x$, after which the trailing ones and end bits are
+checked. To shift by $T^{-v}$, extend the derivative periodically
+and sum at most $2N$ bits, then read the next $n$ bits. For each
+signed child locate $\widehat{\alpha_D}$ by linear-time pattern
+matching in the parent's binary period: begin with its first local
+$n$-bit window and append $|C|-1$ further raw bits. This tape has
+length at most $3N+1$ and contains every parent window once as a
+starting position. Store the child in its position in an array
+of $|C|$ slots. Thus the marked blocks are available in order
+without sorting or testing successors at individual output bits.
+
+\paragraph{Testing all possible children in one scan.}
+We use the classical prenecklace update \cite{CATneck}; its proof is included to justify testing many candidate edits simultaneously. A word is Lyndon if it is primitive and less than its other cyclic
+rotations. A prefix $u$ of a canonical word with linear least period
+$p$ is a prefix of $v^\infty$, where $v=u[0:p)$ is Lyndon.
+Indeed, for each $0<j<p$, comparison of $u[0:|u|-j)$ with
+$u[j:|u|)$ gives strict inequality: the comparison is weak by
+canonicality of the full periodic continuation, and equality
+would give the smaller period $j$. This also gives strict inequality
+between $v^\infty$ and its shift by $j$.
+
+Suppose $u$ is such a prefix, of length $m>0$, and let
+$c=v[m\bmod p]$. When appending one bit, appending $c$ preserves
+the least period, a smaller bit fails, and a larger bit makes the
+whole new word Lyndon with least period $m+1$. For the smaller bit,
+comparison at shift $p$ fails. For a larger bit, at shifts $1\le
+j\le m$ any existing strict comparison persists. Where the earlier
+comparison was equal, minimality of $v^\infty$ compared with its
+shift by $j$ gives $v[(m-j)\bmod p]\le c$. The next comparison
+is therefore strict. The extended word is strictly smaller than
+every proper suffix on comparison up to the suffix length and hence
+is Lyndon. A completed prenecklace of length $N$ is canonical
+exactly when its least linear period divides $N$. The forward
+implication follows by taking its primitive necklace period: if a
+smaller linear period existed, its proper suffix would also be a
+prefix of its primitive Lyndon block across the seam, contradicting
+that a Lyndon word has no nonempty proper border. More explicitly,
+the least cyclic period is $l\mid N$ and its length-$l$ block is
+Lyndon, whose unborderedness already rules out every smaller
+linear period on the first $l$ bits. The converse follows from
+being a power of the Lyndon prefix.
+
+Scan $X$ from its initial zero, maintaining the prefix period by
+this update. At a trial $i>r$, appending a zero to $X[0:i)$ is
+legal exactly when its required bit $v[i\bmod p]$ is zero. It then
+preserves $p$. All remaining positions in the trial word are ones.
+If these meet a zero of the continuing $v^\infty$, the first such
+one resets the period to the current length. Each further one
+again resets it, since the word starts with zero. The completed
+word is then Lyndon. If they meet no zero, accept exactly when
+$p\mid N$. To find the next required zero in constant time, precompute
+the next zero of $X$ at or after each index. Starting at
+$(i+1)\bmod p$, use the first such index below $p$ or wrap to
+index zero. All $O(N)$ trials thus cost $O(N)$ altogether.
+A frame with $k$ signed children takes $O(N(1+k))$ primitive
+operations including its attachment calculations, tape and output
+blocks. Constants and trees for $n=1$ are immediate.
+
+\paragraph{A local bound and worst-case delay.}
+Every proper-period label, apart from the root, is a leaf.
+Indeed, the image of the last-zero edit, if it still contains a zero,
+is primitive. Rotate an edited word starting before or at its
+edited position, dropping the trivial unshifted case: comparison
+with its prefix was weak before the edit and becomes strict no later
+than that position, as the edited one occurs only on the suffix
+side of this comparison. A later rotation begins with one. The
+same argument works for both complements because it is a statement
+about the normalized binary labels. The two exceptional root-label
+orbits in Prefer-opposite have the children already specified.
+
+Moreover each parent has at most one proper-period child \emph{label}
+obtained by the edit rule. For a primitive $N$th root of unity
+$\zeta$, the polynomial of any proper-period binary word
+$A=A_0\cdots A_{N-1}$ satisfies $\sum_i A_i\zeta^i=0$ by summing
+the geometric progression of its repeated blocks. Two distinct
+children of one parent differ by moving one zero from position $i$
+to $j$; the difference would evaluate to $\zeta^i-\zeta^j\ne0$.
+Thus at most two signed periodic children occur per parent, plus
+the single exceptional constant. All other nodes have at least
+$N$ raw output bits.
+
+Consider any interval of a depth-first execution that emits $q$ bits.
+A node entered and completed inside the interval contributes all of
+its own raw bits. Charge the $O(N)$ child-identification cost per
+edge to the child if its label is primitive. Such a charge, and
+$O(N)$ local overhead, are absorbed by its at least $N$ raw bits.
+The overhead and identification of periodic leaves can instead
+be charged to their parents, at most $O(N)$ per parent by the
+preceding observation. The root and the boundary nodes whose
+lifetimes intersect but are not contained in the interval lie on
+the two endpoint stacks. The tree has height at most $N+2$, and
+each boundary frame has $O(N^2)$ total local work even including
+all its child edges. Consequently the number of primitive operations
+in the interval satisfies
+\[
+                        w\le c q+C n^3
+\]
+for absolute constants $c,C$; the same estimate holds up to termination.
+The complete traversal costs $O(2^n)$.
+
+For completeness, simulate this producer into a first-in first-out
+buffer of $B=\lceil 2Cn^3+4c+4\rceil$ bits, initially filling the
+buffer or reaching termination. Thereafter, between output bits,
+execute at most $\lceil 2c+2\rceil$ primitive producer steps, stopping
+early if the buffer fills or the producer terminates. If the buffer
+were exhausted before termination, consider the interval since the
+last time it was full. With $r$ bits removed, at most $r-B$ new bits
+have been produced, while at least $(r-1)\lceil 2c+2\rceil$ producer
+steps were available and executed. This contradicts the interval bound
+for $r\ge B$. After termination simply empty the buffer. The
+initial work is polynomial by the same interval bound. The depth-first
+stack has $O(n)$ frames storing at most $O(n^2)$ words apiece,
+and the buffer is polynomial. All indices fit into $O(\log n)$ bits;
+no global position counter is needed.
+\end{proof}
+
+The key sign and attachment rules and the output rotations were checked independently against direct greedy generation, bit for bit at every order $2\le n\le20$. The entire candidate-child scan was also checked against direct rotation comparisons for every binary necklace of length at most $17$.
+
+Alhakim announced a Lyndon factorization of the encoded Prefer-opposite
+preference trail, deferred its proof, and illustrated the Prefer-same
+analogue \cite[Section~4]{AlhTrail}. Sawada, Sears, Trautrim and
+Williams give concatenation trees for other registers and record the
+absence of a corresponding construction for the two greedy PRR cycles
+\cite[Section~1]{SSTWconcat}. Here the factors are substrings of the
+actual signed register periods and the local operation count gives
+worst-case delay.
+
+\section{An extension to every alphabet}\label{sec:qary}
+Sala, Sawada and Alhakim ask in Problem~P5 whether the Fredricksen--Kessler
+construction generalizes to larger alphabets \cite{SSA}.
+Fix $q\ge2$ and $n\ge2$. Use the residues $0,\ldots,q-1$ in the
+indicated order for comparisons, and use residue arithmetic on symbols.
+Put $N=n-1$ and $M=q-1$. At order one take the decreasing list of the $q$ symbols, which specializes to $10$.
+\begin{theorem}\label{thm:qary}
+There is a $q$-ary de Bruijn cycle of every order $n$ given both by
+the necklace concatenation and the local successor below. At $q=2$,
+its specified rotation is the original Fredricksen--Kessler sequence.
+For fixed $q$, the concatenation uses $O_q(n)$ working space and
+$O_q(1)$ time per output symbol amortized over the full cycle.
+The local successor uses $O_q(n)$ time and space.
+\end{theorem}
+
+\paragraph{Rows, signs and attachment positions.}
+A row $Y$ is the least rotation of a word of length $N$ on the ordered
+alphabet. Let $m$ be its least circular period, put
+$s=\sum_{i=0}^{m-1}Y_i\pmod q$, and let $g=\gcd(s,q)$,
+including $g=q$ when $s=0$. Use one node $(Y,r)$ for each
+$r\in\{q-g,\ldots,q-1\}$, the largest integer representative in
+each coset of the subgroup generated by $s$ in $\mathbb Z/q\mathbb Z$.
+The raw word $X(Y,r)$ has $q/g$ successive lanes of length $m$.
+Start with value $r$. At position $i$ write the current value,
+then increase it by $Y_{i\bmod m}$ modulo $q$. Thus the successive
+lane initials are $r,r+s,\ldots,r+(q/g-1)s$.
+
+The root is $(M^N,M)$. For each other row let $p=p(Y)$ be the
+rightmost position with $Y_p<M$ (positions start at zero). Increase
+that digit by one, leaving all others fixed, to obtain $V=F(Y)$.
+This is the parent row. Attach $(Y,r)$ at position $p$ of the
+unique lane of $V$ having initial symbol $r$, across all its nodes.
+The concatenation rule is recursive. In each lane of a node, list
+the words of the attached children in increasing order of their
+attachment positions, then emit the raw symbols of the lane. Process
+the lanes in their raw order, beginning at the root. For example
+the ternary construction of order two gives $220011210$.
+
+To verify the attachment, $F(Y)$ is again a least rotation, and is
+primitive unless it equals $M^N$. For each start $i$ with $0<i\le p$,
+the segment from $i$ through $p$ was at least the equal-length
+prefix of $Y$ in lexicographic order. Increasing its last digit
+makes the comparison strict; the prefix compared against ends
+before $p$. Any rotation starting after $p$ begins with $M$.
+The case $p=0$ has a uniquely smallest first digit unless $V=M^N$.
+If $V=M^N$, the least rotation of the child has its sole nonmaximal
+digit at $p=0$. Thus $p$ always fits in one parent lane. The cosets
+and their translates exhaust every initial symbol exactly once.
+The digit sum strictly increases on passing to a parent, so the
+nodes form a rooted tree. All nonroot periodic rows are leaves.
+
+\paragraph{Successor by local exchanges.}
+For an $n$-symbol state $w$, with state subscripts from $1$, let
+\[
+ D(w)_i=w_{i+2}-w_{i+1}\pmod q\quad(0\le i<N),\qquad
+ T(w)=w_2\cdots w_n\,(w_n+w_2-w_1).
+\]
+The derivative $D(w)$ rotates one place under $T$, and the old last
+symbol increases by the first derivative digit. The derivative and
+the last symbol determine the state uniquely. It follows that the
+nodes $(Y,r)$ are exactly the $T$-orbits: at canonical derivative $Y$
+the possible last symbols in one orbit form one coset of $\langle s\rangle$.
+Their old-last-symbol words, starting at initial $r$, are $X(Y,r)$.
+
+For a nonroot node place its representative $a$ at position $p$ on
+the virtual length-$N$ traversal starting at $r$. In particular
+\[
+ D(a)=\operatorname{rot}_{p}Y,\qquad
+ a_n=r+\sum_{i<p}Y_i\pmod q .
+\]
+This formula is used even when $p\ge |X(Y,r)|$. Lower the first symbol
+of $a$ by one to obtain $b$. The first derivative digit rises from
+$Y_p$ to $Y_p+1$ and the last symbol stays fixed. Therefore $b$ is
+precisely the state at the specified pivot in the specified parent
+lane: the derivative on both sides has the same prefix of length
+$p$ when the canonical rows are aligned, and the two last symbols
+at the attachment are equal.
+
+Starting with $T$, exchange the outgoing successors of $a$ and $b$
+for every nonroot node, processing the nodes in \emph{increasing}
+order of row digit sum. This orders descendants before ancestors.
+Ties are immaterial, since one state can be the representative for
+only its own orbit, the map from $a$ to $b$ is injective, and $b$
+belongs to a strictly larger digit sum. Each swap merges the current
+child-subtree cycle into the parent's cycle. Since the two states
+share the suffix $w_2\cdots w_n$, the new successor is still a
+shift followed by one appended symbol. The final permutation is a
+single cycle on all $q^n$ states, so the appended symbols, or the
+old-last symbols up to cyclic rotation, form a de Bruijn cycle.
+
+The same successor can be evaluated at an individual state without
+building any tree. Fix its suffix $w_2\cdots w_n$. For each possible
+first derivative digit $d\in\{0,\ldots,M\}$, form the state
+$(w_2-d)w_2\cdots w_n$ and initialize its output slot to $w_n+d$
+modulo $q$. Test whether this state is a chosen representative by
+finding the least rotation $Y$ of its derivative, computing $p,m,g$,
+and checking
+\[
+ Y\ne M^N,\qquad D=\operatorname{rot}_pY,\qquad
+ (w_n-\sum_{i<p}Y_i)\bmod q\ \in\{q-g,\ldots,q-1\}.
+\]
+The root test precedes computation of $p$. In increasing order of
+the marked digits $d$, swap output slots $d$ and $d+1$ (a marked
+digit is strictly below $M$). Return the slot for the actual first
+derivative of the input. This is the global exchange order restricted
+to states with this suffix: the full digit sum differs only in $d$.
+Equivalently each consecutive run of marked digits $i,\ldots,j$
+left-rotates the $j-i+2$ original slots from $i$ through $j+1$.
+The least rotation and the shortest circular period are available
+in linear time by standard string algorithms, for instance
+Duval's least-circular-shift algorithm \cite{Duval83} and the prefix
+function for the period. There are only $q$ candidate states.
+
+\paragraph{Why the exchanges give this concatenation.}
+On each switched edge label the step by its old last symbol. At a
+child-to-parent attachment the two possible origins have the same
+last symbol, so cutting two outgoing edges inserts one full child
+excursion just before the continuing parent step. For a nonroot node
+let $E_p$ denote its full decorated excursion from its entrance pivot
+and let $B$ be the word prescribed by the lane concatenation.
+If $P=X(Y,r)^\infty[0:p)$, then
+\[
+                         P E_p=B P.                         \tag{Q}
+\]
+For a leaf, $E_p$ is one full period of the raw orbit beginning at
+$p$. Both words in (Q) are the prefix of length $p+|X|$ of $X^\infty$,
+including when the virtual prefix wraps around the raw word.
+For an internal nonroot row, $m=N$ and the entrance is in its first
+lane. A child in that lane attaches at $p'\ge p$ because it lowers
+a parent digit and must have only maximal digits thereafter.
+Equality can occur for $q>2$. When $p'=p$, the descendant switch was
+performed first. Cutting the now decorated parent's outgoing edge at
+its own entrance therefore begins the new excursion with precisely
+this child's excursion. In more detail, the former outgoing edge
+from the parent entrance led into this child, and the switch to its
+own parent gives that very outgoing edge to the higher attachment
+state, which has the same label. At subsequent visits the normal
+parent symbol at that pivot is emitted after the child's return.
+Each pivot has at most one child in a given lane.
+This explains the inclusion of equality in $p'\ge p$.
+
+It follows that prefixing $E_p$ by the raw $P$ produces a full
+decorated canonical traversal followed by the same raw $P$.
+At a child pivot $p'$ the raw prefix of its current parent lane
+equals the child's virtual prefix of that length: the starting signs
+agree and the derivative digits agree up to the pivot.
+Applying (Q) for the child moves its complete $B$ in front of the
+lane prefix and restores that prefix before continuing. Doing this
+for each child, in order and separately in each lane, proves (Q)
+by induction. The identical reductions at the root identify the
+literal old-last-symbol word starting in its canonical state with the
+prescribed concatenation. At $q=2$ the nonzero derivative words are
+the $Z(c)$ of Theorem~\ref{thm:conj26}. The orbit representatives,
+parent pivots, matching lanes, and root position coincide with
+that theorem, including both constant singletons, whose $p=N-1$.
+Hence the binary specialization agrees bit for bit.
+
+\paragraph{Generation cost.}
+A depth-first generator needs no precomputed list of necklaces.
+For each lane of $Y$ with initial symbol $a$, try lowering each
+positive digit whose following suffix consists of maximal digits.
+Test whether the resulting word is its least rotation, and whether
+$a$ is the chosen coset maximum for the new row. Exactly the children
+of this lane pass. At the root it suffices to try position zero.
+The whole recursion maintains one mutable row, restoring the changed
+digit after each return. The stack stores only the pivot, period,
+lane index, next candidate position and a constant number of symbols
+per frame. Its depth is at most $MN+1$ by digit sum. Linear scratch
+for the rotation/period tests can be reused at every node. This gives
+the asserted working-space bound.
+
+Here is the amortized time estimate. Write $t(Y)$ for the number of
+trailing maximal digits. A lane has at most $1+t(Y)$ candidate
+positions, and there are precisely $q$ lanes across all nodes of
+any given row. Each test costs $O(N)$; the per-lane setup costs
+$O(N)$ as well. For a fixed $m'$, the number of length-$m'$ prefixes
+of least rotations of length $N$ is
+$O_q(q^{m'}/(1+m'))$. In fact a nonempty such prefix $u$ with least
+linear period $h$ is determined by a strictly least rotation of
+length $h$, namely $u[0:h)$. For $0<i<h$ the overlap from offset
+$i$ differs from the prefix by minimality of $h$, and its first
+mismatch is larger by the least-rotation property of the containing
+row. The same mismatch compares the period-$h$ extension with its
+shift by $i$. Hence $u[0:h)$ is primitive and least, giving at most
+$q^h/h$ possibilities. Summing over $h\le m'$ gives the bound,
+with the empty prefix treated separately.
+A row ending in at least $j$ maximal digits is determined by its
+length-$N-j$ prefix. Consequently
+\[
+ \sum_Y (1+t(Y))
+ \le \sum_{j=0}^N O_q\!\left(\frac{q^{N-j}}{1+N-j}\right)
+ =O_q\!\left(\frac{q^N}{1+N}\right).
+\]
+This bounds the cost of all candidate tests and setup by $O_q(q^N)$.
+Writing the $q^n$ output symbols costs $O(q^n)$. Time is counted in
+elementary symbol operations on a word RAM with indices of $O(\log n)$
+bits, for fixed alphabet size. The bound is amortized for a full
+generation; the separate local rule has its stated worst-case bound.
+
+\begin{corollary}\label{cor:qarydelay}
+For each fixed $q$, the same concatenation admits worst-case $O_q(1)$
+delay after polynomial preprocessing, with polynomial working space.
+In particular the conclusion holds for the original binary Lex-comp
+cycle in the worst-case interpretation of Problem~P1.
+\end{corollary}
+\begin{proof}
+We refine the per-frame child search, then use the buffering argument
+of Section~\ref{sec:stream}. For a nonempty canonical-row prefix of
+length $i$ and least linear period $h$, the required next digit of
+the periodic continuation is $c=Y_{i\bmod h}$. As in that section,
+appending a smaller digit violates the suffix comparison at shift $h$;
+appending $c$ preserves $h$; appending a larger digit produces a Lyndon
+word with period $i+1$. These comparisons use only the order of the
+alphabet. A completed prefix is canonical precisely when its final
+least linear period divides $N$. Precompute in one scan all the
+prefix periods of $Y$, its prefix digit sums, and for each position
+the next digit less than $M$.
+
+For a candidate pivot $i>0$ try $d=Y_i-1$ when $Y_i>0$ and the later
+digits of $Y$ are maximal. If $d<c$, reject. If $d>c$, the tentative
+period is $i+1$, and all subsequent digits $M$ reset the period
+again: each time the required digit is the initial $Y_0<M$.
+The final period is thus $N$, including the case of an empty suffix.
+If $d=c$, the trial initially preserves the period $h$.
+In its remaining $N-i-1$ places compare the maximal digits with
+the continuing period-$h$ pattern. Its next nonmaximal digit can be
+found in constant time by a lookup starting at $(i+1)\bmod h$,
+wrapping to $0$ if the next stored position is outside $[0,h)$.
+There is always a nonmaximal digit at $0$ for a nonroot row.
+If this comparison encounters such a digit, from that place onwards
+the period resets at every step and ends at $N$. Otherwise the period
+remains $h$; accept just when $h\mid N$. This also handles $i$ equal
+to the parent's pivot. At $i=0$ the eligible trial has the form
+$dM^{N-1}$ with $d<M$ and period $N$, including $N=1$. The root has
+only the latter trial.
+
+For every accepted child of period $h'$, its sum over the primitive
+period is $\sum_{j<h'}Y_j-\mathbf1_{i<h'}$ modulo $q$, available by
+one prefix lookup. Thus the coset-maximum test for the current lane
+costs $O_q(1)$ even if that lane does not receive the child. A node
+with $k$ actual signed children can prepare its lanes, pivots and
+children in $O_q(N(1+k))$ operations. Every frame has at most $qN$
+children.
+
+All nonroot proper-period rows are leaves. Moreover a parent row
+has at most one proper-period child row. Indeed, for a primitive complex
+$N$th root $\zeta$, any word $A$ with circular period strictly below
+$N$ satisfies $\sum_i A_i\zeta^i=0$ by geometric summation, with
+digits regarded here as ordinary integers. For two distinct
+single-decrement children of $Y$, these sums would differ by
+$\zeta^i-\zeta^j\ne0$. Thus a signed node has at most $q$ proper-period
+children. All other nonroot nodes emit at least $N$ raw symbols.
+
+For an arbitrary interval of the depth-first producer, charge the
+$O_q(N)$ identification per primitive child to that child and the
+cost of the at most $q$ proper-period children to their parent.
+When a parent is completed wholly in the interval, its descendants
+are completed there as well; every primitive frame pays its charge
+with its $N$ raw symbols. Boundary frames lie on the two endpoint
+stacks, each of depth at most $MN+1$. Charging the full local cost
+$O_q(N^2)$ for each boundary frame, including its prepared child
+data, bounds the number of operations in any interval emitting $t$
+symbols by $c_q t+C_q n^3$. The root's overhead is included in the
+additive term. As in Section~\ref{sec:stream}, initially fill a
+FIFO buffer with $O_q(n^3)$ symbols or stop at termination. Thereafter
+execute a fixed number greater than $2c_q+1$ of producer instructions
+per symbol removed, pausing when full. A buffer of capacity
+$\lceil 2C_q n^3+4c_q+4\rceil$ cannot drain prematurely by the
+interval bound. The initial work and stored frames are polynomial,
+and after termination the remaining buffer is emitted in order.
+\end{proof}
+
+\section{What the results establish}
+At order $100$ the two published binary cycles disagree for the first time after $2^{100}-979\,053\,401\,047\,937\,322\,051$ bits. Their final $3963$ bits agree. In the full state transition tables only $272$ entries differ. There are exactly $68!$ shortest cross-join paths between the two endpoints. Together those paths contain $2^{68}$ different de Bruijn cycles, all with the same extrema of signed prefix sums. At order $1001$ the dimension is $1413$. These numbers follow from the border formulas and the divisor sum, without writing out either endpoint cycle.
+
+\paragraph{Original statements and priority.}
+The original fixed-seed identity is Conjecture~26 of \cite{SSA}; P1 and P5 there are algorithmic existence questions. Fredricksen's printed first-departure pattern is discussed with its original span convention in Section~\ref{sec:exactlcp}. The signed-extrema identity is stronger than the equality of order of growth asked in Gabric--Sawada Conjecture~3.1. Its extension to a complete interval of the cross-join graph has a different quantifier again. The dated comparisons relevant to these claims include the original papers, Sala's thesis, the later concatenation-tree framework, Alhakim's preference-trail construction, the maintained problem list \cite{Maintained}, and Liu and Li's 2026 abstract on decoding the position of a given window \cite{LiuLi}. The available full texts and this last abstract establish the comparison reported here. An unqualified assertion of historical priority would require independent literature and mathematical review.
+
+\appendix
+
+\section{Reproducible check at the small orders}
+The Python code enumerates the original composition blocks and applies
+the greedy Prefer-same rule with its alternating seed, independently
+of the register analysis used to prove the main result. It verifies
+the entire finite table and the first differing state at each
+applicable small order.
+\begingroup\footnotesize
+\begin{verbatim}
+from collections import defaultdict
+from itertools import groupby
+
+def compositions(total):
+    if total == 0:
+        yield ()
+    for first in range(total, 0, -1):
+        for rest in compositions(total - first):
+            yield (first,) + rest
+
+def lex_comp(n):
+    N = n - 1
+    chunks, waiting = ["1"*n, "0"*n], defaultdict(list)
+    for c in compositions(N):
+        if c == (N,) or c != max(c[i:] + c[:i] for i in range(len(c))):
+            continue
+        m = next(i for i in range(1, len(c)+1) if c[i:] + c[:i] == c)
+        pos = "".join(str(1-i%2)*v for i, v in enumerate(c[:m]))
+        neg = pos.translate(str.maketrans("01", "10"))
+        chunks.append(pos)
+        if m % 2:
+            chunks.extend(waiting.pop(c, []))
+            chunks.append(neg)
+        else:
+            j = max(i for i, v in enumerate(c) if v > 1)
+            parent = c[:j] + (c[j]-1,) + (1,)*(len(c)-j)
+            waiting[parent].append(neg)
+    assert not waiting
+    return "".join(chunks)
+
+def prefer_same(n):
+    seed = "".join(str((n-2-i)%2) for i in range(n-1))
+    state = seed + "1"
+    seen, out = {state}, ["1"]
+    while len(out) < 2**n:
+        base = state[1:]
+        bit = state[-1]
+        if base + bit in seen:
+            bit = str(1-int(bit))
+        state = base + bit
+        assert state not in seen
+        seen.add(state)
+        out.append(bit)
+    return "".join(out)
+
+def rle(s):
+    return tuple(len(list(g)) for _, g in groupby(s))
+
+for n in range(2, 11):
+    l, s = lex_comp(n), prefer_same(n)
+    assert len(l) == len(s) == 2**n
+    j = next((i for i in range(len(l)) if l[i] != s[i]), len(l))
+    assert j == (4, 8, 16, 32, 64, 104, 211, 477, 925)[n-2]
+    if n >= 7:
+        y = max(i for i in range(2, n) if n-2*i >= 2 and (n-i)%2)
+        sig = "0" + l[j-n+1:j]
+        assert l[j] == "1" and s[j] == "0" and l[j-n] == "1"
+        assert rle(sig) == (2,)*y + (1,)*(n-2*y)
+\end{verbatim}
+\endgroup
+\section{Integer certificates for the signed bounds}
+The first independent C++17 listing implements the complete finite recurrence for $30\le N<256$. The second implements the cut calculation of Lemma~\ref{lem:envelope} for $7\le n\le30$. Compile each listing separately with assertions enabled. All larger orders use the inequalities in the proof.
+\begin{lstlisting}[style=verify]
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstdio>
+using namespace std;
+const int L=256;
+int buf[2][L+1][2*L+1];
+int bound(int N,int sign) {
+ for(auto &layer:buf)for(auto &r:layer)fill(r,r+2*L+1,-1000000);
+ buf[0][0][L]=0;
+ int best=0;
+ for(int j=1;j<N;j++) {
+  auto &last=buf[(j-1)%2], &next=buf[j%2];
+  for(int e=0;e<=min(j,N-j);e++)
+   fill(next[e]+L-e,next[e]+L+e+1,-1000000);
+  int eps=j%2?1:-1;
+  for(int a=0;a<=min(j-1,N-j);a++)
+   for(int v=-a;v<=a;v+=2) {
+    int old=last[a][L+v];if(old<0)continue;
+    for(int x=(j==1);x<=1;x++) {
+     int e=a+x,w=v+eps*x;
+     if(j+e>N)continue;
+     if(j+e==N) {best=max(best,old+e+3);continue;}
+     int c=((j==1||x==0) && (e+1)%2==N%2)?max(0,sign*(w+eps)):0;
+     next[e][L+w]=max(next[e][L+w],old+c);
+    }
+   }
+ }
+ return best;
+}
+int main() {
+ int margin[2]={1000000,1000000},at[2]={0,0};
+ for(int N=30;N<256;N++) {
+  int delta=N%2,m=3-delta, h=3+delta,witness=0;
+  for(int t=1;N-h-4*t>=2;t++) {
+   int k=N-h-2*t; witness=max(witness,k*(2*t-m)-2*t*t+2*delta);
+  }
+  int H=1+N*N/4-(N%4==0);
+  int err=5+(delta?N/2:0);
+  for(int side=0;side<2;side++) {
+   int b=bound(N,side?1:-1);
+   int gap=(side?H:witness)-b-err;
+   assert(gap>0);
+   if(gap<margin[side]){margin[side]=gap;at[side]=N;}
+  }
+ }
+ for(int i=0;i<2;i++)printf("minimum gap %d at N=%d side=%d\n",margin[i],at[i],i);
+}
+\end{lstlisting}
+\begin{lstlisting}[style=verify]
+#include <algorithm>
+#include <cassert>
+#include <cstdint>
+#include <string>
+#include <cstdio>
+#include <map>
+#include <set>
+#include <tuple>
+#include <unordered_set>
+#include <vector>
+using namespace std;
+using W=uint32_t;
+int n,N;
+W mask,top,dm;
+W hat(W w){return w^top;}
+W T(W w){return ((w<<1)&mask)|((w^(w>>(n-1))^(w>>(n-2)))&1);}
+W zrot(W z){return ((z<<1)&dm)|(z>>(N-1));}
+vector<int> runs(W w) {
+ vector<int> q;
+ for(int i=n-1;i>=0;i--) {
+  if(i==n-1 || (((w>>i)^(w>>(i+1)))&1))q.push_back(1);else q.back()++;
+ }
+ return q;
+}
+W fromlast(W z,int last){
+ W w=last;
+ for(int i=0;i<N;i++){last^=(z>>i)&1; w|=W(last)<<(i+1);}
+ return w;
+}
+unordered_set<W> reps,tagged;
+map<W,pair<int,W>> slots;vector<int> weights,counts;
+void orbit(W w){
+ vector<W> o; W a=w;
+ do{o.push_back(a);a=T(a);}while(a!=w);
+ int sig=0;vector<int> best=runs(w);
+ for(int i=1;i<int(o.size());i++) {
+  auto q=runs(o[i]);
+  if(q>best||(q==best && o[i]>o[sig])){sig=i;best=q;}
+ }
+ if(int(best.size())==n)return;
+ int ones=0;for(int j=best.size()-1;j>=0 && best[j]==1;j--)ones++;
+ int r=(sig+2*N*int(o.size())-ones-1)%int(o.size());
+ bool special=false;
+ if(!(o[sig]&top) && !(o[sig]&1) && best.front()==2){
+  for(int x=0;x<=n/2;x++)for(int y=2;y*(2*x+2)+2<=n;y++){
+   vector<int> v;for(int j=0;j<y;j++){v.push_back(2);v.insert(v.end(),2*x,1);}
+   v.insert(v.end(),n-y*(2*x+2),1);
+   if(v==best)special=true;
+  }
+ }
+ if(!special){reps.insert(o[r]);return;}
+ if(!tagged.insert(o[sig]).second)return;
+ int wt=0;for(auto u:o)wt+=(u&1)?1:-1;
+ int k=counts.size();counts.push_back(0);weights.push_back(wt);
+ assert(!slots.count(hat(o[r]))&&!slots.count(hat(o[sig])));
+ slots[hat(o[r])]={k,o[r]};slots[hat(o[sig])]={k,o[sig]};
+}
+void necklaces(W z,int k){
+ if(k<N){
+  necklaces((z<<1)|1,k+1);
+  if(!k || (z&1))necklaces(z<<1,k+1);
+  return;
+ }
+ if(!(z&1)&&!(z&(1u<<(N-1))))return;
+ for(W a=zrot(z);a!=z;a=zrot(a))if(a<z)return;
+ orbit(fromlast(z,0));orbit(fromlast(z,1));
+}
+
+// The minimum during the straightened episode of a supplied high row.
+int period(vector<int> q){
+ int k=q.size(),p=k;
+ for(int i=1;i<k;i++){
+  auto r=q;rotate(r.begin(),r.begin()+i,r.end());
+  if(r>q)return 0;if(r==q)p=min(p,i);
+ }
+ return p;
+}
+int high_witness(const string& digits){
+ vector<int>d;for(char c:digits)d.push_back(c-'0');
+ int k=d.size(),p=period(d),mass=0,base=0;
+ assert(p>0&&d[0]>=3);
+ for(int x:d)mass+=x;
+ assert(mass==N);
+ vector<vector<int>> children;
+ int remain=N;
+ for(int j=0;j<k-1;j++){
+  remain-=d[j];vector<int> q(d.begin(),d.begin()+j+1);
+  q.back()++;q.insert(q.end(),remain-1,1);
+  int u=period(q);if(!u||u%2)continue;
+  for(int i=0;i<u;i++)base+=(i%2?-1:1)*q[i];
+  auto f=q;f[j]--;f.push_back(1);
+  if(f==d)children.push_back(q);
+ }
+ int current=base,least=base;
+ auto emit=[&](const vector<int>&q,int sign){
+  int u=period(q);for(int i=0;i<u;i++){current+=sign*q[i];least=min(least,current);sign=-sign;}
+ };
+ emit(d,1);
+ if(p%2){sort(children.begin(),children.end(),greater<vector<int>>());
+ for(auto &q:children)emit(q,-1);emit(d,-1);}
+ return least;
+}
+int main(){
+ const char* rows[]={
+  "321", "421", "521", "441",
+  "541", "44111", "3312111", "661",
+  "331211111", "4413111", "331312111", "441311111",
+  "33131211111", "441313111", "3313121111111", "44131311111",
+  "3313131211111", "44131313111", "331313121111111", "4413131311111",
+  "4414131311111", "441313131111111", "441413131111111", "441313131311111"
+ };
+ for(n=7;n<=30;n++){
+  N=n-1;top=1u<<N;mask=top*2-1;dm=top-1;
+  reps.clear();tagged.clear();slots.clear();counts.clear();weights.clear();
+  necklaces(0,0);
+  W hi=dm>>2; // canonical 001^{N-2}
+  orbit(fromlast(hi,0));orbit(fromlast(hi,1));
+  W seed=0;for(int j=1;j<N;j+=2)seed|=1u<<j;
+  W w=fromlast(dm^2u,0); // Z=1^{N-2}01
+  int lo=2+(N%2==0?2:0),high=lo,small=lo,big=high;
+  int steps=0,visited=0;
+  while(w!=seed) {
+   ++steps;
+   assert(steps<8000000);
+   auto it=slots.find(w);
+   if(it!=slots.end()){
+    int k=it->second.first;W v=it->second.second;
+    int wt=weights[k],c=counts[k]++,i=0;
+    assert(c==0||c==1);
+    int a=lo-(c?min(0,wt):0), b=high-(c?max(0,wt):0);
+    W u=v;do{ i+=(u&1)?1:-1;small=min(small,a+i);big=max(big,b+i);u=T(u);}while(u!=v);
+    assert(i==wt);++visited;
+    if(c==0){lo+=min(0,wt);high+=max(0,wt);}
+    else {lo+=wt-min(0,wt);high+=wt-max(0,wt);}
+   }
+   int sign=(w&1)?1:-1;lo+=sign;high+=sign;
+   small=min(small,lo);big=max(big,high);
+   bool flip=reps.count(w)||reps.count(hat(w));w=T(w)^W(flip);
+  }
+  assert(lo==1&&high==1&&visited==2*int(weights.size()));
+  if(n==8){
+   assert(weights.size()==1);
+   for(int which=0;which<2;which++){
+    W u=fromlast(dm^2u,0);int position=200, val=2, occurrence=0;vector<int> times;
+    auto append=[&](W v){++position;val+=(v&1)?1:-1;if(val==-1)times.push_back(position);};
+    while(u!=seed){
+     auto p=slots.find(u);if(p!=slots.end() && occurrence++==which){
+      W v=p->second.second, first=v;do{append(v);v=T(v);}while(v!=first);
+     }
+     append(u);bool flip=reps.count(u)||reps.count(hat(u));u=T(u)^W(flip);
+    }
+    assert(position==255 && val==1 && times==vector<int>{221});
+   }
+  }
+  int high_low=high_witness(rows[n-7]); int maximum=1+N*N/4-(N%4==0);
+  assert((n==8 ? small==high_low : small>high_low) && big<maximum);
+  printf("%d %zu %d %d %d %d\n",n,weights.size(),steps,small,big,high_low);fflush(stdout);
+ }
+}
+\end{lstlisting}
+
+\begin{thebibliography}{99}
+
+\bibitem{FK77} H. Fredricksen and I. Kessler,
+Lexicographic compositions and deBruijn sequences,
+\emph{J. Combin. Theory Ser. A} \textbf{22} (1977), 17--30.
+\url{https://doi.org/10.1016/0097-3165(77)90059-0}.
+\bibitem{FredSurvey} H. Fredricksen,
+A survey of full length nonlinear shift register cycle algorithms,
+\emph{SIAM Rev.} \textbf{24} (1982), 195--221, especially pp.~214--215.
+\url{https://doi.org/10.1137/1024041}.
+\bibitem{GSdis} D. Gabric and J. Sawada,
+Investigating the discrepancy property of de Bruijn sequences,
+\emph{Discrete Math.} \textbf{345} (2022), 112780.
+\url{https://doi.org/10.1016/j.disc.2021.112780}.
+Preprint, 2020: \url{https://arxiv.org/abs/2005.01638}.
+\bibitem{SSA} E. Sala, J. Sawada and A. Alhakim,
+Efficient constructions of the Prefer-same and Prefer-opposite de
+Bruijn sequences, \emph{ACM Trans. Algorithms} \textbf{21}(1) (2025), 1--33.\newline\url{https://doi.org/10.1145/3679015}.
+\url{https://arxiv.org/abs/2010.07960}.
+\bibitem{SawadaCode} J. Sawada, Lexicographic compositions,
+reference implementation in C, March 2017.
+\url{https://debruijnsequence.org/db/code/concat/lex_compositions.c}.
+\bibitem{VMRC218} Taisho, Round 125, and subsequent extensions,
+Discrepancy of de Bruijn cycles: Extremal tours, probability, and greedy
+constructions, Verifiable Mathematical Reasoning Corpus, manuscript
+[218], repository revision \texttt{9f8547b}, accessed 28 November 2026.
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/9f8547bfd3b8f6560f20c1b63028dc87a07a2e33}.
+\bibitem{LiuLi} Y. Liu and M. Li, A decoding algorithm for the
+lexicographic composition de Bruijn sequence, \emph{Proc. IEEE Int.
+Symp. Inf. Theory} (2026), 1--6.
+\url{https://doi.org/10.1109/ISIT62367.2026.11654022}.
+\bibitem{VMRC68} Verifiable Mathematical Reasoning Corpus, manuscript [068], \emph{Orbit Constraints in Symmetric Arrays and Circulant Weighing Matrices}. Repository revision \texttt{9f8547b}. \url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/9f8547bfd3b8f6560f20c1b63028dc87a07a2e33}.
+\bibitem{CohnLempel} M. Cohn and A. Lempel, Cycle decomposition by disjoint
+transpositions, \emph{J. Combin. Theory Ser. A} \textbf{13} (1972),
+83--89. \url{https://doi.org/10.1016/0097-3165(72)90010-6}
+\bibitem{CATneck}
+K. Cattell, F. Ruskey, J. Sawada, M. Serra, and C. R. Miers,
+Fast algorithms to generate necklaces, unlabeled necklaces, and irreducible
+polynomials over GF(2), \emph{Journal of Algorithms} \textbf{37} (2000),
+267--282. \url{https://doi.org/10.1006/jagm.2000.1108}.
+\bibitem{AlhTrail}
+A. Alhakim, More de Bruijn sequences as concatenation of Lyndon words,
+\emph{Boolean Functions and their Applications, BFA 2023},
+extended abstract, Section~4.
+\url{https://boolean.w.uib.no/files/2023/08/BFA2023_paper_15.pdf}.
+\bibitem{SSTWconcat}
+J. Sawada, J. Sears, A. Trautrim, and A. Williams,
+Concatenation trees: a framework for efficient universal cycle and
+de Bruijn sequence constructions, arXiv:2308.12405v3, 2024.
+\url{https://arxiv.org/abs/2308.12405}.
+\bibitem{Duval83} J.-P. Duval, Factorizing words over an ordered alphabet,
+\emph{J. Algorithms} \textbf{4} (1983), 363--381.
+\url{https://doi.org/10.1016/0196-6774(83)90017-2}.
+\bibitem{SalaThesis} E. Sala, \emph{Exploring the Greedy Constructions of de Bruijn Sequences}, M.Sc. thesis, University of Guelph, 2018, p.~36, Conjecture~4.4.3. \url{https://hdl.handle.net/10214/13012}.
+\bibitem{FM78} H. Fredricksen and J. Maiorana, Necklaces of beads in $k$ colors and $k$-ary de Bruijn sequences, \emph{Discrete Math.} \textbf{23} (1978), 207--210. \url{https://doi.org/10.1016/0012-365X(78)90002-X}.
+\bibitem{AA} A. Alhakim and M. Akinwande, A recursive construction of nonbinary de Bruijn sequences, \emph{Des. Codes Cryptogr.} \textbf{60} (2011), 155--169. \url{https://doi.org/10.1007/s10623-010-9423-7}.
+\bibitem{NW} A. Nellore and R. Ward, Arbitrary-length analogs to de Bruijn sequences, in \emph{33rd Annual Symposium on Combinatorial Pattern Matching}, LIPIcs \textbf{223} (2022), article~9. \url{https://doi.org/10.4230/LIPIcs.CPM.2022.9}.
+\bibitem{Maintained} J. Sawada, \emph{De Bruijn Sequences and Universal Cycles}, research problems, items 2--3. \url{https://debruijnsequence.org/db/problems}.
+
+\end{thebibliography}
+
+\end{document}

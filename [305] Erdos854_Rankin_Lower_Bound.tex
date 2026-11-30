@@ -1,0 +1,1198 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[left=25mm,right=25mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx,longtable,float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\Gx}{\mathcal{G}}
+
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,
+  frame=single,framerule=0.3pt,breaklines=true,showstringspaces=false,
+  numbers=left,numberstyle=\tiny\color{gray},xleftmargin=1.5em}
+
+\hypersetup{pdftitle={Every even gap up to the Erdos-Rankin scale (Erdos Problem 854)}}
+
+\title{\textbf{Every even gap up to the Erd\H{o}s--Rankin scale}\\[4pt]
+\large A lower bound for the smallest missing gap between reduced residues\\ of primorials (Erd\H{o}s Problem \#854)}
+\author{Research manuscript, Verifiable Mathematical Reasoning Corpus\\[2pt]
+\small third note in the series begun with \emph{The Legendre indicator constant}\\
+\small prepared with the assistance of an AI system (Claude, Anthropic)}
+\date{27 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $p_k\#$ be the product of the first $k$ primes and let $f(k)$ be the smallest
+even number that is not the difference of two consecutive integers coprime to
+$p_k\#$. Erd\H{o}s asked for an estimate of $f(k)$ (Problem \#854 in Bloom's
+database; OEIS A389839). The best unconditional lower bound we found in the
+literature is $f(k)\ge 2k+2$, due to Ziller (2020); an unrefereed 2026 web
+report states $f(k)\ge(e^{\gamma}+o(1))\,k\log\log k$. We prove
+\[
+f(k)\;\gg\;\frac{p_k\log p_k\,\log_3 p_k}{(\log_2 p_k)^2},
+\]
+so every even number up to the Erd\H{o}s--Rankin scale occurs as a gap. The proof
+is an Erd\H{o}s--Rankin construction in which both endpoints of the gap are kept
+free. Here $y$ is the target length and $x$ the largest sieving prime. The endpoints
+are fixed exactly only modulo the primes up to $2y/x$. Every
+other prime whose designated class would contain an endpoint is released, and the
+coverage lost in this way is bounded by an upper-bound sieve and by Rankin's
+trick. Consequences: $f(k)/p_k\to\infty$; de Polignac's presumption
+$f(k)\ge 2p_{k-1}+2$ (1849) holds for all large $k$; and there are
+$\gg p_k\log p_k\log_3p_k/(\log_2p_k)^2$ distinct gap values. On the
+computational side we derive the covering criterion from the interval sieve
+identity of the previous note, give an exact solver whose positive answers come
+with verified certificates, and reproduce Ziller's exhaustive tables for
+$k\le 22$ independently. Combining these exact data with 19\,644 further verified
+certificates, we show $f(k)\ge 2p_{k-1}+2$ for every $9\le k\le 1000$; among
+$k\le 1000$ it fails only for $k=6,8$. We also note that Ziller's tables already determine
+A389839 up to $n=44$, which neither the OEIS entry nor the problem page records.
+Erd\H{o}s's problem is \emph{not} settled here: no asymptotic for $f(k)$ is proved,
+and his second question, whether there are $\gg J_k$ distinct gaps ($J_k$ the
+largest gap), stays open, because the known lower bounds for $J_k$ exceed our
+bound by a factor $\asymp\log_2 p_k$.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem}
+Let $n_k=p_k\#=\prod_{i\le k}p_i$ and let $1=a_1<a_2<\dots<a_{\varphi(n_k)}=n_k-1$
+be the integers in $[1,n_k]$ coprime to $n_k$. Erd\H{o}s asked, most likely at
+Oberwolfach in 1986, to ``estimate the smallest even integer not of the form
+$a_{i+1}-a_i$'', and whether a set of even differences of size
+$\gg\max_i(a_{i+1}-a_i)$ occurs~\cite{EP854}. He first expected that for large $k$
+every even $t$ up to the maximal difference occurs, then doubted it after
+computations of Lacampagne and Selfridge showed that it fails for
+$n_6=30030$~\cite{EP854}. The problem page lists the question as open and records
+no bounds.
+
+Since the reduced residues are periodic modulo $n_k$, we work with all integers.
+For real $x\ge 2$ put $P(x)=\prod_{p\le x}p$ and
+\[
+\Gx(x)=\bigl\{t\in2\mathbb N:\ \exists N\in\mathbb Z,\ (N,P(x))=(N+t,P(x))=1,\
+(N+i,P(x))>1\ (0<i<t)\bigr\},
+\]
+the set of gaps between consecutive integers without prime factors $\le x$. We
+write $G_k=\Gx(p_k)$, $J_k=\max G_k$ (Jacobsthal's function of $p_k\#$, OEIS
+A048670) and, for $k\ge2$,
+\[
+f(k)=\min\bigl(2\mathbb N\setminus G_k\bigr)\qquad(\text{OEIS A389839}).
+\]
+For $k\ge3$ the wrap-around difference $(n_k+1)-(n_k-1)=2$ also occurs inside one
+period, so $G_k$ is exactly Erd\H{o}s's set of differences; for $k=2$ we follow the
+OEIS convention~\cite{A389839}. Trivially $f(k)\le J_k+2$, and Iwaniec's bound for
+Jacobsthal's function~\cite{Iw78} gives $J_k\ll(k\log k)^2\asymp p_k^2$.
+
+\subsection{Earlier results}
+\begin{itemize}[leftmargin=1.4em]
+\item \emph{de Polignac} (1849) presumed that $f(k)\ge2p_{k-1}+2$; see~\cite{Zi20}
+for the history. It fails for $k=6$ and $k=8$~\cite{Zi20}.
+\item \emph{Ziller}~\cite{Zi20} (arXiv 2020) introduced restricted coverings
+(our Lemma~\ref{lem:criterion}), proved persistence $G_k\subseteq G_{k+1}$ and the
+bound $f(k)\ge2k+2$, and listed, by exhaustive computation, all even
+$t<J_k$ outside $G_k$ for every $k\le 44$. He conjectured $f(k)>J_{k-1}$.
+\item OEIS A389839 (Cambie, Howroyd, Wu, 2025) lists $f(2),\dots,f(12)$; A329815
+(Morken, 2019--2020) lists $|G_k|$ for $k\le 44$. The problem page and its forum
+thread do not cite~\cite{Zi20}.
+\item An unrefereed, AI-generated working report~\cite{EPAD} (dated 27 July 2026)
+found~\cite{Zi20} and states $\liminf f(k)/(k\log\log k)\ge e^{\gamma}$.
+\end{itemize}
+We found no statement of a lower bound for $f(k)$ of larger order. Absence from
+our searches is not a proof that none exists.
+
+\subsection{Results}
+Write $\log_2=\log\log$, $\log_3=\log\log\log$.
+
+\begin{theorem}\label{thm:main}
+There are absolute constants $c_0>0$ and $x_0$ such that for every $x\ge x_0$,
+every even integer $t$ with
+\[
+2\le t\le c_0\,\frac{x\log x\,\log_3 x}{(\log_2 x)^2}
+\]
+lies in $\Gx(x)$: there are two consecutive integers without prime factors
+$\le x$ whose difference is exactly $t$. In particular
+\[
+f(k)\;>\;c_0\,\frac{p_k\log p_k\,\log_3 p_k}{(\log_2 p_k)^2}\qquad(p_k\ge x_0).
+\]
+\end{theorem}
+
+\begin{corollary}\label{cor:main}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+\item $f(k)/p_k\to\infty$; in terms of $k$, $f(k)\gg k(\log k)^2\log_3 k/(\log_2k)^2$.
+\item de Polignac's presumption $f(k)\ge 2p_{k-1}+2$ holds for all sufficiently
+large $k$.
+\item The number of even integers of the form $a_{j+1}-a_j$ satisfies
+\[
+|G_k|\ \ge\ f(k)/2-1\ \gg\ p_k\log p_k\log_3p_k/(\log_2p_k)^2 .
+\]
+\end{enumerate}
+\end{corollary}
+
+Theorem~\ref{thm:main} improves $f(k)\ge2k+2$ by a factor
+$\asymp(\log k)^2\log_3k/(\log_2k)^2$ and the bound of~\cite{EPAD} by a factor
+$\asymp(\log k)^2\log_3 k/(\log_2k)^3$. Its size matches the covering bound behind Rankin's 1938 lower bound for prime
+gaps~\cite{Ra38}, i.e.\ Rankin's lower bound for $J_k$. The lower bound for $J_k$ of Ford,
+Green, Konyagin, Maynard and Tao~\cite{FGKMT18} is larger by a factor $\log_2 p_k$
+(2026 preprints report further progress~\cite{Fr26,OAI26}).
+
+\begin{proposition}\label{prop:comp}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+\item For $2\le k\le 22$ the even $t\le J_k+2$ outside $G_k$ are exactly those in
+Table~\ref{tab:exact}. Each $t\in G_k$ comes with a verified certificate and each
+$t\notin G_k$ with an exhaustive search. This agrees with~\cite[Table~1]{Zi20},
+with A329815 and with A048670~\cite{Ha09}.
+\item For every $k$ with $9\le k\le 1000$, every even $t\le 2p_{k-1}$ lies in
+$G_k$. For $k\le 22$ this is part~(a); for $23\le k\le 1000$ it is witnessed
+by explicit certificates, each checked in two independent ways
+(Section~\ref{sec:comp}).
+\item Hence, for $k\le 1000$, de Polignac's presumption fails exactly for
+$k\in\{6,8\}$.
+\end{enumerate}
+\end{proposition}
+
+\subsection{What is not claimed}
+Theorem~\ref{thm:main} is a lower bound. Erd\H{o}s asked for an estimate of $f(k)$,
+and the gap between $c_0p_k\log p_k\log_3p_k/(\log_2p_k)^2$ and $J_k+2\ll p_k^2$
+remains. Erd\H{o}s's second question asks whether $|G_k|\gg J_k$; Corollary~\ref{cor:main}(c)
+does not decide it (Remark~\ref{rem:ii}). Ziller's conjecture $f(k)>J_{k-1}$ is not
+proved. The computed values $f(13),\dots,f(22)$ are \emph{not} new: they are
+contained in~\cite[Table~1]{Zi20}, and we only confirm them independently.
+
+\section{The interval sieve identity and restricted coverings}\label{sec:criterion}
+
+The previous note of this series~\cite{L2} used, for squarefree $P$ and integers
+$u\le v$, the identity of Legendre type
+\begin{equation}\label{eq:legendre}
+\Phi_P(u,v):=\#\{u<m\le v:(m,P)=1\}=\sum_{d\mid P}\mu(d)\Bigl(\Bigl\lfloor\frac vd\Bigr\rfloor-\Bigl\lfloor\frac ud\Bigr\rfloor\Bigr),
+\end{equation}
+with $P=P_n=\prod_{p\le n}p$, $u=n^2$, $v=n^2+2n$, to write the number of primes
+between consecutive squares as an exact sum over the primes up to $n$. In that
+language $t\in\Gx(x)$ means that for some $N$
+\[
+\Phi_{P(x)}(N-1,N)=1,\qquad \Phi_{P(x)}(N,N+t-1)=0,\qquad \Phi_{P(x)}(N+t-1,N+t)=1,
+\]
+so $\Gx(x)$ is the set of lengths of maximal zero runs of~\eqref{eq:legendre}, and
+$J_k=\max G_k$ is the quantity that decided the location-free barrier
+of~\cite{L2}. Expanding $\Phi=0$ prime by prime gives a covering condition. We
+call a residue class $c\bmod p$ a \emph{class} and say it \emph{covers} $n$ if
+$n\equiv c\pmod p$.
+
+\begin{lemma}[gap criterion; cf.\ {\cite[Cor.~2.5]{Zi20}}]\label{lem:criterion}
+Let $x\ge2$, let $t\ge2$ be even, and let $s\in\mathbb Z$. Then $t\in\Gx(x)$ if and
+only if there are classes $c_p\bmod p$ $(p\le x)$ such that
+\begin{enumerate}[label=\textup{(C\arabic*)},leftmargin=2.6em]
+\item every integer $n$ with $s<n<s+t$ is covered by some $c_p$;
+\item neither $s$ nor $s+t$ is covered by any $c_p$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Given such classes, choose $N_0$ by the Chinese remainder theorem with
+$N_0\equiv-c_p\pmod p$ for all $p\le x$. Then $p\mid N_0+n$ if and only if
+$n\equiv c_p\pmod p$. So $N_0+s$ and $N_0+s+t$ are coprime to $P(x)$ by (C2), and every
+integer strictly between them has a prime factor $\le x$ by (C1). Conversely, if $N$
+and $N+t$ are consecutive integers coprime to $P(x)$, the classes
+$c_p\equiv s-N\pmod p$ satisfy (C1) and (C2), because $n\equiv c_p$ means $p\mid N+(n-s)$.
+\end{proof}
+
+Since $2\mid t$ and the class of $2$ must avoid the endpoints, the class of $2$
+covers all $n$ of one parity. The odd primes must then cover the other parity,
+and halving gives the form used by our programs.
+
+\begin{lemma}[halved form; cf.\ {\cite[Cor.~3.2]{Zi20}}]\label{lem:halved}
+Let $x\ge3$ and $m\ge1$. Then $2m\in\Gx(x)$ if and only if there are classes
+$c_p\bmod p$, one for each odd prime $p\le x$, with $c_p\not\equiv0$ and
+$c_p\not\equiv m\pmod p$, such that every $j\in\{1,\dots,m-1\}$ is covered by some $c_p$.
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:criterion} with $s=0$ and $t=2m$, with classes $b_p$. The class
+of $2$ must avoid $0$ and $2m$, so $b_2=1$ and it covers exactly the odd $i$. An even
+$i=2j$ with $0<j<m$ is covered by an odd prime $p$ if and only if
+$j\equiv b_p\cdot2^{-1}\pmod p$. Put $c_p\equiv b_p2^{-1}$; the conditions
+$b_p\not\equiv0,2m$ become $c_p\not\equiv0,m$.
+\end{proof}
+
+\begin{lemma}[persistence; {\cite[Prop.~2.7]{Zi20}}]\label{lem:persist}
+If $x\le x'$ then $\Gx(x)\subseteq\Gx(x')$. In particular $G_k\subseteq G_{k+1}$ and
+$f(k)\le f(k+1)$.
+\end{lemma}
+
+\begin{proof}
+Keep the classes for $p\le x$ and give each prime $x<p\le x'$ a class avoiding the two
+endpoints; this is possible because $p\ge3$.
+\end{proof}
+
+\begin{lemma}[short gaps]\label{lem:short}
+Let $x\ge3$ and $m\ge1$ with $m-1\le\pi(x)-\pi(m)$. Then $2m\in\Gx(x)$. In particular
+every even $t\le\frac43\pi(x)$ lies in $\Gx(x)$.
+\end{lemma}
+
+\begin{proof}
+We use Lemma~\ref{lem:halved}. If $m=1$ there is nothing to cover, and every odd
+$p$ has a class outside $\{0,1\}$. If $m\ge2$, the primes in $(m,x]$ are odd and
+there are at least $m-1$ of them; assign them injectively to $j=1,\dots,m-1$ and put
+$c_p=j$. Since $0<j<m<p$ and $0<m-j<m<p$, we have $c_p\not\equiv0,m$. Give all other
+odd primes any class outside $\{0,m\bmod p\}$. For the last claim, $\pi(m)\le(m+1)/2$
+for all $m\ge1$, so $m-1+\pi(m)\le(3m-1)/2\le\pi(x)$ whenever $2m\le\frac43\pi(x)$.
+\end{proof}
+
+Lemma~\ref{lem:short} is weaker than Ziller's $f(k)\ge2k+2$, but it is all we need
+and keeps the proof of Theorem~\ref{thm:main} self-contained.
+
+\begin{remark}[link with the previous note]
+In~\cite{L2} the formula~\eqref{eq:legendre} with $P=P(n)$ proves that
+$(n^2,(n+1)^2)$ contains a prime, for every placement of the window, exactly when
+$j(P(n))\le2n$, and this fails for all large $n$. Theorem~\ref{thm:main} with $x=n$ refines
+the obstruction: for large $n$, every even length up to $c_0n\log n\log_3n/(\log_2n)^2$
+occurs as an exact gap between consecutive integers without prime factors $\le n$. Below
+that scale, every run length allowed by parity actually occurs.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:proof}
+
+\subsection{Analytic inputs}
+We use only classical facts.
+\begin{enumerate}[label=\textup{(A\arabic*)},leftmargin=2.6em]
+\item (Chebyshev) $\prod_{p\le u}p<4^u$ for $u\ge1$~\cite[\S22.2]{HW08}.
+\item (prime number theorem) $\pi(x)-\pi(x/2)\ge x/(3\log x)$ for large $x$.
+\item (Mertens~\cite[\S22.7--22.8]{HW08}) $\sum_{p\le u}\frac{\log p}{p}=\log u+O(1)$,
+$\sum_{v<p\le u}\frac1p=\log\frac{\log u}{\log v}+O\bigl(\frac1{\log v}\bigr)$ and
+$\prod_{v<p\le u}(1-\frac1p)=\frac{\log v}{\log u}\bigl(1+O(\frac1{\log v})\bigr)$ for $2\le v\le u$.
+\item (Brun's upper bound sieve~\cite[Thm.~2.2]{HR74}) Let $\mathcal A=(a_n)_{n\le X}$ be a
+finite sequence of integers and, for squarefree $d$, $|\mathcal A_d|=\#\{n:d\mid a_n\}
+=\frac{\omega(d)}dX+R_d$ with $\omega$ multiplicative. If $0\le\omega(p)/p\le1-1/A_1$,
+$\sum_{w_1\le p<w_2}\omega(p)\frac{\log p}p\le\kappa\log\frac{w_2}{w_1}+A_2$ for
+$2\le w_1\le w_2$, and $|R_d|\le\omega(d)$, then for $2\le w\le X$
+\[
+\#\{n\le X:(a_n,\textstyle\prod_{p<w}p)=1\}\ \le\ C(\kappa,A_1,A_2)\,X\prod_{p<w}\Bigl(1-\frac{\omega(p)}p\Bigr).
+\]
+\end{enumerate}
+
+\begin{lemma}[shifted primes avoiding classes]\label{lem:sieve}
+There is an absolute constant $C_S$ with the following property. Let $y\ge4$, let
+$\cS$ be a set of primes in $[3,\sqrt y]$ and let $\varepsilon\in\{1,-1\}$. Then
+\[
+\#\{q\le y\ \text{prime}:\ q\not\equiv\varepsilon\ (\mathrm{mod}\ s)\ \text{for all } s\in\cS\}
+\ \le\ 2\sqrt y+C_S\,\frac y{\log y}\prod_{s\in\cS}\Bigl(1-\frac1{s-1}\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $w=\sqrt y+1$. For a prime $p<w$ let $\Omega_p=\{0\}$ if $p\notin\cS$ and
+$\Omega_p=\{0,\varepsilon\bmod p\}$ if $p\in\cS$ (two distinct classes, since $p\ge3$).
+For $n\le y$ put $a_n=\prod_{p<w:\ n\bmod p\in\Omega_p}p$. For squarefree $d$ composed of
+primes $<w$, $d\mid a_n$ means that $n\bmod p\in\Omega_p$ for every $p\mid d$, i.e.\ that $n$
+lies in one of $\omega(d)=\prod_{p\mid d}|\Omega_p|$ classes modulo $d$. Hence
+$|\mathcal A_d|=\omega(d)y/d+R_d$ with $|R_d|\le\omega(d)$. We have $\omega(2)/2=\frac12$
+and $\omega(p)/p\le\frac23$ for $p\ge3$, and (A3) gives the dimension condition with
+$\kappa=2$. By (A4), the number of $n\le y$ with $(a_n,\prod_{p<w}p)=1$ is at most
+$C\,y\prod_{p<w}(1-\omega(p)/p)$. Every prime $q$ with $w\le q\le y$ and
+$q\not\equiv\varepsilon\pmod s$ for all $s\in\cS$ is such an $n$. Finally
+\[
+\prod_{p<w}\Bigl(1-\frac{\omega(p)}p\Bigr)=\prod_{p<w}\Bigl(1-\frac1p\Bigr)\prod_{s\in\cS}\frac{1-2/s}{1-1/s}
+=\prod_{p<w}\Bigl(1-\frac1p\Bigr)\prod_{s\in\cS}\Bigl(1-\frac1{s-1}\Bigr),
+\]
+and $\prod_{p<w}(1-1/p)\ll1/\log y$ by (A3). The primes $q<w$ contribute at most
+$w\le2\sqrt y$.
+\end{proof}
+
+\subsection{Parameters}
+Let $x$ be large and write $L_1=\log x$, $L_2=\log_2x$, $L_3=\log_3x$, $L_4=\log L_3$.
+With $c_0:=1/(1000\,C_S)$ put
+\[
+y=c_0\,\frac{xL_1L_3}{L_2^2},\qquad z=x^{L_3/(4L_2)},\qquad P_0=\frac{2y}x=\frac{2c_0L_1L_3}{L_2^2},\qquad Q=L_1^3,
+\]
+and split the primes $p\le x$ into
+\[
+\cA=\{p\le P_0\},\qquad \cB=\{P_0<p\le Q\},\qquad \cC=\{Q<p\le z\},
+\]
+\[
+\cD=\{z<p\le x/2\},\qquad \cE=\{x/2<p\le x\}
+\]
+(all sets of primes).
+For large $x$ we have $2<P_0<Q<z\le\sqrt y$, $x\le y<x^2/4$,
+$\log x\le\log y\le2\log x$, $\log P_0\ge L_2/2$, and
+\begin{equation}\label{eq:u}
+u:=\frac{\log y}{\log z}\in\Bigl[\frac{4L_2}{L_3},\frac{8L_2}{L_3}\Bigr].
+\end{equation}
+By (A1), $M:=\prod_{p\in\cA}p<4^{P_0}=x^{(2\log4)c_0L_3/L_2^2}\le x^{1/100}$.
+
+Fix an even $t$ with $2\le t\le y$. If $t\le\frac43\pi(x)$ then $t\in\Gx(x)$ by
+Lemma~\ref{lem:short}. From now on $\frac43\pi(x)<t\le y$; in particular $t>2M$.
+
+\subsection{The endpoints}
+We apply Lemma~\ref{lem:criterion} with $s=-a$, so that the endpoints are $-a$ and $b=t-a$.
+By the Chinese remainder theorem choose $a\in[1,M]$ with
+\[
+a\ \text{odd},\qquad a\not\equiv0\ \text{and}\ a\not\equiv t\pmod p\ \text{for every odd } p\in\cA .
+\]
+This is possible because each odd $p$ leaves at least one admissible class. Put
+$b=t-a$. Then $a,b$ are odd, $(ab,M)=1$, and $1\le a\le M<t/2<b\le t\le y$. We shall
+construct classes for which every $n$ with $-a<n<b$ is covered and neither $-a$ nor $b$
+is covered.
+
+\subsection{Designated classes and released primes}
+Define the sets of \emph{released} primes
+\[
+E_0=\{p\in\cB\cup\cD:\ p\mid ab\},\qquad E_1=\{s\in\cC:\ s\mid(a+1)(b-1)\}.
+\]
+Their prime factors exceed $P_0$, respectively $Q$, and $a,b,a+1,b-1\le y+1$, so
+\begin{equation}\label{eq:E}
+|E_0|\le\frac{2\log y}{\log P_0}\le\frac{8L_1}{L_2},\qquad |E_1|\le\frac{2\log(y+1)}{\log Q}\le\frac{2L_1}{L_2}.
+\end{equation}
+The \emph{designated} classes are
+\[
+c_p=0\quad\bigl(p\in\cA\cup(\cB\setminus E_0)\cup(\cD\setminus E_0)\bigr),\qquad
+c_s=1\quad(s\in\cC\setminus E_1).
+\]
+No designated class contains an endpoint. For $p\in\cA$ this holds because
+$p\nmid ab$; for $p\in(\cB\cup\cD)\setminus E_0$ because $p\nmid ab$; and for
+$s\in\cC\setminus E_1$ because $-a\equiv1$ means $s\mid a+1$ and $b\equiv1$ means
+$s\mid b-1$. Released primes and the primes of $\cE$ receive their classes in
+Section~\ref{sec:patch}.
+
+\subsection{The uncovered set}
+Let $\cR$ be the set of integers $n$ with $-a<n<b$ that are covered by no designated
+class.
+
+\begin{lemma}\label{lem:leftover}
+$\cR\subseteq\{-1\}\cup\cR_+\cup\cR_-\cup\cR_0\cup(-\cR_0)$, where
+\begin{align*}
+\cR_{\pm}&=\{\pm q:\ q\text{ prime},\ x/2<q\le y,\ q\not\equiv\pm1\ (\mathrm{mod}\ s)\text{ for all } s\in\cC\setminus E_1\},\\
+\cR_0&=\{m:\ 1<m\le y,\ \text{every prime factor of } m \text{ lies in } \cC\cup E_0\}.
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+Let $n\in\cR$. Since $2\in\cA$ has class $0$, $n$ is odd; in particular $n\ne0$.
+Also $|n|<t\le y$. Put $m=|n|$. No prime of $\cA\cup((\cB\cup\cD)\setminus E_0)$
+divides $m$, so every prime factor of $m$ lies in $\cC\cup E_0\cup(x/2,\infty)$.
+
+If $m$ has a prime factor $q>x/2$, write $m=qr$. Then $r\le y/q<2y/x=P_0$, and if
+$r>1$ it has a prime factor in $\cA$, which is impossible. So $m=q$ is a prime in
+$(x/2,y]$. Because $n$ is not covered by the class $1$ of any $s\in\cC\setminus E_1$,
+we get $q\not\equiv1$ if $n=q$ and $q\not\equiv-1$ if $n=-q$; thus $n\in\cR_+\cup\cR_-$.
+
+Otherwise every prime factor of $m$ lies in $\cC\cup E_0$. If $m>1$ then $\pm m\in\pm\cR_0$.
+If $m=1$, then $n=1$ is covered by the class $1$ of any $s\in\cC\setminus E_1$, a set
+that is non-empty by~\eqref{eq:E}; so $n=-1$.
+\end{proof}
+
+\subsection{Two counts}
+\begin{lemma}\label{lem:primes}
+For large $x$, $|\cR_+|+|\cR_-|\le 4\sqrt y+0.096\,x/\log x$.
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:sieve} with $\cS=\cC\setminus E_1\subset(Q,z]\subset[3,\sqrt y]$ and
+$\varepsilon=\pm1$. By (A3) and~\eqref{eq:E},
+\[
+\prod_{s\in\cS}\Bigl(1-\frac1{s-1}\Bigr)\le\prod_{Q<s\le z}\Bigl(1-\frac1s\Bigr)\cdot\Bigl(1-\frac1{Q-1}\Bigr)^{-|E_1|}
+\le 2\frac{\log Q}{\log z}\cdot2=\frac{48L_2^2}{L_1L_3}
+\]
+for large $x$. Since $y/\log y\le y/L_1=c_0xL_3/L_2^2$, each of $|\cR_\pm|$ is at most
+$2\sqrt y+48\,C_Sc_0\,x/L_1=2\sqrt y+0.048\,x/L_1$.
+\end{proof}
+
+\begin{lemma}\label{lem:smooth}
+For large $x$, $|\cR_0|\le e^3y(\log x)^{-5/2}$.
+\end{lemma}
+
+\begin{proof}
+For $0<\sigma\le1$ every $m$ counted in $\cR_0$ satisfies $(y/m)^\sigma\ge1$, so
+(Rankin's trick)
+\[
+|\cR_0|\le y^{\sigma}\sum_{m}m^{-\sigma}\le y^{\sigma}\prod_{p\in\cC\cup E_0}(1-p^{-\sigma})^{-1},
+\]
+the sum running over all $m\ge1$ composed of primes of $\cC\cup E_0$. Take
+$\sigma=1-\eta$ with $\eta=\log u/\log z$, $u$ as in~\eqref{eq:u}. Then
+$y^\sigma=y\,e^{-u\log u}$. For $p\le z$, convexity of $\theta\mapsto u^\theta$ gives
+$p^{\eta}=u^{\log p/\log z}\le1+(u-1)\log p/\log z$, hence by (A3), for large $x$,
+\[
+\sum_{p\in\cC}p^{-\sigma}\le\sum_{Q<p\le z}\frac1p+\frac{u-1}{\log z}\sum_{p\le z}\frac{\log p}p
+\le\log\frac{\log z}{\log Q}+u+1 .
+\]
+For $p\in E_0\cap\cB$ we have $p\le Q$, so $p^\eta\le1+u\log Q/\log z\le2$, and
+by~\eqref{eq:E}
+\[
+\sum_{p\in E_0\cap\cB}p^{-\sigma}\le\frac{2|E_0|}{P_0}\le\frac{16L_1}{L_2P_0}=\frac{8L_2}{c_0L_3}.
+\]
+For $p\in E_0\cap\cD$ we have $z<p\le y$ and $p^{-\sigma}\le y^\eta/z=u^u/z$; there are at
+most $2\log y/\log z=2u$ such primes, so their contribution is at most $2u^{u+1}/z\le1$.
+Every $p\in\cC\cup E_0$ has $p^{-\sigma}\le\max(u/Q,2/P_0,u^u/z)\le\frac12$, so
+$-\log(1-p^{-\sigma})\le p^{-\sigma}+p^{-2\sigma}$ and $\sum p^{-2\sigma}\le(u^2+4)/P_0\le1$.
+Altogether
+\[
+\log\frac{|\cR_0|}{y}\le-u\log u+u+\log\frac{\log z}{\log Q}+\frac{8L_2}{c_0L_3}+3 .
+\]
+By~\eqref{eq:u}, $u\log u\ge\frac{4L_2}{L_3}\log\frac{4L_2}{L_3}\ge4L_2-\frac{4L_2L_4}{L_3}$,
+$u\le8L_2/L_3$ and $\log(\log z/\log Q)\le L_2$. Hence the right-hand side is at most
+$-3L_2+\frac{L_2}{L_3}\bigl(4L_4+8+8/c_0\bigr)+3\le-\frac52L_2+3$ for large $x$.
+\end{proof}
+
+\subsection{Patching with the large primes}\label{sec:patch}
+By Lemmas~\ref{lem:leftover}, \ref{lem:primes} and~\ref{lem:smooth},
+\[
+|\cR|\le1+4\sqrt y+0.096\frac{x}{\log x}+2e^3\frac{y}{(\log x)^{5/2}}\le0.1\,\frac x{\log x}
+\]
+for large $x$, while $|\cE|\ge x/(3\log x)\ge|\cR|+2$ by (A2). List
+$\cR=\{n_1,\dots,n_r\}$. For $i=1,\dots,r$ in turn choose an unused prime $p\in\cE$ with
+\[
+p\nmid n_i+a\qquad\text{and}\qquad p\nmid b-n_i,
+\]
+and put $c_p\equiv n_i\pmod p$. Since $0<n_i+a<t\le y$ and $0<b-n_i<t\le y<(x/2)^2$,
+each of these two numbers has at most one prime factor in $\cE$. At step $i$ at most
+$(i-1)+2\le r+1<|\cE|$ primes are excluded, so a choice exists. The class $c_p$ covers
+$n_i$, and it contains neither $-a$ (that would mean $p\mid n_i+a$) nor $b$ (that would
+mean $p\mid b-n_i$).
+
+Finally give every unused prime of $\cE$ and every released prime $p\in E_0\cup E_1$ a
+class outside $\{-a\bmod p,\ b\bmod p\}$, which exists because $p\ge3$. Now every
+$n\in(-a,b)$ is covered: if $n\notin\cR$ by a designated class, and if $n=n_i\in\cR$ by
+the class assigned at step $i$. No class contains $-a$ or $b$. By
+Lemma~\ref{lem:criterion} with $s=-a$, $t\in\Gx(x)$. Since $t\le y$ was an arbitrary even number,
+this proves the first statement of Theorem~\ref{thm:main}. Taking $x=p_k$ and using
+$\Gx(p_k)=G_k$ gives the bound for $f(k)$. \qed
+
+\begin{remark}[where the endpoints cost something]
+In the classical construction~\cite{Er35,Ra38} the classes are chosen to cover an interval, and its
+two neighbours are covered too. Making both endpoints uncovered for \emph{every}
+length $t$ is the new point. The endpoints are controlled exactly only modulo the
+primes $p\le P_0=2y/x$, by choosing the small endpoint $a$ (this costs a factor
+$M=x^{o(1)}$ in the range of $t$, absorbed by Lemma~\ref{lem:short}). Every larger
+prime whose designated class would hit an endpoint is released. A released prime
+$p>P_0$ in class $0$ loses only multiples $pr$ with $r<x/2$ free of designated
+class-$0$ primes, which are counted in $\cR_0$. A released prime of $\cC$ loses at most
+the shifted primes it would have sieved, which the sieve bound already omits.
+Without the threshold $P_0$, a released prime $p<2y/x$ could lose about $\pi(y/p)$
+products $pq$ with $q>x/2$ prime, which would be fatal.
+\end{remark}
+
+\section{Consequences and limits}\label{sec:conseq}
+
+\begin{proof}[Proof of Corollary~\ref{cor:main}]
+(a) The bound in Theorem~\ref{thm:main} divided by $p_k$ tends to infinity; by the
+prime number theorem $p_k\sim k\log k$, $\log p_k\sim\log k$, and $\log_jp_k\sim\log_jk$ for
+$j=2,3$. (b) follows from (a) since $p_{k-1}<p_k$. (c) Every even $t<f(k)$ lies in $G_k$.
+\end{proof}
+
+\begin{remark}[Erd\H{o}s's second question]\label{rem:ii}
+Erd\H{o}s asked whether $|G_k|\gg J_k$. Corollary~\ref{cor:main}(c) gives
+$|G_k|\gg p_k\log p_k\log_3p_k/(\log_2p_k)^2$, whereas
+$J_k\gg p_k\log p_k\log_3p_k/\log_2p_k$ by~\cite{FGKMT18} (in their notation
+$J_k=Y(p_k)+1$). So our bound is smaller than that lower bound for $J_k$ by a factor
+$\asymp\log_2p_k$, and since no matching upper bound for $J_k$ is known, the question
+stays open. It would follow from Ziller's
+conjecture $f(k)>J_{k-1}$ together with $\liminf_kJ_{k-1}/J_k>0$, neither of which is
+known.
+\end{remark}
+
+\begin{remark}[Erd\H{o}s's first expectation]
+The data of~\cite{Zi20} show that $f(k)=J_k+2$ (no even number below the maximal gap is
+missing) holds for
+\[
+k\in\{2,\dots,5,\ 7,\ 9,\dots,13,\ 16,17,18,\ 23,\ 26,\ 29,\ 39,\ 41,\ 44\}
+\]
+and fails for the other $k\le44$. Whether either case happens infinitely often is
+open~\cite[Sect.~4]{Zi20}. Theorem~\ref{thm:main} says nothing about this, because it
+does not reach the scale of $J_k$.
+\end{remark}
+
+\begin{remark}[toward larger scales]
+Rankin's scale is not a barrier for the maximal gap: the covering constructions of
+Maynard~\cite{Ma16}, Ford--Green--Konyagin--Tao~\cite{FGKT16} and Ford--Green--Konyagin--Maynard--Tao~\cite{FGKMT18}
+cover longer intervals by choosing the classes of the medium primes at random. A natural
+route to a larger lower bound for $f(k)$ is to carry the endpoint control of
+Section~\ref{sec:proof} through those arguments. There the set of primes whose classes hit
+a given endpoint is no longer described by divisibility, and we have not attempted this.
+The same applies to the 2026 preprints on coverings and prime gaps~\cite{Fr26,OAI26}, which
+report further progress on the maximal gap and which we have not checked.
+\end{remark}
+
+\section{Computations}\label{sec:comp}
+
+\subsection{Exact solver (\texttt{gapsolve.c})}
+For given $k$ and even $t$ the program first tries a randomized greedy search for
+classes as in Lemma~\ref{lem:criterion} with $s=0$, i.e.\ for the window $\{1,\dots,t-1\}$
+with endpoints $0$ and $t$. Primes are taken in increasing order and each gets the admissible class
+covering the most uncovered positions, ties broken at random. If this fails, an
+exhaustive search runs. The class of $2$ is forced, the classes of $3,5,7$ are enumerated,
+and a depth-first search assigns the remaining primes. At each node it takes the first
+uncovered position $i$ and branches over every unused prime $p$ whose class $i\bmod p$ is
+admissible. Any covering must cover $i$ by some unused prime, so the search is complete.
+A branch is pruned when the sum, over unused primes, of the largest number of uncovered
+positions in one admissible class is smaller than the number of uncovered positions,
+which no assignment can then overcome. Every positive answer is re-verified directly.
+The output for $k\le10$ agrees with a brute-force enumeration of the reduced residues
+modulo $p_k\#$ (\texttt{brute.c}). In addition, each of the 813 certificates for $4\le k\le22$
+was turned into an explicit integer $X$ by the Chinese remainder theorem, and
+$\gcd(X+i,p_k\#)$ was computed for $0\le i\le t$ (\texttt{verify\_cert.py}); all passed. An
+earlier version restored the search state before
+testing the result of the recursive call and so discarded valid certificates. This was
+detected by that comparison and fixed before the runs reported here.
+
+\begin{table}[H]
+\centering\small
+\caption{Exact results for $2\le k\le22$. ``Missing'' lists the even $t\le J_k$ outside
+$G_k$. In every row $J_k+2\notin G_k$ was also proved, which confirms A048670. $|G_k|$ agrees
+with A329815, and the missing values agree with~\cite[Table~1]{Zi20}. ``Nodes'' is the
+largest search-tree size among the impossibility proofs of the row.}\label{tab:exact}
+\begin{tabular}{rrrrlrr}
+\toprule
+$k$ & $p_k$ & $J_k$ & $f(k)$ & missing even $t\le J_k$ & $|G_k|$ & nodes\\
+\midrule
+2 & 3 & 4 & 6 & -- & 2 & -- \\
+3 & 5 & 6 & 8 & -- & 3 & -- \\
+4 & 7 & 10 & 12 & -- & 5 & 30 \\
+5 & 11 & 14 & 16 & -- & 7 & 15 \\
+6 & 13 & 22 & 20 & 20 & 10 & 30 \\
+7 & 17 & 26 & 28 & -- & 13 & 18 \\
+8 & 19 & 34 & 32 & 32 & 16 & 30 \\
+9 & 23 & 40 & 42 & -- & 20 & 46 \\
+10 & 29 & 46 & 48 & -- & 23 & 53 \\
+11 & 31 & 58 & 60 & -- & 29 & 65 \\
+12 & 37 & 66 & 68 & -- & 33 & 44 \\
+13 & 41 & 74 & 76 & -- & 37 & 382 \\
+14 & 43 & 90 & 86 & 86, 88 & 43 & 586 \\
+15 & 47 & 100 & 98 & 98 & 49 & 2\,697 \\
+16 & 53 & 106 & 108 & -- & 53 & 23\,073 \\
+17 & 59 & 118 & 120 & -- & 59 & 161\,172 \\
+18 & 61 & 132 & 134 & -- & 66 & 236\,832 \\
+19 & 67 & 152 & 146 & 146 & 75 & 1\,085\,129 \\
+20 & 71 & 174 & 166 & 166, 170, 172 & 84 & 2\,173\,342 \\
+21 & 73 & 190 & 182 & 182, 186, 188 & 92 & 9\,797\,983 \\
+22 & 79 & 200 & 194 & 194 & 99 & 44\,104\,672 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The values of $f(k)$ for $k\le44$}
+Table~\ref{tab:f44} combines Table~\ref{tab:exact} with~\cite[Table~1]{Zi20}. For $k\le22$
+the values were recomputed here. For $23\le k\le44$ they are read off Ziller's list of
+missing differences: $f(k)$ is the first missing value, or $J_k+2$ if none is missing. We did
+not recompute these. As a consistency check, for all $3\le k\le44$ Ziller's lists and
+A048670 give $|G_k|=J_k/2-\#\{\text{missing}\}$, which agrees with A329815 in every case.
+OEIS A389839 currently lists only $n\le12$.
+
+\begin{table}[H]
+\centering\small
+\caption{$f(k)$ for $2\le k\le44$ (A389839). Values for $k\le22$ were recomputed here; values
+for $k\ge23$ are taken from~\cite[Table~1]{Zi20}.}\label{tab:f44}
+\begin{tabular}{rr|rr|rr|rr}
+\toprule
+$k$ & $f(k)$ & $k$ & $f(k)$ & $k$ & $f(k)$ & $k$ & $f(k)$\\
+\midrule
+2 & 6 & 13 & 76 & 24$^{*}$ & 230 & 35$^{*}$ & 424 \\
+3 & 8 & 14 & 86 & 25$^{*}$ & 254 & 36$^{*}$ & 446 \\
+4 & 12 & 15 & 98 & 26$^{*}$ & 266 & 37$^{*}$ & 468 \\
+5 & 16 & 16 & 108 & 27$^{*}$ & 278 & 38$^{*}$ & 488 \\
+6 & 20 & 17 & 120 & 28$^{*}$ & 296 & 39$^{*}$ & 512 \\
+7 & 28 & 18 & 134 & 29$^{*}$ & 314 & 40$^{*}$ & 530 \\
+8 & 32 & 19 & 146 & 30$^{*}$ & 328 & 41$^{*}$ & 552 \\
+9 & 42 & 20 & 166 & 31$^{*}$ & 346 & 42$^{*}$ & 572 \\
+10 & 48 & 21 & 182 & 32$^{*}$ & 368 & 43$^{*}$ & 592 \\
+11 & 60 & 22 & 194 & 33$^{*}$ & 386 & 44$^{*}$ & 618 \\
+12 & 68 & 23$^{*}$ & 218 & 34$^{*}$ & 406 &  &  \\
+\bottomrule
+\end{tabular}\\[3pt]
+\footnotesize $^{*}$ from~\cite[Table~1]{Zi20}, not recomputed.
+\end{table}
+
+\subsection{Certificates for larger $k$ (\texttt{certify.c})}
+To test de Polignac's presumption beyond the exact range, \texttt{certify.c} uses
+Lemma~\ref{lem:halved} and persistence. It keeps the largest even $T$ such that every
+even $t\le T$ has a certificate at level at most $k$, and it tries to extend $T$ at each
+level by a randomized greedy search (100 attempts per value). Every certificate
+is checked twice: in the halved form, and in the original form by marking, for every
+$p\le p_k$, the positions $0\le i\le t$ with $i\equiv b_p\pmod p$ ($b_2=1$, $b_p=2c_p$),
+then checking that exactly the interior positions are marked. Here $T_k$ is a
+certified lower bound: $f(k)\ge T_k+2$. Greedy search is weaker than exhaustive
+search (it gives $T_9=36<40=f(9)-2$, for instance), but for $15\le k\le1000$ it
+already gives $T_k\ge2p_{k-1}$. For $k\le44$ every $T_k$ is at most Ziller's value
+$f(k)-2$, as it must be. The run produced 19\,644 certificates in 29 min 40 s on one core. As an
+end-to-end check of the whole chain (halved form, original form, Chinese remainder theorem),
+we regenerated certificates for $(k,t)=(1000,15814)$, where $15814=2p_{999}$, and for
+$(k,t)=(1000,39290)$, where $39290=T_{1000}$, with the dump mode of \texttt{certify.c}. We
+converted them by the Chinese remainder theorem into explicit integers $X$ with $3393$ and
+$3392$ digits, and computed $\gcd(X+i,p_{1000}\#)$ for every $0\le i\le t$
+(\texttt{verify\_cert.py}). In both cases $X$ and $X+t$ are coprime to $p_{1000}\#$ and every
+integer strictly between them is not. The final version of \texttt{certify.c} differs from
+the one used for the run only by the added dump mode; rerun with the same seed for $k\le200$,
+it reproduced the output exactly.
+
+\begin{table}[H]
+\centering\small
+\caption{Certified lower bounds $f(k)\ge T_k+2$ from verified certificates, at selected $k$.
+$J_{k-1}$ (A048670) is shown where known; Ziller's conjecture asks for $f(k)>J_{k-1}$.}\label{tab:cert}
+\begin{tabular}{rrrrrrr}
+\toprule
+$k$ & $p_k$ & $2p_{k-1}$ & $T_k$ & $T_k/p_k$ & $f(k)-2$ (exact) & $J_{k-1}$\\
+\midrule
+9 & 23 & 38 & 36 & 1.57 & 40 & 34 \\
+15 & 47 & 86 & 86 & 1.83 & 96 & 90 \\
+20 & 71 & 134 & 152 & 2.14 & 164 & 152 \\
+25 & 97 & 178 & 216 & 2.23 & 252 & 234 \\
+30 & 113 & 218 & 276 & 2.44 & 326 & 312 \\
+35 & 149 & 278 & 350 & 2.35 & 422 & 414 \\
+40 & 173 & 334 & 438 & 2.53 & 528 & 510 \\
+44 & 193 & 382 & 502 & 2.60 & 616 & 600 \\
+50 & 229 & 454 & 606 & 2.65 & -- & 742 \\
+60 & 281 & 554 & 784 & 2.79 & -- & 978 \\
+71 & 353 & 698 & 1016 & 2.88 & -- & 1274 \\
+100 & 541 & 1046 & 1670 & 3.09 & -- & -- \\
+150 & 863 & 1718 & 2958 & 3.43 & -- & -- \\
+200 & 1223 & 2434 & 4498 & 3.68 & -- & -- \\
+300 & 1987 & 3958 & 7836 & 3.94 & -- & -- \\
+400 & 2741 & 5462 & 11600 & 4.23 & -- & -- \\
+500 & 3571 & 7118 & 15648 & 4.38 & -- & -- \\
+600 & 4409 & 8794 & 19942 & 4.52 & -- & -- \\
+700 & 5279 & 10546 & 24568 & 4.65 & -- & -- \\
+800 & 6133 & 12262 & 29220 & 4.76 & -- & -- \\
+900 & 6997 & 13982 & 34044 & 4.87 & -- & -- \\
+1000 & 7919 & 15814 & 39290 & 4.96 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Proposition~\ref{prop:comp}]
+(a) is Table~\ref{tab:exact}. (b) For $9\le k\le22$, Table~\ref{tab:exact} gives
+$f(k)-2\ge2p_{k-1}$ ($40\ge38$, $46\ge46$, $58\ge58$, $66\ge62$, $74\ge74$, $84\ge82$, and
+$f(k)-2>2p_{k-1}$ for $15\le k\le22$). For $23\le k\le1000$ the run of \texttt{certify.c}
+gives $T_k\ge2p_{k-1}$. (c) For $k\le8$ Table~\ref{tab:exact} gives $f(k)=2p_{k-1}+2$ except
+$f(6)=20<24$ and $f(8)=32<36$.
+\end{proof}
+
+\section{Status of the problem and audit}\label{sec:audit}
+The request behind this note set six success conditions for a claimed solution of a
+known problem. We record how the present work stands against each.
+
+\begin{description}[leftmargin=1.2em,style=nextline]
+\item[G1 (named pre-existing problem).] Met. Erd\H{o}s Problem \#854 is quoted from its
+source~\cite{EP854}; $f(k)$ is OEIS A389839.
+\item[G2 (original statement, unchanged).] Met for what is proved. Theorem~\ref{thm:main}
+concerns $f(k)$ itself; the only reformulation used is Lemma~\ref{lem:criterion}, which is
+proved.
+\item[G3 (actually open).] Met. The problem is listed as open, and the bound is not a
+known result relabelled.
+\item[G4 (unconditional, complete proof).] Met for Theorem~\ref{thm:main}, whose proof uses
+only the cited classical results (A1)--(A4). \emph{Not met for the problem}: Erd\H{o}s asked for
+an estimate, and we prove a lower bound only; the second question is open.
+\item[G5 (not a re-expression).] Met for Theorem~\ref{thm:main}. The covering criterion is
+Ziller's and is not claimed as new. The new ingredient is the control of the released primes
+(Lemmas~\ref{lem:leftover}--\ref{lem:smooth}).
+\item[G6 (no prior duplicate).] \emph{Not met} for the values $f(13),\dots,f(22)$, which are
+in~\cite{Zi20}. We present them only as an independent confirmation. For
+Theorem~\ref{thm:main} we found no prior statement. The best bounds we found are
+$2k+2$~\cite{Zi20} and $(e^\gamma+o(1))k\log\log k$~\cite{EPAD}. The searches covered the
+problem page and forum, the OEIS entries, arXiv and the general web; a missed source
+cannot be excluded.
+\end{description}
+
+In short: Theorem~\ref{thm:main} is a partial result on Erd\H{o}s Problem \#854. As far as
+we could find, it is the first lower bound for the smallest missing gap at the scale of
+Rankin's bound for the largest gap. The problem remains open.
+
+\begin{thebibliography}{99}\small
+\bibitem{EP854} T.~F.~Bloom, \emph{Erd\H{o}s Problems}, Problem \#854,
+\url{https://www.erdosproblems.com/854} (page last edited 4 November 2025; accessed 27 November
+2026), and its forum thread.
+\bibitem{Zi20} M.~Ziller, \emph{On differences between consecutive numbers coprime to
+primorials}, arXiv:2007.01808 (2020).
+\bibitem{EPAD} Erd\H{o}s Problem a Day, \emph{Erd\H{o}s \#854 -- working report} (AI-generated,
+dated 27 July 2026), \url{https://erdosproblemaday.com/report/854}.
+\bibitem{A389839} OEIS Foundation, \emph{The On-Line Encyclopedia of Integer Sequences},
+A389839, A048670, A329815, \url{https://oeis.org}.
+\bibitem{Iw78} H.~Iwaniec, On the problem of Jacobsthal, \emph{Demonstratio Math.} 11 (1978),
+225--231.
+\bibitem{Er35} P.~Erd\H{o}s, On the difference of consecutive primes, \emph{Quart. J. Math.
+Oxford} 6 (1935), 124--128.
+\bibitem{Ra38} R.~A.~Rankin, The difference between consecutive prime numbers, \emph{J. London
+Math. Soc.} 13 (1938), 242--247.
+\bibitem{Ma16} J.~Maynard, Large gaps between primes, \emph{Ann. of Math.} 183 (2016), 915--933.
+\bibitem{FGKT16} K.~Ford, B.~Green, S.~Konyagin, T.~Tao, Large gaps between consecutive prime
+numbers, \emph{Ann. of Math.} 183 (2016), 935--974.
+\bibitem{FGKMT18} K.~Ford, B.~Green, S.~Konyagin, J.~Maynard, T.~Tao, Long gaps between primes,
+\emph{J. Amer. Math. Soc.} 31 (2018), 65--105.
+\bibitem{Fr26} T.~Freiberg, A tyro's approach to the tilted sieve: beyond the Erd\H{o}s--Rankin
+bound, arXiv:2609.28253 (2026).
+\bibitem{OAI26} OpenAI, \emph{Improved long gaps between primes}, preprint (2026).
+\bibitem{HR74} H.~Halberstam, H.-E.~Richert, \emph{Sieve Methods}, Academic Press, London, 1974.
+\bibitem{HW08} G.~H.~Hardy, E.~M.~Wright, \emph{An Introduction to the Theory of Numbers}, 6th
+ed., Oxford University Press, 2008.
+\bibitem{Ha09} T.~R.~Hagedorn, Computation of Jacobsthal's function $h(n)$ for $n<50$,
+\emph{Math. Comp.} 78 (2009), 1073--1087.
+\bibitem{L2} \emph{A full-range sieve formula for Legendre's conjecture and the exact reach of
+location-free closure}, research manuscript in this series (27 November 2026).
+\end{thebibliography}
+
+\appendix
+\section{Certificates for $k=22$}\label{app:certs}
+Each line gives an even $t\in G_{22}$ followed by classes $r_2,r_3,\dots,r_{79}$ satisfying
+Lemma~\ref{lem:criterion} for the window $\{1,\dots,t-1\}$: every $i$ with $0<i<t$ has
+$i\equiv r_p\pmod p$ for some $p\le79$, and $r_p\not\equiv0,t\pmod p$ for all $p$. With
+$X\equiv-r_p\pmod p$ by the Chinese remainder theorem, $X$ and $X+t$ are consecutive integers
+coprime to $79\#$. The missing values $194$ and $202$ have no line. Their impossibility proofs
+explored 44\,104\,672 and 35\,003\,119 search nodes.
+{\tiny
+\begin{verbatim}
+  2: 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+  4: 1 2 3 3 3 3 1 1 1 1 2 1 1 3 1 1 1 1 2 3 3 1
+  6: 1 2 4 3 5 3 2 1 1 3 1 5 2 1 1 2 2 3 5 5 3 2
+  8: 1 1 1 2 4 7 6 6 5 1 5 4 6 7 6 1 7 4 3 1 7 1
+ 10: 1 2 1 4 8 4 2 4 4 9 1 2 2 8 7 2 6 4 1 2 2 2
+ 12: 1 2 4 3 6 9 1 5 11 2 2 1 11 4 9 9 8 8 1 1 3 5
+ 14: 1 1 2 6 8 5 3 7 4 10 10 13 1 2 9 9 8 9 3 1 8 2
+ 16: 1 2 4 6 10 12 7 9 1 2 13 11 5 1 3 15 15 15 8 14 13 6
+ 18: 1 1 2 1 6 1 11 16 6 7 13 3 12 11 17 12 10 14 7 15 6 12
+ 20: 1 1 3 2 6 12 14 7 6 4 19 7 15 10 10 2 11 19 12 19 12 8
+ 22: 1 2 1 4 1 10 15 8 3 10 12 9 3 14 10 11 4 12 20 16 1 1
+ 24: 1 1 2 6 8 5 14 13 5 15 3 20 2 7 9 10 17 6 14 21 17 22
+ 26: 1 1 4 6 7 2 8 12 21 4 9 2 11 22 10 7 12 23 6 19 13 17
+ 28: 1 2 4 1 7 3 10 6 12 10 23 22 2 4 18 22 26 14 5 5 8 1
+ 30: 1 1 1 6 2 1 8 12 18 4 26 24 18 25 2 14 5 21 9 2 26 21
+ 32: 1 1 3 2 1 7 7 7 6 14 18 6 25 16 5 9 24 27 7 4 18 18
+ 34: 1 2 1 3 4 4 12 9 18 22 11 9 6 23 25 22 6 12 29 32 16 14
+ 36: 1 2 4 2 6 5 10 12 22 2 13 17 17 1 15 25 17 25 33 25 6 24
+ 38: 1 1 1 4 2 7 12 11 8 14 1 13 26 15 14 36 36 24 14 32 15 26
+ 40: 1 2 1 3 1 4 11 3 18 5 10 19 1 25 38 34 9 9 27 1 2 6
+ 42: 1 2 4 2 6 10 1 12 22 11 27 9 2 4 41 39 21 35 29 25 34 28
+ 44: 1 1 2 3 3 8 9 11 18 6 20 18 15 15 22 40 15 2 23 5 8 16
+ 46: 1 2 2 3 7 4 16 15 5 6 5 31 12 21 43 20 33 35 3 45 19 20
+ 48: 1 1 2 3 3 5 6 7 7 8 20 34 40 6 3 17 8 42 30 8 1 19
+ 50: 1 1 3 2 3 6 9 1 12 24 11 11 3 28 20 29 9 33 13 12 40 33
+ 52: 1 2 1 4 1 9 10 11 19 28 24 3 17 34 17 31 49 29 26 1 11 21
+ 54: 1 2 1 3 1 4 14 4 22 28 18 3 24 16 45 15 35 23 27 16 43 53
+ 56: 1 1 3 2 3 6 3 12 1 26 11 18 17 29 37 34 36 9 11 22 21 1
+ 58: 1 2 4 6 8 10 12 9 17 18 16 22 1 18 24 27 13 42 42 43 27 34
+ 60: 1 1 4 6 1 10 8 11 18 3 7 2 9 26 17 18 35 35 47 32 12 14
+ 62: 1 1 3 2 3 11 3 12 3 6 25 32 1 17 22 5 23 47 49 60 51 58
+ 64: 1 2 2 4 3 2 6 10 1 1 16 34 13 2 19 52 50 51 45 41 14 49
+ 66: 1 1 2 1 4 4 3 6 14 24 18 1 4 12 35 5 32 36 38 38 38 13
+ 68: 1 1 1 6 8 11 2 13 14 18 12 17 3 42 38 30 42 39 36 14 21 28
+ 70: 1 2 1 5 9 4 7 10 6 5 28 23 18 22 8 15 25 15 39 56 7 67
+ 72: 1 1 3 6 1 1 2 3 19 3 13 26 30 7 24 1 41 51 45 36 48 69
+ 74: 1 1 2 1 5 4 14 6 20 25 18 31 26 24 45 45 12 29 48 40 20 59
+ 76: 1 2 2 4 3 2 13 10 1 8 3 16 40 6 26 27 38 51 26 45 17 57
+ 78: 1 1 2 6 8 1 9 18 8 7 13 24 9 38 21 39 8 2 39 1 72 36
+ 80: 1 1 2 1 2 4 9 6 20 19 23 14 33 38 18 1 16 41 54 28 29 32
+ 82: 1 2 1 4 1 9 7 2 19 1 10 17 29 28 5 11 38 51 52 70 21 45
+ 84: 1 2 2 4 10 1 13 5 5 5 16 11 36 15 23 6 43 12 14 39 66 62
+ 86: 1 1 2 1 7 9 9 6 20 10 25 30 14 38 7 24 21 49 31 1 4 1
+ 88: 1 2 4 2 4 1 8 6 12 18 22 10 28 17 36 25 46 52 15 16 40 17
+ 90: 1 1 3 2 3 6 9 5 20 12 12 19 9 11 42 25 22 23 42 40 33 70
+ 92: 1 1 1 6 2 12 10 8 14 21 18 5 32 30 7 19 15 20 33 24 12 54
+ 94: 1 2 3 5 2 6 13 15 1 16 4 10 22 42 36 52 1 15 66 57 63 35
+ 96: 1 1 2 1 2 9 9 6 20 1 18 12 2 38 7 14 56 10 57 30 72 24
+ 98: 1 1 1 4 2 1 8 12 15 20 30 25 3 37 1 19 54 9 35 37 44 53
+100: 1 2 4 5 6 10 1 3 7 12 16 29 17 42 46 48 31 37 31 21 10 74
+102: 1 2 1 3 1 4 5 3 18 14 8 21 1 2 1 31 28 54 40 17 17 50
+104: 1 1 2 5 8 7 1 6 14 8 25 1 36 35 37 37 21 50 24 48 2 56
+106: 1 2 4 2 2 5 10 6 19 15 12 36 40 9 1 23 7 60 28 22 59 3
+108: 1 2 1 4 1 6 13 10 1 11 28 5 22 29 5 1 23 33 37 12 9 30
+110: 1 1 3 2 3 12 6 1 20 26 11 23 9 13 15 39 32 54 24 14 22 68
+112: 1 2 1 4 1 4 7 10 8 13 28 27 12 40 5 19 22 9 17 26 50 4
+114: 1 1 2 6 8 6 9 18 11 21 24 36 37 25 14 38 39 44 54 66 24 70
+116: 1 1 3 2 3 6 11 12 20 3 11 24 10 26 9 21 1 54 14 34 69 25
+118: 1 2 2 4 10 6 15 11 1 7 28 3 37 22 2 34 5 16 48 10 64 29
+120: 1 1 4 5 6 8 2 18 9 20 30 16 20 22 15 27 42 37 48 38 66 68
+122: 1 1 1 6 10 11 12 2 14 1 12 18 26 42 8 15 51 38 5 44 11 70
+124: 1 2 3 2 2 3 4 6 10 12 3 36 13 40 19 22 52 15 17 64 60 23
+126: 1 2 4 2 2 1 1 3 19 19 28 22 20 35 12 2 36 15 3 6 10 3
+128: 1 1 1 6 10 5 12 8 14 21 30 36 33 35 8 42 9 11 38 2 24 4
+130: 1 2 1 3 1 4 5 4 18 25 27 3 28 16 1 31 11 11 21 60 28 63
+132: 1 2 4 4 8 9 6 6 12 28 16 2 30 23 12 37 13 36 10 70 42 29
+134: 1 1 2 5 5 11 1 2 20 27 5 6 8 22 37 21 14 30 44 48 19 60
+136: 1 2 4 4 8 9 6 6 12 16 10 29 29 20 31 23 31 51 28 36 42 69
+138: 1 2 1 4 1 3 5 13 3 24 21 21 30 10 28 31 48 40 64 54 51 73
+140: 1 1 2 1 5 6 14 18 21 22 24 17 26 12 20 21 30 7 66 25 8 55
+142: 1 2 1 4 1 4 5 5 3 25 27 10 12 28 23 26 40 48 52 64 42 19
+144: 1 1 2 5 5 4 14 6 13 20 18 29 8 7 37 21 24 53 19 27 60 28
+146: 1 1 4 5 6 4 1 8 2 20 5 29 8 42 32 49 38 31 60 61 62 1
+148: 1 2 1 4 1 2 5 4 1 26 10 3 30 9 26 2 35 3 48 58 9 2
+150: 1 2 4 1 5 12 6 10 7 14 8 28 18 9 42 35 37 5 46 47 58 33
+152: 1 1 3 6 8 1 12 7 1 2 10 36 3 42 9 14 54 23 19 32 49 50
+154: 1 2 2 4 10 6 2 15 2 8 16 3 24 21 28 12 8 29 41 25 27 30
+156: 1 1 2 5 3 4 14 6 20 28 16 24 8 18 37 21 55 38 61 60 50 47
+158: 1 1 1 1 7 7 2 11 14 15 17 6 32 11 38 24 49 13 42 12 49 11
+160: 1 2 1 4 1 12 1 10 12 25 8 3 31 22 24 42 28 30 15 23 65 5
+162: 1 2 1 4 6 12 14 2 10 25 21 21 1 22 24 47 2 9 30 13 34 56
+164: 1 1 2 1 8 6 14 3 20 10 24 17 26 18 44 38 56 53 13 4 17 77
+166: 1 2 2 6 7 5 7 16 9 4 1 27 36 28 13 30 7 46 10 29 35 9
+168: 1 2 1 4 6 9 13 2 12 3 21 10 1 34 24 2 44 9 8 41 54 3
+170: 1 1 2 3 8 6 10 14 6 10 23 23 4 18 20 50 26 36 48 67 47 56
+172: 1 2 1 2 9 8 1 10 1 28 9 20 37 4 7 12 32 10 17 17 22 3
+174: 1 2 1 4 6 12 10 10 8 5 27 3 29 22 24 42 14 23 52 30 9 75
+176: 1 1 3 2 3 6 3 12 1 16 11 23 10 23 26 37 56 1 6 2 23 71
+178: 1 2 2 6 7 10 11 5 16 20 2 20 25 15 30 17 2 34 46 60 54 4
+180: 1 2 2 3 1 5 3 8 7 19 2 16 36 28 13 24 6 16 58 49 40 4
+182: 1 1 4 1 9 12 9 18 2 6 3 35 27 16 15 32 21 4 31 66 30 31
+184: 1 2 2 3 1 5 7 16 14 6 14 3 36 4 30 48 38 28 53 46 15 5
+186: 1 1 2 3 8 8 10 14 6 10 17 10 34 18 20 50 56 54 36 26 47 55
+188: 1 1 2 5 5 4 14 6 13 20 24 29 33 4 3 8 25 24 31 26 18 1
+190: 1 2 4 4 6 9 10 14 7 12 27 8 25 22 42 36 47 40 16 61 23 39
+192: 1 2 1 4 8 12 10 5 22 4 8 34 1 39 7 48 13 28 40 58 21 5
+196: 1 2 2 3 1 5 3 8 7 4 2 32 36 28 43 48 6 16 58 60 40 51
+198: 1 1 2 5 5 4 14 6 13 28 22 24 8 35 20 50 15 5 13 69 22 18
+200: 1 1 2 5 5 4 14 6 13 28 22 24 8 35 20 50 21 5 7 69 22 18
+\end{verbatim}
+}
+
+\section{Source code}\label{app:code}
+\subsection*{\texttt{gapsolve.c}}
+\begin{lstlisting}[language=C]
+/*
+ * gapsolve.c -- decide which even t are gaps between consecutive integers coprime to p_k#.
+ *
+ * Reformulation (from the interval sieve formula): t is such a gap iff there are residue
+ * classes a_p (mod p), one for each prime p <= p_k, with
+ *     every i in {1,...,t-1} lies in some class a_p,   and   a_p != 0, a_p != t (mod p) for all p.
+ * (Take X = -a_p mod p by CRT: then X and X+t are coprime to p_k#, everything between is not.)
+ *
+ * Phase 1: randomized greedy search for such a covering (certificate).
+ * Phase 2 (if phase 1 fails and exact mode is on): exhaustive search.  The classes of
+ *          2,3,5,7 are enumerated; the other primes are assigned by depth-first search
+ *          covering the first uncovered position, pruned by the exact capacity bound
+ *          sum_p max_{allowed r} #{uncovered i = r mod p}.
+ *
+ * usage: gapsolve k tmin tmax trials exact(0/1)
+ * output per even t: "t YES r_2 r_3 ... r_pk" (certificate) or "t NO" (proved) or "t UNKNOWN".
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+
+#define MAXK 200
+#define MAXT 4096
+static int pr[MAXK], K, T;               /* positions 1..T-1 */
+static int unc[MAXT], nunc, res[MAXK], used[MAXK];
+static long long nodes;
+static uint64_t rng = 0x9E3779B97F4A7C15ULL;
+static inline uint64_t xr(void) { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return rng; }
+
+static inline int allowed(int p, int r) { return r != 0 && r != T % p; }
+
+/* ---------- greedy ---------- */
+static int greedy(void) {
+    static int cnt[MAXT + 1];
+    for (int i = 1; i < T; i++) unc[i] = 1;
+    int left = T - 1;
+    for (int t = 0; t < K; t++) {
+        int p = pr[t], m = p < T ? p : T, best = -1, bc = -1, ties = 0;
+        for (int r = 0; r < m; r++) cnt[r] = 0;
+        for (int i = 1; i < T; i++) if (unc[i]) cnt[i % p]++;
+        for (int r = 0; r < m; r++) {
+            if (!allowed(p, r)) continue;
+            if (cnt[r] > bc) { bc = cnt[r]; best = r; ties = 1; }
+            else if (cnt[r] == bc && xr() % (++ties) == 0) best = r;
+        }
+        if (best < 0) {                  /* p > T: any r in [1,T-1] is allowed; pick an uncovered one */
+            for (int i = 1; i < T; i++) if (unc[i]) { best = i; break; }
+            if (best < 0) best = (T + 1) % p ? T + 1 : T + 2;
+        }
+        res[t] = best % p;
+        for (int i = res[t] ? res[t] : p; i < T; i += p) if (unc[i]) { unc[i] = 0; left--; }
+    }
+    return left == 0;
+}
+
+/* ---------- exact ---------- */
+static int maxclass(int p) {
+    static int c[MAXT + 1];
+    int m = p < T ? p : T, best = 0;
+    for (int r = 0; r < m; r++) c[r] = 0;
+    for (int i = 1; i < T; i++) if (unc[i]) { int r = i % p; if (allowed(p, r) && ++c[r] > best) best = c[r]; }
+    return best;
+}
+static int dfs(void) {
+    nodes++;
+    if (nunc == 0) return 1;
+    int cap = 0;
+    for (int t = 4; t < K; t++) if (!used[t]) cap += maxclass(pr[t]);
+    if (cap < nunc) return 0;
+    int i = 1; while (!unc[i]) i++;
+    for (int t = 4; t < K; t++) {
+        if (used[t]) continue;
+        int p = pr[t], r = i % p;
+        if (!allowed(p, r)) continue;
+        int saved[MAXT], ns = 0;
+        for (int q = r ? r : p; q < T; q += p) if (unc[q]) { unc[q] = 0; saved[ns++] = q; }
+        nunc -= ns; used[t] = 1; res[t] = r;
+        if (dfs()) return 1;              /* keep the assignment on success */
+        used[t] = 0; nunc += ns;
+        for (int s = 0; s < ns; s++) unc[saved[s]] = 1;
+    }
+    return 0;
+}
+static int exact(void) {
+    int r2 = 1;                            /* forced: X odd */
+    for (int r3 = 1; r3 < 3; r3++) { if (!allowed(3, r3)) continue;
+    for (int r5 = 1; r5 < 5; r5++) { if (!allowed(5, r5)) continue;
+    for (int r7 = 1; r7 < 7; r7++) { if (!allowed(7, r7)) continue;
+        nunc = 0;
+        for (int i = 1; i < T; i++) {
+            unc[i] = !(i % 2 == r2 || i % 3 == r3 || i % 5 == r5 || i % 7 == r7);
+            nunc += unc[i];
+        }
+        memset(used, 0, sizeof used);
+        res[0] = r2; res[1] = r3; res[2] = r5; res[3] = r7;
+        if (dfs()) {
+            for (int t = 4; t < K; t++) if (!used[t]) {   /* unassigned primes: any allowed class */
+                int p = pr[t];
+                for (int r = 1; r < p; r++) if (allowed(p, r)) { res[t] = r; break; }
+            }
+            return 1;
+        }
+    }}}
+    return 0;
+}
+
+static int verify(void) {
+    static char cov[MAXT + 1];
+    memset(cov, 0, T + 1);
+    for (int t = 0; t < K; t++) {
+        int p = pr[t], r = res[t] % p;
+        if (!allowed(p, r)) return 0;
+        for (int i = r ? r : p; i < T; i += p) cov[i] = 1;
+    }
+    for (int i = 1; i < T; i++) if (!cov[i]) return 0;
+    return 1;
+}
+
+int main(int argc, char **argv) {
+    int n = 0;
+    for (int m = 2; n < MAXK; m++) { int is = 1; for (int d = 2; d * d <= m; d++) if (m % d == 0) { is = 0; break; } if (is) pr[n++] = m; }
+    K = atoi(argv[1]); int tmin = atoi(argv[2]), tmax = atoi(argv[3]), trials = atoi(argv[4]), ex = atoi(argv[5]);
+    if (K < 4 && ex) { fprintf(stderr, "exact mode needs k>=4\n"); return 2; }
+    for (T = tmin + (tmin & 1); T <= tmax; T += 2) {
+        int ok = 0;
+        for (int tr = 0; tr < trials && !ok; tr++) if (greedy() && verify()) ok = 1;
+        if (!ok && ex) { nodes = 0; if (exact() && verify()) ok = 1; else { printf("%d NO nodes=%lld\n", T, nodes); fflush(stdout); continue; } }
+        if (ok) { printf("%d YES", T); for (int t = 0; t < K; t++) printf(" %d", res[t] % pr[t]); printf("\n"); }
+        else printf("%d UNKNOWN\n", T);
+        fflush(stdout);
+    }
+    return 0;
+}
+\end{lstlisting}
+\subsection*{\texttt{certify.c}}
+\begin{lstlisting}[language=C]
+/*
+ * certify.c -- certified lower bounds for f(k) = smallest even t that is NOT a gap between
+ * consecutive integers coprime to p_k#  (OEIS A389839, Erdos Problem #854).
+ *
+ * Halved restricted-covering criterion (2 takes the class of the odd numbers):
+ *   t = 2m is a gap at level k  <=>  there are classes c_p (mod p), one for each odd prime
+ *   p <= p_k, with c_p != 0 and c_p != m (mod p), such that every j in {1,...,m-1} satisfies
+ *   j = c_p (mod p) for at least one p.
+ * Persistence: a certificate at level k stays one at level k+1 (give p_{k+1} any allowed class).
+ *
+ * For k = 2..K we keep T = largest even number such that every even t <= T is certified at some
+ * level <= k, and try to push T at level k with a randomized greedy search.  Every certificate is
+ * verified twice: (1) in the halved form, (2) in the original form, by building X with
+ * X = -b_p (mod p), b_2 = 1, b_p = 2 c_p (mod p), and checking with exact modular arithmetic that
+ * X and X+t are coprime to p_k# while X+1..X+t-1 are not (each X+i is tested only modulo the
+ * primes, via residues, so no big integers are needed).
+ *
+ * usage: certify K trials [seed]
+ * output: one line per k:  k p_k T_k 2p_{k-1}   (so f(k) >= T_k + 2)
+ * usage: certify -d k t trials seed   prints "k t b_2 b_3 ... b_{p_k}" (classes of the original form)
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+
+#define MAXP 200000
+#define MAXM 400000
+static int primes[MAXP], np;
+static int unc[MAXM], nu;           /* list of uncovered positions */
+static int cls[MAXP];               /* class for odd prime index */
+static int cnt[MAXP > MAXM ? MAXP : MAXM];
+static int touched[MAXM];
+static uint64_t rng = 0x9E3779B97F4A7C15ULL;
+static inline uint64_t xr(void) { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return rng; }
+
+static void sieve(int n) {
+    char *c = calloc(n + 1, 1);
+    for (int i = 2; i <= n; i++) if (!c[i]) { primes[np++] = i; for (long long j = (long long)i * i; j <= n; j += i) c[j] = 1; }
+    free(c);
+}
+
+/* greedy at level k (odd primes primes[1..k-1]) for t = 2m; returns 1 on success, classes in cls[] */
+static int greedy(int k, int m) {
+    nu = 0;
+    for (int j = 1; j < m; j++) unc[nu++] = j;
+    for (int idx = 1; idx < k; idx++) {
+        int p = primes[idx], mm = m % p;
+        if (nu == 0) { cls[idx] = (mm == 1) ? 2 : 1; continue; }   /* any allowed class: 1 or 2 */
+        if (p >= m) {                         /* every allowed class covers at most one position */
+            int pick = (int)(xr() % nu);
+            cls[idx] = unc[pick] % p;          /* unc < m <= p so this is the position itself */
+            unc[pick] = unc[--nu];
+            continue;
+        }
+        int nt = 0;
+        for (int a = 0; a < nu; a++) { int r = unc[a] % p; if (cnt[r]++ == 0) touched[nt++] = r; }
+        int best = -1, bc = -1, ties = 0;
+        for (int a = 0; a < nt; a++) {
+            int r = touched[a];
+            if (r == 0 || r == mm) continue;
+            if (cnt[r] > bc) { bc = cnt[r]; best = r; ties = 1; }
+            else if (cnt[r] == bc && xr() % (++ties) == 0) best = r;
+        }
+        for (int a = 0; a < nt; a++) cnt[touched[a]] = 0;
+        if (best < 0) best = (mm == 1) ? 2 : 1;
+        cls[idx] = best;
+        int w = 0;
+        for (int a = 0; a < nu; a++) if (unc[a] % p != best) unc[w++] = unc[a];
+        nu = w;
+    }
+    return nu == 0;
+}
+
+/* verification (1): halved form, by marking the classes */
+static char mark[2 * MAXM + 2];
+static int verify_halved(int k, int m) {
+    for (int idx = 1; idx < k; idx++) { int p = primes[idx]; int c = cls[idx] % p; if (c == 0 || c == m % p) return 0; }
+    memset(mark, 0, m + 1);
+    for (int idx = 1; idx < k; idx++) { int p = primes[idx]; for (int j = cls[idx]; j < m; j += p) mark[j] = 1; }
+    for (int j = 1; j < m; j++) if (!mark[j]) return 0;
+    return 1;
+}
+/* verification (2): original form.  b_2 = 1, b_p = 2 c_p mod p; with X = -b_p (mod p) by CRT,
+   X+i = 0 (mod p) iff i = b_p (mod p).  Endpoints i = 0, t must be unmarked, interior marked. */
+static int verify_full(int k, int m) {
+    int t = 2 * m;
+    memset(mark, 0, t + 1);
+    for (int i = 1; i <= t; i += 2) mark[i] = 1;                 /* p = 2, b_2 = 1 */
+    for (int idx = 1; idx < k; idx++) {
+        int p = primes[idx], b = (int)((2LL * cls[idx]) % p);
+        for (int i = b; i <= t; i += p) mark[i] = 1;
+    }
+    if (mark[0] || mark[t]) return 0;
+    for (int i = 1; i < t; i++) if (!mark[i]) return 0;
+    return 1;
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1 && strcmp(argv[1], "-d") == 0) {   /* dump mode: certify -d k t trials seed */
+        int k = atoi(argv[2]), t = atoi(argv[3]), tr = atoi(argv[4]), ok = 0;
+        rng ^= strtoull(argv[5], 0, 10) * 0x2545F4914F6CDD1DULL;
+        sieve(2600000);
+        for (int i = 0; i < tr && !ok; i++) ok = greedy(k, t / 2);
+        if (!ok || !verify_halved(k, t / 2) || !verify_full(k, t / 2)) { printf("FAIL\n"); return 1; }
+        printf("%d %d", k, t);                     /* classes b_p of the original form, p = 2..p_k */
+        printf(" 1");
+        for (int idx = 1; idx < k; idx++) printf(" %d", (int)((2LL * cls[idx]) % primes[idx]));
+        printf("\n");
+        return 0;
+    }
+    int K = argc > 1 ? atoi(argv[1]) : 100, trials = argc > 2 ? atoi(argv[2]) : 20;
+    if (argc > 3) rng ^= strtoull(argv[3], 0, 10) * 0x2545F4914F6CDD1DULL;
+    sieve(2600000);
+    int T = 2;                                     /* t = 2 is always a gap */
+    long long certs = 0;
+    for (int k = 2; k <= K; k++) {
+        for (;;) {
+            int t = T + 2, m = t / 2, ok = 0;
+            if (m >= MAXM) break;
+            for (int tr = 0; tr < trials && !ok; tr++) ok = greedy(k, m);
+            if (!ok) break;
+            if (!verify_halved(k, m) || !verify_full(k, m)) { fprintf(stderr, "VERIFY FAIL k=%d t=%d\n", k, t); return 1; }
+            certs++;
+            T = t;
+        }
+        printf("%d %d %d %d\n", k, primes[k - 1], T, 2 * primes[k - 2]);
+        fflush(stdout);
+    }
+    fprintf(stderr, "certificates found and verified: %lld\n", certs);
+    return 0;
+}
+\end{lstlisting}
+\subsection*{\texttt{brute.c}}
+\begin{lstlisting}[language=C]
+/* ground truth: gap set of the reduced residue system mod p_k# by direct enumeration (k <= 10) */
+#include <stdio.h>
+#include <stdlib.h>
+int main(int argc,char**argv){int k=atoi(argv[1]);int pr[]={2,3,5,7,11,13,17,19,23,29,31};
+ unsigned long long P=1;for(int i=0;i<k;i++)P*=pr[i];
+ static char seen[1000]={0}; unsigned long long last=1;
+ for(unsigned long long x=2;x<=P+1;x++){int ok=1;for(int i=0;i<k;i++)if(x%pr[i]==0){ok=0;break;} if(ok){seen[x-last]=1;last=x;}}
+ printf("k=%d gaps:",k);for(int g=1;g<1000;g++)if(seen[g])printf(" %d",g);printf("\n");return 0;}
+\end{lstlisting}
+\subsection*{\texttt{verify\_cert.py}}
+\begin{lstlisting}[language=Python]
+"""Independent check of a gap certificate with explicit big integers.
+
+Input line (from `certify -d` or from a `gapsolve` YES line converted to the same shape):
+    k t b_2 b_3 ... b_{p_k}
+meaning: every i with 0 < i < t satisfies i = b_p (mod p) for some p <= p_k, and b_p != 0, t (mod p).
+We build X with X = -b_p (mod p) for all p by the Chinese remainder theorem and check directly
+with gcd that X and X+t are coprime to p_k# and that X+1, ..., X+t-1 are not.
+"""
+import math
+import sys
+
+
+def primes_upto(n):
+    s = bytearray([1]) * (n + 1)
+    s[0] = s[1] = 0
+    for i in range(2, int(n ** 0.5) + 1):
+        if s[i]:
+            s[i * i::i] = bytearray(len(s[i * i::i]))
+    return [i for i in range(n + 1) if s[i]]
+
+
+def check(line):
+    v = list(map(int, line.split()))
+    k, t, b = v[0], v[1], v[2:]
+    ps = primes_upto(200000)[:k]
+    assert len(b) == k, "wrong number of classes"
+    X, M = 0, 1
+    for p, bp in zip(ps, b):                       # CRT: X = -b_p (mod p)
+        r = (-bp) % p
+        X = X + M * (((r - X) * pow(M, -1, p)) % p)
+        M *= p
+    P = M
+    assert all((X + bp) % p == 0 for p, bp in zip(ps, b))
+    if math.gcd(X, P) != 1 or math.gcd(X + t, P) != 1:
+        return False, "endpoint not coprime"
+    for i in range(1, t):
+        if math.gcd(X + i, P) == 1:
+            return False, f"interior point X+{i} coprime"
+    return True, f"k={k} t={t}: X has {len(str(X))} digits; X, X+t coprime to p_k#, all {t-1} interior points not"
+
+
+if __name__ == "__main__":
+    for line in sys.stdin:
+        if line.strip():
+            ok, msg = check(line)
+            print("OK  " if ok else "BAD ", msg)
+\end{lstlisting}
+
+\end{document}

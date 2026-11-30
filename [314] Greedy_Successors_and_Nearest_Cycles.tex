@@ -1,0 +1,1482 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,mathtools,booktabs,array,xcolor}
+\usepackage[a4paper,margin=25mm,top=23mm,bottom=24mm]{geometry}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\definecolor{ink}{HTML}{19344B}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection.}{.55em}{}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\allowdisplaybreaks
+\setlength{\emergencystretch}{2em}
+\newcommand{\NN}{\mathcal N}
+\newcommand{\one}{\mathbf 1}
+\hypersetup{pdftitle={Local successors for Prefer-same and Prefer-opposite on every alphabet},pdfsubject={Prediction and perturbation of greedy de Bruijn cycles}}
+\title{\color{ink}\bfseries Local successors for Prefer-same and Prefer-opposite on every alphabet}
+\author{Research manuscript}
+\date{28 November 2026}
+\begin{document}
+\maketitle
+
+
+\begin{abstract}
+We construct a successor for the two nonbinary greedy de Bruijn cycles specified in Problem P2 of Sala, Sawada and Alhakim. The next symbol at an arbitrary input window is computable in linear time and space at fixed alphabet size, with no preprocessing or stored traversal history. Three fixed symbols attain the best mean prediction among all algorithms reading up to $\log_q n-O_q(1)$ symbols. For $q\ge3$ and $n\ge4$, we also exhibit one input for each cycle at which every coordinate is sensitive. The constructions attain minimum local-transposition distance from a common linear shift register. We give an exact weighted spanning-tree sum for the nearest cycles and determine the first two terms of its logarithm. In binary, the two greedy rules disagree on the next bit at a fraction $3/n+o(1/n)$ of inputs, although agreement through $2(n-1)$ further bits has probability only $O(n^2/2^n)$. The same structure supports polynomial-time random access and constant-delay streaming at fixed alphabet size.
+\end{abstract}
+\section{The published question}
+A $q$-ary de Bruijn cycle of order $n$ is a circular sequence in which each of the $q^n$ words of length $n$ occurs once. The greedy Prefer-same construction goes back to 1958. Sala, Sawada and Alhakim gave linear-time-per-bit, linear-space successors for the binary constructions and formulated Problem P2 for the particular extensions to $q>2$ in their online catalogue \cite{SSA,GreedyCatalog}. Problem~1 on the maintained list also asks for the underlying feedback function. P2 uses the word \emph{simple} without a complexity threshold. Here the rule uses at most $q-1$ first-common-factor tests on pairs of texts of length $O(qn)$ and an array of $q$ slots. It accepts an arbitrary current window as its entire input.
+
+The unjoined register behind both orders has next symbol
+\[
+                    f_0(x_1,\ldots,x_n)=x_n+x_2-x_1\pmod q.
+\]
+Repeating the first increment rotates the list of successive differences and splits the windows into short cycles. Our auxiliary question is where each short cycle is first reached by the greedy tour of the larger rows. We prove that tracing one specified larger row suffices, even when composite $q$ splits a row into several physical cycles. This determines exactly which swaps correct $f_0$ at a given window. For example at $q=3,n=3$ the associated cycles in the prescribed rotations are
+\[
+\begin{array}{rl}
+ \text{Prefer-same}&222111000220011210212020101,\\
+ \text{Prefer-opposite}&012010112122020021022211100 .
+\end{array}
+\]
+Theorem~\ref{thm:greedyq} proves agreement with the published greedy traversal, including the seed and closing transition.
+
+\paragraph{Three probes and full sensitivity.}
+On a uniform input window $f_0$ is correct with probability $1-\Theta_q(1/n)$ for either cycle. Even an adaptive predictor cannot improve this probability using at most $\log_q n-O_q(1)$ probes. Yet on the ternary Prefer-same input $0^n$, every exact algorithm must read every coordinate for every $n\ge4$. Theorem~\ref{thm:fullsensitivity} gives explicit difficult inputs for all larger alphabets and both orders. We also count the cycles that attain the same minimum distance from $f_0$ as the two greedy constructions. Distance counts exchanges of two output assignments at one suffix.
+
+In the binary case the two greedy rules agree on a fraction $1-3/n+o(1/n)$ of input windows. At $n=100$ the exact one-bit agreement probability is $96.96969697\%$ (rounded); the probability of agreement through all of the next 198 bits is at most $1.625\times10^{-26}$. Both comparisons start the two rules at the same uniform window. Theorem~\ref{thm:binarydisagree} and Corollary~\ref{cor:agreement-horizon} give the exact one-bit count and the longer-run bound.
+
+\paragraph{Precedents.}
+VMRC [218] studies binary greedy cycles by decomposing a traversal into ordered excursions. VMRC [068] retains information about orbit multiplicities under a quotient \cite{VMRC218,VMRC068}. Both ideas enter here: a difference necklace can lift to several physical cycles, and greedy order specifies which occurrence must join them. The additive-lift multiplicity is classical \cite{AA}. Concatenation trees offer a general framework for producing universal cycles \cite{SSTW}. The cycle-joining framework of Gabri\'c, Sawada, Williams and Wong constructs $q$-ary de Bruijn sequences from nonsingular registers \cite{GSWW}. Alhakim's nonbinary preference matrices include an unmodified Opposite walk omitting $q-1$ constant windows \cite{AlhNonbinary}. The catalogue adds exceptional preferences and visits all these windows. Coppersmith, Rhoades and VanderKam obtained a full binary weight enumerator for perturbations of linear registers \cite{CRV}. We distinguish this binary precedent from our counting of local transpositions for general alphabets. Historical priority and independent review of the results remain to be established.
+
+\section{A local successor for the published greedy cycles}
+\label{sec:greedyq}
+Problem P2 of Sala, Sawada and Alhakim \cite{SSA} asks for successors
+of the generalized Prefer-same and Prefer-opposite sequences in their
+construction catalogue \cite{GreedyCatalog}. We use precisely those
+preference lists and seeds. Order one gives $q-1,\ldots,0$ for Same
+and $0,\ldots,q-1$ for Opposite, with constant-time cyclic successors.
+Put $N=n-1$, $M=q-1$, assume $q,n\ge2$,
+and do symbol arithmetic modulo $q$. In Prefer-same the rank $d$ of
+an appended increment is determined by $h(d)=-d$; in Prefer-opposite
+it is determined by $h(d)=d+1$. Lower ranks are preferred. Thus a
+current final symbol $s$ and a chosen rank $d$ append $s+h(d)$.
+The input ranks in a word always use the unmodified $h^{-1}$, including at an exceptional vertex. The forced first $n$-word $e_0$ is, for Same, the segment of the
+cyclically increasing symbol string ending in $M$, and, for Opposite,
+$0^n$. The $N$-letter seed is its initial segment of length $N$;
+the published linear output starts with its last symbol. At each
+nonzero constant length-$N$ suffix, Opposite interchanges the last
+two ranks. These exceptions will enter explicitly in the last step.
+
+\begin{theorem}\label{thm:greedyq}
+For both published greedy constructions and every alphabet size $q$,
+the successor of an arbitrary $n$-word is determined by the local
+rule below. For fixed $q$ it takes worst-case $O_q(n)$ time and
+$O_q(n)$ space per query, without preprocessing the cycle. Time and
+space are polynomial jointly in $q,n$.
+\end{theorem}
+
+View an $n$-word as an edge from its length-$N$ prefix to its
+length-$N$ suffix. The rank derivative of $w$ is the word $D(w)$
+with entries $h^{-1}(w_{i+1}-w_i)$. Write $[u]$ for the least cyclic
+rotation of $u$, ordered lexicographically over $0,\ldots,M$. Call
+$[D(w)]$ the row of the edge. For a raw transition, if
+$D(w)=d_1\cdots d_N$, append $w_n+h(d_1)$ and shift once. The
+new derivative is $d_2\cdots d_Nd_1$; the last physical symbol has increased
+by $h(d_1)$. These raw transitions partition all edges of each row
+into directed closed walks. Each is a simple cycle of vertices.
+At a given length-$N$ vertex $v$, an incident outgoing edge of row
+$X$ has derivative $D(v)d$. The multiset of $X$ determines $d$
+uniquely, as it does for the incoming derivative $dD(v)$. Consequently
+there is just one incoming and one outgoing edge at each vertex of
+the row, and distinct cycles of a common row have disjoint vertices.
+If the least circular period of $X$ is $m$ and
+$s=\sum_{i=1}^m h(X_i)$, these cycles are indexed by the residue
+of the last symbol at canonical phase modulo $g=\gcd(q,s)$.
+Each has length $mq/g$. This standard lift count \cite{AA} follows by taking $m$ raw
+steps, which revisit the canonical derivative and add $s$ to the
+last symbol. The case $s=0$ uses $g=q$.
+
+\paragraph{The local rule.}
+Let $v=w_2\cdots w_n$. For each $d=0,\ldots,M-1$ form the hypothetical
+incoming edge $a=(v_1-h(d))v$ and its row $X=[D(a)]$. Let $F(X)$
+be $X$ with its rightmost digit below $M$ increased by one. This
+position exists since $d<M$. Carry out the following test.
+\begin{enumerate}
+\item Let $B$ be the periodic raw symbol word of the cycle of $a$.
+Form a text $P$ containing its period and the next $N-1$ symbols;
+its length-$N$ factors are exactly the vertices of this raw cycle.
+\item Start a second text $Q$ with the length-$N$ suffix of $e_0$.
+Append $(q+1)N$ symbols by integrating successive digits of
+$F(X)^\infty$: at a digit $b$ append the previous symbol plus $h(b)$.
+\item In $Q$ find the leftmost length-$N$ factor which occurs in $P$.
+Mark $d$ if this factor is $v$. Such a factor always exists.
+\end{enumerate}
+Initialize slots $L_j=j$, $0\le j\le M$. In increasing order of
+marked $d$, exchange slots $L_d,L_{d+1}$. For Opposite, if $v$ is a
+nonzero constant vertex, also exchange the two \emph{values} $M-1,M$
+wherever they occur in $L$. If $b$ is the first digit of $D(w)$,
+the answer is $w_n+h(L_b)$. Starting at $e_0$ fixes the published
+rotation for either successor.
+
+\paragraph{Adding a necklace to a greedy tour.}
+Keep the mandatory edge $e_0$ fixed, take it first, and order the
+remaining steps from its endpoint. In Opposite initially omit the
+constant loops $c^n$, $1\le c\le M$, and use the unmodified rank
+order everywhere. For a threshold row $Z$ retain only edges of rows
+at least $Z$ subject to these omissions. We prove in decreasing row
+order that the threshold greedy walk, after $e_0$, tours all retained
+edges and closes at the start of $e_0$. At the root threshold $M^N$,
+Same follows the single increasing cycle and Opposite has just $e_0$.
+
+Suppose all larger thresholds have their asserted tours, and let $X$
+be the next row. At a vertex of $X$ the new outgoing rank is smaller
+than every old rank there. Indeed the rows $[D(v)d]$ strictly increase
+with $d$: pointwise increasing a single digit weakly increases every
+rotation, and equality of the two minima is excluded by their digit
+sums. Hence each new raw cycle can be inserted, intact, at the first
+vertex it shares with the old tour. Once entered, its unused edges
+are preferred until its return there. Distinct new cycles have
+disjoint vertex sets, so these insertions produce precisely the new
+greedy tour, provided every new cycle has such a vertex. Occurrences
+are ordered starting at the endpoint of $e_0$, including the final
+vertex immediately before the cyclic return to $e_0$. This convention
+permits an insertion at the end of the linear walk. Erasing the
+inserted excursions recovers the earlier tour in its original order.
+
+\paragraph{How far one must look.}
+Write $F=F(X)$ and let $p$ be its edited index. Then $F$ is itself
+a least rotation, and is primitive unless it is $M^N$. In fact,
+for a rotation starting at $i$ with $1\le i\le p$ (here positions
+start at zero), its suffix segment from $i$ through $p$ in $X$
+was at least the corresponding prefix. Increasing its last digit
+makes this comparison strict, since the compared prefix ends before
+$p$. A rotation starting past $p$ begins with $M$. If $F$ begins
+with $M$, it is $M^N$. Otherwise all nonidentity rotations
+are strictly larger. A higher row sharing a vertex with $X$ is
+obtained by increasing one digit in a rotation of $X$ and taking
+the least rotation. Its digit sum is therefore strictly greater than
+that of $X$. Every word strictly between $X$ and $F$ has digit sum
+at most that of $X$: to lie in that interval its first increase
+must be at $p$, by exactly one, and its formerly all-$M$ suffix
+must decrease. Thus no intervening row shares a vertex with $X$.
+By the inductive erasures, its insertions preserve the order of
+occurrences at vertices of $X$. The first common vertex of a given
+raw $X$-cycle can therefore be read in the older threshold-$F$ tour.
+
+We show that the necessary part of this tour has the explicit form
+used in $Q$. First suppose $F\ne M^N$. Its first digit is below $M$.
+After $e_0$ the initial vertex has derivative $M^{N-1}$. For
+$1\le i\le N$, consider the successive proposed edge derivatives
+\[
+             H_i=M^{N-i}F_1\cdots F_i.
+\]
+Each is an allowed derivative. Indeed start with the rotation
+$F_1\cdots F_iF_{i+1}\cdots F_N$ and raise the last $N-i$ digits
+to $M$. The least rotation cannot decrease. A proposed digit below
+$F_i$ instead admits a rotation starting $F_1\cdots F_{i-1}d<F$.
+The $H_i$ are pairwise distinct by the position of their first
+nonmaximal digit, and each differs from $D(e_0)$. Hence the tour
+initially appends these successive ranks. The first edge of row $F$
+occurs when $i$ is the last nonmaximal position of $F$ (one-based):
+before this, the padding strictly increases its digit sum; from this
+position it is a rotation of $F$. From that edge the entire first
+raw $F$-cycle is necessarily taken consecutively since $F$ has the
+least available outgoing rank at each of its vertices. Its raw
+edge ranks continue the periodic word $F^\infty$. Indeed the first
+such derivative is $M^{N-i}F_1\cdots F_i$, so its raw continuation
+first appends the $N-i$ trailing $M$'s of $F$ and then repeats $F$.
+No earlier edge of this cycle has been used.
+
+Every raw $X$-cycle meets that one raw $F$-cycle. At canonical phase,
+the last symbols of the latter run through a coset of the subgroup
+generated by $s_F=\sum_{i=1}^N h(F_i)$, since $F$ is primitive.
+For the former cycle index use $g_X$ as above. Then
+$\sum_{i=1}^N h(X_i)\equiv0\pmod {g_X}$, while
+$s_F\equiv 1$ or $-1\pmod {g_X}$. Consequently the canonical
+last symbols of the one $F$-cycle attain all residues modulo $g_X$.
+At the pivot $p$ the two incoming derivatives $\operatorname{rot}_p X$
+and $\operatorname{rot}_p F$ differ only in their first digit. Take
+the same canonical last symbol and move $p$ raw steps in each. The
+last symbols still coincide because the prefixes before the pivot
+agree. Reconstructing backwards gives the same length-$N$ suffix.
+This gives a shared vertex for each $X$-cycle. All occur before the
+first $F$-cycle finishes, within $(q+1)N$ steps after $e_0$. Thus the
+first common factor in the rule is reached on the true tour, even if
+the prescribed text $Q$ continues past its forced segment.
+
+If $F=M^N$, then $X=(M-1)M^{N-1}$. For Same the root traverses
+all $q$ initial symbols and the identical pivot argument sees every
+$X$-cycle. For Opposite its root consists of $e_0$ alone, while $X$
+has total physical increment $-1$ and so has just one raw cycle.
+Its pivot meets $0^N$. Both root traces are given by the indicated
+$M^\infty$ ranks up to the required first occurrence, including the
+single starting vertex when appropriate. This proves the existence
+of every insertion and finishes the descending induction.
+
+\paragraph{Recovering the slot permutation.}
+At any vertex, before its first insertion at rank $d$, the old
+outgoing ranks present there are greater than $d$. In the circuit
+ordered from immediately after $e_0$, the first one taken there is
+$d+1$: all greater ranks are present, subject only to the omitted
+nonzero constant loops, and the greedy order is increasing. The
+forced edge $e_0$ occupies the final outgoing position at its
+initial vertex and has maximal rank. For an omitted-loop vertex
+$d=M-1$ has no larger old outgoing rank, hence cannot be an
+insertion there. All other actual insertions have the asserted
+old rank $d+1$. At the selected vertex, inserting the raw cycle
+sends its raw incoming edge of rank $d$ to the old outgoing edge
+of rank $d+1$, and the incoming edge formerly using that exit now
+takes the new outgoing edge of rank $d$. At its other vertices the
+new raw pairing is preserved. Thus an insertion acts by transposing
+\emph{target} ranks $d,d+1$ in the array of current outputs.
+At fixed vertex these insertions take place in decreasing $d$.
+Starting with the identity, this is equivalently the series of
+\emph{slot} exchanges in increasing $d$ in the rule (the two
+products have exactly the same ordered factors in function-composition
+notation). Previously absent raw edges may be initialized to their
+identity slots, since their slots and targets are untouched before
+entry. All vertices of an $X$-cycle occur there uniquely, so the
+first-factor test marks exactly its insertion incoming edge.
+Finally, placing each omitted Opposite loop immediately before
+outgoing rank $M-1$ at its vertex interchanges target values $M,M-1$.
+Its local outgoing list becomes $0,1,\ldots,M-2,M,M-1$, with the
+obvious empty range for $q=2$. These independent insertions give
+exactly the catalogue's special preferences. The resulting tour
+visits every $n$-word once and its original order of outgoing
+choices proves Theorem~\ref{thm:greedyq}.
+
+\paragraph{Implementation cost.}
+Each $P,Q$ has length $O(qN)$. The least rotation and circular
+period take linear time by a least-shift algorithm and the prefix
+function. Integrating the derivative of $a$ periodically constructs
+$P$ with one addition per symbol. To find the leftmost match in $Q$,
+build the suffix automaton of $P$, then scan $Q$, maintaining the
+length of its longest current suffix which is a factor of $P$.
+Stop at the first length at least $N$ \cite{SuffixAutomaton}. With
+fixed alphabet, construction and scan take linear time and space.
+Even storing each state's full $q$-entry transition array gives
+$O(q^3n)$ time for the $q-1$ trials and $O(q^2n)$ scratch space.
+The symbol RAM uses $O(\log(qn))$-bit words. Alternatively direct
+finite comparisons give an elementary polynomial-time implementation
+with no string data structure.
+
+\section{Other orders of preferred increments}
+Fix any permutation $h$ of the residues modulo $q$ and interpret
+$h(0),\ldots,h(M)$ as the successive preferred increments at every
+vertex. Fix a symbol $s_0$. Force the first edge to be the
+length-$n$ progression of step $h(M)$ ending at $s_0$. When $h(M)=0$,
+interchange the last two ranks at the constant vertices $c^N$ with
+$c\ne s_0$; omitting the corresponding constant loops instead gives
+the unmodified, shorter greedy cycle.
+\begin{corollary}\label{cor:greedyallorders}
+Suppose $h(M)$ is zero or relatively prime to $q$, and that
+$h(d+1)-h(d)$ is relatively prime to $q$ for every $d<M$.
+This greedy construction admits the same local successor, with
+$O_q(n)$ worst-case time and space. For prime $q$ the statement
+holds for every one of the $q!$ orders of the increments.
+\end{corollary}
+\begin{proof}
+In the forced threshold trace the initial vertex still has rank
+derivative $M^{N-1}$. With $p$ the edit of $X$, the primitive
+parent voltage $s_F$ satisfies
+\[
+ s_F\equiv h(X_p+1)-h(X_p) \pmod{g_X}.
+\]
+The unit assumption implies that one parent cycle meets every child
+residue. A unit $h(M)$ makes the root a single cycle running through
+all symbols. For $h(M)=0$, deletion of the $q-1$ other constant loops
+again leaves a singleton root, and the row $(M-1)M^{N-1}$ has unit
+voltage $h(M-1)$. Reinserting each loop before outgoing rank $M-1$
+gives precisely the specified special order. All remaining comparisons
+in the proof of Theorem~\ref{thm:greedyq} involve the ranks themselves.
+For prime $q$, distinct residues always have a unit difference.
+\end{proof}
+The same tree, size formula and streaming bounds apply, with the
+exceptional-loop correction used exactly when $h(M)=0$. The unit-step
+preferential matrices of Alhakim~\cite{AlhNonbinary} are covered
+explicitly. For step $u$ his Same order follows from the catalogue's
+Same by $x\mapsto-ux+b$, with $b$ chosen to match the seed. His
+Opposite order and seed $0^n$ follow from the catalogue's unmodified
+Opposite walk under $x\mapsto ux$; the constant loops in the full
+catalogue version are the $q-1$ edges omitted from this walk.
+
+\subsection{Sharpness of the voltage condition}
+The adjacent-unit condition in Corollary~\ref{cor:greedyallorders} has a converse for the property on which its short search relies. Say that an order has the following incidence property: for every derivative length and every nonroot $X$ with $F(X)\ne M^N$, each raw cycle of $F(X)$ shares a physical vertex with every raw cycle of $X$. This property holds if and only if
+\[
+          \gcd(h(d+1)-h(d),q)=1\qquad (0\le d<M).
+\]
+The statement concerns incidence between these two rows. It places no restriction on algorithms using other rows or longer searches.
+
+For sufficiency, fix a raw $F$-cycle. Its canonical-phase symbols vary by its voltage $s_F$ and sweep all residues modulo $g_X$, by the congruence in Corollary~\ref{cor:greedyallorders}. The common derivative phase at the edit then supplies the required physical vertex. For necessity let $p$ be a prime divisor of both $q$ and $h(d+1)-h(d)$. If $d+1<M$, let $X=d^pM^p$. This is a primitive least rotation. At a common suffix vertex the omitted ranks from the incoming derivatives must be $d$ in $X$ and $d+1$ in $F(X)$, by their digit counts. The latter rank occurs only at the edit, followed by $M^pd^{p-1}$. This pins the omitted $d$ to the final $d$ of $X$. If $d=M-1$, the case $d=0$ would force $q=2$, which cannot give the assumed common divisor. Thus $d\ge1$ and we may take the primitive least rotation $X=0^pd^pM^p$. The omitted ranks must now be $d$ and $M$. The unique start of the surviving block $0^p$ is the same distance around either cycle from the common suffix's beginning, so the cuts in $X$ and in $F(X)$ align. Only the edited position then yields a common suffix. In both cases $F(X)$ is nonroot and primitive, and the row voltages are multiples of $p$. A fixed raw $F(X)$-cycle therefore has just one last-symbol residue modulo $p$ at the sole matching derivative phase. The raw cycles of $X$ realize all $p$ residues there. At least one of them misses that entire parent cycle, proving necessity already with derivative length at most $3p$.
+
+In particular, for $q=2^a=2m$, the incidence condition just says that the ranks' physical increments alternate in parity. Requiring also $h(M)$ to be a unit or zero leaves exactly
+\[
+                   (m!)^2+m!(m-1)!
+\]
+orders with the corollary's root convention. Indeed a list ending odd has $(m!)^2$ choices and a list ending at zero has $m!(m-1)!$ choices. For example $q=8$ gives $720$ such orders. For prime $q$ all $q!$ orders qualify.
+
+\section{The tree of the greedy cycles and random access}\label{sec:greedyqrank}
+The same first-occurrence test identifies a second feature of the
+published greedy cycles. Call a raw cycle of row $Y$ \emph{preferred}
+if the last symbol at canonical derivative $Y$ is congruent to the
+last symbol of $e_0$ modulo $g_Y$. There is exactly one such cycle.
+
+\begin{lemma}\label{lem:greedyqtree}
+For every nonroot row $X$, each of its raw cycles is inserted
+immediately before a raw edge of the preferred cycle of $F(X)$.
+All nonpreferred raw cycles are leaves. For Opposite the additional
+constant loops are leaves attached at the row $(M-1)M^{N-1}$.
+\end{lemma}
+\begin{proof}
+Use the threshold trace in Section~\ref{sec:greedyq}. First suppose
+$F=F(X)\ne M^N$, write $p$ for the edited position (one-based), and
+$t$ for the last nonmaximal position of $F$, so $t\le p$.
+Before the first edge of row $F$ can start, a vertex strictly
+earlier than its origin has rank derivative
+$M^{N-1-j}F_1\cdots F_j$ for some $0\le j<t-1$.
+If this were a vertex of $X$, the omitted rank $b$ would satisfy
+\[
+ b=F_{j+1}-1-\sum_{i=j+2}^{N}(M-F_i)<F_{j+1}
+\]
+by the ordinary digit sums. The row would then have a rotation
+starting with $F_1\cdots F_j b$, smaller than $X$ because
+$X$ agrees with $F$ before $p$. This is impossible.
+Hence all the first common vertices lie on the first raw $F$-cycle.
+Its canonical last symbol at step $N$ of the trace is the final
+symbol of $e_0$ plus $s_F$, so it is the preferred one. At any such
+vertex the raw outgoing $F$ rank exceeds the $X$ rank by exactly
+one, from the digit sums. Intervening rows share none of its vertices
+of $X$, so the insertion still precedes that very $F$ edge in the
+larger tour. The root cases were proved separately above. Finally,
+at a nonzero constant vertex the raw outgoing rank $M-1$ belongs
+to $(M-1)M^{N-1}$. Its extra loop is inserted just before that edge,
+after any ordinary child already inserted there. This row contains
+one raw cycle in Opposite. The assertions follow.
+\end{proof}
+
+\begin{corollary}\label{cor:rankgreedyq}
+In both published $q$-ary greedy cycles, the rank and inverse rank
+of an $n$-window can be computed deterministically in time and
+space polynomial jointly in $n,q$, without storing the cycle.
+\end{corollary}
+\begin{proof}
+The root's raw edge list begins with the edge immediately after
+$e_0$ and ends with $e_0$; a singleton uses $e_0$ alone. For any
+other raw cycle begin at its outgoing attachment edge, then follow
+the raw cycle once. In each such list insert each ordinary child's
+whole tour immediately before its indicated edge, and then place
+any extra Opposite loop at that edge. By the insertion proof this
+gives the greedy tour starting just after the forced edge. Each list
+has at most $qN$ edges. At a raw outgoing rank $d+1$, its unique
+possible ordinary child is the raw cycle of the edge of rank $d$
+at this vertex, whose eligibility is precisely the local marking test.
+To find a node's entrance, use its first common factor in the test.
+The root and extra singleton loops are already specified.
+
+It remains to compute subtree sizes. The descendant rows, including the row itself, of a nonroot
+row $X$, with pivot $p$ (one-based), are exactly the canonical rows
+in the interval $I_X=[L,X]$, where
+$L=X_1\cdots X_{p-1}0^{N-p+1}$. Indeed every word of this interval
+has that prefix, and its digit at $p$ is at most $X_p$. Repeatedly
+raising the rightmost nonmaximal digit finishes the suffix after
+$p$ and raises the digit at $p$ to $X_p$, reaching $X$. Conversely,
+a downward step at or after this nonmaximal digit preserves the
+prefix, stays below $X$, and cannot make a change at an earlier
+position. A row $Y$ contributes $q\,m(Y)$ raw edges across its cycles,
+where $m(Y)$ is its circular period. Thus for the preferred cycle
+$C$ of $X$ its subtree has size
+\[
+   q\,A(I_X)-q\,m(X)+|C|
+     +(q-1)\,\mathbf1_{\{\mathrm{Opposite},\ X=(M-1)M^{N-1}\}},
+\]
+where $A(I)$ counts indexed length-$N$ rank words with least rotation
+in $I$. The correction removes the other cycles of $X$, which are
+leaves. Nonpreferred cycles and extra leaves contribute just their
+own size, and the root has size $q^n$.
+
+For completeness, compute $A(I_X)$ as the count with least rotation
+at least $L$ minus that with least rotation at least $X$, plus
+$m(X)$. For a boundary $H$, forbid cyclic occurrences of every word
+$H_1\cdots H_i b$ with $0\le i<N$ and $b<H_{i+1}$. A circular word
+avoids them exactly when all its rotations are at least $H$.
+Track its longest suffix equal to a proper prefix of $H$; reject if
+a forbidden suffix appears on reading the next letter. All shorter
+relevant suffixes are suffixes of the tracked prefix, so the $N$
+possible live states suffice. The trace of the $N$th power of the
+letter-counted transition matrix gives the count: a circular word
+with a live return path is admissible, and the state at any cut
+is forced by the last $N-1$ letters of its periodic extension.
+Conversely, each admissible indexed word has just this return path.
+All matrix operations have polynomial cost, including the bit costs
+of the $O(N\log q)$-bit counts.
+
+The tree depth is at most $MN+3$ by the digit sum along $F$. To
+unrank, subtract the sizes of successive child blocks and single
+edges down one path. To rank, find the ancestor path from the input
+row and cycle by Lemma~\ref{lem:greedyqtree}, then sum preceding
+block and edge sizes along it. The original output starts with the
+last symbol of $e_0$. Thus an edge at zero-based position $b$ in
+the tree list is a window beginning at $b+1-N\pmod{q^n}$ in the
+published output. This accounts also for windows crossing the end.
+\end{proof}
+
+\begin{corollary}\label{cor:qgreedystream}
+For each fixed alphabet, both published greedy sequences can be streamed
+in their stated rotations with $O_q(1)$ worst-case delay between symbols,
+polynomial preprocessing time and polynomial working space.
+\end{corollary}
+\begin{proof}
+Use the raw-edge lists of Corollary~\ref{cor:rankgreedyq}, outputting
+the last symbol of each edge. Emit the last symbol of $e_0$ at the start
+and suppress this edge at the end. We describe how to prepare, at a
+preferred parent $Y$, the complete list of the children and their
+locations in $O_q(N(1+k))$ operations for $k$ children. A nonpreferred
+leaf needs only its own raw period. The candidate child rows lower a
+positive digit $Y_i$ by one and have only $M$'s thereafter. At the
+root it suffices to test the first position. For each successful
+candidate row $X$, the at most $q$ raw cycles are obtained from the
+residue classes modulo $g_X$. For each, compute the first common
+factor as in Theorem~\ref{thm:greedyq}, in $O_q(N)$ time. Its vertex
+and outgoing rank specify its position on the parent by an ordinary
+linear-time string match on the parent's doubled symbol period extended
+by $N$ letters. Each such vertex occurs only once in that raw cycle.
+Place the child in an array at that position. This also specifies the
+child's own starting edge. The extra loops have explicit positions.
+
+For clarity we give the linear joint scan that recognizes the
+successful candidates. Use zero-based indices. For a nonempty prefix
+of a least rotation the least linear period $h$ has a primitive Lyndon
+initial block of length $h$: otherwise a shift $0<j<h$ would have
+its first mismatch negative, violating the containing necklace, or
+would have no mismatch in the overlap, making $j$ a shorter period.
+The first mismatch in the overlap is also the first in the comparison
+of the period-$h$ continuation with its shift by $j$. For a prefix
+of length $i$, appending its expected digit $c=Y_{i\bmod h}$ keeps
+$h$. A smaller digit fails the suffix comparison at shift $h$.
+A larger digit makes the new length-$i+1$ prefix strictly smaller
+than all its nontrivial suffixes up to the end of each suffix,
+so its new least period is $i+1$. Indeed existing strict comparisons
+persist; for a formerly equal overlap at shift $j$, comparison with
+the rotation of the Lyndon period gives
+$Y_{(i-j)\bmod h}\le c$. A completed prenecklace of least linear
+period $h$ is a necklace exactly when $h\mid N$, since its first
+$h$ digits are Lyndon; conversely the primitive root of a necklace
+is unbordered, excluding a smaller linear period.
+
+Precompute the period of every prefix, as well as the next nonmaximal
+position at or after each index. For an eligible pivot $i>0$ let
+$d=Y_i-1$ and compare it to the required $c$. If $d<c$, reject.
+If $d>c$, the period resets to $i+1$; each trailing $M$ resets
+it again since the trial begins below $M$. If $d=c$, the period
+stays $h$. Check whether the remaining $N-i-1$ digits of the
+periodic continuation, beginning at $(i+1)\bmod h$, contain a
+nonmaximal digit, using the precomputed next position and wrapping
+to index zero when necessary. At the first such digit the actual
+$M$ resets the period, and each subsequent $M$ resets it again.
+Otherwise retain period $h$ and apply the divisibility test. For
+$i=0$ a candidate is $dM^{N-1}$ with $d<M$, always primitive.
+Hence all $O(N)$ successful-or-failed trials are identified in
+$O(N)$ operations plus the $O_q(N)$ per successful raw child stated
+above.
+
+All proper-period nonroot rows are leaves. Moreover a parent has at
+most one proper-period child row: for a primitive $N$th root of
+unity $z$, every such row $A$ has $\sum_i A_i z^i=0$ by geometric
+summation. Two different single-decrement candidates have evaluations
+differing by $z^i-z^j\ne0$. Thus there are at most $q$ short
+children per parent in addition to its possible extra loops. Every
+other child emits at least $N$ raw symbols. In any interval of the
+depth-first producer, charge a completed primitive child's $O_q(N)$
+identification cost to its own raw output, and the $O_q(N)$ for all
+proper-period and exceptional children together to the parent's raw
+output. Boundary nodes are on the two endpoint stacks of depth
+$O_q(N)$, and cost at most $O_q(N^2)$ each, including all their
+potentially uncompleted charges. The root can be included in the
+same boundary allowance. Any producer interval emitting $t$ letters
+therefore uses at most $c_q t+C_q n^3$ primitive operations.
+
+Initially fill a FIFO buffer of $\lceil 2C_qn^3+4c_q+4\rceil$
+symbols or stop if production finishes. Each subsequent output removal
+allows the producer $\lceil 2c_q+2\rceil$ operations, pausing if
+the buffer fills. Before termination an empty buffer would contradict
+the interval bound since it last filled: after $r$ removals at most
+$r-B$ new symbols have been produced, for capacity $B$ and $r\ge B$,
+while at least $(r-1)\lceil 2c_q+2\rceil$ producer instructions
+ran. Draining the terminal buffer takes constant delay. The stack,
+local texts and buffer are polynomial in $n$, as is the initial fill.
+\end{proof}
+
+\section{How often do opposite preferences give the same answer?}
+Write $N=n-1$ and keep $q$ fixed. Every rank order in the preceding
+construction has the same unjoined feedback
+\[
+                   f_0(x)=x_n+x_2-x_1\pmod q.
+\]
+Indeed the unjoined step repeats the first physical increment, independently
+of its rank. Let $R_q(N)$ be the number of cycles of this raw register on the
+$q^n$ windows. For a nonsingular successor, the $q$ incoming edges at each
+suffix are paired bijectively with its $q$ outgoing edges. Define the
+distance between two successors to be the minimum total number of pairwise
+exchanges of outgoing assignments at individual suffixes needed to pass from
+one to the other. All intermediate successors are permutations of the windows.
+
+\begin{theorem}\label{thm:rare-edits}
+Both catalogue successors attain the minimum distance $R_q(N)-1$ from
+the raw register among all de Bruijn successors. For
+$A_q=\sum_{d\mid q}\varphi(d)/d$ we have
+\[
+             R_q(N)=A_q\frac{q^N}{N}+O_q(q^{N/2}).
+\]
+On a uniform input window the two catalogue successors give the same
+next symbol with probability at least $1-4(R_q(N)-1)/q^n$.
+Their next $t$ symbols all agree with probability at least
+$1-4t(R_q(N)-1)/q^n$. In particular this probability tends to one
+whenever $t=o(n)$.
+\end{theorem}
+\begin{proof}
+A local exchange transposes two images of the window permutation and changes
+its number of cycles by one. From $R_q(N)$ cycles at least $R_q(N)-1$
+exchanges are required to obtain one cycle. The insertion proof of
+Theorem~\ref{thm:greedyq} attains this bound: initialize every raw cycle
+separately and splice each nonroot cycle exactly once. The omitted
+constant loops of Opposite are among these cycles and each is spliced
+once at the end. No local exchange changes more than two successor
+values, so a catalogue successor and $f_0$ can disagree on at most
+$2(R_q(N)-1)$ windows. Taking the union for the two successors proves
+the one-symbol claim. Starting from a uniform window, following the
+Same successor preserves uniformity at each step. At the first
+disagreement its current window belongs to the one-step disagreement
+set. The union bound gives the assertion for $t$ symbols.
+
+For the cycle count group physical difference words by their least
+rotation $X$ and minimal period $m\mid N$. The number of cycles in this
+row is $\gcd(q,S_X)$ with $S_X$ the sum of the physical digits over one
+minimal period, by the lift calculation in Section~\ref{sec:greedyq}.
+In particular the exact count is
+\[
+ R_q(N)=\sum_{m\mid N}\ \frac1m
+ \sum_{\substack{u\in(\mathbb Z/q)^m\\u\ {\rm primitive}}}
+              \gcd\!\left(q,\sum_{i=1}^m u_i\right).
+\]
+Here $u$ is indexed, so each primitive necklace has $m$ representatives.
+Dropping the primitivity restriction at $m=N$ changes this term by
+$O_q(q^{N/2})$, and the sum of all terms for $m<N$ is also
+$O_q(q^{N/2})$, since a proper divisor is at most $N/2$.
+In the unrestricted length-$N$ sum each residue of the total occurs
+$q^{N-1}$ times. Finally
+$\sum_{a=0}^{q-1}\gcd(q,a)=q\sum_{d\mid q}\varphi(d)/d$ by counting
+divisors, giving the stated estimate.
+\end{proof}
+
+For $q=2$, a changed vertex exchanges the only two possible assignments.
+The distance is exactly the number of changed suffixes since the
+permutations at distinct suffixes commute. Each such suffix changes both
+of its input windows. Thus either binary rule disagrees with raw feedback
+at exactly $2(R_2(n-1)-1)$ windows, and the proportion is asymptotic to
+$3/(2n)$. The rarity concerns input windows presented to the two
+successor functions with the same initial condition. A single disagreement
+can lead to different subsequent cyclic orderings.
+
+\begin{theorem}\label{thm:binarydisagree}
+For $n\ge3$ the fraction of binary $n$-words on which the two catalogue
+successors disagree is exactly
+\[
+ \frac{4}{2^n}\left(R_2(n-1)-\lfloor n/2\rfloor-3\right)
+      \sim \frac{3}{n}.
+\]
+\end{theorem}
+\begin{proof}
+Use the binary representative characterizations in
+\cite[Sections~6--7]{SSA}. Write $T$ for the raw binary register and
+$\Delta w$ for its physical difference word. Applying $T$ rotates
+$\Delta w$ to the left once. Each changed suffix is obtained by dropping
+the first bit of a selected representative. Write $J_S,J_O$ for the two
+sets of changed suffixes. By the binary distance formula above, each has
+size $R_2(n-1)-1$.
+
+We determine their intersection. The fully alternating row is the excluded Same root. Both constant words are Same
+representatives, and every other selected Same representative has first
+run of length exactly two: this holds for the ordinary LC representative
+by definition, and also for each Same-special representative. Consequently
+a common nonconstant suffix must start with unequal bits.
+
+On the Opposite side, the ordinary representative has first run of
+length one and second run of length $b$, and applying $T^b$ to it
+gives the representative of lexicographically least run-length
+encoding in its cycle (the RL2-representative). If the suffix begins
+with unequal bits, then $b=1$. Its initial physical difference is one,
+so after applying $T$ the RL2-representative ends in a difference one.
+For a nonconstant difference word containing both digits, its
+lexicographically least run-length encoding must begin with a longest
+possible string of initial one-differences: extending that string
+strictly decreases the run-length encoding. The final difference
+cannot then also be one, since rotating the differences back one
+position extends that initial string. If all differences are one, the
+cycle consists of the two alternating strings, the RL2-representative
+starts with zero by the tie convention, and the ordinary
+representative starts with one. This gives exactly the alternating
+suffix beginning with zero. The Opposite exceptional representatives
+start with one and have run-length encoding $(1,x^z,y)$, where here
+the exponent denotes repetition, $z$ is odd, and $y>x$. Such a
+representative can give unequal initial suffix bits only for $x=1$.
+Thus its encoding is $(1^{2j},y)$ with $j\ge1$, $y\ge2$ and $2j+y=n$.
+
+We verify that every candidate occurs in both sets. The two constant
+suffixes are obtained on the Opposite side from $1^n$ and $10^{n-1}$.
+For the latter, the least run-length encoding is $(1,n-1)$ with
+representative $01^{n-1}$: the difference word has one one, both
+complements occur in its orbit, and ties select zero initially.
+Applying $T^{n-1}$ to $10^{n-1}$ gives this representative, which
+starts with zero and is ordinary. For the alternating suffix $v$
+beginning with zero, $0v$ has encoding $(2,1^{n-2})$. Its difference
+word has exactly one zero, so its largest run-length encoding is
+$(2,1^{n-2})$. Its maximizing representative is $T^{n-1}(0v)$:
+when $n-2$ is odd this is the complement starting with one, and
+when $n-2$ is even it is $0v$ itself. It is ordinary since the
+Same-special encoding contains at least two runs of length two. In
+the ordinary Same rule, if the maximizing representative ends in $i$
+one-runs its preimage by $T^{i+1}$ is the LC representative. Here
+$i=n-2$, proving that $v\in J_S$.
+
+Finally let $1v$ have encoding $(1^{2j},y)$ as above. Its difference
+word is $1^{2j}0^{y-1}$. The unique rotation giving the longest
+initial alternating segment is its present phase, and this difference
+word is primitive. Its even weight implies that its complement belongs
+to another raw cycle. Thus $1v$ is the RL2-representative of its own
+cycle and is Opposite-special. On the Same side $0v$ has differences
+$0\,1^{2j-1}0^{y-1}$. After $2j$ shifts these are
+$0^y1^{2j-1}$ and the first bit is one. The resulting word has the
+largest run-length encoding $(y+1,1^{2j-1})$, since it starts at the
+unique longest zero-stretch in the circular differences, and its
+initial one wins any tie. It is an ordinary Same representative of
+maximal encoding since $y+1\ge3$; hence its preimage under $T^{2j}$
+is the selected LC representative. Thus $v$ belongs to both sets.
+
+The candidates are distinct. They give
+$|J_S\cap J_O|=3+\lfloor(n-2)/2\rfloor=\lfloor n/2\rfloor+2$.
+Each suffix in $J_S\,\triangle\,J_O$ gives exactly two differing
+windows, proving the claimed formula and asymptotic.
+\end{proof}
+
+Both quantities in the exact comparison are evaluable without listing windows.
+Indeed period inversion in the formula for $R_q$ gives
+\[
+ R_q(N)=\sum_{m\mid N}\frac1m
+   \sum_{e\mid m}\mu(e)q^{m/e}
+      \sum_{d\mid q}\frac{\varphi(d)\gcd(d,e)}d .
+\]
+For an $m/e$-word repeated $e$ times, the total physical increment is $ea$
+with $a$ uniform modulo $q$ as the base word ranges over all choices.
+Averaging $\gcd(q,ea)=\sum_{d\mid\gcd(q,ea)}\varphi(d)$ gives the
+inner divisor sum. For example $R_2(99)=9603413638092646981295931660$.
+At order $100$ the two rules answer identically on $96.96969697\%$ of
+inputs, rounded to eight decimal places. At order $1000$ the agreement
+is $99.69969970\%$.
+
+\begin{corollary}\label{cor:agreement-horizon}
+Let $L$ be the number of subsequent bits on which the two binary cycles
+agree, from the same uniform input window. For $n\ge4$ put $m=2(n-1)$
+and $j=2(\lfloor n/2\rfloor+2)$. Then
+\[
+  \Pr(L\ge m)\le mj/2^n,\qquad
+  L<m(j+1)\quad\text{for every initial window}.
+\]
+In particular $\mathbb E L=\Theta(n)$, although one bit agrees with
+probability tending to one.
+\end{corollary}
+\begin{proof}
+Every block of $m$ matching steps must visit a common changed window.
+Otherwise it follows the raw register, whose periods divide $2(n-1)$.
+The Same Hamilton cycle would then revisit its starting window within
+$m<2^n$ steps. There are exactly $j$ common changed windows. The
+Same permutation preserves uniformity, giving the probability bound by
+a union bound. The two successors differ somewhere for $n\ge4$:
+for $n=4,5$ this follows directly from the divisor formula; for larger
+$n$ the $q=2$ raw orbit bound gives $R_2(n-1)\ge 2^n/(2n-2)>
+\lfloor n/2\rfloor+3$ for $n\ge7$, and $n=6$ follows from the same
+divisor formula. Thus a matching run has length less than $2^n$ and
+visits each window at most once. Disjoint blocks of $m$ matching
+steps must use different common changed windows, giving the
+deterministic bound. These bounds give $\mathbb E L\le m+O(n^4/2^n)$.
+If $p$ is the one-step disagreement probability, then
+$\Pr(L\ge t)\ge1-tp$ by uniformity along the Same cycle. Summing this
+for $1\le t\le1/p$ gives $\mathbb E L\ge (2p)^{-1}-O(1)$, with
+$p\sim3/n$.
+\end{proof}
+
+\subsection{Optimal prediction with a bounded number of probes}
+For either catalogue successor let $p$ be the error probability of $f_0$ on a uniform window. A nontrivial local cycle of length $j$ changes $j$ outputs at transposition cost $j-1$. Since $2\le j\le q$, Theorem~\ref{thm:rare-edits} yields
+\[
+ \frac{q}{q-1}\frac{R_q(N)-1}{q^n}\le p\le \frac{2(R_q(N)-1)}{q^n}.
+\]
+Hence $p=\Theta_q(1/n)$. For binary windows $p\sim 3/(2n)$.
+\begin{corollary}\label{cor:optimalpredict}
+For each fixed $q$ there is a constant $c_q$ so that whenever
+$3\le d\le \log_q n-c_q$, the best possible success probability
+of an adaptive $d$-symbol predictor on a uniform window is
+\emph{exactly} $1-p$. The three fixed probes above attain it.
+Randomization and input-independent preprocessing give the same optimum.
+\end{corollary}
+\begin{proof}
+Condition on any random tape and consider the predictor's decision
+tree. Augment each leaf by reading any missing positions among
+$1,2,n$. A nonempty refined leaf is a coordinate cylinder of
+uniform probability at least $q^{-(d+3)}$. On it the raw prediction
+is constant. The total probability of a raw error on all inputs is
+$p=O_q(1/n)$. Choose $c_q$ so that $q^{-(d+3)}>2p$ in the indicated
+range. On every refined leaf a strict majority of all windows then
+have true successor equal to the raw prediction. No other output
+on that leaf can improve its success rate. Summing over leaves,
+then averaging the random tape, establishes the claim.
+\end{proof}
+
+\section{One input that requires every symbol}
+\label{sec:p2probes}
+Suppose an algorithm is given oracle access to an arbitrary input window
+and may read individual alphabet symbols adaptively. It may know the
+order, alphabet and complete description of the successor in advance.
+Its output is the next symbol alone. An input coordinate is
+\emph{sensitive at a window} if changing just that coordinate can
+change the output.
+
+\begin{theorem}\label{thm:fullsensitivity}
+For each of the two catalogue successors, every $q\ge3$ and $n\ge4$,
+there is one window at which all $n$ coordinates are sensitive.
+For Prefer-same one can use $0^n$. For Prefer-opposite one can use
+the progression $(-1,0,1,\ldots,n-2)$ read modulo $q$.
+Thus the exact worst-case deterministic query complexity is $n$.
+A randomized algorithm with error at most $\epsilon<1/2$ on every
+input uses at least $(1-2\epsilon)n$ expected symbol probes on the
+indicated window.
+\end{theorem}
+\begin{proof}
+Write $h(d)=H+\sigma d\pmod q$ with $\sigma=-1$ for Same and $+1$
+for Opposite. In the raw row $0^N$ all symbol increments are $H$.
+The raw cycle of each constant Same window is a single loop, so its
+incoming rank zero is marked there. For Opposite this row is one
+cycle visiting each progression of step one. In its attachment test
+the parent row is $0^{N-1}1$, and the initial suffix is $0^N$.
+Its first progression vertex is $(0,1,\ldots,N-1)$, reached after
+$N-1$ zero ranks are appended. At every earlier step the suffix
+retains two initial zeros. The incoming progression window is
+therefore the one specified in the statement. At either marked
+window $w$ the output is $w_n+h(1)$: in the slot algorithm,
+the first exchange moves value 1 into slot 0, and later exchanges
+leave that slot alone.
+
+Write $M=q-1$. Coordinate 1 is sensitive because the $q$ incoming
+edges at a fixed suffix have distinct outgoing symbols.
+For $3\le j<n$ replace $w_j$ by $w_j+\sigma$. The first input
+rank remains zero. The new derivative has two adjacent nonzero
+digits $1,M$ and has all other digits zero; its canonical row is
+$X=0^{N-2}1M$. The pivot digit of $X$ is 1.
+At an attachment of rank $d$, the rows $X,F(X)$ are the incoming
+row and the row of the old outgoing edge of rank $d+1$, by
+Lemma~\ref{lem:greedyqtree}. Removing their common vertex
+derivative from the two digit multisets replaces $d$ by $d+1$.
+Thus $d$ must be the pivot digit of $X$. In particular the
+perturbation cannot mark rank zero, and its output is $w_n+h(0)$.
+
+At coordinate 2 add $\sigma M$, so the actual incoming rank is
+$M$ and the suffix derivative is $10^{N-2}$. For its slot $M$ to
+move, rank $M-1$ must be marked. The hypothetical incoming row
+is $X=0^{N-2}(M-1)1$, whose parent is $0^{N-2}(M-1)2$.
+The outgoing edge of rank $M$ has row $0^{N-2}M1$, a different
+row even when $M=2$. Such an attachment is impossible by the
+same lemma. The resulting output $w_n+h(M)$ differs from
+$w_n+h(1)$. Finally add $2\sigma$ at coordinate $n$. The
+input rank remains zero, whose slot can contain only 0 or 1.
+Both $w_n+2\sigma+h(0)$ and $w_n+2\sigma+h(1)$ differ from
+$w_n+h(1)$ for $q\ge3$.
+For Opposite none of the perturbed suffixes is constant:
+a step-one run of length at least three over $q\ge3$ contains
+three distinct consecutive symbols, and one edit cannot make
+these three equal. This verifies that the exceptional loop
+operation never changes these calculations.
+
+For each coordinate fix one differing input as above. Couple the
+two runs of the algorithm by the same random bits. Until it
+queries that coordinate their answers coincide. With probability
+at least $1-2\epsilon$ both runs are correct, when they must give
+different outputs. On the original input that coordinate is
+therefore queried with probability at least $1-2\epsilon$.
+Summing over all coordinates gives the bound. Reading the full
+window also gives the deterministic upper bound.
+\end{proof}
+
+For the binary alphabet the exact deterministic depth is $n$ for
+\emph{every} de Bruijn successor of order $n\ge3$.
+Indeed, the two possible exits at each suffix are distinct, so the
+next bit is $a\mathbin\oplus g(v)$ on first bit $a$ and suffix $v$.
+The classical odd-weight property of $g$ \cite{Games} also has a short sign proof.
+The window permutation consists of cyclic coordinate rotation followed
+by one transposition of last-bit choices for every $v$ with $g(v)=1$.
+A swap of coordinates has $2^{n-2}$ transpositions on all binary
+windows and so is even. The full successor is a $2^n$-cycle and
+is odd; hence $g$ has odd weight. A decision tree for $g$ with all
+leaves of depth $<n-1$ would partition its ones into even-size
+subcubes. Thus it must read all $n-1$ suffix bits on some input.
+Every leaf for the full successor must query $a$, since changing
+that bit changes the answer. Restricting $a=0$ removes that query
+on every path, and proves depth $n$.
+
+\begin{corollary}\label{cor:allorders-sensitive}
+Let $q\ge3$, $n\ge5$, and let $h$ be any increment order satisfying
+the hypotheses of Corollary~\ref{cor:greedyallorders}.
+Its greedy successor has an input with all $n$ coordinates
+sensitive. In particular this holds for all $q!$ increment orders
+for every odd prime $q$.
+\end{corollary}
+\begin{proof}
+Write $H=h(0)$, and take a marked incoming edge of the raw row
+$0^N$. Its output rank is 1 and its symbols are a progression
+of step $H$. If $H=0$ the construction has $h(M)\ne0$, so no
+loop exception applies. If $H\ne0$, two disjoint consecutive
+pairs in any suffix of length at least four have unequal letters;
+one edit cannot make the suffix constant. For an interior edit
+$3\le j<n$, change the symbol by $1\pmod q$. The two changed
+ranks are $a=h^{-1}(H+1)$ and $b=h^{-1}(H-1)$, nonzero and
+distinct. The rightmost nonmaximal digit of
+$0^{N-2}ab$ is then nonzero, so rank zero is unmarked. At
+position two choose an input rank $b'$ between 2 and $M$ such that
+$k=h^{-1}(2H-h(b'))<M$. Such a rank exists when $q\ge4$ because
+there are at least two candidates and $b'\mapsto k$ is injective.
+For $q=3$ take $b'=M$: the nonzero difference $h(M)-H$ has odd
+order, so $k\ne M$. Now change the second symbol by $h(b')-H$.
+The actual incoming rank is $b'$, and the suffix derivative is
+$k0^{N-2}$ with $0<k<M$. A mark at $d=b'-1$ or at $d=b'<M$
+would require the parent of $0^{N-2}dk$ to be $0^{N-2}(d+1)k$.
+It equals $0^{N-2}d(k+1)$ instead; these are distinct canonical
+words since $d,k>0$. Thus slot $b'$ keeps its value, which differs
+from 1. For an edit to coordinate
+$n$, any change other than zero or $h(1)-H$ works, since
+the output at slot zero is always rank 0 or 1. Coordinate 1
+is sensitive by bijectivity at the suffix.
+\end{proof}
+
+\section{How many closest de Bruijn cycles are there?}
+\label{sec:p2entropy}
+Write $V=q^N$, $N=n-1$, and $\nu=R_q(N)$.
+Let $M_q(n)$ be the number of de Bruijn necklaces whose successor has
+minimum local transposition distance from $f_0$. Logarithms are natural.
+\begin{theorem}\label{thm:entropy-repair}
+For each fixed $q\ge2$, as $n\to\infty$,
+\[
+ \log M_q(n)=(\nu-1)\log N+O_q(\nu)
+  =\bigg(\sum_{d\mid q}\frac{\varphi(d)}d+o(1)\bigg)
+       \frac{q^N\log N}{N}.
+\]
+In particular, exponentially many in $q^N\log N/N$ attain the exact minimum;
+as a fraction of all de Bruijn necklaces their number is
+$\exp(-V\log(q!)+o(V))$.
+\end{theorem}
+\begin{proof}
+Let $t=\nu-1$. A successor at distance $t$ differs from $f_0$ at
+the local permutations of at most $t$ of the $V$ suffixes. There are
+at most $\sum_{j=0}^t\binom Vj(q!-1)^j$ such successors. By
+Theorem~\ref{thm:rare-edits}, $t\asymp_q V/N$. For large $N$ the
+summands increase through $t$, giving an upper bound
+$(t+1)(e(q!-1)V/t)^t$ and hence log count at most $t\log N+O_q(t)$.
+
+For the lower bound use the ranks of Same, whose all-maximal row has
+just one raw cycle. For each other raw cycle choose one of its incoming
+windows of rank $d<q-1$ (the first derivative digit). At its suffix,
+link its raw outgoing image to the image of the incoming window of
+rank $d+1$ by a transposition. The latter window is in a strictly
+larger row: its derivatives replace just one digit by its successor,
+which strictly increases the least rotation. There is such a choice
+in every nonroot cycle. The chosen links form a directed tree on the
+$\nu$ raw cycles, since each nonroot has one parent, its row increases,
+and the root is unique.
+
+At each suffix the candidate link with index $d$ transposes the raw
+output slots $d,d+1$. Apply all chosen transpositions in any fixed
+order, starting with the raw window permutation. Inductively each
+component of the forest of links already applied is exactly one
+current window cycle: any new link joins different forest components
+and transposing images belonging to different cycles merges them.
+Here the transpositions act on two fixed outgoing windows, originally
+in the two indicated raw cycles. The same merging conclusion applies
+to transposing these targets. The final permutation is a single cycle
+obtained with $t$ transpositions, so it is a minimizing successor.
+
+Distinct families of choices give distinct successor permutations.
+Indeed the links at any suffix form a subset of the edges of the
+path $0,1,\ldots,q-1$ on the raw output slots. Each connected component
+of the subset is one cycle of the product of its transpositions,
+since every new edge joins two components. Thus the component partition
+is determined by the local permutation relative to raw feedback, and
+it determines the full subset of edges in a path. This recovers all
+the links, and the smaller rank specifies the child at each link.
+
+Call a row typical if its least period is $N$ and at least $N/4$ of
+its digits are below $q-1$. Each cycle of a typical row contains all
+$N$ derivative phases, so there are at least $N/4$ distinct links to
+choose as its parent. The number of exceptional indexed words of
+proper period is at most $\sum_{j\le N/2}q^j=O_q(q^{N/2})$. Among all
+$q^N$ indexed words the number of nonmaximal digits has the binomial
+law with parameters $N,1-1/q$ under uniform sampling. Hoeffding's
+inequality bounds the proportion below $N/4$ by $e^{-N/8}$. A row
+supports at most $q$ cycles, hence the number of exceptional cycles
+is $O_q(q^{N/2}+q^N e^{-N/8})=o(\nu/\log N)$. Counting the independent
+choices gives at least $(N/4)^{t-o(\nu/\log N)}$ minimizing successors.
+This proves both logarithmic estimates. The classical formula \cite{BEST}
+$(q!)^V/q^n$ for the full number of necklaces gives the fraction.
+\end{proof}
+
+\begin{corollary}\label{cor:typical-repair}
+For a uniformly sampled de Bruijn necklace, let $D$ be the local
+transposition distance of its successor to $f_0$. With
+$H_q=\sum_{i=1}^q1/i$, for every $\epsilon>0$,
+\[
+ \Pr\bigl(\lvert D/V-(q-H_q)\rvert\ge\epsilon\bigr)
+ \le 2q^n\exp\!\left(-\frac{2\epsilon^2 V}{(q-1)^2}\right).
+\]
+Thus a uniform cycle typically has distance of order $V$, while the
+catalogue constructions attain $\nu-1\asymp_q V/N$.
+\end{corollary}
+\begin{proof}
+Choose independent uniform output permutations relative to raw feedback
+at all $V$ suffixes. Before conditioning, $D$ is the sum of $V$
+independent copies of $q$ minus the number of cycles of a uniform
+permutation of $q$ symbols. Inserting the $j$th element uniformly at
+one of $j$ possible positions creates a new singleton with probability
+$1/j$, giving expected cycle count $H_q$. Each summand lies between
+zero and $q-1$, so Hoeffding's inequality gives the exponential bound
+without the factor $q^n$. Exactly $(q!)^V/q^n$ of the $(q!)^V$ local
+configurations yield a single cycle. Conditioning on this event gives
+the uniform necklace measure and costs at most a factor $q^n$.
+\end{proof}
+
+\paragraph{Finite check and binary precedent.}
+The table enumerates every combination of the $q!$ local permutations
+at the $V$ suffixes and tests whether the global permutation has one
+cycle. The Hamming columns count differing next symbols over all $q^n$
+input windows. For $q=3,n=3$ each catalogue tour changes 16 such
+windows, although a tour changing only 15 exists. The minimum used in
+Theorem~\ref{thm:entropy-repair} concerns local transpositions.
+For binary linear feedback, including the present register, the full
+perturbation generating polynomial and hence its minimum coefficient
+already follow from Coppersmith, Rhoades and VanderKam~\cite{CRV}.
+\begin{center}
+\begin{tabular}{rrrrrrr}
+\toprule
+$q$&$n$&$\nu$&All tours&$M_q(n)$&Min.\ Hamming&Multiplicity\\
+\midrule
+2&2&3&1&1&4&1\\
+2&3&4&2&2&6&2\\
+2&4&6&16&12&10&12\\
+2&5&8&2048&384&14&384\\
+3&2&5&24&24&7&24\\
+3&3&10&373248&48000&15&2304\\
+4&2&8&20736&6480&11&2880\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{An exact product for shortest joining histories}
+Let $T(x_1,\ldots,x_n)=(x_2,\ldots,x_n,x_n+x_2-x_1)$ be the raw register on $V=(\mathbb Z/q\mathbb Z)^n$. Write $\Gamma$ for the labeled undirected multigraph of raw cycles, with one edge for each unordered pair of distinct incoming edges at each suffix. Put $T^*=T^{\mathsf T}$. For a $T^*$-orbit $O\subset V$, set $b(O)=|\{a\in O:a_1\ne0\}|$. If $\nu$ is the number of raw cycles and $\tau(\Gamma)$ the number of spanning trees, then
+\begin{equation}\label{eq:p2fourier}
+ \tau(\Gamma)=q^{-n}\prod_{O\ne\{0\}}q\, b(O),\qquad
+ \#\{\text{ordered shortest joining histories}\}=(\nu-1)!\,\tau(\Gamma).
+\end{equation}
+The history records the transposed pair of original incoming slots at each step. Each ordered spanning tree gives one history: after any forest prefix the supports of the current cycles are its component unions. Conversely each of the minimum number of transpositions must merge two current cycles. Induction recovers a spanning tree of original slots. For $q=2$ the support of the switches determines the endpoint, so $\tau(\Gamma)$ is also the number of nearest endpoints. In binary this specializes to the lowest nonzero coefficient of the linear-register distance enumerator of Coppersmith, Rhoades and VanderKam \cite{CRV}. In higher alphabets histories leading to the same endpoint can have distinct supports.
+
+To prove the product, put $D=\operatorname{diag}(|C|)$ over raw orbits $C$. Write $L$ for the combinatorial Laplacian of $\Gamma$. On functions of individual words, let $P$ average over the $q$ possible first symbols while keeping the suffix fixed, and let $U$ average over each raw cycle. On $T$-invariant functions, the action of $D^{-1}L$ is $qU(I-P)$: summing all alternative incoming choices at each suffix gives its complete-graph Laplacian, then averaging over a source orbit divides by its size. Using characters $\chi_a(x)=\exp(2\pi i\,a\cdot x/q)$, one has $P\chi_a=\chi_a$ if $a_1=0$ and $P\chi_a=0$ otherwise. The sums $\sum_{a\in O}\chi_a$ form a basis for the invariant functions. The average $U$ replaces each coefficient on $O$ by the orbit mean. Hence $D^{-1}L$ has one eigenvalue $q b(O)/|O|$ per dual orbit. Only the trivial character has eigenvalue zero: with $e=(1,0,\ldots,0)$, the vectors $T^j e$ for $1\le j\le n-1$ consist of $j$ trailing minus-ones preceded by zeros and together with $e$ span $V$. If $b(O)=0$ then $a\cdot T^je=0$ for all $j$, forcing $a=0$.
+
+The derivative at zero of $\det(L+tD)$ is $q^n\tau(\Gamma)$ by the cofactor form of the matrix-tree theorem. Factoring out $D$ gives the same derivative as $\prod_C|C|\prod_{O\ne\{0\}}(q b(O)/|O|)$. The multisets of raw and dual orbit lengths coincide: for every $k$, the kernel of $(T^*)^k-I$ is the annihilator of the image of $T^k-I$, with cardinality $|V|/|\operatorname{im}(T^k-I)|=|\ker(T^k-I)|$. Successive subtraction over divisors gives identical counts of points of each exact period. This cancels the orbit-length factors and proves \eqref{eq:p2fourier} for composite as well as prime $q$.
+
+\paragraph{Evaluating the Fourier product in polynomial space and time in factored form.}
+There is no need to enumerate dual orbits in \eqref{eq:p2fourier}. Fix $A\in\mathbb Z/q\mathbb Z$ and let $u$ be its additive order. The coordinates $B_j=a\cdot T^j e$ for $1\le j\le N$, together with $A=\sum_i a_i$, determine $a$ because these $B_j$ are signed suffix sums. They extend by $B_{j+N}=B_j-A$ and dual evolution shifts the resulting periodic string. For each $d\mid uN$ put $l=\gcd(N,d)$ and $k=d/l$. Form
+\[
+ P_{A,d}(z)=
+ \begin{cases}
+ \big((q-u)z^k+u z^{k-k/u}\big)^l, & u\mid k,\\
+ 0,&u\nmid k,
+ \end{cases}\quad
+ E_{A,d}(z)=P_{A,d}(z)-
+ \sum_{\substack{e\mid d\\e<d}} E_{A,e}(z^{d/e}).
+\]
+In the Fourier product the factor $qb$ for length $d$, $b>0$ occurs with exponent $[z^b]E_{A,d}(z)/d$ for this $A$. Indeed an indexed $d$-word fixed by the twist $B_{i+N}=B_i-A$ is specified on the $l$ orbits of addition by $N$ modulo $d$. Consistency requires $u\mid k$. On each such orbit, exactly $u$ choices of the initial letter yield $k/u$ zeros, and the remaining $q-u$ choices yield none. Thus $P$ counts all compatible indexed strings by the number of nonzero letters in a $d$-period. A string of smaller exact period $e$ repeats its nonzero count $d/e$ times; subtraction in divisor order isolates exact period $d$. Division by $d$ removes rotation. The exponents and their computation have polynomial bit complexity in $n,q$: degrees are at most $qN$, and at most $q^N$ indexed words occur for each $A$. This gives an exact product representation in polynomial size even when the integer has exponentially many digits.
+
+\subsection{An exact spanning-tree sum for distinct endpoints}
+For a spanning tree $S$ of the labeled incidence multigraph $\Gamma$, consider at a suffix $v$ just the selected pairs of local slots, as edges on those $q$ slots. They form a forest. Let $\mathcal P_v(S)$ be its non-singleton connected components. Then the number of distinct nearest endpoints satisfies the exact identity
+\begin{equation}\label{eq:endpoint-tree-weights}
+ M_{q,n}=\sum_{S\ \mathrm{spanning\ tree\ of}\ \Gamma}
+     \prod_v\prod_{A\in\mathcal P_v(S)}
+        \frac{(|A|-1)!}{|A|^{|A|-2}}
+       \ \le\ \tau(\Gamma).
+\end{equation}
+For example a component containing three slots has factor $2/3$, and one containing four slots has factor $3/8$. In binary all factors equal one.
+
+To prove the identity group spanning trees by their family of slot partitions, including singleton blocks. Inside a component of $s$ slots, independently replace its selected edges by any spanning tree of the complete graph on the same slots. Their raw orbits are distinct, since the original edges form a tree and connect the component. The replacement preserves connectivity among the raw orbits, and preserves the overall number $\nu-1$ of edges. The union is again a spanning tree. Cayley's tree formula therefore gives exactly $\prod_{v,A}|A|^{|A|-2}$ trees in this group. A shortest joining history with these partitions produces an $s$-cycle of slots in each local block of size $s$: starting from fixed points, every transposition in a tree joins two previously disjoint components of that local permutation. Conversely, any prescribed $s$-cycle is a product of $s-1$ switches using the edges of a star on these $s$ slots, in an appropriate order. Use this factorization independently in every block. Their union is a global spanning tree of the same group, so the star switches form a shortest joining history with the prescribed endpoint. Each endpoint recovers its local permutation cycles, and hence its unique family of slot partitions. Consequently there are exactly $\prod_{v,A}(|A|-1)!$ endpoints per group, proving the sum. The inequality follows since $(s-1)!\le s^{s-2}$ for $s\ge2$.
+
+\subsection{The second term for distinct nearest cycles}
+Put $M_{q,n}=M_q(n)$. For fixed $q$, put $g_a=\gcd(q,a)$ for $a\in\mathbb Z/q\mathbb Z$, interpreting $g_0=q$, and set
+\[
+ c_q=\log\big(q(q-1)\big)-
+       \frac{\sum_a g_a\log g_a}{\sum_a g_a}.
+\]
+\begin{theorem}\label{thm:second} As $N=n-1\to\infty$ the number of raw cycles and the endpoint count satisfy
+\begin{align}
+ \nu&\sim \frac{q^{N-1}}N\sum_a g_a,\nonumber\\
+ \log M_{q,n}
+ &=\log\tau(\Gamma)+O_q(\nu/N)
+  =(\nu-1)\log N+c_q\nu+O_q(\nu/N).\label{eq:p2second}
+\end{align}
+In particular $M_{q,n}^{1/(\nu-1)}/N\to\exp(c_q)$. \end{theorem}
+For example, $\exp(c_2)=2^{1/3}$ and $\exp(c_3)=6/3^{3/5}$. The distinction between trees and endpoints thus affects neither of the two leading orders. We use natural logarithms throughout.
+
+\paragraph{Dual orbit statistics.}
+Put $A=\sum_i a_i$ for a dual vector $a$, and let $B_j=a\cdot T^j e$ for $1\le j\le N$, with $e$ the first coordinate vector. For each fixed $A$, the map $a\mapsto B$ is a bijection onto all $q^N$ words, since the signed suffix sums determine the last $N$ coordinates and $A$ determines the first. Since $T^Ne=e-\mathbf1$ and $T\mathbf1=\mathbf1$, dual evolution shifts $B$ and appends $B_1-A$. Extend $B$ by $B_{j+N}=B_j-A$. Its differences form a circular word of length $N$. Except for $O_q(Nq^{N/2})$ choices of $B$, this difference word has full period $N$: every proper period divides $N$ and is at most $N/2$, and one starting symbol determines $B$ from its differences. A full-period difference word forces every dual return time to be a multiple of $N$, and hence the exact dual orbit length is $Nq/g_A$.
+
+Writing $g=g_A$, the fraction of nonzero first coordinates along the orbit, whether or not its period is full, is
+\[
+ \frac{b(O)}{|O|}=1-\frac{g}{qN}\#\{j\le N:B_j\in\langle A\rangle\}.
+\]
+Indeed all $Nq/g$ positions in the extended list comprise entire repeats of the orbit, and each shift by $N$ subtracts $A$. For uniform $B$ the count has binomial law with parameters $N,1/g$. In particular the fraction has mean $\mu=1-1/q$ and variance $O_q(1/N)$. Outside an exponentially small set it lies within $\mu/2$ of $\mu$ by the binomial tail bound. All nonzero orbits have $b(O)\ge1$ and $|O|\le qN$. Taylor's theorem for the logarithm around $\mu$ now gives mean log fraction $\log\mu+O_q(1/N)$ on the full-period nonzero vectors: the centered linear term has exponentially small mean after the exceptional vectors have been discarded, the quadratic remainder is $O_q(1/N)$, and the exponentially rare tails of the logarithm are $O_q(\log(N+1))$ pointwise. There are $q^Ng_A/(qN)$ full-period orbits for fixed $A$ up to an exponentially smaller error; all other vectors together have only $O_q(Nq^{N/2})$ orbits. On the former, $q b(O)=N(q^2/g_A)(b(O)/|O|)$. Taking logarithms in \eqref{eq:p2fourier} proves the assertion about $\nu$ and the expansion for $\log\tau(\Gamma)$ in \eqref{eq:p2second}. The single omitted trivial orbit and the term $-n\log q$ are absorbed in the error.
+
+\paragraph{Collisions between switches.}
+Take a uniformly random spanning tree and write $p_e$ for its edge inclusion probabilities. Use an oriented vertex-by-edge incidence matrix $J$, so $L=JJ^{\mathsf T}$. Let $\mathcal L=D^{-1/2}LD^{-1/2}$, $W=D^{-1/2}J$ and $K=W^{\mathsf T}\mathcal L^+W$, where the superscript $+$ denotes the inverse on the nonzero eigenspaces and zero on the kernel. The probability of including a fixed edge set $S$ equals $\det K_{S,S}\le\prod_{e\in S}p_e$, with $p_e=K_{ee}$. For completeness, delete one row of $J$ to get $J_0$. Dividing the weighted tree polynomial $\det(J_0(I+\operatorname{diag}(z))J_0^{\mathsf T})$ by its value at zero and comparing squarefree coefficients gives the principal minors of the orthogonal projection onto the row space of $J_0$. This is also the row space of $W$, so its projection is $K$. Hadamard's inequality gives the bound.
+
+For a sufficiently small fixed $\delta>0$, the projector contributions to $K$ from eigenvalues of $\mathcal L$ in $(0,\delta)$ have total trace exponentially smaller than $\nu$. Indeed the eigenvalues are $q b(O)/|O|$, and the preceding binomial tail estimate counts the exceptional dual vectors. For the other eigenvalues the contribution to $p_e$ is at most $\delta^{-1}(|C|^{-1}+|C'|^{-1})$ for an edge between $C,C'$, by bounding the squared norm of its column in $W$. Edges incident with any orbit of size less than $N$ number only $O_q(N^2q^{N/2})$, by equality of the primal and dual orbit size multisets. Since $0\le p_e\le1$ and $\sum_e p_e=\nu-1$, these bounds give
+\[
+                      \sum_e p_e^2=O_q(\nu/N).
+\]
+At suffix $v$ let $k_v$ count the selected edges and put $Z=\sum_v\binom{k_v}{2}$. Each suffix group contains at most $\binom q2$ candidate edges. Thus $\mathbb EZ\le\sum_v\sum_{e<f\text{ at }v}p_ep_f=O_q(\nu/N)$, using $2p_ep_f\le p_e^2+p_f^2$. Under the uniform spanning-tree measure the ratio $M_{q,n}/\tau(\Gamma)$ is the mean of the factor in \eqref{eq:endpoint-tree-weights}. Its logarithm on each individual tree lies between $-C_q Z$ and zero: a site with at most one edge contributes factor one, and there are only finitely many slot forests at a site for fixed $q$. Jensen's inequality therefore gives
+\[
+    \exp(-C_q\mathbb EZ)\le M_{q,n}/\tau(\Gamma)\le1 .
+\]
+This proves \eqref{eq:p2second}.
+
+\section{Counting regular sets of windows in rank intervals}
+\label{sec:regwindow}
+An input deterministic finite automaton $\mathcal A$ specifies a set
+of $n$-windows by reading each window once from left to right.
+Its transition table, initial state, and accepting states are part
+of the input. A query supplies a circular interval of starting
+indices and asks how many of its windows are accepted.
+\begin{theorem}\label{thm:regularwindow}
+For both published $q$-ary greedy constructions, this query and
+selection of the $j$th accepted index in the interval are computable
+in time and space polynomial jointly in $n,q,|\mathcal A|$.
+The same conclusion holds for every order in Corollary~\ref{cor:greedyallorders}.
+\end{theorem}
+\begin{proof}
+Write $h$ for the map from a derivative rank to its physical additive
+increment. 
+For an interval $I$ of canonical rows, first sum the number of
+accepted raw states over \emph{all} signed copies of every row in $I$.
+An indexed derivative $b=b_1\cdots b_N$ with least rotation in $I$
+and a physical first symbol $c_0$ determine a unique such state:
+its successive letters are $c_0,c_1,\ldots,c_N$ with
+$c_i=c_{i-1}+h(b_i)\bmod q$. Conversely every raw state appears
+exactly once among these pairs, even for a proper-period row.
+
+For an inclusive lower boundary $H$ use the live prefix automaton
+for the condition that the least rotation is at least $H$,
+as in Section~\ref{sec:greedyqrank}. For each possible start state
+$s$ in this automaton and each first symbol $c_0$, initialize a
+product dynamic program with necklace state $s$, last symbol $c_0$,
+and the state of $\mathcal A$ after reading $c_0$. On rank $d$
+follow the live necklace edge, change $c$ to $c+h(d)$, and feed
+that new physical symbol to $\mathcal A$. After exactly $N$ ranks,
+require that the necklace state is again $s$ and that $\mathcal A$
+accepts. Sum over all terminal physical symbols; they are not
+required to equal $c_0$. The unique live closed path for each
+admissible indexed derivative proves the resulting count. Subtract
+the count at the successor of the upper boundary of $I$, treating
+an absent successor as an empty range. The number of states per
+layer is $O(nq|\mathcal A|)$ and the counts have $O(n\log(q+1))$ bits.
+
+In either greedy tree, every proper descendant row of a preferred
+nonroot node occurs with all its lifts. For that subtree use the
+just-computed count for its unsigned interval, subtract the count
+of all lifts of its own row, and add its preferred raw cycle's
+count. Each edge is counted by its full physical $n$-word as it is emitted; the adjacent tours need not be concatenated to test it. A nonpreferred leaf is handled directly. Scan at most $qN$
+states for any single row. For Opposite include its nonzero constant
+loops at their actual attachment as in Lemma~\ref{lem:greedyqtree}.
+The complete root has the usual unrestricted length-$n$ DFA count.
+
+Subtract the two accepted-prefix counts obtained by navigation, and
+split a wrapping interval at the origin. Binary search on the prefix
+counts selects any specified admissible ordinal.
+\end{proof}
+
+As examples, an automaton can prescribe allowed symbols at selected
+coordinates, a bound on Hamming distance from a query word, a bound on
+the longest constant run, or occurrence of a given factor somewhere
+inside the window. The theorem counts and selects such windows in intervals whose lengths may be exponential in $n$. For example, fix any $a$ in the alphabet, forbid $aa$, and request the $j$th surviving window in a specified interval. A three-state automaton suffices for this query at every order. An explicit
+pattern required at the beginning of a window is a special case.
+
+\paragraph{Ambiguous automata.}
+In the following complexity statements, the window length is measured in unary and the input automaton is given explicitly.
+For general input nondeterministic automata, exact counting of
+\emph{distinct} accepted starting indices is $\#\mathrm P$-complete
+under polynomial-time metric reductions, even for the whole binary
+circle. Given a CNF on $n$ variables, a polynomial-size automaton
+nondeterministically chooses a clause and reads an assignment,
+checking that this clause is false. It accepts precisely the
+assignments falsifying the CNF. Since every $n$-word occurs once,
+subtracting the full-circle count from $2^n$ yields the number of
+satisfying assignments. Membership follows by guessing one window
+and deterministically propagating the set of reachable automaton
+states, with a polynomial-time point rank to check interval
+membership when needed. For an unambiguous automaton the positive
+algorithm still works: sum accepting runs in the product program, as
+each accepted input has exactly one. The same argument handles
+integer transition weights for computing the total when the intended statistic is a sum
+over paths and the weights have polynomial bit length.
+
+\section{Which windows does an arbitrary preference order miss?}
+\label{sec:abeliansupport}
+Let $A$ be a finite abelian group written additively, $q=|A|\ge2$,
+$M=q-1$, $N=n-1\ge1$, and let $h(0),\ldots,h(M)$ be any
+ordering of its elements. Set $t=h(M)$ and choose a symbol $s_0\in A$.
+Force the initial $n$-word to be the progression of step $t$ ending at
+$s_0$. Use the same, unmodified increment order at every vertex and
+stop as soon as all continuations have already been used. Write
+$H_j=\langle h(j),\ldots,h(M)\rangle$.
+\begin{theorem}\label{thm:abeliansupport}
+For any $n$-word $w$, let $j$ be the smallest rank of one of its
+$N$ successive increments. Then $w$ occurs in the greedy walk
+exactly when $w_1-s_0\in H_j$. In particular its number of distinct
+windows is
+\[
+ \sum_{j=0}^{M}|H_j|\big((q-j)^{n-1}-(q-j-1)^{n-1}\big).
+\]
+The walk is full exactly when $t$ generates $A$.
+\end{theorem}
+\begin{proof}
+Translate the symbols to set $s_0=0$. Call a word eligible if it
+satisfies the stated test. All its symbols are in the same coset of
+$H_j$, so the test can use any one of them. On the graph of $N$-letter
+vertices, fix a vertex $v$ ending at $x$ and put $b$ equal to the
+minimum internal increment rank in $v$, using $b=M$ if $N=1$.
+Its incoming and outgoing edges of rank $d$ (the added first or last
+increment) are both eligible precisely when $x\in H_{\min(b,d)}$.
+The eligible graph is therefore balanced, includes the seed, and retains
+a nonempty initial segment of the outgoing preference list at every
+vertex since $H_0=A$.
+
+We verify that the least preferred eligible exit at each vertex leads
+eventually to the starting vertex of the seed. If $x\in H_b$, this exit
+adds $t$. Otherwise it adds $h(k)$ where $k=\max\{i:x\in H_i\}<b$.
+After the latter step the terminal symbol lies in $H_k$. While the
+new rank $k$ is internal, the current internal minimum is at most
+$k$, and further additions of $t$ keep the last symbol in $H_k$.
+Hence after $N-1$ additions of $t$ the vertex is a progression of
+step $t$. From any initial vertex, either a step of the second kind
+occurs or $N-1$ additions of $t$ themselves reach such a progression.
+
+At a progression ending at $x\in H_k\setminus H_{k+1}$ with $k<M$,
+the next progression is reached by adding $h(k)+(N-1)t$.
+In $H_k/H_{k+1}$ this is its generator $h(k)+H_{k+1}$. Repetition
+therefore reaches $H_{k+1}$ after finitely many visits. The subgroup
+index $k$ strictly increases at each such passage. In $H_M=\langle
+t\rangle$, the progression windows rotate through a single circuit
+containing the initial vertex of the seed.
+
+For completeness, a greedy walk in any finite balanced graph that
+uses a prescribed first edge from its root can only stop at the root.
+Once stopped, the unused edges form a balanced graph. A nonroot
+vertex with an unused outgoing edge also has its last exit unused.
+It leads to another vertex with an unused outgoing edge, since the
+unused graph is balanced. Following last exits to the root would
+contradict exhaustion there. This proves full coverage of the eligible
+graph. Its local lists are initial segments of the original lists,
+and at the stopping root all $q$ exits are eligible. Thus the same
+walk and stopping time occur in the original graph. Counting the
+increment strings with minimum rank $j$ gives the displayed sum.
+Finally any symbol outside $H_M$ yields a missing progression of
+step $t$, whereas $H_M=A$ makes all words eligible.
+\end{proof}
+
+For $A=\mathbb Z/4\mathbb Z$, $s_0=0$ and $h=(1,3,2,0)$, exactly
+$2^n+1$ words are missing: all words on $\{1,3\}$ and the constant
+word $2^n$ (the string of $n$ copies of the symbol $2$).
+For the unmodified catalogue Opposite order, $H_{M-1}=A$ and
+$H_M=\{0\}$, giving precisely the $q-1$ other constant words, as in
+\cite{AlhNonbinary}. Alhakim's last-preference criterion and
+forbidden-word framework \cite{AlhSpansP2,AlhForbiddenP2} give
+related coverage tests. The subgroup test above determines the
+missing set directly from the ordered increments for every
+finite abelian alphabet.
+
+\begin{theorem}\label{thm:minrepairs}
+Write $s=\operatorname{ord}(t)$ and $m=q/s$. Exactly $m-1$ local
+preference lists need to be changed, at minimum, to obtain a full
+greedy tour with the same first edge. When $m\ge2$, the number of
+successful repairs using one transposition of the last entry at each
+of $m-1$ vertices is
+\[
+                  m^{m-2}s^{2m-2}.
+\]
+For $m=1$ the unique minimal repair leaves all lists as given.
+\end{theorem}
+\begin{proof}
+Always taking the last exit $t$ brings any vertex to a progression in
+$N-1$ steps. Such vertices form $m$ directed cycles indexed by the
+cosets of $\langle t\rangle$, each of size $s$. In a full tour a
+nonroot cycle of last exits is impossible: the last departure times
+would strictly increase along that closed cycle. At least one list
+on each of the $m-1$ nonroot cycles must thus be changed.
+
+With just $m-1$ changed lists, choose their sites, one on each nonroot
+cycle. A swap replaces its last increment $t$ by an increment $u\ne t$.
+After this jump the subsequent unmodified last exits return to a
+progression in the coset shifted by $u$. Indeed when $N>1$ no
+intermediate vertex on these $N-1$ steps is a progression, since the
+jump of increment $u$ is still internal. For $N=1$ the jump lands
+immediately on the new progression. Following last exits thereafter
+traverses the destination progression until it hits the modified site
+or the root. The least preferred exits lead to the root from everywhere
+exactly when the induced arrows of the nonroot cosets form a tree
+oriented toward the root coset. By the last-exit argument above
+this criterion suffices. A directed cycle of cosets avoiding the
+root gives a last-exit cycle avoiding the root and is impossible.
+
+There are $m^{m-2}$ labeled trees on the cosets by Cayley's formula,
+each with one orientation toward the chosen root. For every nonroot
+coset independently there are $s$ choices of site and $s$ increments
+leading to its specified parent coset. The increment determines the
+transposed entry uniquely, and different choices change different
+lists or their final entries. Multiplication gives the result.
+\end{proof}
+For the catalogue Opposite order $s=1$ and $m=q$. Its exceptional
+lists give one of exactly $q^{q-2}$ successful minimal swaps, with
+the same prescribed first edge. This count classifies repairs. The
+local successor theorem earlier in the paper concerns the catalogue's
+specified repair.
+
+\subsection{The largest possible omission}
+The answer depends only on the order of the abelian group, including when
+groups of that order are nonisomorphic.
+\begin{theorem}\label{thm:maxomission}
+Write $q=p_1\cdots p_k$ with primes $p_1\le\cdots\le p_k$, and
+$a_0=q$, $a_i=q/(p_1\cdots p_i)$. Among all $q!$ unmodified increment
+orders with the prescribed progression seed, the largest possible
+number of missing $n$-words is
+\[
+                    \sum_{i=1}^k(a_{i-1}-a_i)a_i^{n-1}.
+\]
+An order attains this maximum exactly when its final $a_i$ increments
+form a subgroup for every $i=1,\ldots,k$. In particular,
+when $q=2^k$ the largest possible omission is $(q^n-1)/(2^n-1)$.
+For a cyclic alphabet of any size, exactly
+$\prod_{i=1}^k(a_{i-1}-a_i)!$ orders attain the maximum.
+\end{theorem}
+\begin{proof}
+Read the preference list backwards and let $K_\ell$ be the subgroup
+generated by the first $\ell$ entries read this way, with $K_0=\{0\}$.
+Put $N=n-1$. Summation by parts in Theorem~\ref{thm:abeliansupport}
+gives the omission as
+\[
+ \sum_{\ell=0}^{q-1}
+       (|K_{\ell+1}|-|K_\ell|)\ell^N.
+\]
+At a strict enlargement we have $\ell\le |K_\ell|$. For a fixed chain
+of distinct subgroups, the sum is at most the sum of
+$(B-D)D^N$ over consecutive sizes $D<B$. This bound requires
+$\ell=D$ at every enlargement, so each subgroup must have been
+exhausted before leaving it. Conversely every chain with prime successive
+indices is realized with equality by listing whole layers in that order.
+
+To maximize the numerical bound, refine every composite ratio:
+inserting size $E$ between $D<E<B$ increases the contribution by
+$(B-E)(E^N-D^N)>0$. It remains to order the prime ratios.
+In an increasing chain consider two successive ratios $a>b$,
+starting at size $D$. Choosing $a$ first gives the larger contribution:
+after division by $D^{N+1}$ the difference between this order and the
+reverse is
+\[
+ (a-1)(b-1)\left(
+ \frac{a^{N+1}-1}{a-1}-\frac{b^{N+1}-1}{b-1}\right)>0 .
+\]
+Thus the maximizing increasing chain uses the primes in nonincreasing
+order. The corresponding chain of subgroups exists in every finite
+abelian group: successively take an index-$p_i$ subgroup in the
+descending chain, using the quotient of the nontrivial $p_i$-primary
+factor by a subgroup of index $p_i$. Equality conditions from each
+strict comparison give the characterization. For a cyclic alphabet
+there is just one subgroup of each specified size, and all orders
+within a layer are free. For $q=2^k$ the maximum is the geometric sum
+$\sum_{j=0}^{k-1}2^{jn}$.
+\end{proof}
+
+\subsection{The exact boundary among finite groups}
+Let $G$ now be any finite group, with identity $e$. Read an increment
+$u$ from a symbol $x$ by appending $xu$. Rank the increments by $h$,
+use the unmodified preferences and progression seed above, and put
+$H_j=\langle h(j),\ldots,h(M)\rangle$ and $t=h(M)$. Translate on
+the left to take $s_0=e$. A window with least increment rank $j$
+is called eligible when its first symbol lies in $H_j$.
+\begin{theorem}\label{thm:nonabelianboundary}
+For this particular order and $N=n-1\ge1$, the greedy walk visits
+exactly the eligible windows if and only if, for every $j<M$,
+\[
+             H_j=H_{j+1}\langle h(j)t^{N-1}\rangle
+             \quad\text{as sets}.
+\]
+Hence the subgroup criterion of Theorem~\ref{thm:abeliansupport}
+holds for every preference order, seed and window length on $G$
+exactly when $G$ is quasihamiltonian, meaning $BK=KB$ for every
+two subgroups $B,K$ of $G$. It suffices to test all preference
+orders at $n=2$ to characterize this class.
+\end{theorem}
+\begin{proof}
+Within a window of least increment rank $j$, all symbols lie in a
+common left coset of $H_j$, so membership can still be tested at
+either end. The eligible graph has equal incoming and outgoing degree
+at every vertex and its outgoing lists are initial segments, exactly
+as in the abelian proof. The root has every exit. Thus the unrestricted
+walk coincides with the walk on eligible edges: the latter can only
+stop at the root, where the former must stop too.
+
+The eligible walk covers all its edges if and only if following
+the least preferred eligible exit from each nonroot vertex reaches
+the root. Sufficiency was proved by following unused last exits.
+For necessity, in a full tour the last departure time increases
+strictly along each such exit unless it enters the root. A directed
+last-exit cycle outside the root is impossible.
+
+The initial part of a last-exit path reaches a progression exactly
+as before: at a terminal symbol of layer $j$ a jump of rank $j$
+keeps the symbol in $H_j$, and while that rank is internal the next
+exits append $t\in H_j$. On successive visits to a progression in
+$H_j\setminus H_{j+1}$ the terminal symbol advances by right
+multiplication by $g=h(j)t^{N-1}$ until it reaches $H_{j+1}$.
+Starting at $x\in H_j$, such entrance occurs if and only if
+$x\in H_{j+1}\langle g\rangle$, since $G$ is finite. If the set
+factorizations hold, all paths enter $H_M=\langle t\rangle$,
+where one progression circuit contains the root. If one factorization
+fails, take a progression ending in its set difference: its last-exit
+path returns there without reaching the root. This proves the
+first equivalence.
+
+When subgroups permute, $H_{j+1}\langle g\rangle$ is a subgroup,
+and equals $H_j$ since $t\in H_{j+1}$. Conversely fix a subgroup
+$K$ and $a\notin K$. At order $n=2$ choose the final segment to
+list all elements of $K$, with identity last, and put $a$ immediately
+before that segment. The necessary factorization yields
+$\langle K,a\rangle=K\langle a\rangle$. It is also true when
+$a\in K$. For any subgroup $B$ and any $b\in B$, it follows that
+$bK\subseteq K\langle b\rangle\subseteq KB$. Hence $BK\subseteq KB$,
+and inversion yields equality. Translating back by $s_0$ completes
+the proof.
+\end{proof}
+For example, $Q_8$ has all subgroups normal, so every increment
+order on this nonabelian alphabet obeys the criterion. In $S_3$,
+choose $t=e$, $h(M-1)=(12)$ and $h(M-2)=(23)$. At $n=2$ the
+relevant factorization fails: $\langle(12)\rangle\langle(23)\rangle$
+has four elements, while $(12)$ and $(23)$ generate all six.
+
+\appendix
+
+\section{A reference implementation and independent checks}\label{sec:p2verify}
+The following Python~3 function takes an alphabet size, a Boolean
+flag (true for Opposite), and a nonempty tuple of symbols. It returns
+the next symbol in the catalogue cycle. Its tuple comparisons implement
+the first-common-factor test literally. They trade the linear-time
+string routines of Theorem~\ref{thm:greedyq} for short, directly
+executable code. The function requires no table of previously produced
+words, even on its first call. The set named \texttt{raw} holds only
+vertices of a single raw cycle, of cardinality at most $q(n-1)$.
+\begingroup\footnotesize
+\begin{verbatim}
+def successor(q, opposite, word):
+    n = len(word)
+    if n == 1:
+        return (word[0] + (1 if opposite else -1)) % q
+    N = n-1
+    def inc(d):
+        return (d+1 if opposite else -d) % q
+    def rank(x,y):
+        return (y-x-1 if opposite else x-y) % q
+    v = word[1:]
+    seed = ((0,)*N if opposite else
+            tuple(i % q for i in range(q-N,q)))
+    def advance(u,d):
+        return u[1:] + ((u[-1]+inc(d)) % q,)
+    slots = list(range(q))
+    for d in range(q-1):
+        digits = (d,) + tuple(rank(x,y) for x,y in zip(v,v[1:]))
+        row = min(digits[k:]+digits[:k] for k in range(N))
+        p = max(k for k in range(N) if row[k] < q-1)
+        guide = row[:p] + (row[p]+1,) + row[p+1:]
+        raw = set()
+        u, k = v, 0
+        while u not in raw:
+            raw.add(u)
+            u = advance(u, digits[k % N])
+            k += 1
+        u = seed
+        for k in range((q+1)*N+1):
+            if u in raw:
+                break
+            u = advance(u, guide[k % N])
+        else:
+            raise AssertionError("missing meeting")
+        if u == v:
+            slots[d], slots[d+1] = slots[d+1], slots[d]
+    out = slots[rank(word[0],word[1])]
+    if opposite and v[0] and all(x == v[0] for x in v):
+        if out >= q-2:
+            out = (q-2)+(q-1)-out
+    return (word[-1]+inc(out)) % q
+
+def emit(q, n, opposite):
+    w = (0,)*n if opposite else tuple(i % q for i in range(q-n,q))
+    for _ in range(q**n):
+        yield w[-1]
+        w = w[1:] + (successor(q, opposite, w),)
+
+assert ''.join(map(str, emit(3,3,False))) == '222111000220011210212020101'
+assert ''.join(map(str, emit(3,3,True))) == '012010112122020021022211100'
+\end{verbatim}
+\endgroup
+
+For independent verification, we compiled Joe Sawada's published
+\texttt{greedy.c} from the construction catalogue~\cite{GreedyCatalog}
+and used modes 4 and 3 for Same and Opposite. For every cyclic window
+of each emitted string we compared the symbol returned by the local
+rule with the next symbol in that string. We also checked the emitted
+length, the forced initial window, and the closing transition.
+The tests covered both modes for all
+$2\le q\le7$, $2\le n\le8$ with $q^n\le20000$ and the extra pairs
+\[
+ (q,n)\in\{(2,13),(2,16),(3,10),(4,8),(6,6),
+                (8,4),(8,5),(9,4),(10,4)\}.
+\]
+All 84 parameter-and-mode cases agreed, totaling 758,056 output
+symbols. To reproduce the catalogue baseline, compile
+\url{https://debruijnsequence.org/db/code/greedy/greedy.c}
+with \texttt{cc -std=c11 -O0 greedy.c -o greedy} and give the
+program its mode number, $n$, and $q$ on successive input lines.
+In the range tested, all symbols fit in a single decimal character.
+
+\begin{thebibliography}{99}
+
+\bibitem{SSA} E. Sala, J. Sawada and A. Alhakim, Efficient constructions of the Prefer-same and Prefer-opposite de Bruijn sequences, \emph{ACM Trans. Algorithms} \textbf{21}(1) (2025), 1--33, online 2024; especially Problem P2. \url{https://doi.org/10.1145/3679015}. \url{https://arxiv.org/abs/2010.07960}.
+\bibitem{VMRC218} Verifiable Mathematical Reasoning Corpus, manuscript [218], \emph{Discrepancy of De Bruijn Cycles: Extremal Tours, Probability, and Greedy Constructions}, binary greedy cycles section, revision \texttt{9f8547b}. \url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/9f8547bfd3b8f6560f20c1b63028dc87a07a2e33}.
+\bibitem{VMRC068} Verifiable Mathematical Reasoning Corpus, manuscript [068], \emph{Orbit Constraints in Symmetric Arrays and Circulant Weighing Matrices}, same revision.
+\bibitem{AA} A. Alhakim and M. Akinwande, A recursive construction of nonbinary de Bruijn sequences, \emph{Des. Codes Cryptogr.} \textbf{60} (2011), 155--169. \url{https://doi.org/10.1007/s10623-010-9423-7}.
+\bibitem{GSWW} D. Gabri\'c, J. Sawada, A. Williams and D. Wong, A successor rule framework for constructing $k$-ary de Bruijn sequences and universal cycles, \emph{IEEE Trans. Inform. Theory} \textbf{66} (2020), 679--687. \url{https://doi.org/10.1109/TIT.2019.2928292}.
+\bibitem{CRV} D. Coppersmith, R. C. Rhoades and J. M. VanderKam, Counting de Bruijn sequences as perturbations of linear recursions, 2017. \url{https://arxiv.org/abs/1705.07835}.
+\bibitem{BEST} T. van Aardenne-Ehrenfest and N. G. de Bruijn, Circuits and trees in oriented linear graphs, \emph{Simon Stevin} \textbf{28} (1951), 203--217.
+\bibitem{Games} R. A. Games, There are no de Bruijn sequences of span $n$ with complexity $2^{n-1}+n+1$, \emph{J. Combin. Theory Ser. A} (1983). \url{https://doi.org/10.1016/0097-3165(83)90060-2}.
+
+\bibitem{SSTW} J. Sawada, J. Sears, A. Trautrim and A. Williams, Concatenation trees: A framework for efficient universal cycle and de Bruijn sequence constructions, \emph{Discrete Appl. Math.} \textbf{395}, 35--55, online 2026. \url{https://doi.org/10.1016/j.dam.2026.07.022}.
+
+\bibitem{GreedyCatalog} J. Sawada, \emph{De Bruijn Sequence and Universal Cycle Constructions}, Greedy construction and Research problems, \url{https://debruijnsequence.org/db/greedy} and \url{https://debruijnsequence.org/db/problems}.
+\bibitem{AlhNonbinary} A. Alhakim, Nonbinary counterparts of the Prefer-Same and Prefer-Opposite de Bruijn sequences, \emph{arXiv:2206.04408} (2022), \url{https://arxiv.org/abs/2206.04408}.
+\bibitem{SuffixAutomaton} A. Blumer, J. Blumer, D. Haussler, A. Ehrenfeucht, M. T. Chen, and J. Seiferas, The smallest automaton recognizing the subwords of a text, \emph{Theor. Comput. Sci.} \textbf{40} (1985), 31--55. \url{https://doi.org/10.1016/0304-3975(85)90157-4}.
+
+\bibitem{AlhSpansP2} A. Alhakim, Spans of preference functions for de Bruijn sequences, \emph{Discrete Appl. Math.} \textbf{160} (2012), 992--998. \url{https://doi.org/10.1016/j.dam.2011.11.024}.
+\bibitem{AlhForbiddenP2} A. Alhakim, Designing preference functions for de Bruijn sequences with forbidden words, \emph{Des. Codes Cryptogr.} \textbf{90} (2022). \url{https://hdl.handle.net/10938/26085}.
+
+\end{thebibliography}
+
+\end{document}

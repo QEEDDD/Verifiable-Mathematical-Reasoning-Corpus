@@ -1,0 +1,646 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,left=0.86in,right=0.86in,top=0.88in,bottom=0.90in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor,tikz}
+\usepackage[hidelinks]{hyperref}
+\definecolor{deep}{RGB}{24,67,83}
+\definecolor{green}{RGB}{12,115,98}
+\definecolor{ocher}{RGB}{158,86,31}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\EE}{\mathbb E}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\hypersetup{pdftitle={Prescribing the discrepancy of de Bruijn cycles},pdfsubject={Exact spectrum and the Gabric--Sawada random-bitstream problem}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Prescribing the discrepancy of de Bruijn cycles}\par\vspace{7pt}
+{\large A construction for the random-bitstream question of Gabric and Sawada}\par\vspace{7pt}
+{\small Research manuscript \enspace$\cdot$\enspace 28 November 2026}
+\end{center}
+\begin{abstract}
+Can a de Bruijn cycle contain every binary block of a given length exactly once and still match the discrepancy of independent fair bits? We give a construction for every order. For $n\ge32$, every integer between $n$ and $2^n/(4096n)$ is attainable. A coupling with a fair word of length $2^n$ matches its circular discrepancy exactly except with probability $\exp[-\Omega(2^n/n^2)]$. This exponent is optimal up to absolute factors over all laws on de Bruijn cycles. A deterministic choice matches the nearest integer to the circular mean at every order except $2,3,4,5$. The best possible uniform absolute error is $37649/32768$. The proof assigns heights to register orbits and embeds a long cycle in their graph using a uniquely placed marker. We also count realizations at each target, compute the asymptotic circular fair-bit mean, and prescribe pair discrepancy exactly from $20n$ to $c_q q^n/n$ over every fixed alphabet of size $q\ge3$. A separate finite counterexample settles Alhakim's proposed Lyndon factorization of preference trails.
+\end{abstract}
+\section{The construction problem}
+A binary de Bruijn cycle of order $n$ is a circular word of length $N=2^n$ in which each $n$-bit block appears exactly once. The discrepancy $D(w)$ is the maximum absolute difference between the numbers of ones and zeros in any circular interval of length at most $N$. Every de Bruijn cycle is balanced. If $S_j$ is its walk with increments $+1$ for a one and $-1$ for a zero, then $D(w)=\max_j S_j-\min_j S_j$. Every such cycle contains $1^n$, so $D(w)\ge n$.
+
+Gabric and Sawada asked in the opening paragraph of Section~7 of their 2020 preprint, published in 2022, for a construction valid at all orders whose discrepancy is close to that of an equally long random bitstream \cite{GS}. The same construction question was still listed as open by P\"a\"akk\"onen in November 2026 \cite[p.~3]{JP}. Gabric and Sawada's definition permits factors crossing the endpoint. The question gives no numerical tolerance. We use the same circular statistic on both words and prove two comparisons: a sharp uniform bound for the distance to the mean and a coupling of the entire discrepancy law. If $W_N$ is an independent fair word and $C_N=D(W_N)$, one example of the distinction between circular and ordinary factors is $1101$. Its circular discrepancy is three and its ordinary interval discrepancy is two.
+
+\begin{theorem}[Exact binary targets]\label{th:spectrum}
+If $n\ge32$, then for every integer $n\le K\le2^n/(4096n)$ there is an order-$n$ binary de Bruijn cycle with $D=K$. Given $K$, a deterministic construction takes $O(2^n)$ operations and $O(2^n)$ memory words on a RAM with $O(n)$-bit words.
+\end{theorem}
+\begin{theorem}[Random-bitstream comparison]\label{th:random}
+There is a deterministic map $A_n$ from $N$ bits to an order-$n$ de Bruijn cycle, for every $n\ge1$, such that for an absolute $c>0$ and all sufficiently large $n$,
+\[
+ \Pr\{D(A_n(W_N))\ne C_N\}\le \exp(-cN/n^2).
+\]
+In fact the optimal total variation distance over all probability laws $\mu$ on order-$n$ cycles satisfies
+\[
+  \inf_{\mu}\ d_{\rm TV}\bigl(\mathcal L(D(Y_\mu)),\mathcal L(C_N)\bigr)
+           =\exp[-\Theta(N/n^2)],\qquad Y_\mu\sim\mu .
+\] With $c_N=\EE C_N$, the best deterministic error over all orders is
+\[
+ \sup_{n\ge1}\ \min_{w\,\mathrm{de\ Bruijn\ of\ order}\ n}
+                |D(w)-c_{2^n}|=\frac{37649}{32768}.
+\]
+The minimum is at most $1/2$ at every order except $2,3,4,5$. A cycle attaining a nearest integer to the mean at the other orders is constructible.
+\end{theorem}
+The first result uses a different question as its starting point. Given a tree of register orbits and a prescribed range $[0,K]$, can one choose the heights of the orbits so that joining them realizes that exact range? A path admits the required heights once it has enough length and the right parity. The problem then becomes one of finding a long path in a quotient of a cube. The marker construction below produces a path comparable in length to the number of vertices in the quotient.
+
+\paragraph{Relation to earlier results.}
+Gabric and Sawada construct low- and high-discrepancy families and examine several feedback registers \cite{GS}. Their cycle-concatenation work already uses the complementing cycling register \cite{CCR}. \'Alvarez, Becher, Mereb, Pajor and Soto use incrementing-register orbits, a joining tree, and a telescoping letter count to attain the binary minimum $n$ and give bounds at larger alphabet sizes \cite{ABM}. Lipt\'ak and Parmigiani sample from a distribution supported on all de Bruijn cycles and estimate discrepancy experimentally \cite{LP}. Corpus manuscript [218] treats the maximum, its attainability, selected greedy cycles and probabilities under the uniform cycle law \cite{VMRC}. We borrow its use of a cyclic prefix range and compare the same statistic across constructions. Unrestricted integer heights, a long marked path, and an explicit coupling are the additional steps here. The output distribution in Theorem~\ref{th:random} is the distribution generated by $A_n$. The uniform distribution on de Bruijn cycles is a separate question raised in item 6 of \cite[Sec.~7]{GS}.
+
+\section{Prescribing a range with signed tree heights}\label{sec:height}
+
+Write $R(au)=u(1-a)$ for the complementing cycling register on binary $n$-words, where $a$ is a bit and $u$ has length $n-1$. Its orbits have size at most $2n$ since $R^n$ complements every bit. Let $\mathcal G$ be the undirected graph of these orbits, with distinct orbits adjacent if they contain words differing in one bit. Since $R$ acts as a signed cyclic coordinate permutation, every orbit adjacency can be witnessed by a pair $0u,1u$ differing in their first bit. Hamming weight is denoted $w$. Set $M(C)=\max_{x\in C}w(x)$. On adjacent orbits $|M(C)-M(D)|\le1$, since applying any power of $R$ to witnesses preserves Hamming distance one. The orbit $O$ of $0^n$ also contains $1^n$ and is the unique orbit attaining $M=n$.
+
+\paragraph{Realizing a signed height.}
+Let $T$ be any spanning tree of $\mathcal G$, and let $h$ take integer values on its vertices with differences of absolute value one along its edges. For each tree edge with $h(D)=h(C)+1$, choose its conjugate pair $1u\in C$, $0u\in D$. If the original witness is the other way around, complement all of its bits. Switch the two successors on this conjugate pair. Distinct tree edges use disjoint pairs because each state has just one conjugate and every conjugate pair determines its pair of orbits. An individual switch joins two disjoint directed cycles into one. Induction along the edges of the tree proves that the modified permutation consists of one cycle on all $2^n$ states, hence gives a de Bruijn word. For a state $x$ put $F(x)=w(x)+h([x])$, where $[x]$ is its original $R$-orbit. At an unmodified transition $au\to u(1-a)$ the change of weight is the sign of the appended bit. At a modified transition $1u\to u1$ the weight remains constant and the height increases by one. The other modified transition is $0u\to u0$ and decreases the height by one. Consequently the signed prefix walk is the potential $F$ up to its starting constant. The exact discrepancy is
+\[
+                   \max_x F(x)-\min_x F(x).
+\]
+
+Taking $h(C)$ equal to the parity of its depth from $O$ gives discrepancy $n$: the highest weight $n$ occurs only in $O$, whose height is zero. We need a different choice of $h$ to reach larger values.
+
+\begin{lemma}[Height from a path]\label{lem:cone}
+Suppose two simple paths from $O$ to $p$ have lengths $d$ and $d+1$. Every integer $n\le K\le d+M(p)$ is realizable.
+\end{lemma}
+\begin{proof}
+Choose the path with length congruent to $K-M(p)$ modulo two, and extend it to a spanning tree $T$. For each orbit set
+\[
+ h(C)=\max\{d_T(O,C)\bmod2,\ K-M(p)-d_T(C,p)\}.
+\]
+Both functions are $1$-Lipschitz along tree edges and have the same parity at each vertex. Their maximum is $1$-Lipschitz and alternates parity, hence changes by precisely one. We have $h\ge0$ and $h(O)=0$. The first entry plus $M(C)$ is at most $n$, since $M=n$ only at $O$. The second plus $M(C)$ is at most $K$, by the Lipschitz property of $M$. At $p$ this latter sum equals $K$, and the minimum at $0^n$ is zero. The switched cycle therefore has the required discrepancy.
+\end{proof}
+
+\paragraph{Changing the path parity.} For $n\ge5$ each neighbor of $O$ has another neighbor of $O$ adjacent to it. To see this let $e_j$ be the unit word in position $j$ from the left. Every neighbor is $[e_j]$ for $2\le j\le n-1$, since a one-bit change at any point of $O$ is transported to a one-bit change at $0^n$, while $e_1,e_n\in O$. Consecutive $[e_j],[e_{j+1}]$ are adjacent because $R(e_{j+1})=e_j+e_n$. They are distinct. For $0\le i\le n$,
+\[
+ w(R^i e_j)=1+i-2\mathbf 1_{i\ge j}.
+\]
+The second half of the orbit consists of the complementary words. The formula shows that a second unit word occurs only for $j=2,n-1$, and those two unit words share an orbit. Their indices are nonconsecutive for $n\ge5$. Thus, if a simple path from $O$ visits only its first neighbor $T_0$ within the set of neighbors of $O$, a second path is obtained by inserting one vertex between $O$ and $T_0$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.17cm,y=0.17cm,font=\scriptsize]
+\foreach \v in {0,6,13} {\draw[black!18](0,\v)--(64,\v);\node[left]at(0,\v){\v};}
+\foreach \t in {0,16,32,48,64} {\draw[black!40](\t,0)--(\t,-0.5);\node[below]at(\t,-0.5){\t};}
+\draw[green,line width=1.05pt]plot coordinates{(0,0) (1,1) (2,2) (3,3) (4,4) (5,5) (6,6) (7,5) (8,6) (9,5) (10,4) (11,3) (12,2) (13,3) (14,2) (15,3) (16,2) (17,3) (18,4) (19,3) (20,4) (21,3) (22,4) (23,3) (24,2) (25,3) (26,2) (27,3) (28,4) (29,5) (30,6) (31,5) (32,4) (33,5) (34,4) (35,3) (36,2) (37,3) (38,4) (39,3) (40,4) (41,5) (42,6) (43,5) (44,4) (45,3) (46,4) (47,3) (48,2) (49,3) (50,4) (51,3) (52,2) (53,3) (54,4) (55,5) (56,4) (57,5) (58,6) (59,5) (60,4) (61,3) (62,2) (63,1) (64,0)};
+\draw[ocher,line width=0.65pt,densely dashed]plot coordinates{(0,0) (1,1) (2,2) (3,3) (4,4) (5,5) (6,6) (7,5) (8,6) (9,7) (10,6) (11,7) (12,8) (13,9) (14,10) (15,9) (16,8) (17,9) (18,10) (19,9) (20,10) (21,9) (22,10) (23,11) (24,12) (25,11) (26,12) (27,11) (28,10) (29,11) (30,12) (31,13) (32,12) (33,11) (34,10) (35,11) (36,12) (37,11) (38,10) (39,11) (40,10) (41,9) (42,8) (43,9) (44,8) (45,7) (46,8) (47,7) (48,8) (49,9) (50,8) (51,7) (52,6) (53,5) (54,4) (55,3) (56,4) (57,3) (58,4) (59,3) (60,4) (61,3) (62,2) (63,1) (64,0)};
+\end{tikzpicture}
+\caption{Prefix sums for two order-six cycles, each rotated to a minimum. Both contain all 64 six-bit blocks. The solid walk reaches the minimum possible discrepancy, 6. The dashed walk reaches 13, the nearest integer to the circular fair-bit mean $13.2681\ldots$.}
+\end{figure}
+
+\section{A long cycle in the orbit graph}\label{sec:marker}
+We give the construction for $q\ge2$ now so that it can be used again for larger alphabets. View symbols as residues modulo $q$, let $R_q(au)=u(a+1)$, and identify $n$-words on the same register orbit. In the quotient graph join two distinct orbits when some two representatives differ by $+1$ or $-1$ in one coordinate. Put $\delta=1$ if $q=2$ and $\delta=2$ otherwise.
+\begin{lemma}[A marked family of orbits]\label{lem:marker}
+Set $b=\lceil\log_q(\delta n)\rceil$, $\ell=b+4$, $r=\ell-2$ and $m=n-\ell-b-6$. If $m\ge1$, $b\ge2$ and $r>4$, there is a simple cycle of at least $q^{n-b-10}/2$ different orbits. In binary the entire cycle avoids $O$ and all its neighbors.
+\end{lemma}
+\begin{proof}
+Use the two-letter word $J=10$. Consider the $n$-words
+\[
+                    x=0^\ell\,J\,u\,J\,v\,J ,
+\]
+where $u$ has $m$ symbols and avoids runs of $r$ equal symbols, while $v$ is an arbitrary $b$-symbol word. The length-$n$ windows in the cyclic concatenation of $x,x+1,\ldots,x+q-1$ are exactly its orbit. The marker in $x+j$ is a run of $\ell$ copies of $j$, preceded by $j-1$ and followed by $j+1$. Every other run has length less than $\ell$. A run in a free block can gain at most one symbol from each adjacent delimiter, and each delimiter contains two distinct symbols. Thus $0^\ell$ starts at just one position in the entire cyclic concatenation. Our representatives belong to distinct orbits.
+
+In binary the doubled word $0^n1^n$ has two cyclic bit changes. Flipping a bit in a representative flips two bits in the doubled word, so every neighbor of $O$ has at most six changes. Each half of a marked word has three changes inside the three delimiters and an additional change right after its marker. Its doubled word has at least eight.
+
+Let $G$ be the subgraph of the $m$-dimensional nearest-neighbor torus induced by the admissible $u$. Single-coordinate moves embed the Cartesian product of $G$ and the full $b$-dimensional torus on $v$ in the quotient. To see that $G$ is connected, first break any run of length at least three by incrementing a strictly interior symbol. Each move removes two equal adjacent pairs and creates no longer run. Once all runs have length at most two, set the coordinates successively to $0101\ldots$, using unit changes. During a change, the corrected prefix contributes at most one letter to a run at the moving coordinate and the uncorrected suffix at most two. Thus no intermediate run exceeds four. Also, by the union bound, $|G|\ge q^m(1-mq^{1-r})\ge q^m/2$.
+
+The binary $b$-cube has a Hamilton cycle for $b\ge2$ (the cyclic reflected Gray code). For $q\ge3$ the one-dimensional torus is a cycle. To pass from dimension $j$ to $j+1$, put copies of a Hamilton cycle in the $q$ layers, join consecutive layers along a path, and use alternately two distinct edges of the cycle for the joins. Each join removes the same edge in both layers and joins corresponding ends across them, thereby merging two cycles.
+
+Take a spanning tree of $G$. Its degree is at most $\delta m$ and its edges admit a proper coloring using $\delta m$ colors, by induction outward from the root. There are $q^b\ge\delta m$ distinct edges on the workspace Hamilton cycle. Assign one edge to each color. Starting with a copy of that cycle over every vertex of $G$, merge cycles across each tree edge using the assigned edge. At each step the two cycles belong to different components of the processed forest. Proper coloring guarantees that the required edges are still present. The final cycle has $|G|q^b\ge q^{n-b-10}/2$ vertices.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:spectrum}]
+For $n\ge32$ the conditions of Lemma~\ref{lem:marker} hold in binary. Its cycle has length $P\ge N/(4096n)$, since $2^b<2n$. Join $O$ to a closest point of the cycle by a shortest path, then walk around all but one cycle edge to an endpoint $p$. The first part meets exactly one neighbor of $O$ and meets the cycle only at its endpoint. The second part avoids all neighbors of $O$. The length of this simple path is at least $P$, and the parity detour supplies a second path one edge longer. Apply Lemma~\ref{lem:cone}.
+
+To implement the construction, label all $N$ states by following register orbits. Scanning $N/2$ conjugate pairs builds the quotient with witnesses. Parallel edges may be retained for searches. In the marked family, admissibility and neighbors of all payloads can be computed in $O(n^2 2^m)$ operations, which is $O(N)$ since $2^{\ell+b}\ge n^2$. The fiber splices and path searches take linear work in the generated arrays; rotating a representative or finding its complementary witness takes constant time after orbit labeling and storing the first-bit pairs. Tree distances, the switches and the output traversal take $O(N)$ further word operations. For small orders a depth-parity tree supplies a cycle of discrepancy $n$.
+\end{proof}
+\paragraph{The scale of the method.}
+The number $J_n$ of binary register orbits is $(1+o(1))N/(2n)$. Each period of the doubled antiperiodic word divides $2n$ but cannot divide $n$. A proper such divisor is at most $2n/3$, giving at most $2n\,2^{2n/3}$ exceptional states by counting periods. Every tree-height range is bounded by $J_n-1$, so this construction produces discrepancy at most $n+J_n-1$. The unrestricted maximum has order $N/\sqrt n$ \cite{GS}. Filling the interval between the range proved here and that maximum remains open in this manuscript.
+
+\section{Coupling a de Bruijn cycle to a fair word}\label{sec:couple}
+For a linear presentation of a word let $S_0=0$, let $s=S_N$, and let $U=\max_{i\le j}(S_j-S_i)$, $V=\max_{i\le j}(S_i-S_j)$. Taking the complements of ordinary intervals gives
+\[
+ C_N=\max\{U,V,s+V,U-s\}.
+\]
+All these quantities can be evaluated in one pass. For $n\ge32$ clip $C_N$ to the integer interval $[n,\lfloor N/(4096n)\rfloor]$ and apply Theorem~\ref{th:spectrum}. For smaller $n$ use the depth-parity cycle. This defines $A_n$ for all inputs with linear cost in $N$.
+
+\begin{proof}[Proof of the coupling in Theorem~\ref{th:random}]
+Write $L=\lfloor N/(4096n)\rfloor$. In a block of $m=4n^2$ independent signs the sum $X$ has $\EE X^2=m$ and $\EE X^4=3m^2-2m$. The Paley--Zygmund inequality gives $\Pr(|X|\ge n)\ge3/16$. If $C_N<n$ every disjoint full block fails this test, an event of probability at most $(13/16)^{\lfloor N/m\rfloor}$. Every ordinary interval has absolute sum at most $2\max_j|S_j|$, and a wrapped one has absolute sum at most $3\max_j|S_j|$. Applying the exponential martingale bound to $S_j$ and $-S_j$ gives
+\[
+ \Pr(C_N>L)\le 2\exp[-L^2/(18N)].
+\]
+For example $\exp(t S_j)/\cosh(t)^j$ has expectation one, and minimizing the resulting maximal bound uses $\cosh(t)\le e^{t^2/2}$. Adding the two tail probabilities proves the stated exponent. Total variation distance is bounded by the mismatch probability of any coupling.
+
+For a lower bound valid for every output law, set $h=\lfloor(n-1)/3\rfloor$. A fair walk remaining in $[-h,h]$ has $C_N\le3h<n$. This event has probability at least $\lambda^N$, with $\lambda=\cos(\pi/(2h+2))$. Indeed the transition matrix $Q$ of the walk killed upon leaving this interval has the positive eigenfunction $f(x)=\cos(\pi x/(2h+2))$ with eigenvalue $\lambda$ (extend $f$ by zero at $\pm(h+1)$). Since $0<f\le1$ and $f(0)=1$, survival from zero has probability $(Q^N\mathbf1)(0)\ge(Q^N f)(0)=\lambda^N$. Every de Bruijn cycle has $D\ge n$. Evaluating total variation on $\{0,\ldots,n-1\}$ therefore gives a lower bound $\lambda^N=\exp[-O(N/n^2)]$. Together with the constructed upper bound this proves the optimal order of the exponent.
+\end{proof}
+The comparison concerns one statistic. Its concentration under the generator does not require any assumption about typical cycles under the uniform de Bruijn law. Since each admissible integer is attained, a deterministic target of the form $t\sqrt{N\log n}$ for fixed $t>0$ can also be rounded exactly for all large $n$. This covers the iterated-logarithm scale mentioned in the source as well as the fixed-length mean.
+
+\section{The mean circular discrepancy of independent bits}\label{sec:mean}
+Let $W_N$ be $N$ independent fair signs, indexed on a circle, and
+$C_N$ the greatest absolute sum of a circular interval of length at most $N$.
+Write $S_N$ for the total. Define
+\[
+ b_j=\sum_{\substack{d\mid j\\d\text{ odd},\ d\ge3}}d(-1)^{j/d-1}
+       +\sum_{\substack{d\mid j\\d\text{ even},\ d\ge4}}d.
+\]
+\begin{theorem}
+For even $N$, with $p_N=2^{-N}\binom{N}{N/2}$,
+\[
+ \mathbb E C_N=Np_N+1-p_N+
+ 2^{1-N}\sum_{j=2,4,\ldots,N} b_j\binom{N}{(N-j)/2}.
+\]
+Along all integer lengths,
+\[
+ \mathbb E C_N\sim
+ \left(\sqrt{2/\pi}+\frac{\pi^{3/2}}{4\sqrt2}\right)\sqrt N.
+\]
+\end{theorem}
+\begin{proof}
+When $S_N=s>0$, write $B$ for the largest negative excess over all
+circular intervals, with the empty interval allowed. Taking complements
+gives $C_N=s+B$. At position $i$ let $q_i$ be the largest negative excess
+of an interval ending there. In the periodically repeated word,
+longer-than-one-lap candidates reduce their excess by $s$ per lap.
+Thus $q_{i+1}=\max(0,q_i-X_{i+1})$ for signs $X_j$, and
+$B=\max_i q_i$. The $+1$ signs which leave a zero queue at zero
+occur exactly $s$ times, since the other signs change the queue by
+the negative of their sign. Mark one such sign and cut there. Between
+successive marked-type signs the queue traces arbitrary Dyck paths.
+Let $A_h(x)$ enumerate Dyck paths of height at most $h$ by semilength.
+First-return decomposition gives $A_0=1$ and
+$A_h=(1-xA_{h-1})^{-1}$. With $A$ the unrestricted series,
+the number of indexed words with endpoint $s$ and $B\le h$ is
+\[
+ \frac Ns[z^N]\bigl(zA_h(z^2)\bigr)^s.
+\]
+Indeed every word has $s$ admissible cuts, and the distinguished cut
+can occupy any of the $N$ indexed positions. Let $a_N$ sum $B$ over
+words of length $N$ and positive endpoint. Summation over $h$ and $s$
+therefore yields
+\[
+ \sum_{N\ge1}\frac{a_N}N z^N
+ =\sum_{h\ge0}\log\frac{1-zA_h(z^2)}{1-zA(z^2)}
+ =H(t),\qquad z=\frac{t}{1+t^2},
+\]
+where
+\[
+ H(t)=\sum_{h\ge0}\{\log(1+t^{2h+3})-\log(1-t^{2h+4})\}.
+\]
+The last step uses $zA(z^2)=t$ and
+$A_h(z^2)=(1+t^2)(1-t^{2h+2})/(1-t^{2h+4})$,
+which follow by substitution in the recurrence.
+Differentiating the logarithms gives the Lambert series
+\[
+ tH'(t)=\sum_{d\ge3,\ d\ {\rm odd}}\frac{d t^d}{1+t^d}
+        +\sum_{d\ge4,\ d\ {\rm even}}\frac{d t^d}{1-t^d}.
+\]
+Collecting the powers by divisors, as in the elementary coefficient calculation in corpus [012] \cite[Eq.~(1)]{V12}, explains why arithmetic weights arise in this random-walk calculation. For example if $j=2^k v$ with $v$ odd and $k\ge1$, then $b_j=(2^{k+1}-3)\sigma(v)-1$, where $\sigma(v)=\sum_{d\mid v}d$. Indeed the odd divisors at least three contribute $1-\sigma(v)$, and the even divisors at least four contribute $(2^{k+1}-2)\sigma(v)-2$.
+Since $[t^j]tH'(t)=b_j$, Lagrange inversion of $t=z(1+t^2)$ gives
+\[
+ a_N=\sum_{\substack{1\le j\le N\\j\equiv N\pmod2}}
+ b_j\binom{N}{(N-j)/2}.
+\]
+For $S_N=0$, the circular discrepancy is the ordinary range. Reflection
+at the first visit to level $k\ge1$ identifies bridges attaining $k$
+with paths ending at $2k$. For even $N$ the mean range contribution
+restricted to this event is therefore $2\Pr(S_N>0)=1-p_N$.
+The endpoint absolute expectation is $Np_N$ by binomial telescoping.
+Sign symmetry now proves the exact formula.
+
+Donsker's invariance principle gives the finite limit $c_+=\lim a_N/(2^N\sqrt N)$. Indeed after rescaling, the maximum of
+negative interval excesses, including wrapped intervals, is Lipschitz in
+the uniform norm of the interpolated walk. Multiplication by the
+positive-endpoint indicator is almost surely continuous under Brownian
+motion. Uniform integrability follows from Doob's $L^2$ inequality,
+since $B$ is bounded by three times the greatest absolute partial sum.
+An Abelian summation, or a Riemann sum for
+$\int_0^\infty y^{-1/2}e^{-y}\,dy=\sqrt\pi$, gives
+\[
+ \lim_{z\uparrow1/2}\sqrt{1-2z}\,H(t)=\sqrt\pi\,c_+.
+\]
+Set $u=-\log t$. Then $2z=1/\cosh u$, and Riemann sums give
+\[
+ \lim_{u\downarrow0}uH(e^{-u})
+ =\tfrac12\int_0^\infty
+ \{\log(1+e^{-y})-\log(1-e^{-y})\}\,dy
+ =\frac{\pi^2}{8}.
+\]
+The logarithmic singularity at zero is integrable; the shifted
+monotone sums there are bounded by the corresponding integrals.
+The evaluation follows by expanding the logarithms into convergent
+series and using $\sum_{j\ge1}j^{-2}=\pi^2/6$.
+Thus $c_+=\pi^{3/2}/(8\sqrt2)$.
+The zero-endpoint contribution is bounded by one, and
+$\mathbb E|S_N|/\sqrt N\to\sqrt{2/\pi}$ by the central limit theorem
+and uniform integrability. Adding the sign-reversed contribution proves
+the limiting formula.
+\end{proof}
+
+\section{An optimal deterministic choice at every order}\label{sec:finite}
+We sharpen the explicit path bound near the finite orders needed for the mean comparison. In the quotient delete $O$ and all its neighbors. Every neighbor contains a unit word, so at most $2n(n+1)$ cube vertices have been deleted. Run depth-first search on the remaining graph, restarting when a component finishes. For $n\ge30$ a moment exists when the total number of cube vertices in completely processed orbits first reaches $N/3$. The set $A$ of these vertices satisfies $N/3\le|A|\le N/3+2n\le N/2$. Every cube edge leaving $A$ ends in a deleted orbit or in an orbit on the active search stack. The cube Laplacian has gap two by the Walsh characters. Its energy inequality on the indicator of $A$ gives at least $2|A|(1-|A|/N)\ge N/3$ boundary edges. Each orbit accounts for at most $2n^2$ of these. The stack is therefore a simple path with at least $N/(6n^2)-(n+1)$ vertices. Reach it from $O$ by a shortest route and follow its longer arm. As in Section~\ref{sec:marker}, one can insert the parity detour. The shorter of the two paths has length
+\[
+                       d\ge N/(12n^2)-(n+2)/2.
+\]
+For $n\ge30$ this exceeds $3\sqrt{N}+1/2$: $\sqrt N/(12n^2)>3.03$ at 30 and increases, while $(n+3)/(2\sqrt N)<0.01$ there and decreases.
+
+Let $p_N=2^{-N}\binom{N}{N/2}$, and let $r_N$ be the mean range on ordinary linear intervals. Reflection at the first visit to $k>0$ gives $\Pr(\max S_j\ge k)=\Pr(S_N\ge k)+\Pr(S_N\ge k+1)$. Summing in $k$ and using symmetry gives $r_N=(2N+1)p_N-1$, since $\EE|S_N|=Np_N$. The identity for the latter expectation follows by summing $(2j-N)\binom Nj=N[\binom{N-1}{j-1}-\binom{N-1}j]$ over $j>N/2$. A wrapped interval is the total minus an ordinary interval, so
+\[
+       r_N\le c_N\le r_N+\EE|S_N|=(3N+1)p_N-1\le3\sqrt N.
+\]
+For $n\ge12$, $c_N\ge r_N>n$. For example $p_N\ge1/\sqrt{2N}$ for even $N\ge2$, by induction using $p_{N+2}/p_N=(N+1)/(N+2)$. The long paths and Lemma~\ref{lem:cone} therefore cover a nearest integer to $c_N$ for every $n\ge30$.
+
+For $12\le n\le29$, let $Q=\lceil12\sqrt N/5\rceil$. Wallis's bound $p_N<\sqrt{2/(\pi N)}$ implies $c_N+1/2<12\sqrt N/5$ in this range. To obtain a path, represent an orbit by its smallest unsigned binary integer. Start at $O,[e_2]$ and reserve $[e_3]$ for the parity detour. At the last vertex flip one bit of its representative, examining the coordinates from the least to the most significant. Extend to the orbit of the first flip whose orbit is unused and unreserved. At the following lengths the path is valid and its end $p$ satisfies $d+M(p)\ge Q$.
+\[
+\begin{array}{r|rrrrrrrrr}
+ n&12&13&14&15&16&17&18&19&20\\
+ d&146&208&298&424&602&857&1214&1724&2441\\[2pt]
+ n&21&22&23&24&25&26&27&28&29\\
+ d&3459&4899&6933&9812&13885&19639&27786&39300&55589
+\end{array}
+\]
+Apply Lemma~\ref{lem:cone} to this path and to its detour, inserting $[e_3]$ between $O$ and $[e_2]$. The integer bounds in the table can be checked on individual words of at most 29 bits.
+
+For $4\le n\le11$ we give certificates using Hierholzer's algorithm in the binary de Bruijn digraph on $(n-1)$-bit vertices. At vertex $i$, in increasing integer order of the vertices, advance a seed $v\leftarrow (1664525v+1013904223)\bmod 2^{32}$ and set $b_i=\lfloor v/2^{31}\rfloor$. Start at zero, explore the outgoing edges in order $b_i,1-b_i$, record incoming labels when popping vertices, and reverse the list. The initial vertex has no incoming label. The following discrepancy values result; their comparison with $c_N$ uses the exact sum of Section~\ref{sec:mean}.
+\[
+\begin{array}{r|rrrrrrrr}
+ n&4&5&6&7&8&9&10&11\\
+ D&5&8&13&19&28&39&56&80\\
+ \text{seed}&1&4&108&207&38&93&150&131
+\end{array}
+\]
+At $n=1,2,3$ the best choices have discrepancy $1,2,3$, respectively, and $c_N=3/2,21/8,521/128$. Up to rotation, the orders $2,3,4,5$ have respectively $1,2,16,2048$ cycles; their maximum discrepancies are $2,3,5,8$. These counts follow by starting with $0^n$, appending a bit only if it gives an unused $n$-word, and closing at $0^{n-1}$. Every cycle has a unique occurrence of $0^n$. At order four the mean is $201489/32768$, and at order five it is $19534119489/2147483648$. The largest of the four unavoidable errors is
+\[
+                     201489/32768-5=37649/32768.
+\]
+All remaining orders attain a nearest integer; this proves Theorem~\ref{th:random}. The full construction is algorithmic even if an exact mean is requested as input preparation: Section~\ref{sec:mean} supplies an integer formula. The linear time bound in Theorem~\ref{th:spectrum} is for construction from an already specified integer $K$.
+
+\paragraph{Linear convention.}
+For readers comparing ordinary factors of the random word, the analogous sharp uniform error is $83/128$. Here the only order missing a nearest integer is $n=3$, where $r_8=467/128$. Orders one and two use $01,0011$, and orders $4,\ldots,11$ use the seeds $1,4,14,8,27,60,96,6$, producing discrepancies $5,8,12,17,25,35,50,71$. The same path bounds cover $r_N$ for all larger orders.
+
+\section{The number of cycles at each target}
+Let $N=2^n$. There is an absolute $a>0$ such that, for all sufficiently large $n$ and every integer
+\[
+                 n\le K\le aN/n,
+\]
+at least $\displaystyle \exp(aN\log n/n)$ distinct binary de Bruijn cycles of order $n$, modulo cyclic rotation, have discrepancy exactly $K$. Within the class obtained by switching a single conjugate pair along each edge of an orbit spanning tree, the logarithm of the count has the sharp order $\Theta(N\log n/n)$ throughout this interval. In particular the assertion applies even at the optimal minimum $K=n$.
+
+For this counting argument take $b=\lceil\log_2 n\rceil$ and $\ell=b+8$ in Lemma~\ref{lem:marker}. Reserve one extra tag immediately before the workspace and decrease the payload length $m$ by one. The free block, even with the tag and its two adjacent symbols, is shorter than $\ell$. In each tag layer the marked vertices are indexed by the same subset $B'\subseteq Q_D$, where $D=m+b=n-O(\log n)$. Its density is at least $1-\delta'$ with $\delta'\le1/16$, since $m2^{1-(\ell-2)}\le1/32$. The tag-zero cycle has length $P=|B'|=\Omega(N/n)$. Flipping the tag joins corresponding vertices in the two layers.
+
+Join $O$ to this tag-zero cycle by a shortest route, then follow all but one cycle edge to $p$. Choose the path parity required for $K$ using the detour. The quotient has diameter at most $n$, by projecting cube paths. Thus the route and detour use at most $n+2$ vertices outside the tag-zero cycle. Every spanning tree that contains the resulting path realizes $K$ by Lemma~\ref{lem:cone} and its proof whenever $n\le K\le P/2$: its fixed path has both the necessary length and the selected parity.
+
+Each parity class contains $|B'|/2$ permitted labels, since the workspace has a free bit. At most $\delta'2^D$ odd permitted labels have fewer than $D/2$ permitted even neighbors. Indeed each absent even label contributes at most $D$ missing incidences, and there are at most $\delta'2^D/2$ such labels. Thus at least $2^D/3$ odd permitted labels have at least $D/2$ permitted even neighbors.
+
+Keep the fixed path and attach each even tag-one vertex not already on that path to its corresponding tag-zero vertex. This makes a tree containing all even tag-one vertices. For every odd tag-one vertex with at least $D/2$ even neighbors, except those already on the access route, independently choose one such neighbor as its parent. This adds a new leaf at each step. Extend the resulting tree in any fixed way to a spanning tree of the orbit graph. Two different choices cannot give the same final tree: the endpoints of every alternative parent edge already belonged to the growing connected tree after the leaf was attached. Thus at least $(D/2)^{2^D/3-O(n)}$ distinct spanning trees have the required path. In every tree the switch pairs modified from the complementing register can be read from its resulting successor permutation. The orbit pairs corresponding to the modifications recover the original tree. Hence the resulting words are distinct even modulo rotation, and the displayed lower bound implies the assertion, with a sufficiently small absolute $a>0$.
+
+For the upper bound fix the root. A nonroot orbit can encode the edge leading to its tree parent by specifying the member of its own orbit used in that conjugate switch. A word has just one first-bit conjugate, so this choice determines both the parent orbit and the actual switch. There are at most $2n$ choices at each of $(1+o(1))N/(2n)$ orbits. Hence this entire construction class has size at most $(2n)^{(1+o(1))N/(2n)}$. Restricting to any one target cannot increase its size.
+
+\section{Prescribing pair discrepancy over any finite alphabet}
+Let $q\ge3$ be fixed, $N=q^n$, and use the alphabet $\mathbb Z/q$.
+For a cyclic word in which all letter multiplicities are equal let
+$\operatorname{disc}$ be the largest, over arcs and distinct letters $a,b$,
+of the excess of $a$ over $b$. For this statistic we obtain two levels of control.
+\begin{theorem}
+For some $c_q>0$ and all sufficiently large $n$, every real $K$ in $[n+1,c_q q^n/n]$ is within one of an attainable discrepancy. Furthermore every integer $K$ in $[20n,c_q q^n/n]$ is attained exactly. In particular a nearest integer to the expected circular discrepancy of $q^n$ independent uniform symbols can be attained exactly for all sufficiently large $n$.
+\end{theorem}
+\begin{proof}
+Work in the vector space $V=\mathbb R^q/\langle\boldsymbol1\rangle$,
+so every difference of two coordinates is well defined. Let $e_j$ be
+the image of the $j$-th unit vector. Define a periodic function
+$\phi:\mathbb Z/q\to V$ by $\phi(0)=0$ and
+$\phi(j)-\phi(j-1)=e_j$. This is consistent since $\sum_j e_j=0$.
+The register $R(au)=u(a+1)$ acts on $n$-words. Its $n$th power adds
+one to every symbol, so every orbit has at most $qn$ elements.
+
+Form the graph of these orbits by taking the quotient of the nearest
+neighbor torus $(\mathbb Z/q)^n$ (one coordinate changes by $\pm1$)
+and discarding loops and duplicate edges. For each edge, choose
+representatives of its endpoints differing by one unit and apply a
+power of $R$ to put the difference first. Orient the edge from
+$C=[iu]$ to $D=[(i+1)u]$. Fix the orientation once for each edge.
+Applying $R^n$ shifts all digits, so the common suffix may be
+translated to make $i+1$ any prescribed symbol $j$. On any spanning
+tree choose these symbols independently and impose centers $H_C\in V$
+by $H_D-H_C=-e_j$ along that orientation. A root value fixes the
+centers uniquely. Transpose the two successor images at the indicated
+input states for each tree edge, in any order. Every switch merges two
+different cycles, as the current cycles are precisely the unions of
+original orbits belonging to the current tree-forest components.
+Thus the resulting successor permutation traverses one de Bruijn cycle.
+
+The potential
+\[
+             F(x)=H_{[x]}+\sum_{r=1}^n\phi(x_r)
+\]
+increments by $e_a$ whenever the successor appends $a$. To verify also
+the case of overlapping switch witnesses, fix a suffix $u$. On the
+inputs $iu,(i+1)u$ selected for one swap the quantities
+$H_{[iu]}+\phi(i)$ and $H_{[(i+1)u]}+\phi(i+1)$ are equal.
+The composition of all chosen transpositions at $u$ therefore only
+permutes old successor images among inputs with the same quantity.
+If $au$ is sent to $u(b+1)$, an original successor of $bu$, then
+\[
+ F(u(b+1))-F(au)=\phi(b+1)-\phi(b)=e_{b+1}.
+\]
+Consequently the discrepancy is the maximum over coordinate contrasts
+$(i,j)$ of the range of $F_i-F_j$ on all states. In each contrast the
+one-symbol term $\phi_i-\phi_j$ ranges over an interval of length one.
+
+Use Lemma~\ref{lem:marker} to obtain a long simple path by opening its cycle. For large $n$ its length $L$ is at least a positive constant (depending on $q$) times $N/n$. Extend that path to a spanning tree.
+
+Start with an integer $t_C$ increasing by one along each chosen
+orientation on the tree. There is no cycle, so such values exist.
+Take initial centers $H_C=-\phi(t_C\bmod q)$, choosing the tree color
+$t_D\bmod q$ on an oriented edge $C\to D$. Each coordinate contrast
+of the centers has range at most one on the entire tree. The initial
+word thus has discrepancy at most $n+1$.
+
+Fix distinct symbols $a,b$. Progressing along the simple path,
+recolor its edges one at a time. For a forward step choose color $b$
+and for a backward step choose color $a$. On each recolored step the
+contrast $H_a-H_b$ increases by exactly one. Once the full path is
+recolored its endpoint contrast has gained $L$ relative to the start,
+giving discrepancy at least $L-n$ after the state terms are included.
+Changing one edge color translates the centers in one side of that
+tree edge by $\pm(e_i-e_j)$ and leaves the other side fixed.
+For any coordinate contrast, the width across all states thus changes by
+at most two; taking the maximum over contrasts preserves this bound.
+The finite sequence of attained integer discrepancies starts below
+$K$, or at it, and ends above $K$, or at it, if $c_q$ is chosen
+sufficiently small. Two consecutive attained values bracketing $K$
+are at most two apart, and one is within one of $K$. Every step,
+including computing the range on states, is deterministic. The two bracketing stages can be found by bisection on the path indices: each midpoint value permits retention of a half whose ends bracket the target, without any monotonicity assumption. One tour and range computation per midpoint gives $O_q(N\operatorname{poly}(n))$ operations.
+
+
+
+In the marker construction introduce a tag in $\{0,1\}$ immediately
+before the free $b$-digit workspace; decrease the payload length by one.
+The extended free block has length $b+1$ and with two boundary symbols
+still has length strictly less than $\ell=b+4$. The marker proof applies
+to both tag layers together and to edges changing just the tag.
+The tag-zero subgraph has a simple cycle of length
+$P\ge q^n/(4q^{12}n)$. Open this cycle into a path on its $P$ vertices.
+Together with the tag-one copy it gives a two-row ladder, with a distinct
+tag edge at each column. Traverse the ladder column by column, crossing
+each tag edge once and alternating the direction of its crossing.
+The path has $2P-1$ edges. Orient the tag edges by the increment from
+tag zero to one. This orientation is available even though the tag
+coordinate is not first: rotate it to the front in both witnesses, which
+preserves the direction of its unit increment. In a prefix of $d$ edges
+of the ladder path, at least $d/4-2$ edges are forward and at least
+$d/4-2$ are backward.
+
+Extend this path to the tree used in the height construction. Start
+with the assignment $H_C=-\phi(t_C\bmod q)$ above, root at the
+initial vertex of the path, and perform the recolorings along it. After
+$d$ completed steps let $f_d,b_d$ be the counts of forward and backward
+steps, respectively. The recolored height increments along that prefix
+are either $-e_b$ or $e_a$. The contrast $a-b$ is monotonically
+increasing, with range $d$ on the prefix. Every other contrast, apart
+from its reverse $b-a$, has range at most
+$\max(f_d,b_d)\le3d/4+2$ there. Each vertex of the tree attaches to a
+unique nearest vertex of the recolored prefix by unaltered tree edges;
+along this path each baseline contrast changes by at most one.
+Thus its range over all centers exceeds its range on the prefix by at
+most two. Adding the state term in $F$ increases any contrast range
+by at most $n$, and its range at the two ends of the path shows
+that the $a-b$ range is at least $d-n$.
+
+Use a fixed third symbol $j\notin\{a,b\}$ as an intermediate color for
+each recoloring. In either substep the $a-b$ contrast of the translated
+side changes by at most one (if the initial color is $a$ or $b$, it
+first changes to zero contrast). Thus the range for that pair changes
+by at most one per substep. At a completed stage $d$ the margin of
+this pair above all competitors, except its reverse, is at least
+$d/4-2n-4$. At the intermediate stage this margin can decrease by
+at most three, by the bound just shown and the universal two-unit
+bound for the competing contrasts. Hence at all stages with at least
+$12n$ complete steps the maximizing pair can be taken to be $a,b$,
+and the attained integer discrepancy changes by at most one at each
+substep. At the stage with $12n$ complete steps it is at most
+$13n+2$, and at the end it is at least $2P-1-n$. This gives every
+integer in the asserted interval with no assumption of monotonicity.
+Bisection among the substeps whose endpoint values bracket the
+prescribed target again yields an output-polynomial deterministic algorithm.
+
+For iid uniform symbols, the difference in counts of two fixed letters has variance $2N/q$. The expected absolute total for that pair is $\Omega_q(\sqrt N)$ by the central limit theorem and uniform integrability. Each circular excess is at most three times the largest absolute partial sum of its pair. The $L^2$ maximal inequality and the finite number of pairs give $O_q(\sqrt N)$ for the expected maximum. The nearest integer thus falls in the exact range for all sufficiently large $n$.
+\end{proof}
+
+\section{Scope and prior work}
+The main target is the unnumbered construction question in Gabric and Sawada's Section~7. Their numerical experiments and their separate conjecture about the maximum concern different aspects of the same statistic. Theorem~\ref{th:random} preserves their binary alphabet, word length, exact block coverage, and circular interval discrepancy. A November 2026 paper explicitly identifies the question as open \cite[p.~3]{JP}. The uniform constant is optimal even when the construction is allowed to select any de Bruijn cycle. The confinement lower bound shows that every distribution on de Bruijn cycles incurs an error on the same exponential scale. The largest attained values certified throughout an integer interval here have order $2^n/n$; the order of the unrestricted maximum is larger.
+
+We compared the 2020 preprint and its journal version with the register-concatenation paper \cite{CCR}, the exact binary minimum and its finite-alphabet extension \cite{ABM}, the BWT-based sampler \cite{LP}, and the extremal results in corpus item [218] \cite{VMRC}. Searches under prescribed discrepancy, discrepancy spectrum, random bitstream, cycle joining and complemented necklaces did not identify a prior theorem prescribing these intervals or this coupling. These comparisons document the basis for the contribution claim. Historical priority, including results stated in other terminology, remains unverified. The fair-bit expectation is derived independently in Section~\ref{sec:mean}. Appendix~\ref{sec:trail} treats a second, explicitly conjectured universal claim in the same area \cite{AH}. We did not locate an earlier counterexample in searches by author, preference trail and Lyndon factorization.
+
+\begin{thebibliography}{9}
+\bibitem{AH} A. Alhakim, More de Bruijn sequences as concatenation of Lyndon words, \emph{Boolean Functions and their Applications}, BFA 2023, Sections 3--5.
+\href{https://boolean.w.uib.no/files/2023/08/BFA2023_paper_15.pdf}{Workshop paper}.
+\bibitem{ABM} N. \'Alvarez, V. Becher, M. Mereb, I. Pajor and C. M. Soto,
+De Bruijn sequences with minimum discrepancy, \emph{Math. Comp.}, published electronically 2026.
+\href{https://doi.org/10.1090/mcom/4200}{doi:10.1090/mcom/4200}.
+\bibitem{CCR} D. Gabric and J. Sawada, A de Bruijn sequence construction by concatenating cycles of the complemented cycling register, \emph{Combinatorics on Words}, LNCS 10432 (2017), 49--58.
+\href{https://doi.org/10.1007/978-3-319-66396-8_6}{doi:10.1007/978-3-319-66396-8\_6}.
+\bibitem{GS} D. Gabric and J. Sawada, Investigating the discrepancy property of de Bruijn sequences, \emph{Discrete Math.} \textbf{345} (2022), 112780.
+\href{https://doi.org/10.1016/j.disc.2021.112780}{doi:10.1016/j.disc.2021.112780}.
+\bibitem{LP} Z. Lipt\'ak and L. Parmigiani, A BWT-based algorithm for random de Bruijn sequence construction, \emph{LATIN 2024}, LNCS 14578, 1--15.
+\href{https://doi.org/10.1007/978-3-031-55598-5_9}{doi:10.1007/978-3-031-55598-5\_9}.
+\bibitem{JP} J. P\"a\"akk\"onen, An empirical square-root law for the degree discrepancy of binary $m$-sequences, preprint, 11 November 2026.
+\href{https://arxiv.org/abs/2611.15635}{arXiv:2611.15635}.
+\bibitem{V12} Keio, Quantitative word occurrence in Lambert constants, manuscript [012], \emph{Verifiable Mathematical Reasoning Corpus}, 2026. See snapshot in \cite{VMRC}.
+\bibitem{VMRC} Taisho, Round 125, and subsequent extensions, Discrepancy of de Bruijn cycles: extremal tours, probability, and greedy constructions, manuscript [218], \emph{Verifiable Mathematical Reasoning Corpus}, 2026. Repository snapshot \texttt{9f8547b}.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/9f8547bfd3b8f6560f20c1b63028dc87a07a2e33}{Versioned repository}.
+\end{thebibliography}
+
+\appendix
+\section{Integer certificates}\label{sec:cert}
+The following Python 3 code reproduces every finite comparison and verifies the greedy paths used in Section~\ref{sec:finite}. It uses integer arithmetic throughout. The tables in the proof specify all data needed without an external source file.
+\begingroup\linespread{0.9}\footnotesize
+
+\begin{verbatim}
+from fractions import Fraction
+from math import comb
+
+def circular_mean(N):
+    coeff = [0] * (N + 1)
+    for d in range(3, N + 1):
+        for j in range(d, N + 1, d):
+            sign = 1 if d % 2 == 0 or (j // d) % 2 else -1
+            coeff[j] += sign * d
+    central = term = comb(N, N // 2)
+    numerator = 2**N + (N - 1) * central
+    for j in range(2, N + 1, 2):
+        k = (N - j) // 2
+        term = term * (k + 1) // (N - k)
+        numerator += 2 * coeff[j] * term
+    return Fraction(numerator, 2**N)
+
+def discrepancy(bits):
+    value = lo = hi = 0
+    for b in bits:
+        value += 2*b - 1
+        lo, hi = min(lo, value), max(hi, value)
+    assert value == 0
+    return hi - lo
+\end{verbatim}
+
+\begin{verbatim}
+def seeded_cycle(n, seed):
+    vertices = 2**(n - 1)
+    first, used = [], [0] * vertices
+    for _ in range(vertices):
+        seed = (1664525 * seed + 1013904223) % 2**32
+        first.append(seed >> 31)
+    stack, labels = [(0, None)], []
+    while stack:
+        x, incoming = stack[-1]
+        if used[x] == 2:
+            stack.pop()
+            if incoming is not None:
+                labels.append(incoming)
+        else:
+            b = first[x] ^ used[x]
+            used[x] += 1
+            stack.append(((2*x + b) % vertices, b))
+    return labels[::-1]
+
+def enumerate_cycles(n):
+    size = 2**n
+    used, w = {0}, [0]*n
+    def visit(suffix):
+        if len(used) == size:
+            if suffix == 0:
+                yield discrepancy(w[:size])
+            return
+        for b in (0, 1):
+            edge = 2*suffix + b
+            if edge in used:
+                continue
+            used.add(edge)
+            w.append(b)
+            yield from visit(edge % (size // 2))
+            w.pop()
+            used.remove(edge)
+    return list(visit(0))
+\end{verbatim}
+
+\begin{verbatim}
+early = [(1, 2), (2, 3), (16, 5), (2048, 8)]
+for n, (count, maximum) in enumerate(early, start=2):
+    result = enumerate_cycles(n)
+    assert (len(result), max(result)) == (count, maximum)
+small_means = [Fraction(3, 2), Fraction(21, 8), Fraction(521, 128),
+               Fraction(201489, 32768), Fraction(19534119489, 2147483648)]
+assert [circular_mean(2**n) for n in range(1, 6)] == small_means
+circ_seeds = [1, 4, 108, 207, 38, 93, 150, 131]
+linear_seeds = [1, 4, 14, 8, 27, 60, 96, 6]
+targets = [5, 8, 13, 19, 28, 39, 56, 80]
+for n, seed, other, K in zip(range(4, 12), circ_seeds, linear_seeds,
+                              targets):
+    N = 2**n
+    word = seeded_cycle(n, seed)
+    doubled = word + word
+    assert len({tuple(doubled[i:i+n]) for i in range(N)}) == N
+    assert discrepancy(word) == K
+    error = abs(K - circular_mean(N))
+    assert error <= Fraction(37649, 32768)
+    if n >= 6:
+        assert error <= Fraction(1, 2)
+    linear = Fraction((2*N + 1)*comb(N, N//2), 2**N) - 1
+    assert abs(discrepancy(seeded_cycle(n, other))-linear) <= Fraction(1,2)
+\end{verbatim}
+
+\begin{verbatim}
+def check_path(n, length):
+    mask = 2**n - 1
+    def orbit(x):
+        for _ in range(2*n):
+            yield x
+            x = ((2*x) & mask) + 1 - (x >> (n-1))
+    current = min(orbit(1 << (n-2)))
+    reserved = min(orbit(1 << (n-3)))
+    used = {0, current, reserved}
+    for _ in range(length-1):
+        for j in range(n):
+            label = min(orbit(current ^ (1 << j)))
+            if label not in used:
+                current = label
+                used.add(label)
+                break
+        else:
+            raise AssertionError("path ended early")
+    weight = max(x.bit_count() for x in orbit(current))
+    assert 25*(length + weight)**2 >= 144*2**n
+
+lengths = [146,208,298,424,602,857,1214,1724,2441,3459,4899,6933,
+           9812,13885,19639,27786,39300,55589]
+for n, length in enumerate(lengths, start=12):
+    check_path(n, length)
+\end{verbatim}
+
+\endgroup
+\section{A counterexample to Alhakim's preference-trail conjecture}\label{sec:trail}
+The preceding construction uses the freedom to join cyclic classes. A separate question asks whether one particular decomposition into cyclic classes is forced by a greedy rule. Alhakim formulates this conjecture in the introduction and Section~5 of his 2023 paper \cite{AH}. In his conventions $P$ lists the permitted symbols in order of preference after a context of length $s$. Starting at a seed of length $n>s$, append the first symbol making a new $n$-word until none is available. The trail records the ranks, starting at zero, of the appended symbols. We use his closed convention from Section~3, which repeats the seed at the end and thus produces $q^n$ ranks. A Lyndon word is the lexicographically least rotation of a primitive word. Section~5 predicts that each Lyndon word whose length divides $n-s$ occurs as a block exactly $q^s$ times, with first occurrences in lexicographic order. Alhakim's examples allow certain block rotations. The counterexample permits every such rotation and every block order.
+
+\begin{theorem}
+The conjecture in \cite[Sec.~5]{AH} fails at $q=2$, $n=9$, $s=2$. No cyclic cut of the trail of the example below admits the required factor multiplicities, even if all blocks may be rotated and arranged in any order.
+\end{theorem}
+\begin{proof}
+Take seed $0^9$ and preference lists $P(01)=(0,1)$ and $P(00)=P(10)=P(11)=(1,0)$. The differing rows at $01,11$ certify that the span is exactly two, and the all-zero seed uses only last-ranked transitions. The finite certificate below checks that greedy extension visits all 512 words exactly once and closes. Since $9-2=7$ is prime, the permitted blocks are two singleton classes and the $18=(2^7-2)/7$ nonconstant binary necklace classes of length seven. Four copies of each are required. All rotations of every class are permitted in the test.
+
+Fix a cut $j$ and let $A(i,c)$ say that the segment starting at $j+i$ modulo 512 can be tiled with the vector $c$ of remaining multiplicities. At length 512 it holds exactly when $c=0$. At any earlier position try the singleton or the seven consecutive letters there, classifying a seven-letter block by its least rotation and discarding constants. Recursively decrement the corresponding count if positive and advance by the chosen length. Induction on the remaining length proves that this test accepts exactly the permitted tilings. Since every tile has length at most seven, some boundary of every circular tiling occurs at a position in $\{0,\ldots,6\}$. All seven starting cuts fail. The respective counts of distinct recursion states are $13,44,139,568,1921,4927,8696$. The certificate uses only the Python~3 standard library.
+\end{proof}
+{\linespread{0.9}\footnotesize
+\begin{verbatim}
+from functools import lru_cache
+
+def pref(s):
+    return '01' if s[-2:] == '01' else '10'
+
+w = '0' * 9
+seen = {w}
+digits = []
+while True:
+    for rank, b in enumerate(pref(w)):
+        v = w[-8:] + b
+        if v not in seen:
+            break
+    else:
+        break
+    seen.add(v)
+    w += b
+    digits.append(str(rank))
+assert len(seen) == 512 and w[-8:] == '0' * 8
+digits.append(str(pref(w).index('0')))  # final step back to seed
+t = ''.join(digits)
+assert len(t) == 512
+
+def label(w):
+    return min(w[j:] + w[:j] for j in range(len(w)))
+
+classes = ['0','1'] + sorted({label(format(x, '07b'))
+                               for x in range(1, 127)})
+index = {c: j for j, c in enumerate(classes)}
+longclass = [index.get(label((t+t)[j:j+7]), -1) for j in range(512)]
+
+def verify(start):
+    @lru_cache(None)
+    def accepts(i, counts):
+        if i == 512:
+            return not any(counts)
+        pos = (start+i) % 512
+        for d,c in ((1,int(t[pos])), (7,longclass[pos])):
+            if c < 0 or i+d > 512 or counts[c] == 0:
+                continue
+            rem = counts[:c] + (counts[c]-1,) + counts[c+1:]
+            if accepts(i+d, rem):
+                return True
+        return False
+    assert not accepts(0, (4,)*20)
+    return accepts.cache_info().currsize
+
+assert [verify(j) for j in range(7)] == [13,44,139,568,1921,4927,8696]
+\end{verbatim}
+}
+
+\end{document}
