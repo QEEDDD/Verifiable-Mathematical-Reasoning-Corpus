@@ -1,0 +1,887 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=25mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx,enumitem,needspace}
+\usepackage{xcolor,fancyhdr,listings}
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{17354A}
+\definecolor{accent}{HTML}{176F73}
+\definecolor{pale}{HTML}{F1F6F7}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,
+ pdftitle={A Structural Proof Cascade for Large-Order Affine Maps},
+ pdfauthor={Research manuscript prepared for Keio},
+ pdfsubject={Bors Question 5.1, cyclic derived subgroups, and characteristic sections}}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}Large-order affine maps}
+\fancyhead[R]{\small 28 November 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\setlist{topsep=4pt,itemsep=3pt,parsep=0pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\ord}{ord}
+\DeclareMathOperator{\Rad}{Rad}
+\DeclareMathOperator{\dl}{dl}
+\DeclareMathOperator{\cp}{cp}
+\DeclareMathOperator{\lcmop}{lcm}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\budget}{\mathfrak f}
+\newcommand{\charin}{\mathrel{\mathrm{char}}}
+\newcommand{\statusbox}[1]{\par\medskip\noindent
+ \fcolorbox{accent}{pale}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{#1}}
+ \par\medskip}
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,
+ keywordstyle=\color{ink}\bfseries,commentstyle=\color{accent},
+ backgroundcolor=\color{pale},frame=single,rulecolor=\color{black!15},
+ breaklines=true,columns=fullflexible,keepspaces=true,
+ showstringspaces=false,tabsize=4}
+
+\title{\color{ink}\textbf{A Structural Proof Cascade\\for Large-Order Affine Maps}\\[7pt]
+ \large Cyclic derived subgroups above the half-order threshold}
+\author{\normalsize Research manuscript prepared for Keio}
+\date{28 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give an affirmative answer to Bors's Question 5.1 on finite groups
+admitting an affine map of order greater than half the group order.
+More strongly, Bors's normalized invariant $\mathfrak f(G)>1/2$ forces
+the derived subgroup $G'$ to be cyclic. The argument combines his
+published structural results with an elementary observation: if $H''$
+and $H'/H''$ are cyclic, then $H''=1$. Applying the metabelian input to
+two characteristic sections removes its metabelian hypothesis.
+Above the half-order threshold, the group is supersolvable.
+More generally, an affine map of order at least $\rho|G|$ forces
+$\dl(\Rad(G))\le3\lfloor\log_2(\rho^{-1})\rfloor+2$.
+We also give an estimate
+depending on the locations of noncyclic derived factors, and an explicit
+infinite family attaining the sharp half-order boundary. Finally,
+the groups $\operatorname{AGL}_1(\F_p)$ have full-cycle affine maps
+while their commuting probabilities tend to zero, answering the affine
+clause of Bors's Question 5.3 negatively. Its automorphism clause is
+not settled. All proofs are unconditional relative to the cited
+established theorems; historical priority is not certified.
+\end{abstract}
+
+\statusbox{\textbf{Status and scope.} This is a complete mathematical
+proof from explicitly identified published inputs, accompanied by
+independent exact checks of the examples. The connecting group theory
+is elementary. The manuscript does not claim a historically new theory,
+external peer review, or verification of the absence of all prior
+solutions. In particular, it does not certify all six requested
+success conditions simultaneously; see Section~\ref{sec:gates}.}
+
+\section{The original problem and the conclusions}\label{sec:problem}
+
+For a group $G$, an \emph{affine map} in this paper is a bijection
+\[
+ A_{\alpha,g}:G\longrightarrow G,\qquad x\longmapsto\alpha(x)g,
+ \qquad \alpha\in\Aut(G),\quad g\in G.
+\]
+Its order is its order as a permutation, equivalently the least common
+multiple of all its cycle lengths. It need not equal its largest cycle
+length. Write $G^{(0)}=G$ and
+$G^{(i+1)}=[G^{(i)},G^{(i)}]$, with $G'=G^{(1)}$ and $G''=G^{(2)}$.
+The group is metabelian when $G''=1$.
+
+Bors's Question 5.1 in \cite{Bors2023} asks whether
+\begin{equation}\label{eq:original}
+ \left(\exists\,\alpha\in\Aut(G),\ g\in G:
+       \ord(A_{\alpha,g})>\frac{|G|}{2}\right)
+ \quad\Longrightarrow\quad G''=1
+\end{equation}
+for every finite group $G$. We keep its affine-map definition, its
+strict inequality, its constant, and its unrestricted class of finite
+groups. The auxiliary invariant below is a proof device; the target
+remains \eqref{eq:original}.
+
+\begin{theorem}[The half-order theorem]\label{thm:main}
+If $G$ is a finite group with $\budget(G)>1/2$, then $G'$ is cyclic.
+Consequently, every finite group admitting an affine map $A$ with
+$\ord(A)>|G|/2$ has cyclic derived subgroup and is metabelian and
+supersolvable. In particular, \eqref{eq:original} holds.
+\end{theorem}
+
+The invariant $\budget$ is defined in Section~\ref{sec:input}.
+The theorem is stronger than a bound on derived length: it identifies
+the entire commutator subgroup as cyclic. The threshold is sharp,
+including on an unbounded family of group orders.
+
+\begin{theorem}[Propagation to arbitrary order ratios]\label{thm:ratio}
+Let $0<\rho\le1$. If a finite group $G$ admits an affine map of order
+at least $\rho|G|$, then
+\begin{equation}\label{eq:radical}
+ \dl(\Rad(G))\le
+ 3\left\lfloor\log_2(\rho^{-1})\right\rfloor+2.
+\end{equation}
+Here $\Rad(G)$ is the largest solvable normal subgroup, and the trivial
+group has derived length zero.
+\end{theorem}
+
+The implication from the stronger half-order statement to
+\eqref{eq:radical} was anticipated in Bors's discussion following
+Question 5.1. We give the proof with all characteristic subgroups and
+integer endpoints specified. Section~\ref{sec:patterns} provides a
+more detailed order estimate when the derived factors are known.
+
+\subsection{How the corpus enters the investigation}
+
+The inspected corpus snapshot is
+\texttt{3259ed81c99d808cd1bd58e0e8d6212f79ee8e11}.
+Manuscript [235], \emph{Daisy Chains and Strong Chaplets}, uses a
+quotient cycle and the return action on its fibres to control a
+global permutation \cite{Corpus}. Its fibre criterion, and its
+reference to Bors--Wang \cite{BW}, motivate the return-map bookkeeping
+in Section~\ref{sec:return}. Here the fibre is a characteristic
+subgroup, and a common return exponent controls every coset.
+
+This is a methodological connection. The proof does not assume the
+correctness of the other research claims in the corpus. Its actual
+external dependencies are the three published statements recorded
+next. The additional step is the compatibility of two cyclic derived
+factors in a common ambient group.
+
+\section{The invariant and the published inputs}\label{sec:input}
+
+Following Bors, define, for a finite group $G$,
+\begin{align}
+ F_G(\alpha)&=\lcmop_{g\in G}\ord(A_{\alpha,g}),\label{eq:Falpha}\\
+ F(G)&=\max_{\alpha\in\Aut(G)}F_G(\alpha),
+ &\budget(G)&=\frac{F(G)}{|G|}.\label{eq:f}
+\end{align}
+For the trivial group these values are all one. Notice the order of
+the operations: an lcm over translations, then a maximum over
+automorphisms. In particular,
+\begin{equation}\label{eq:dominate}
+ \ord(A_{\alpha,g})\le F_G(\alpha)\le F(G).
+\end{equation}
+Replacing the lcm in \eqref{eq:Falpha} by a maximum would lose the
+common exponent needed in the fibre argument.
+
+We use the following results of the \emph{published journal version}
+of \cite{Bors2023}:
+\begin{enumerate}[label=\textbf{B\arabic*.},leftmargin=2.7em]
+\item \textbf{Universal bound} (Lemma 2.3.2(1)):
+      $0<\budget(G)\le1$ for every finite group.
+\item \textbf{Metabelian input} (Proposition 3.3): if $K$ is finite
+      and metabelian, then
+      $\budget(K)>1/2$ implies that $K'$ is cyclic.
+\item \textbf{Solvability input} (Proposition 4.1): if $G$ is finite
+      and $\budget(G)>1/2$, then $G$ is solvable.
+\end{enumerate}
+These are established, unconditional inputs. The proof of B3 uses
+the classification of finite simple groups through the cited work.
+The solvable-group argument below does not need B3.
+
+\subsection{Return maps on characteristic fibres}\label{sec:return}
+
+For clarity, we prove the multiplicative property used in the
+cascade. This property is also Bors's Lemma 2.3.2; the following
+derivation makes the common linear part on all cosets explicit.
+
+\begin{lemma}[A uniform return exponent]\label{lem:return}
+Let $N$ be an $\alpha$-invariant normal subgroup of a finite group
+$G$, and let $\bar\alpha$ be the induced automorphism of $G/N$.
+Put
+\[
+ m=F_{G/N}(\bar\alpha),\qquad \beta=(\alpha|_N)^m.
+\]
+Then
+\begin{equation}\label{eq:return}
+ F_G(\alpha)\ \bigm|\ mF_N(\beta).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Fix $g\in G$ and write $A=A_{\alpha,g}$. Its induced affine map
+on $G/N$ has order dividing $m$. Thus $A^m$ preserves each right
+coset $Na$. Direct iteration gives
+\[
+ A^m(x)=\alpha^m(x)s_g,
+ \qquad s_g=\alpha^{m-1}(g)\cdots\alpha(g)g.
+\]
+Identify $Na$ with $N$ by $n\mapsto na$. Since $A^m(Na)=Na$,
+the element $t_a=\alpha^m(a)s_ga^{-1}$ belongs to $N$, and
+\[
+ A^m(na)=\alpha^m(n)\alpha^m(a)s_g=\beta(n)t_a a.
+\]
+The restriction of $A^m$ to this coset is therefore an affine map
+of $N$ with linear part $\beta$. That part is the same for every
+coset and every original translation $g$. Each restriction has order
+dividing $F_N(\beta)$, so $A^{mF_N(\beta)}$ is the identity on $G$.
+Taking the lcm over $g$ proves \eqref{eq:return}.
+\end{proof}
+
+\begin{corollary}[Characteristic inheritance]\label{cor:inherit}
+If $N\charin G$, then
+\begin{equation}\label{eq:multiplicative}
+ \budget(G)\le\budget(N)\budget(G/N)
+ \le\min\{\budget(N),\budget(G/N)\}.
+\end{equation}
+\end{corollary}
+\begin{proof}
+For each $\alpha\in\Aut(G)$, Lemma~\ref{lem:return} gives
+$F_G(\alpha)\le F(G/N)F(N)$. Maximize over $\alpha$ and divide
+by $|G|=|N||G/N|$. The second inequality uses B1.
+\end{proof}
+
+\begin{remark}[The inheritance hypothesis]
+Every use below involves a characteristic subgroup of the group
+currently under consideration. In a nested section $H/K$, the
+conditions $H\charin G$ and $K\charin H$ suffice. Merely knowing
+that both $H$ and $K$ are characteristic in $G$ does not justify a
+second application of \eqref{eq:multiplicative} inside $H$.
+Derived subgroups and the derived sections used below satisfy the
+required nesting.
+\end{remark}
+
+\section{The structural step that closes the chain}\label{sec:collapse}
+
+\begin{lemma}[Cyclic normal subgroups]\label{lem:centralizer}
+If $C$ is a cyclic normal subgroup of a group $H$, then $H'$
+centralizes $C$.
+\end{lemma}
+\begin{proof}
+Conjugation defines a homomorphism $H\to\Aut(C)$, with kernel
+$C_H(C)$. The automorphism group of a cyclic group is abelian.
+Every homomorphism to an abelian group kills the commutator subgroup,
+so $H'\le C_H(C)$.
+\end{proof}
+
+\Needspace{9\baselineskip}
+\begin{lemma}[Two lower cyclic factors]\label{lem:two}
+For any group $H$, if both $H''$ and $H'/H''$ are cyclic, then
+$H''=1$.
+\end{lemma}
+\begin{proof}
+The subgroup $H''$ is normal in the ambient group $H$.
+Lemma~\ref{lem:centralizer} gives $H''\le Z(H')$.
+Choose $a\in H'$ whose coset generates $H'/H''$. Every element
+of $H'$ has the form $a^j c$ with $c\in H''$. Since the latter
+subgroup is central in $H'$, any two such elements commute.
+Thus $H'$ is abelian and $H''=[H',H']=1$.
+\end{proof}
+
+No finiteness assumption is needed in these two lemmas. The essential
+information is that the cyclic subgroup is normal in $H$, not just
+in $H'$. Applying conjugation by the ambient group is what makes its
+commutator subgroup act trivially.
+
+The published Proposition 3.4(2) of Bors excludes a derived-length-three
+group whose \emph{three} derived factors are cyclic. Lemma~\ref{lem:two}
+uses only its two lower factors; the top abelianization is unrestricted.
+This is the extra implication needed by the proof.
+
+\begin{proposition}[Closure of a metabelian criterion]\label{prop:closure}
+Fix $0<c<1$. Suppose a real-valued invariant $u$ on finite groups
+satisfies
+\[
+ u(G)\le\min\{u(N),u(G/N)\}\qquad(N\charin G).
+\]
+Assume that every finite metabelian group $K$ with $u(K)>c$ has
+cyclic derived subgroup. Then every finite \emph{solvable} group $G$
+with $u(G)>c$ has cyclic derived subgroup.
+\end{proposition}
+\begin{proof}
+Let $G$ be such a solvable group. If its derived length is at least
+three, set $Q=G/G^{(3)}$. The group $Q$ has derived length exactly
+three: a nonterminal derived subgroup of a solvable group cannot
+equal its own commutator subgroup. Inheritance gives $u(Q)>c$.
+The groups $Q'$ and $Q/Q''$ are metabelian and, respectively, a
+characteristic subgroup and a characteristic quotient of $Q$.
+Hence both have $u$-value greater than $c$. The hypothesis yields
+\[
+ (Q')'=Q''\text{ cyclic},\qquad
+ (Q/Q'')'=Q'/Q''\text{ cyclic}.
+\]
+Lemma~\ref{lem:two} forces $Q''=1$, a contradiction.
+Thus $G$ is metabelian, and applying the assumed criterion directly
+to $G$ makes $G'$ cyclic.
+\end{proof}
+
+This proposition explains the automatic part of the argument. Once
+the inheritance and metabelian statements are established, the new
+structural step removes the metabelian hypothesis throughout the
+solvable class. It does not provide such a conclusion for an arbitrary
+invariant without those hypotheses.
+
+\section{Proof of the original half-order statement}\label{sec:mainproof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Suppose $\budget(G)>1/2$. B3 makes $G$ solvable.
+Corollary~\ref{cor:inherit} provides the inheritance hypothesis of
+Proposition~\ref{prop:closure}, with $u=\budget$ and $c=1/2$.
+B2 provides its metabelian hypothesis. The proposition therefore
+gives that $G'$ is cyclic.
+
+In particular, $G''=1$. To prove supersolvability, refine the cyclic
+group $G'$ by its unique subgroups to a series with prime-order
+factors. Each term is characteristic in $G'$ and hence normal in $G$.
+The finite abelian quotient $G/G'$ also has a series with prime-order
+factors; all its terms are normal. Lift that series to $G$ and
+concatenate. This is a normal series with cyclic prime-order factors,
+which is the definition of supersolvability.
+
+Finally, if $A$ is a single affine map with $\ord(A)>|G|/2$, then
+\eqref{eq:dominate} implies $\budget(G)>1/2$. Thus the conclusion
+applies to precisely the original hypothesis.
+\end{proof}
+
+\Needspace{9\baselineskip}
+\begin{corollary}\label{cor:contra}
+If a finite group has noncyclic derived subgroup, every affine map
+of that group has order at most half the group order. If a finite
+group has an affine map of order greater than half its order, its
+Fitting height is at most two.
+\end{corollary}
+\begin{proof}
+The first statement is the contrapositive of
+Theorem~\ref{thm:main}, followed by \eqref{eq:dominate}.
+For the second, the cyclic normal subgroup $G'$ is nilpotent and
+$G/G'$ is abelian, hence nilpotent. This is a normal series of
+length at most two with nilpotent factors.
+\end{proof}
+
+\noindent The dependency chain is summarized below. Each arrow in
+this table is justified by a stated result, and no finite computation
+supplies a premise for the general argument.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.20\linewidth}Y>{\raggedright\arraybackslash}p{.24\linewidth}@{}}
+\toprule
+Stage & Established conclusion & Justification\\
+\midrule
+One large affine order & $\budget(G)>1/2$ & Definition of $F$\\
+Ambient structure & $G$ is solvable & B3\\
+Possible obstruction & $Q=G/G^{(3)}$ has length three & Derived series\\
+Two inherited cases & $\budget(Q'),\budget(Q/Q'')>1/2$ & Characteristic inheritance\\
+Two cyclic factors & $Q''$ and $Q'/Q''$ are cyclic & B2, used twice\\
+Obstruction eliminated & $Q''=1$, a contradiction & Lemma~\ref{lem:two}\\
+Global conclusion & $G'$ is cyclic & B2 once more\\
+Further consequences & Supersolvability and order bounds & Sections~\ref{sec:mainproof}--\ref{sec:patterns}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{The quantitative cascade}\label{sec:quantitative}
+
+\begin{proposition}\label{prop:exponential}
+For every finite solvable group $R$ of derived length $\ell$,
+\begin{equation}\label{eq:exponential}
+ \budget(R)\le 2^{-\lfloor\ell/3\rfloor}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Put $k=\lfloor\ell/3\rfloor$ and $R_i=R^{(3i)}$ for
+$0\le i\le k$. For $0\le i<k$, the group $R_i/R_{i+1}$ has
+derived length exactly three. Theorem~\ref{thm:main} implies,
+by contraposition, that its $\budget$-value is at most $1/2$.
+The subgroups $R_{i+1}$ are characteristic in $R_i$.
+Iterating \eqref{eq:multiplicative} and using B1 gives
+\[
+ \budget(R)\le\budget(R_k)
+     \prod_{i=0}^{k-1}\budget(R_i/R_{i+1})
+ \le 2^{-k}.
+\]
+When $k=0$, this is precisely B1.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ratio}]
+Let $R=\Rad(G)$ and $\ell=\dl(R)$. The solvable radical is
+characteristic in $G$, so \eqref{eq:dominate} and
+Corollary~\ref{cor:inherit} imply
+\[
+ \rho\le\budget(G)\le\budget(R)
+ \le2^{-\lfloor\ell/3\rfloor}.
+\]
+Hence
+$\lfloor\ell/3\rfloor\le\lfloor\log_2(\rho^{-1})\rfloor$.
+For the integer $\ell$, this is equivalent to
+\eqref{eq:radical}.
+\end{proof}
+
+For comparison, Bors's original uniform bound has coefficient four
+and additive constant three \cite[Theorem 1.1(2)]{Bors2023}.
+The improvement follows from shortening the obstructed sections
+from four derived steps to three.
+
+\begin{center}
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Order ratio $\rho$ & Published bound & Bound \eqref{eq:radical}\\
+\midrule
+$1$ & $3$ & $2$\\
+$3/4$ & $3$ & $2$\\
+$1/2$ & $7$ & $5$\\
+$1/4$ & $11$ & $8$\\
+$1/8$ & $15$ & $11$\\
+\bottomrule
+\end{tabular}
+\end{center}
+These are uniform upper bounds, not assertions of attainability for
+each ratio. The optimality proved in Section~\ref{sec:sharp} concerns
+the strict half-order threshold, not every value of
+\eqref{eq:radical}.
+
+\section{An estimate from the noncyclic derived factors}\label{sec:patterns}
+
+The exact position of a structural obstruction can yield more than
+the uniform bound. Let $R$ be a finite solvable group of derived
+length $\ell$, and define
+\[
+ D_j=R^{(j)}/R^{(j+1)}\quad(0\le j<\ell),\qquad
+ M=\{j\in\{1,\ldots,\ell-1\}:D_j\text{ is noncyclic}\}.
+\]
+For an empty index range set $M=\varnothing$. Put
+\begin{equation}\label{eq:packing}
+ \nu(M)=\max\bigl\{|J|:J\subseteq M,
+       \ |j-j'|\ge2\text{ for distinct }j,j'\in J\bigr\}.
+\end{equation}
+This number only records which two-step intervals can be used
+without overlap. It does not replace the target of Section~\ref{sec:problem}.
+
+\begin{theorem}[Noncyclic-factor estimate]\label{thm:pattern}
+With this notation,
+\begin{equation}\label{eq:pattern}
+ \budget(R)\le2^{-\nu(M)}.
+\end{equation}
+If the maximal consecutive runs in $M$ have lengths
+$r_1,\ldots,r_s$, then
+\begin{equation}\label{eq:runs}
+ \nu(M)=\sum_{i=1}^s\left\lceil\frac{r_i}{2}\right\rceil.
+\end{equation}
+For any finite group $G$ with solvable radical $R$, every affine map
+$A$ of $G$ consequently satisfies
+$\ord(A)\le |G|2^{-\nu(M)}$.
+\end{theorem}
+\begin{proof}
+For $j\in M$, the characteristic section
+\[
+ T_j=R^{(j-1)}/R^{(j+1)}
+\]
+is metabelian, and its derived subgroup is the noncyclic group
+$D_j$. The contrapositive of B2 gives $\budget(T_j)\le1/2$.
+
+Choose $J$ attaining \eqref{eq:packing}. The intervals of derived
+steps from $j-1$ to $j+1$, for $j\in J$, have disjoint interiors;
+sharing an endpoint is harmless. Insert their endpoints into a
+characteristic series for $R$. Repeated application of
+\eqref{eq:multiplicative} bounds $\budget(R)$ by the product of
+the $\budget$-values of its factors. Each selected factor contributes
+at most $1/2$, and every remaining factor at most one. This proves
+\eqref{eq:pattern}.
+
+In a run of $r$ consecutive indices, a subset with no adjacent
+indices has at most $\lceil r/2\rceil$ elements, as is seen by
+pairing successive positions. Alternating positions attain that
+number. Different runs are separated by a missing index, so their
+choices do not conflict. This proves \eqref{eq:runs}.
+Finally, $\ord(A)/|G|\le\budget(G)\le\budget(R)$.
+\end{proof}
+
+\Needspace{9\baselineskip}
+\begin{proposition}[Adjacent cyclic factors cannot persist]\label{prop:adjacent}
+For $1\le j\le\ell-2$, the two groups $D_j,D_{j+1}$ cannot both
+be cyclic.
+\end{proposition}
+\begin{proof}
+Apply Lemma~\ref{lem:two} to
+$H=R^{(j-1)}/R^{(j+2)}$. Its second derived subgroup is
+$D_{j+1}$, and its first derived subgroup modulo the second is
+$D_j$. Both being cyclic would give
+$R^{(j+1)}=R^{(j+2)}$, contrary to the strict nonterminal derived
+series of a solvable group.
+\end{proof}
+
+For example, if all six factors $D_1,\ldots,D_6$ of a group of
+derived length seven are noncyclic, Theorem~\ref{thm:pattern} gives
+$\budget(R)\le1/8$, whereas \eqref{eq:exponential} gives $1/4$.
+This is a conditional comparison of two bounds on that factor
+pattern, not an assertion that every abstract pattern is realized.
+
+The disjointness requirement in \eqref{eq:packing} is essential.
+Losses coming from overlapping two-step sections cannot simply be
+multiplied. No improvement of the universal coefficient three is
+claimed from this argument.
+
+\section{The sharp endpoint and an infinite equality family}\label{sec:sharp}
+
+Bors already identifies $S_4$ as the boundary obstruction after
+Question 5.1. Here is a direct cycle certificate, followed by an
+unbounded family with the same normalized order.
+
+\begin{proposition}\label{prop:sharp}
+The group $S_4$ has an affine map of order $12=|S_4|/2$ and is not
+metabelian. For every positive integer $m$ coprime to $12$, the
+group $S_4\times C_m$ has the same two properties, with affine
+order $12m$. In these examples $\budget(S_4\times C_m)=1/2$.
+\end{proposition}
+\begin{proof}
+Let $r=(1\,2\,3)$ and $s=(1\,2\,3\,4)$, and put
+\[
+ A(x)=r^{-1}xs=(r^{-1}xr)(r^{-1}s).
+\]
+This is affine with automorphism $x\mapsto r^{-1}xr$. Its iterates
+satisfy $A^k(x)=r^{-k}xs^k$. If $A^k(x)=x$, then
+$r^k=xs^kx^{-1}$. The orders of these equal elements divide,
+respectively, $3$ and $4$, so both are trivial. Thus $12\mid k$.
+Conversely, $12\mid k$ fixes every element. Therefore $A$ consists
+of two cycles of length $12$.
+
+The derived series has orders
+\[
+ 24,\quad12,\quad4,\quad1,
+ \qquad S_4'=A_4,\quad S_4''=V_4\ne1.
+\]
+For the product, combine $A$ with translation by a generator on
+$C_m$. The order is $\lcmop(12,m)=12m$, while the group has
+order $24m$ and noncyclic derived subgroup $A_4\times1$.
+Equation~\eqref{eq:dominate} gives $\budget\ge1/2$, and
+the contrapositive of Theorem~\ref{thm:main} gives $\budget\le1/2$.
+\end{proof}
+
+Thus $>1/2$ cannot be replaced by $\ge1/2$. Nor can the constant
+$1/2$ be lowered in an implication of this form. This is an exact
+endpoint conclusion, not a finite-order search result.
+
+\section{A boundary to the cascade: commuting probability}\label{sec:cp}
+
+The structural theorem does not force a group to have a uniformly
+positive proportion of commuting pairs. The affine clause of Bors's
+Question 5.3 asks whether such a lower bound can depend only on a
+fixed positive order ratio $\rho$. Define
+\[
+ \cp(G)=\frac{\#\{(x,y)\in G^2:xy=yx\}}{|G|^2}.
+\]
+The next construction answers that clause negatively in its full
+range. It does not answer the separate clause for automorphisms.
+
+\begin{theorem}\label{thm:cp}
+For every prime $p>2$, there is a finite group $G_p$ and an affine
+map $A_p$ which is a single cycle on $G_p$, such that
+\begin{equation}\label{eq:cp}
+ \ord(A_p)=|G_p|=p(p-1),\qquad
+ \cp(G_p)=\frac1{p-1}.
+\end{equation}
+Consequently, for every fixed $0<\rho\le1$, the infimum of
+commuting probability over finite groups admitting an affine map
+of order at least $\rho|G|$ is zero.
+\end{theorem}
+\begin{proof}
+Take
+\[
+ G_p=\operatorname{AGL}_1(\F_p)
+   =\{(a,b):a\in\F_p^\times,\ b\in\F_p\},
+ \qquad (a,b)(c,d)=(ac,ad+b).
+\]
+Choose a generator $\lambda$ of $\F_p^\times$ and set
+$t=(1,1)$, $s=(\lambda,0)$. The map
+\[
+ A_p(x)=t^{-1}xs=(t^{-1}xt)(t^{-1}s)
+\]
+is affine on the \emph{group} $G_p$. In the displayed coordinates,
+\[
+ A_p(a,b)=(a\lambda,b-1),\qquad
+ A_p^k(a,b)=(a\lambda^k,b-k).
+\]
+Since $a\ne0$, a point returns exactly when $(p-1)\mid k$ and
+$p\mid k$. These integers are coprime, so every orbit has length
+$p(p-1)$ and there is one orbit.
+
+The elements $(a,b)$ and $(c,d)$ commute precisely when
+\[
+ (a-1)d=(c-1)b.
+\]
+For $a=c=1$ there are $p^2$ choices of $(b,d)$. For each other
+pair $(a,c)$, this is a nonzero homogeneous linear equation over
+$\F_p$ and has $p$ solutions. The total number of commuting pairs is
+\[
+ p^2+p\bigl((p-1)^2-1\bigr)=p^2(p-1).
+\]
+Dividing by $p^2(p-1)^2$ proves \eqref{eq:cp}. As the primes are
+unbounded, these positive probabilities tend to zero. Each example
+meets the order hypothesis for every $\rho\le1$.
+\end{proof}
+
+The groups in this construction are standard Frobenius groups, and
+the left-right construction of a transitive affine map belongs to
+the classical setting of \cite[Theorem~4.1]{JS}.
+No new group family is claimed.
+The theorem records its exact implication for the specified question.
+
+The automorphism used to express $A_p$ is conjugation by $t$.
+It has order $p$, so its order divided by $|G_p|$ is
+$1/(p-1)$, which tends to zero. Thus the construction supplies no
+counterexample at a fixed positive ratio for the automorphism-only
+question. The latter remains an open obligation of this investigation.
+
+\section{What has been established under the six gates}\label{sec:gates}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{.08\linewidth}p{.23\linewidth}Y@{}}
+\toprule
+Gate & Requirement & Evidence and present assessment\\
+\midrule
+G1 & Pre-existing named target & Bors's numbered Question 5.1 is
+identified in the 2023 published article; its preprint began in 2020.\\[4pt]
+G2 & Original statement & All finite groups, the original affine
+order, and the strict constant $1/2$ are retained. The stronger
+$\budget$ assertion implies the original statement.\\[4pt]
+G3 & Actually unresolved & The originating source explicitly asks
+the question. The searches described below found no later solution;
+this is a bounded literature assessment.\\[4pt]
+G4 & Unconditional and global & Every implication is proved for
+the stated full range, using the unconditional published inputs B1--B3.
+No numerical cutoff or additional conjecture is used.\\[4pt]
+G5 & Substantive enlargement & The metabelian hypothesis is removed,
+cyclicity is obtained for all groups above the threshold, and the
+order estimates are strengthened. The method combines standard group
+theory with published results; an unprecedented general principle is
+not established.\\[4pt]
+G6 & No prior duplicate & No duplicate was located in the stated
+search. Absence of all prior solutions, and historical priority, have
+not been certified.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The resulting claim is precise: the manuscript supplies a complete
+proof of the original Question 5.1 and explicit additional theorems
+from established inputs. It does not assert that all six gates,
+including the strongest methodological and priority requirements,
+have been independently certified. It also makes no ranking claim
+against every item in the supplied corpus.
+
+\subsection{Literature search and source-version record}
+
+The search was performed on 28 November 2026. The published Bors
+article was checked at the level of the problem, definitions, proof
+inputs, and its discussion of the endpoint. Searches used the exact
+article title and combinations of ``Bors'', ``Question 5.1'',
+``metabelian'', ``affine map'', ``cyclic derived subgroup'', and
+``commuting probability'', with both available web-search systems
+and a scholarly index. The author's publication list and the
+2025/2026 Bors--Panario--Wang monograph were also examined
+\cite{BorsList,BPW}. No matching subsequent solution was identified.
+This procedure cannot rule out unindexed, unpublished, or differently
+worded prior work.
+
+The published journal text is authoritative for B2. The older arXiv
+v2 has an incorrect direction in a cycle-length divisibility near the
+end of its proof of Proposition 3.3. The journal version gives the
+valid divisibility for the orbit of a commutator, obtained by
+equivariance of the commutator pairing. The proof here uses the
+corrected published statement and does not depend on the obsolete
+line. This source distinction was checked during the independent
+review of the proof inputs.
+
+The complete classification of pairs requested in Bors's Problem 5.2
+and the automorphism clause of Question 5.3 are not proved here.
+Supersolvability and cyclicity of $G'$ constrain such a classification
+but do not themselves constitute it.
+
+\clearpage
+\appendix
+\section{Exact checks of the explicit examples}\label{app:checks}
+
+The following Python 3 code uses only the standard library. It
+checks the two $12$-cycles and derived subgroup sizes for $S_4$,
+and checks the full-cycle and commuting-pair formulas for eight
+prime instances. These checks validate the displayed examples;
+the proofs for all finite groups and all primes are in the text.
+The code is embedded so that this TEX source has no companion-file
+dependency.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$p$ & Primitive root & $|G_p|$ & Commuting pairs & $\cp(G_p)$\\
+\midrule
+3 & 2 & 6 & 18 & $1/2$\\
+5 & 2 & 20 & 100 & $1/4$\\
+7 & 3 & 42 & 294 & $1/6$\\
+11 & 2 & 110 & 1210 & $1/10$\\
+13 & 2 & 156 & 2028 & $1/12$\\
+17 & 3 & 272 & 4624 & $1/16$\\
+19 & 2 & 342 & 6498 & $1/18$\\
+23 & 5 & 506 & 11638 & $1/22$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}
+from itertools import permutations, product
+from fractions import Fraction
+import json
+
+
+def cycle_lengths(elements, action):
+    unseen = set(elements)
+    lengths = []
+    while unseen:
+        start = next(iter(unseen))
+        x, length = start, 0
+        while x in unseen:
+            unseen.remove(x)
+            length += 1
+            x = action(x)
+        assert x == start
+        lengths.append(length)
+    return sorted(lengths)
+
+
+def perm_mul(a, b):
+    return tuple(a[b[i]] for i in range(len(a)))
+
+
+def perm_inv(a):
+    return tuple(a.index(i) for i in range(len(a)))
+
+
+def generated(generators, identity, multiply):
+    generators = tuple(set(generators))
+    subgroup, queue = {identity}, [identity]
+    while queue:
+        x = queue.pop()
+        for g in generators:
+            y = multiply(x, g)
+            if y not in subgroup:
+                subgroup.add(y)
+                queue.append(y)
+    return subgroup
+
+
+def derived(group, identity, multiply, inverse):
+    generators = [multiply(multiply(multiply(inverse(x), inverse(y)), x), y)
+                  for x in group for y in group]
+    return generated(generators, identity, multiply)
+
+
+def verify():
+    identity = (0, 1, 2, 3)
+    group = set(permutations(range(4)))
+    r, s = (1, 2, 0, 3), (1, 2, 3, 0)
+    action = lambda x: perm_mul(perm_inv(r), perm_mul(x, s))
+    cycles = cycle_lengths(group, action)
+    assert cycles == [12, 12]
+    sizes, current = [len(group)], group
+    while len(current) > 1:
+        current = derived(current, identity, perm_mul, perm_inv)
+        sizes.append(len(current))
+    assert sizes == [24, 12, 4, 1]
+    rows = []
+    for p in (3, 5, 7, 11, 13, 17, 19, 23):
+        lam = next(a for a in range(1, p)
+                   if len({pow(a, k, p) for k in range(p-1)}) == p-1)
+        points = list(product(range(1, p), range(p)))
+        action = lambda x: ((lam*x[0]) % p, (x[1]-1) % p)
+        lengths = cycle_lengths(points, action)
+        assert lengths == [p*(p-1)]
+        commuting = sum(((a-1)*d-(c-1)*b) % p == 0
+                        for a, b in points for c, d in points)
+        probability = Fraction(commuting, len(points)**2)
+        assert probability == Fraction(1, p-1)
+        rows.append(dict(p=p, primitive_root=lam, order=len(points),
+                         cycles=lengths, commuting_pairs=commuting,
+                         commuting_probability=str(probability)))
+    return dict(S4=dict(derived_orders=sizes, cycles=cycles),
+                affine_frobenius_examples=rows)
+
+
+if __name__ == '__main__':
+    print(json.dumps(verify(), indent=2))
+\end{lstlisting}
+
+\clearpage
+\section{A compact proof for independent checking}
+
+Starting with B1--B3, the essential argument can be checked without
+the auxiliary estimates or computations:
+
+\begin{enumerate}
+\item $\budget(G)>1/2$ implies that $G$ is solvable.
+\item If its derived length were at least three, then
+      $Q=G/G^{(3)}$ would have derived length exactly three.
+\item Characteristic inheritance gives
+      $\budget(Q'),\budget(Q/Q'')>1/2$.
+\item Both groups in the preceding line are metabelian, so B2 makes
+      $Q''$ and $Q'/Q''$ cyclic.
+\item The conjugation map $Q\to\Aut(Q'')$ has abelian image.
+      Hence $Q'$ centralizes $Q''$.
+\item A cyclic quotient $Q'/Q''$ by a central subgroup forces $Q'$
+      to be abelian, contradicting the derived length of $Q$.
+\item Therefore $G$ is metabelian. B2 applied to $G$ gives $G'$
+      cyclic. One affine order exceeding $|G|/2$ implies the initial
+      $\budget$ inequality by definition.
+\end{enumerate}
+
+The quotient, subgroup, and cyclicity hypotheses are all stated in
+the seven steps. No cycle-existence assumption is substituted for
+the permutation-order condition.
+
+\begin{thebibliography}{9}
+\raggedright
+
+\bibitem{Bors2023}
+A. Bors, \emph{Finite groups with an affine map of large order},
+Journal of Group Theory \textbf{26}(4) (2023), 827--849.
+\href{https://doi.org/10.1515/jgth-2022-0096}{doi:10.1515/jgth-2022-0096}.
+Published text:
+\url{https://www.degruyterbrill.com/document/doi/10.1515/jgth-2022-0096/html}.
+Earlier preprint: \href{https://arxiv.org/abs/2004.10047}{arXiv:2004.10047}.
+
+\bibitem{JS}
+D. Jonah and B. M. Schreiber,
+\emph{Transitive affine transformations on groups},
+Pacific Journal of Mathematics \textbf{58}(2) (1975), 483--509.
+\href{https://doi.org/10.2140/pjm.1975.58.483}{doi:10.2140/pjm.1975.58.483}.
+
+\bibitem{BW}
+A. Bors and Q. Wang,
+\emph{Coset-wise affine functions and cycle types of complete mappings},
+Finite Fields and Their Applications \textbf{83} (2022), 102088.
+\href{https://doi.org/10.1016/j.ffa.2022.102088}
+{doi:10.1016/j.ffa.2022.102088}.
+Preprint: \href{https://arxiv.org/abs/2109.03922}{arXiv:2109.03922}.
+
+\bibitem{BPW}
+A. Bors, D. Panario, and Q. Wang,
+\emph{Functional Graphs of Generalized Cyclotomic Mappings of Finite Fields},
+Memoirs of the European Mathematical Society, vol. 23,
+EMS Press; published online 7 October 2025, cover year 2026.
+\href{https://doi.org/10.4171/MEMS/23}{doi:10.4171/MEMS/23}.
+\url{https://ems.press/books/mems/314}.
+
+\bibitem{BorsList}
+A. Bors, \emph{Publications}, author webpage, consulted 28 November 2026.
+\url{https://alexanderbors.wordpress.com/ueber/}.
+This page is used only to document the literature search.
+
+\bibitem{Corpus}
+QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus},
+snapshot \texttt{3259ed81c99d808cd1bd58e0e8d6212f79ee8e11},
+consulted 28 November 2026. Manuscript [235],
+\emph{Daisy Chains and Strong Chaplets}, Section 2.
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+Research drafts, not treated as established external theorems.
+
+\end{thebibliography}
+\end{document}
