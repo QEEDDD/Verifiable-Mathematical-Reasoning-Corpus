@@ -1,0 +1,507 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=22mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,array,xcolor,microtype,enumitem}
+\usepackage{hyperref,fancyhdr,listings,tikz,pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{152B42}
+\definecolor{accent}{HTML}{007F83}
+\definecolor{muted}{HTML}{566575}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent,
+ pdftitle={Keio Prime v7.3: Cost-aware Candidate Enrichment},pdfauthor={Keio and Shaitetsu}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textbf{KEIO PRIME / V7.3}}
+\fancyhead[R]{\small\color{muted}Evidence and implementation report}
+\fancyfoot[L]{\small\color{muted}December 2026 \quad | \quad English standalone source}
+\fancyfoot[R]{\small\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\setlist{nosep,leftmargin=1.5em}
+\renewcommand{\arraystretch}{1.17}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newtheorem{proposition}{Proposition}
+\newcommand{\keybox}[1]{\begin{center}\fcolorbox{accent}{accent!5}{\parbox{0.94\linewidth}{#1}}\end{center}}
+\newcommand{\sectionpage}[2]{\clearpage\section{#1}{\color{muted}\small #2\par}\vspace{4pt}}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,
+ frame=single,rulecolor=\color{accent!35},backgroundcolor=\color{black!2},showstringspaces=false}
+\begin{document}
+\thispagestyle{empty}
+{\color{accent}\large RESEARCH SOFTWARE RELEASE}\par
+\vspace{8mm}
+{\color{ink}\Huge\bfseries Keio Prime v7.3}\par
+\vspace{3mm}
+{\color{ink}\LARGE Cost-aware candidate enrichment}\par
+\vspace{3mm}
+{\large Exact rejection, probabilistic search priorities, and independently verified final proofs}\par
+\vspace{6mm}
+\textbf{Prepared for Keio}\hfill December 2026
+
+\keybox{\textbf{Main observed result.} Starting with 27\,065 previously sieved,
+freshly generated Proth candidates of 200,008--200,024 decimal digits, V7.3
+removed \textbf{4\,982 additional composites} using verified proper factors.
+The final queue contains \textbf{22\,083 candidates}. This avoids
+\textbf{18.41\%} of the remaining full screens when the complete pool is processed.}
+
+\begin{tabularx}{\linewidth}{@{}Y r@{}}\toprule
+Metric & Observed result\\\midrule
+Initial sieve depth & $10^9$\\
+Final sieve depth & $10^{11}$\\
+New trial-factor certificates & 4\,981\\
+New compact algebraic certificate & 1\\
+Sum of complete factor-stage wall times & 349.96 s\\
+Aggregate factor-stage CPU time & 1262.81 s\\
+Conditional prime-density multiplier, if $P>0$ & 1.22560$\times$\\\bottomrule
+\end{tabularx}
+
+\textbf{What was upgraded.} A memory-bounded segmented factor sieve extends the
+old depth limit, a cheap algebraic pass rejects structurally composite inputs,
+and a measured-cost policy chooses whether further filtering is worthwhile.
+The queue carries a transparent probability heuristic divided by estimated
+screening cost. This is an engineering search policy; its score is not a
+calibrated probability of primality.
+
+\textbf{What the evidence establishes.} Every removed giant input has an exact
+proper-divisor witness. If the unknown original pool contains $P>0$ primes,
+all $P$ remain and its prime fraction increases by 1.22560 times. If $P=0$,
+both fractions remain zero. The experiment therefore does not prove that the
+remaining queue contains a prime.
+
+\textbf{Discovery status at this release.} The new bounded giant search recorded 16 completed checked rejects and 0 checked positive candidates. No newly discovered giant prime has been certified.
+Small known prime controls are identified separately throughout the report.
+
+\textbf{Deliverables.} A source archive, this PDF, and a single self-contained
+\LaTeX{} source. Data, factor witnesses, immutable candidate queues, test
+receipts and reproduction commands are included with the source.
+
+\sectionpage{Design and relationship to established search software}{Scope: structured Proth inputs, not arbitrary giant decimal integers}
+The target family is
+\[
+  N=K2^S+1,\qquad K\text{ odd},\quad 0<K<2^S.
+\]
+The user-facing queue wrapper admits $K<2^{51}$ and $1\le S\le10^6$.
+The native factor sieve admits all unsigned 64-bit odd coefficients satisfying
+the Proth inequality; its factor bound is limited to $10^{14}$.
+These interfaces differ intentionally: the queue feeds the narrower inherited
+PRST adapter. Neither interface is a general arbitrary-integer classifier.
+
+\begin{tabularx}{\linewidth}{@{}p{30mm}Y Y@{}}\toprule
+Stage & Operation & Permitted conclusion\\\midrule
+Algebraic pass & Verify a compact factorization identity & Exact composite if a proper factor exists\\
+Deep sieve & Enumerate prime divisors in a completed interval; verify returned witnesses independently & Exact composite, or surviving candidate\\
+Queue policy & Estimate relative search value from sieve depth and CPU cost & Priority only\\
+Full PRST screen & Exact initial power, followed by roundoff monitoring and Gerbicz checks & Checked reject or checked positive\\
+Exact certification & Recompute the required congruence using exact integer arithmetic and validate the certificate & Prime only after the exact certificate passes\\\bottomrule
+\end{tabularx}
+
+\subsection*{The SOTA-inspired component}
+PRST's primary documentation assumes that systematic-search inputs have already
+been sieved using a method suitable for their number form \cite{prst}. V7.3
+improves that upstream candidate preparation while retaining the established
+PRST/GWnum screen. GIMPS balances factor-search cost against expected avoided
+primality work \cite{gimps}; our stage policy applies the same economic idea to
+batched Proth candidates. A single-input trial-division cutoff is inappropriate
+for this amortized workload, as HAC explicitly notes for incremental sieving
+\cite{hac}.
+
+The PRST author's Prefactor provides GWnum-based $p-1$, $p+1$, and Edwards ECM
+\cite{prefactor}. They are useful future competitors for measured filtering
+budgets. This release does not insert them unconditionally: generic Proth
+inputs do not automatically inherit the factor-group advantages available for
+Mersenne or generalized Fermat numbers. No external factoring implementation
+was copied into this release.
+
+\subsection*{The inherited exact engine}
+V7.3 preserves V7.2's native arithmetic and exact proof code; the top-level
+program label changes to V7.3. Thus the present claim concerns candidate
+selection and avoided work, not a faster modular-squaring kernel. No matched
+end-to-end tournament against all leading prime-search programs was run.
+``SOTA-inspired'' identifies the architecture and sources; it is not a verified
+world-best speed claim.
+
+\sectionpage{Why the remaining candidates have a higher prime fraction}{Exact finite-pool statement first; asymptotic heuristic second}
+\begin{proposition}[Prime preservation and enrichment]
+Let $\mathcal C$ contain $M$ distinct integers greater than one, of which $P$
+are prime. Remove $R$ elements only after verifying a divisor $d$ with
+$1<d<N$ and $d\mid N$. The remaining set has exactly $P$ primes. If $P>0$
+and $M-R>0$, its prime fraction is larger by the exact factor
+\[
+ \frac{P/(M-R)}{P/M}=\frac{M}{M-R}.
+\]
+\end{proposition}
+\begin{proof}
+Every removed integer has a nontrivial proper divisor and is composite.
+Consequently no prime is removed. Division of the two nonzero fractions gives
+the result. If $P=0$, both fractions are zero and the ratio is undefined.
+\end{proof}
+
+Here $M=27\,065$, $R=4\,982$, and $M-R=22\,083$.
+The conditional density multiplier 1.22560 is therefore an exact property
+of this finite filtering operation, subject to $P>0$. It does not require a
+neural model or an assumption that individual decimal patterns predict primes.
+
+\subsection*{A useful but uncalibrated probability model}
+For large odd integers near $N$, a basic prime-density heuristic is $2/\log N$.
+The Mertens-product approximation for surviving odd-prime division through $B$
+is approximately $2e^{-\gamma}/\log B$. Their ratio gives
+\[
+ \widehat p(N\mid\text{no small factor through }B)
+ \approx \frac{e^\gamma\log B}{\log N}.
+\]
+For a 200,000-digit scale, this predicts about one prime per
+12\,477 surviving candidates at $B=10^9$ and one per 10\,208 at $B=10^{11}$.
+These are model outputs, not observed prime frequencies in our giant queue.
+The short coefficient windows and enormous fixed powers of two do not justify
+treating a prime-number theorem approximation as a finite-window guarantee.
+
+\subsection*{The decimal suffix 001}
+For $S\ge3$, $K2^S+1\equiv1\pmod{1000}$ exactly when $125\mid K$.
+The released queue contains 207 candidates with that suffix. They remain
+unproven candidates; a suffix constraint does not itself improve primality
+probability. The main queue was not restricted to that suffix.
+
+\subsection*{What the priority score means}
+The implemented score is $\widehat p_i/\widehat t_i$, where $\widehat t_i$ is
+an assumed CPU cost or a median of completed CPU observations scaled by
+$S-1$. This simple model does not resolve unmeasured FFT boundaries. At almost
+identical size and sieve depth, scores are correspondingly similar. Stable
+SHA-256 tie breaking makes the queue reproducible. No prime/composite labels
+or known-prime lists are ranking features, and no empirical advantage of this
+ordering alone is claimed.
+
+\sectionpage{Exact segmented sieving and algebraic rejection}{Original implementation of standard modular filtering; explicit correctness boundaries}
+For any odd prime $p$, two is invertible modulo $p$ and
+\[
+ p\mid(K2^S+1)\quad\Longleftrightarrow\quad
+ K\equiv r_S=-2^{-S}\pmod p.
+\]
+Successive exponents share a cheap recurrence:
+\[
+ r_{S+1}=\frac{r_S+p(r_S\bmod2)}2.
+\]
+The numerator is even and congruent to $r_S$ modulo $p$; its half is the
+canonical residue of $r_S/2$. The implementation uses this recurrence for
+exponent gaps up to 64 and exact modular powering for larger gaps. It groups
+sparse input coefficients by exponent and looks up only coefficients that can
+match the modular root.
+
+The sieve streams odd primes through segments containing $2^{20}$ odd numbers.
+It stores a roughly 1 MiB sieve buffer per worker and one factor slot per input
+per worker, rather than keeping every prime through the final bound in memory.
+Base primes through $\sqrt B$ mark the segments. Workers cover disjoint prime
+intervals and their factor arrays are merged using the minimum discovered
+factor, giving deterministic results across thread counts.
+
+\begin{lstlisting}
+for each completed prime segment in (old_bound, new_bound]:
+    for each odd prime p in the segment:
+        root = -inverse_power_of_two(first_exponent, p) mod p
+        for each exponent group:
+            advance root by exact halving or modular powering
+            for each matching candidate coefficient:
+                keep p only if 1 < p < K*2^S+1
+merge worker factors; write survivors and factor witnesses
+independently verify every returned divisor in Python
+verify a complete, disjoint partition of the input set
+publish completion metadata and the bound candidate queue
+\end{lstlisting}
+
+When $p\le2^{32}-1$, products of reduced residues fit in 64 bits. Above that
+threshold, unsigned 128-bit products prevent overflow. Properness is checked
+without constructing the giant candidate in native code. The wrapper checks
+each witness again using Python's independent modular arithmetic. The special
+case $p=N$ is retained, protecting small primes.
+
+The inherited algebraic pass adds a different kind of certificate. In this pool
+it found
+\[
+ 15625\,2^{664446}+1=(25\,2^{221482})^3+1,
+\]
+whose proper divisor is $25\,2^{221482}+1$. This candidate passed the old
+$10^9$ sieve. We also materialized the 221,487-bit divisor and checked actual
+division of the 664,460-bit input. The identity is exact; no probable-prime
+assumption enters this rejection.
+
+\sectionpage{Production experiment on the 200,000-digit pool}{Measured counts and factor-stage times; no known-prime lookup}
+The original fresh family used 50 consecutive exponents,
+$S=664400,\ldots,664449$, and 10,000 odd coefficients per exponent,
+$K=3511,3513,\ldots,23509$. Its 500,000 raw inputs were generated from the
+previously recorded random seed. The original sieve through $10^9$ left
+27,065 candidates. V7.3 starts from that immutable checkpoint.
+
+\begin{tabular}{@{}r r r r r@{}}\toprule
+Upper bound & Newly removed & Remaining & Wall s & CPU s\\\midrule
+$2\cdot10^9$ & 872 & 26\,193 & 3.37 & 12.55\\
+$4\cdot10^9$ & 827 & 25\,365 & 6.40 & 23.99\\
+$10\cdot10^9$ & 1\,027 & 24\,338 & 23.44 & 81.83\\
+$30\cdot10^9$ & 1\,120 & 23\,218 & 71.22 & 258.52\\
+$100\cdot10^9$ & 1\,135 & 22\,083 & 245.47 & 885.86\\
+\bottomrule\end{tabular}
+
+The algebraic pass removed one additional candidate between the $2\cdot10^9$
+and $4\cdot10^9$ stages; it is included in remaining counts from the latter
+stage onward. Factor-stage times include process startup, native execution,
+result writes and independent factor/partition checks. The sum is 349.96
+wall seconds and 1262.81 aggregate CPU seconds. The wrappers' recorded
+enrichment and queue-publication sections sum to 350.75 seconds;
+input parsing and cost-model loading precede that timer. Dependency builds and
+the separate calibration runs are excluded.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=0.95\linewidth,height=55mm,xmode=log,log basis x=10,
+ xmin=1e9,xmax=1e11,ymin=20000,ymax=28000,grid=major,
+ xlabel={Completed sieve bound $B$},ylabel={Remaining candidates},
+ tick label style={font=\small},scaled y ticks=false,
+ yticklabel style={/pgf/number format/fixed,/pgf/number format/1000 sep={\,}}]
+\addplot+[thick,accent,mark=*] coordinates {(1000000000,27065) (2000000000,26193) (4000000000,25365) (10000000000,24338) (30000000000,23218) (100000000000,22083)};
+\end{axis}\end{tikzpicture}
+\end{center}
+
+\textbf{Current machine.} AMD EPYC 7763, AVX2, nine available logical CPUs
+(0--8), GCC 14.2, GMP 6.3.0, MPFR 4.2.2 and FLINT 3.6.0. The factor stages used
+four threads pinned to CPUs 0--3. Independent dependency compilation and then
+validation ran on other allocated CPUs; full-screen calibration used CPU 7.
+The host is shared, so these are observed process costs, not dedicated-machine
+latency guarantees.
+
+The previous release's measurements used a different EPYC 9V74 host with
+AVX-512. Those old timings are not a baseline for current speed ratios. The
+rebuilt exact engine correctly selected the FLINT-library path on this host.
+
+\sectionpage{Measured screen costs and the stage budget}{Separate observations, forecasts, and complete-pool accounting}
+Three inputs rejected by the first deep-sieve stage were selected by a frozen
+SHA-256 ordering before timing. Their proper factors independently establish
+compositeness. We then ran the unchanged full PRST-based checked screen on
+each input, retaining raw residues and diagnostics.
+
+\begin{tabular}{@{}r r r r r@{}}\toprule
+$K$ & $S$ & FFT length & CPU s & Wall s\\\midrule
+22665 & 664444 & 51\,200 & 117.633 & 117.718\\
+5081 & 664411 & 49\,152 & 108.328 & 108.517\\
+7971 & 664419 & 49\,152 & 105.786 & 105.860\\
+\bottomrule\end{tabular}
+
+All three completed as checked rejects. The CPU median was 108.328 s,
+with an observed range 105.786--117.633 s. This small sample supports
+a local cost estimate. It is not a confidence interval or a complete model of
+FFT choices across all coefficients. Roundoff monitoring, 16 requested checks,
+and upstream Gerbicz handling remained enabled; these outputs retain
+\texttt{exact:false} for their arithmetic assurance.
+
+\subsection*{A marginal, CPU-consistent stopping rule}
+For a candidate stage $j$, compare
+\[
+ \widehat C_j < \sum_{i\in\mathcal C_j}
+   \widehat{\Pr}(i\text{ is removed in }j)\,\widehat t_i.
+\]
+The implementation uses observed stage CPU cost, a prime-count work proxy
+$B/\log B$, and the log-sieve survival heuristic to forecast the next
+user-specified bound. A conservative multiplier accounts for crossing the
+32-bit modular-product boundary. This is a bounded heuristic controller, not
+a proof of globally optimal factor depth. Completed-stage actual costs remain
+separate from forecasts in the manifest. A fixed-depth option is available.
+
+The initial $2\cdot10^9$ pilot used an explicit 100 CPU-second assumption.
+Subsequent production stages used a frozen copy of the available completed
+calibration observations. Later calibration results did not retroactively
+change the recorded stage decisions.
+
+\subsection*{Estimated work avoided for the complete pool}
+Using the three-screen median as a common cost, processing every old survivor
+would require $M\widehat t$ CPU seconds, whereas V7.3 requires approximately
+$(M-R)\widehat t+C_{\rm filter}$. This gives a modeled
+\textbf{149.56 CPU-hour reduction} and a \textbf{1.2250$\times$}
+complete-pool throughput multiplier. The counts and filter costs were measured;
+the unexecuted full-pool screening work is an estimate.
+
+This is not a measured time-to-first-prime reduction. With $P>0$ primes and a
+uniform random permutation, the expected number of screens to the first prime
+is $(M+1)/(P+1)$ before filtering and $(M-R+1)/(P+1)$ afterward. Our deterministic
+cost ordering need not be uniform, and $P$ is unknown. Upfront sieve work also
+includes candidates that may lie after the first eventual hit.
+
+\sectionpage{Independent exact-label holdout experiment}{A small-input mechanism test with a cost-aware policy frozen before holdout labels}
+We generated a separate 10,000-input calibration set and 40,000-input holdout
+set, all with $N<2^{64}$. Every label was computed by exact Proth arithmetic and
+cross-checked against SymPy's deterministic bounded-integer path \cite{sympy}.
+All 50,000 labels agreed. The 40,000 holdout inputs contain 1,956 primes.
+
+Four sieve bounds were timed five times each, rotating and reversing run order.
+Each timed pass generated its small primes, sieved fresh candidates and ran
+fresh full tests; labels were not cached inside the timed classification.
+The policy chose the smallest calibration median CPU time before holdout
+labels were computed. Its chosen bound was $10^4$.
+
+\begin{tabular}{@{}r r r r r@{}}\toprule
+$B$ & Survivors & Prime fraction & CPU median s & Range s\\\midrule
+$100$ & 9\,621 & 20.33\% & 0.09747 & 0.09611--0.11340\\
+$1,000$ & 6\,503 & 30.08\% & 0.07058 & 0.06991--0.07180\\
+$10,000$ & 4\,887 & 40.02\% & 0.06235 & 0.06090--0.06265\\
+$100,000$ & 3\,885 & 50.35\% & 0.10117 & 0.09953--0.10144\\
+\bottomrule\end{tabular}
+
+Every row retains all 1,956 primes. Compared with $B=100$, the selected
+$B=10,000$ setting reduced full tests by 49.20\%, raised actual candidate prime
+density by 1.96869 times, and improved total CPU throughput by 1.56309 times
+(36.02\% less CPU time). The still-deeper $B=100,000$ setting increased density
+but cost more overall. This is direct evidence for optimizing filter cost and
+screen cost together.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=0.93\linewidth,height=53mm,xmode=log,log basis x=10,
+ xmin=80,xmax=120000,ymin=0,ymax=120,grid=major,
+ xlabel={Trial-factor bound $B$},ylabel={Complete-pool CPU time (ms)},
+ legend style={at={(0.5,1.03)},anchor=south,legend columns=2,font=\small}]
+\addplot+[accent,thick,mark=*] coordinates {(100,97.46580100000024) (1000,70.58051599999993) (10000,62.35438700000007) (100000,101.17108500000028)};
+\addlegendentry{Total CPU time}
+\addplot+[gray,dashed,mark=square*] coordinates {(100,11.292436999999822) (1000,12.664309000000262) (10000,19.035101000000054) (100000,65.14810899999989)};
+\addlegendentry{Sieve CPU time}
+\end{axis}\end{tikzpicture}\end{center}
+
+The tabulated ranges are observed minima and maxima, not confidence intervals.
+With the same budget of 3,885 full tests, the four settings encounter 861,
+1,222, 1,581 and 1,956 primes respectively, but that comparison excludes sieve
+cost and is not an equal-CPU-time result. These small-input measurements cannot
+be extrapolated as a measured giant-input speedup or a global SOTA comparison.
+
+\sectionpage{Correctness, provenance and arithmetic assurance}{Tests are organized by the risk they address}
+\begin{tabularx}{\linewidth}{@{}p{41mm}Y@{}}\toprule
+Evidence & Result and scope\\\midrule
+Native sieve: 10 tests & Direct modular oracles; complete partitions; equal-prime exception; sparse exponents; 32-bit crossing; 64-bit coefficients; segment counts; thread equivalence; invalid inputs and overwrite rejection.\\
+Queue policy: 27 tests & Duplicate JSON keys, numeric overflow and underflow, boolean/type confusion, incomplete partitions, false factors, conflicting native metadata, unusable calibration and changed executable bindings. Native boundary cases include mocks.\\
+Algebraic batch: 5 tests & Stable ordering and original records, invalid certificate rejection, prime 5 exception, empty input and explicit factor division.\\
+Coordinator: 13 checks & Checked-to-exact handoff, retained pending hits, certificate binding, immutable histories, changed plans, deadlines and process cancellation. Tiny controls are not discoveries.\\
+Exact labels & 50,000 independent bounded-integer comparisons; zero disagreements; every prime retained at each tested bound.\\
+Giant certificates & All 4\,982 removals independently checked by actual giant-integer division; all 4\,981 trial factors also proved prime below $2^{64}$.\\\bottomrule
+\end{tabularx}
+
+The final queue is the exact complement of the verified removal set within
+the original 27,065 candidates. Source, executable, input and output SHA-256
+digests bind the evidence. A native stage writes its completion metadata last;
+partial outputs are not accepted as completed queues. A completed wrapper
+stage checks native metadata and the executable hash before publication.
+
+\textbf{Inherited prior sieve depth.} The starting $10^9$ claim comes from the
+preserved original generation and validation records. It was not recomputed
+by the deep-sieve wrapper. This is explicitly recorded, separately from the
+new intervals and their factor certificates.
+
+\textbf{Exact engine rebuild controls.} $17$ and the previously known control
+$27087\,2^{80027}+1$ both passed the rebuilt exact path with saved certificates.
+These confirm functionality of the native rebuild, not new prime discovery
+or an arithmetic speed improvement. Proth's exact congruence criterion is
+independently formalized in the referenced theorem \cite{proth}.
+
+The old long-running search session was unavailable after the execution
+environment restarted. The recoverable checkpoint records 80 completed
+checked rejects and no hit. No unobserved later result is inferred. V7.3 starts
+new, independently bound execution records instead of rewriting the old
+provenance to fit rebuilt binaries or reordered input.
+For the new execution, 61 previously checked-rejected inputs were omitted from
+a separate operational queue of 22,022 records. Their old checked status was
+not promoted to exact compositeness. The complete enriched master queue of
+22,083 candidates remains intact, so this scheduling choice does not enter the
+prime-preservation or density calculations above.
+
+\sectionpage{Reproduction and operation}{The source package contains data and witnesses; external arithmetic dependencies are rebuilt separately}
+\subsection*{Build and reproduce candidate enrichment}
+From the extracted project root, only a C++17 compiler with threads and Python
+are required for the candidate front end:
+\begin{lstlisting}
+bash scripts/build_candidate.sh
+python3 candidates.py enrich \
+  --input candidate/input/candidates_b1e9.jsonl \
+  --output results/my_enriched \
+  --from-bound 1000000000 \
+  --bounds 2000000000,4000000000,10000000000,30000000000,100000000000 \
+  --threads 4 --screen-cpu-seconds 100
+\end{lstlisting}
+Supply \texttt{--calibration} with completed local CPU observations to replace
+the explicit cost assumption. The default maximum bound is $10^{10}$; this
+production experiment explicitly extended the staged schedule to $10^{11}$.
+The controller may stop before the requested maximum if its next-stage
+forecast is uneconomic. Use a new output directory for each experiment.
+
+\subsection*{Search and certify}
+Build pinned FLINT, PRST and GWnum dependencies as described in
+\texttt{DEPENDENCIES.md}. Then run:
+\begin{lstlisting}
+python3 search.py \
+  --candidates results/v73/giant_enriched/candidates.jsonl \
+  --plan results/v73/giant_enriched/search_plan.json \
+  --engine . --output results/my_search \
+  --cpus 0,1,2,3 --seconds 3600 \
+  --candidate-seconds 300 --proof-seconds 1200 \
+  --minimum-digits 200000
+\end{lstlisting}
+Use \texttt{--resume} with the same source, engine and output to continue an
+interrupted run. The whole-run deadline includes final exact proof. A checked
+positive remains pending if that proof cannot finish; it is not promoted to a
+prime. CPU lists must match those available on the user's host. A short run can
+end without any positive candidate.
+
+\subsection*{Reproduce the validation}
+\begin{lstlisting}
+python3 tests/test_deep_sieve.py
+python3 candidate/tests/test_policy.py
+python3 candidate/tests/test_algebraic_stage.py
+python3 tests/test_search_coordinator_v73.py
+python3 candidate/bench/holdout.py --output results/my_holdout --cpu 3
+\end{lstlisting}
+The holdout oracle requires SymPy. The coordinator tests require built native
+arithmetic dependencies. Source-only distributions omit linked external
+arithmetic binaries and archives; they retain the original worker sources,
+pinned dependency revisions and applicable bundled source notices.
+
+\sectionpage{Interpretation, limits and evidence index}{A useful search improvement with a narrow, auditable claim}
+The strongest result is operational and exact: 4\,982 provable composites
+are removed from a real giant candidate pool before expensive full screens.
+The associated finite-pool density multiplier is exact when at least one prime
+exists. The small holdout additionally demonstrates that cost-selected filtering
+can improve measured prime yield per CPU second while preserving all primes.
+
+Important limits remain. The giant pool's prime count is unknown. The heuristic
+probability score is not calibrated on giant primes, its ordering has not been
+shown superior to neutral ordering, and three screen samples do not describe
+every FFT regime. The measured filter improvements do not establish that V7.3
+beats a similarly deep-sieved PRST pipeline or other optimized search software.
+No AlphaFold-like trained model, attention architecture or new primality theorem
+is claimed. Existing exact verification remains the final authority.
+
+Useful next experiments are matched $p-1$ or ECM filtering budgets, direct FFT
+cost calibration across coefficient ranges, and genuinely independent giant
+search windows. Each would need a fresh comparison including its own setup
+cost. Additional filtering should be retained only when its expected avoided
+screening work exceeds its cost.
+
+Results below are relative to \texttt{results/v73/}; the input directory is
+relative to the project root.
+\begin{tabularx}{\linewidth}{@{}p{43mm}Y@{}}\toprule
+Package location & Evidence\\\midrule
+{\footnotesize\texttt{candidate/input/}} & Original fresh candidate source and generation provenance\\
+{\footnotesize\texttt{giant\_b2/}} & First deep-sieve pilot and archived pilot wrapper\\
+{\footnotesize\texttt{giant\_enriched/}} & Subsequent stages, factors, algebraic certificate, final queue and manifest\\
+{\footnotesize\texttt{giant\_calibration/}} & Frozen sample, pilot cost model, three checked full-screen measurements\\
+{\footnotesize\texttt{holdout/}} & Prespecified plan, frozen policy, raw repetitions and exact labels\\
+{\footnotesize\texttt{giant\_search/}} & New bounded screening execution and exact-proof status\\
+{\footnotesize\texttt{release\_summary.json}} & Machine-readable figures used in this report\\\bottomrule
+\end{tabularx}
+
+\small
+\begin{thebibliography}{9}\raggedright\setlength{\itemsep}{3pt}
+\bibitem{prst} P. Atnashev. \emph{PRST}. Official project documentation and source.
+Pinned revision \texttt{8c7d102ef7e64e99e489af8cda2887ab2b6f8e0d}.
+\url{https://github.com/patnashev/prst}.
+\bibitem{gimps} GIMPS. \emph{The Math}. Official factoring-cost and primality-search strategy.
+\url{https://www.mersenne.org/various/math.php}.
+\bibitem{prefactor} P. Atnashev. \emph{Prefactor}. Official $p-1$, $p+1$ and EdECM documentation.
+\url{https://github.com/patnashev/prefactor}.
+\bibitem{hac} A. Menezes, P. van Oorschot and S. Vanstone.
+\emph{Handbook of Applied Cryptography}, Chapter 4, especially Notes 4.45 and 4.51.
+\url{https://cacr.uwaterloo.ca/hac/about/chap4.pdf}.
+\bibitem{sympy} SymPy. \emph{Number Theory: isprime}. Deterministic behavior below $2^{64}$.
+\url{https://docs.sympy.org/latest/modules/ntheory.html}.
+\bibitem{proth} Metamath. \emph{Proth's theorem, proththd}.
+\url{https://us.metamath.org/mpeuni/proththd.html}.
+\end{thebibliography}
+\end{document}

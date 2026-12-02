@@ -1,0 +1,2211 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=25mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx,enumitem,tikz,listings,xcolor,fancyhdr}
+\usepackage[hyphens]{url}
+\definecolor{ink}{HTML}{18384B}
+\definecolor{teal}{HTML}{17695F}
+\definecolor{pale}{HTML}{EEF4F5}
+\definecolor{muted}{HTML}{53636A}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=teal,citecolor=teal]{hyperref}
+\hypersetup{pdftitle={Hermitian Interpolation for Laplacian-Energy Comparisons},
+ pdfauthor={Keio--Shaitetsu Research Notes},
+ pdfsubject={Complete subclass comparisons toward original Rule 7; full Rule 7 unresolved}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape Hermitian interpolation and Laplacian energy}
+\fancyhead[R]{\small Research manuscript}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\DeclareMathOperator{\spec}{spec}
+\DeclareMathOperator{\tr}{tr}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{2pt}
+\setlist{topsep=4pt,itemsep=3pt}
+\setcounter{tocdepth}{1}
+\allowdisplaybreaks[1]
+\raggedbottom
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,
+ columns=fullflexible,keepspaces=true,breaklines=true,
+ frame=single,rulecolor=\color{muted},showstringspaces=false,
+ xleftmargin=5pt,xrightmargin=5pt,aboveskip=8pt,belowskip=8pt}
+\title{\textbf{Hermitian Interpolation for\\Laplacian-Energy Comparisons}\\[7pt]
+ \large Global partial results toward Radenkovi\'c--Gutman Rule 7}
+\author{Keio--Shaitetsu Research Notes\\
+ \small A corpus-informed research manuscript}
+\date{1 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We prove two families of complete comparisons for the original ordinary
+Laplacian energy in the 2007 chemical-tree maximum problem. First, if a
+saturated tree with a $k$-vertex core has exactly $k$ eigenvalues above
+its original mean degree, every pendant-core-path fusion preserves
+this count and strictly increases its energy. Thus the saturated path
+is the unique maximum in that entire class, including all subcubic
+cores. Second, for every $n\ge6$, the original Figure-6 tree is the unique
+maximum among chemical caterpillars having the minimum possible number
+$\lceil(n-2)/3\rceil$ of nonleaf vertices. An internal double leaf
+defect has an energy deficit exceeding $1/32$, uniformly over both
+unbounded arm lengths. The main mechanism combines a Hermitian
+realization of affine characteristic-polynomial interpolation, positive
+residues under matched-root inequalities, and threshold-specific
+interlacing for grounded branches and their Kron reductions. The
+double-defect case additionally uses an analytic truncation theorem and
+reproducible directed-interval certificates. A rationally certified
+56-vertex example shows that the fusion inequality fails without the
+high-root-count restriction. These results do not resolve the maximum
+over all chemical trees, and historical priority is not asserted.
+\end{abstract}
+\medskip
+\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{
+\textbf{Status.} Original Rule 7 remains unresolved by this work.
+The global quantifiers in the two stated subclasses are closed; the
+reduction from all chemical trees to those subclasses is not proved.
+The requested G1--G6 success standard is therefore not fully met.}}
+\medskip
+\noindent\textbf{Keywords.} Chemical tree; Laplacian energy; Hermitian
+interpolation; divided difference; grounded Laplacian; rigorous computation.
+\clearpage
+{\small\tableofcontents}
+\clearpage
+
+\section{Original target and the results obtained}
+\label{r7:scope}
+
+All graphs are finite, simple, and undirected. A \emph{chemical tree}
+is a tree of maximum degree at most four. For a graph $T$, write
+$L_T=D_T-A_T$ and $\chi_T(z)=\det(zI-L_T)$. All eigenvalues and roots
+are counted with multiplicity. For a Hermitian matrix $X$, write
+$n_+(X)$ and $n_-(X)$ for the strictly positive and strictly negative
+eigenvalue counts. For an $n$-vertex tree,
+\[
+ \alpha_n=2-\frac2n,\qquad
+ LE(T)=\sum_{j=1}^n|\lambda_j(L_T)-\alpha_n|. \tag{T1}
+\]
+Every extremal conclusion in this manuscript uses (T1), with the original
+mean for that graph order.
+
+\begin{definition}[Saturated core]\label{r7:saturated-definition}
+For a $k$-vertex tree $H$ of maximum degree at most four, let
+$\mathcal S(H)$ be obtained by attaching $4-d_H(v)$ pendant vertices
+at each $v\in V(H)$. It has $2k+2$ new leaves and $3k+2$ vertices;
+every core vertex has degree four. A \emph{caterpillar} is a tree whose
+nonleaf vertices induce a path. We call that path its core.
+\end{definition}
+
+\begin{definition}[The original Figure-6 trees]\label{r7:figure-six}
+For $k\ge2$, let $Q_n$ have a path core $P_k$, two leaves at each
+internal core vertex, and the following endpoint leaf counts:
+\[
+\begin{array}{c|c|c}
+ n&\text{endpoint counts}&\text{first permitted order}\\\hline
+ 3k&(2,2)&6\\
+ 3k+1&(3,2)&7\\
+ 3k+2&(3,3)&8
+\end{array} \tag{T2}
+\]
+The two endpoint orientations in the middle row are isomorphic.
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=.65cm,y=.65cm,line width=.6pt]
+\foreach \shift/\leftleaves/\rightleaves/\order in
+ {0/2/2/12,4.8/3/2/13,9.6/3/3/14}{
+ \begin{scope}[xshift=\shift cm]
+  \draw[ink] (0,0)--(3.9,0);
+  \foreach \i in {0,1,2,3}{\fill[ink] ({1.3*\i},0) circle(2pt);}
+  \foreach \i in {1,2}{
+   \draw[teal] ({1.3*\i},0)--({1.3*\i},.8);
+   \draw[teal] ({1.3*\i},0)--({1.3*\i},-.8);
+   \fill[teal] ({1.3*\i},.8) circle(1.7pt);
+   \fill[teal] ({1.3*\i},-.8) circle(1.7pt);
+  }
+  \foreach \x/\number/\sgn in {0/\leftleaves/-1,3.9/\rightleaves/1}{
+   \draw[teal] (\x,0)--(\x,.8) (\x,0)--(\x,-.8);
+   \fill[teal] (\x,.8) circle(1.7pt);
+   \fill[teal] (\x,-.8) circle(1.7pt);
+   \ifnum\number=3
+    \draw[teal] (\x,0)--({\x+.8*\sgn},0);
+    \fill[teal] ({\x+.8*\sgn},0) circle(1.7pt);
+   \fi
+  }
+  \node[font=\small] at (1.95,-1.45) {$Q_{\order}$};
+ \end{scope}
+}
+\end{tikzpicture}
+\caption{The original three candidate patterns, drawn here with four core
+vertices. Dark vertices form the core; green vertices are leaves.}
+\label{r7:candidates-figure}
+\end{figure}
+
+Radenkovi\'c and Gutman's Rule 7 and Figure 6 are on printed page 1349
+of their 2007 paper~\cite{RG}. In the present notation the assertion is
+\[
+ LE(T)\le LE(Q_n)\quad
+ \text{for every $n$-vertex chemical tree $T$, every $n\ge6$.} \tag{R7}
+\]
+The source reports a systematic search through order 17 in the surrounding
+extremal discussion; it does not give an all-order proof of (R7).
+The source graph class, comparison graphs, orders, and objective are
+retained here. \textbf{We do not prove or refute (R7).}
+
+\subsection{Two complete subclass theorems}
+
+The first main theorem is a structural comparison over an unbounded
+family of branching cores. Put
+\[
+ \sigma(H)=\#\{\lambda(L_{\mathcal S(H)})>\alpha_{3k+2}\}.
+\]
+Theorem~\ref{r7:maximal-count-fusion} proves
+\[
+ \sigma(H)=k,\quad H\not\cong P_k
+ \quad\Longrightarrow\quad
+ LE(\mathcal S(H))<LE(Q_{3k+2}). \tag{T3}
+\]
+The elementary bound is $\sigma(H)\le k$. The equality hypothesis
+holds for all subcubic cores, and more generally whenever
+\[
+ \lambda_{\max}(L_H)\le6+\frac2{3k+2}
+ \qquad\text{(Corollary~\ref{r7:core-radius-condition}).} \tag{T4}
+\]
+The proof gives a strict energy-increasing transformation and proves
+that its hypothesis remains valid after each transformation.
+
+Theorem~\ref{r7:minimum-core-caterpillars} is an extremal result with a purely
+combinatorial class definition. For every $n\ge6$,
+\[
+ \begin{gathered}
+ T\text{ a chemical caterpillar},\qquad
+ |\{v:d_T(v)>1\}|=\left\lceil\frac{n-2}{3}\right\rceil
+ \\
+ \Longrightarrow\quad LE(T)\le LE(Q_n),
+ \quad\text{with equality exactly when }T\cong Q_n.
+ \end{gathered} \tag{T5}
+\]
+The proof covers every placement of zero, one, or two missing leaves
+relative to $\mathcal S(P_k)$; its final case has a uniform deficit
+larger than $1/32$. Thus (T5) is not a bound on orders or a computation
+up to a maximum path length. One case has a computer-assisted proof:
+analytic estimates reduce all pairs of arm lengths to 28 exact finite
+certificates and eight directed-interval integral certificates, whose
+full code is included in this single source file.
+
+The remaining parts of (R7) include saturated cores with $\sigma(H)<k$,
+nonsaturated branching cores, and chemical caterpillars with more than
+the minimum possible number of core vertices. No extremal reduction
+of these classes is assumed.
+
+\subsection{Corpus synthesis and its logical role}
+
+The corpus snapshot used here is commit \texttt{407c48d73c69}; the
+full identifier is recorded in reference~\cite{VMRC}.
+The relevant synthesis uses selected methodological inputs, rather than
+treating every claim in the repository as an established theorem:
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.34\linewidth}X@{}}
+\toprule
+Corpus input (short repository labels) & Role in this argument\\\midrule
+{[043]} \emph{Local Certificates, Stability, and Concavity}
+& Keep the sign certificate local and then prove that it survives the
+global composition of transformations.\\
+{[253]} \emph{Reflected Hankel Determinants}
+& Compare exact determinant differences before approximating roots;
+preserve the sign of what survives cancellation.\\
+{[292]} \emph{Classical Problems: Transfer Obstructions}
+& Test the proposed transfer separately from its target, and retain
+an exact obstruction when unrestricted transfer fails.\\
+{[335]} \emph{Sharp Spectral Ratios}
+& Use a small spectral reduction with exact certificates; verify
+the parameter range in which the reduction controls the objective.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+These are methodological connections, not imported proof premises.
+All mathematical implications used below are proved in this manuscript
+or explicitly assigned to the two reproducible certificate programs.
+In particular, an exact determinant identity alone is not presented as
+an energy inequality: the real-rooted interpolation, root pairings,
+and positive contour residue supply that missing implication.
+
+\subsection{Precedents and the limits of the priority screen}
+
+Rojo's work~\cite{Rojo} characterizes line-graph eigenvalues of
+caterpillars and gives explicit spectra for uniform leaf counts. In
+particular, the spectrum of $Q_{3k}$ used later is already contained in
+that framework. We do not claim that spectrum, the Schur complement,
+Kron reduction, or Cauchy interlacing as new. His extrema obtained by
+replacing all leaf counts by their minimum or maximum change the
+graph order, and do not supply the fixed-order comparisons proved here.
+
+The fixed-degree-sequence results of Andriantiana, Misanantenaina,
+and Wagner~\cite{AMW}, and the maximum-degree results of Jin, Yeh,
+and Zhang~\cite{JYZ}, concern, among other quantities, incidence energy
+$\sum_j\sqrt{\lambda_j}$. That functional is different from (T1).
+The large-energy theorems for unrestricted trees~\cite{F11,F14}
+also do not automatically give a maximum under the degree-four
+constraint. Section~\ref{r7:obstructions} gives two precise failures
+of shortcuts that might otherwise suggest such a transfer.
+
+The literature screen covered the original formulation, chemical-tree
+maxima, bounded degree, degree majorization, greedy trees, caterpillar
+spectra, and line-graph energy. We located no proof or refutation of
+the exact original Rule 7 in the primary sources inspected. This is a
+bounded search result, not certification of current unresolved status
+or absence of a prior equivalent theorem. No historical novelty or
+priority claim is made for the present comparisons or method.
+
+\section{Saturation, a quadratic pencil, and an exact inertia formula}
+
+For a $k$-vertex tree $H$ of maximum degree at most four, let $\mathcal S(H)$
+be obtained by attaching $4-d_H(v)$ new leaves to each vertex $v$.
+There are $2k+2$ new leaves, so $\mathcal S(H)$ has order $3k+2$ and all
+its nonleaf vertices have degree four.  Write $A_H$ and $D_H$ for the
+adjacency and degree matrices of $H$, and put
+\[
+ M_H(z)=z(z-5)I+D_H+(z-1)A_H.
+\]
+
+\begin{proposition}\label{r7:pencil}
+With $\chi_T(z)=\det(zI-L_T)$, one has
+\[
+ \chi_{\mathcal S(H)}(z)=(z-1)^{k+2}\det M_H(z).  \tag{SP1}
+\]
+For every real $a>1$,
+\[
+ \#\{\lambda\in\operatorname{spec}L_{\mathcal S(H)}:\lambda>a\}
+ =n_-(M_H(a)),                                  \tag{SP2}
+\]
+where eigenvalues are counted with multiplicity and $n_-$ denotes negative
+inertia.  At $a=2$ this becomes
+\[
+ \#\{\lambda(L_{\mathcal S(H)})>2\}
+ =\#\{\lambda(L_H)<6\}.                         \tag{SP3}
+\]
+The multiplicity of the eigenvalue two is likewise the multiplicity of
+six in $L_H$.
+\end{proposition}
+
+\begin{proof}
+Order the core vertices first, and write $B$ for the core--leaf incidence
+block.  Then $BB^{\mathsf T}=4I-D_H$, and the blocks of $zI-L$ are
+\[
+ \begin{pmatrix}
+ (z-4)I+A_H&B\\ B^{\mathsf T}&(z-1)I_{2k+2}
+ \end{pmatrix}.
+\]
+For $z\ne1$, the Schur complement of the leaf block is
+$M_H(z)/(z-1)$.  Taking determinants proves (SP1) away from one and hence
+as a polynomial identity everywhere.  At real $a>1$, the eliminated block
+is positive definite, and congruence preserves inertia.  Thus negative
+eigenvalues of $aI-L$ are counted by the negative eigenvalues of $M_H(a)$,
+which proves (SP2), including the multiplicity statement at a possible
+zero eigenvalue.  Finally $M_H(2)=D_H+A_H-6I$; since a tree is bipartite,
+$D_H+A_H$ is diagonally similar to $L_H=D_H-A_H$.
+\end{proof}
+
+\begin{corollary}\label{r7:subcubic-gap}
+If $H$ has maximum degree at most three, $L_{\mathcal S(H)}$ has precisely
+$k$ eigenvalues in $[0,1)$, precisely $k+2$ eigenvalues equal to one, and
+precisely $k$ eigenvalues in $(2,\infty)$.  In particular there are no
+eigenvalues in $(1,2]$.
+\end{corollary}
+
+\begin{proof}
+For $1<a<2$ and any vector $x$,
+\[
+ x^{\mathsf T}(D_H+(a-1)A_H)x
+ \le a\sum_vd_H(v)x_v^2\le3a\|x\|^2
+ <a(5-a)\|x\|^2.
+\]
+At $a=2$ the same strict conclusion follows from
+$x^{\mathsf T}(D_H+A_H)x\le2\sum_vd_H(v)x_v^2\le6\|x\|^2$:
+equality would require equality along every edge and zero coordinates at
+all vertices of degree less than three, forcing $x=0$ by connectivity.
+(The one-vertex core is immediate.)  Thus $M_H(a)$ is negative definite
+for every $1<a\le2$.  Formula (SP2) gives exactly $k$ eigenvalues above
+each such $a$.  Since $M_H(1)=D_H-4I$ is nonsingular, (SP1) gives
+multiplicity exactly $k+2$ at one.  The remaining $k$ eigenvalues are
+strictly below one and are nonnegative because $L$ is a graph Laplacian.
+\end{proof}
+
+Hence comparisons between two saturated subcubic cores of the same order
+require no correction when the spectral threshold is moved from two to
+$\alpha_{3k+2}=2-2/(3k+2)$.  If $S_k(H)$ is the sum of the $k$ high
+eigenvalues of $L_{\mathcal S(H)}$, then
+\[
+ LE(\mathcal S(H_1))-LE(\mathcal S(H_2))
+ =2\bigl(S_k(H_1)-S_k(H_2)\bigr).                \tag{SP4}
+\]
+This statement does not presume that the high-eigenvalue count remains
+$k$ for cores having vertices of degree four; (SP3) supplies the exact
+count in that case.
+
+
+% Internal proof fragment. These results do not assert full Rule-7 closure.
+\section{A positive-residue comparison principle}
+
+\begin{lemma}[Paired numerator roots]\label{r7:paired-residues}
+Let $R_s=A_sB_s$ be a differentiable family of monic real polynomials on
+a real parameter interval.  Suppose the roots of $A_s$ are the $\ell$
+low roots $\lambda_1\le\cdots\le\lambda_\ell$, the roots of $B_s$ are the
+$h$ high roots $\eta_1\le\cdots\le\eta_h$, and a fixed open interval
+separates these two root multisets.  Repeated roots are allowed.  Suppose
+\[
+ \partial_sR_s(z)=\gamma_s(-1)^{h-q}
+       \prod_{i=1}^{p}(z-\mu_i)\prod_{j=1}^{q}(z-\nu_j),\qquad
+ \gamma_s>0,\quad p\le\ell,\quad q<h,\quad
+ p+q\le\ell+h-2.                                \tag{PR1}
+\]
+Assume the $\mu_i$ can be matched to distinct members of the low-root
+multiset, with each $\mu_i$ at most its matched root, and the $\nu_j$ can
+be matched to distinct members of the high-root multiset, with each
+$\nu_j$ at least its matched root.  If $p=\ell$, assume in addition that
+at least one low-root matching inequality is strict.  Then the sum of the low roots is
+strictly decreasing in $s$, the sum of the high roots is strictly
+increasing, and the sum of the absolute root distances from any fixed
+point in the separating interval is strictly increasing.
+\end{lemma}
+
+\begin{proof}
+All multisets and matchings in this proof refer to a fixed parameter.
+Let $I_0,J_0$ denote the sets of unmatched low and high indices;
+$J_0$ is nonempty, while $I_0$ can be empty only when $p=\ell$.
+Using the indicated matchings, one has the rational identities
+\begin{align*}
+ \frac{\prod_i(z-\mu_i)}{A_s(z)}
+ &=\prod_{i\in I_0}\frac1{z-\lambda_i}
+   \prod_{i\notin I_0}\left(1+
+       \frac{\lambda_i-\mu_{\mathrm{match}(i)}}{z-\lambda_i}\right),\\
+ \frac{\prod_j(\nu_j-z)}{\prod_j(\eta_j-z)}
+ &=\prod_{j\in J_0}\frac1{\eta_j-z}
+   \prod_{j\notin J_0}\left(1+
+       \frac{\nu_{\mathrm{match}(j)}-\eta_j}{\eta_j-z}\right).
+\end{align*}
+The signs in (PR1) cancel exactly, so $\partial_sR_s/R_s$ is $\gamma_s$
+times the product of these two expressions.  On expansion, it is a sum
+of terms with nonnegative coefficients of the form
+\[
+ \frac1{\prod_{i\in I}(z-\lambda_i)
+          \prod_{j\in J}(\eta_j-z)},\qquad I\supseteq I_0,\quad
+ J\supseteq J_0.                                 \tag{PR2}
+\]
+The term using no added fractions has coefficient one.
+
+Take a positively oriented contour enclosing every low root and no high
+root.  A term with $I=\varnothing$ is analytic inside that contour and
+has zero integral.  For each term (PR2) with $I\ne\varnothing$, its
+contour integral divided by $2\pi i$ is
+the divided difference, at the multiset $(\lambda_i)_{i\in I}$, of
+$f(z)=\prod_{j\in J}(\eta_j-z)^{-1}$.  Every derivative of $f$ is
+strictly positive to the left of its high poles.  Thus this divided
+difference is strictly positive.  The assertion remains true for
+repeated nodes by the confluent divided-difference formula, or by a limit
+from distinct nodes.  If $I_0\ne\varnothing$, the term using no added
+fractions already has positive integral.  If $I_0=\varnothing$, select
+the added fraction from a strict low matching and no other added
+fractions: it has a positive coefficient and one low pole, hence positive
+integral.  All other terms have nonnegative integrals.  Consequently
+\[
+ \frac1{2\pi i}\oint \frac{\partial_sR_s(z)}{R_s(z)}\,dz>0. \tag{PR3}
+\]
+The sum of the low roots, with multiplicity, is
+$(2\pi i)^{-1}\oint zR_s'(z)/R_s(z)\,dz$.  Differentiating and integrating
+by parts therefore shows that its derivative is the negative of (PR3).
+This argument is valid across collisions within a cluster: the contour
+stays away from all roots and the cluster sum remains differentiable.
+Finally, the degree assumption in (PR1) leaves the sum of all roots constant.
+The remaining conclusions follow.
+\end{proof}
+
+\subsection{Two Hermitian interpolations}
+
+\begin{lemma}[A leaf relocation]\label{r7:leaf-interpolation}
+Let $L_0$ be a real symmetric matrix and let $x,y$ be real vectors.  Set
+$v_s=\sqrt{1-s}\,x+i\sqrt{s}\,y$ for $0\le s\le1$.  Then
+\[
+ \det(zI-L_0-v_sv_s^*)
+ =(1-s)\det(zI-L_0-xx^{\mathsf T})
+       +s\det(zI-L_0-yy^{\mathsf T}).             \tag{HI1}
+\]
+In particular all zeros of this affine polynomial family are real.
+If $L_0$ is positive semidefinite, every matrix in the family is positive
+semidefinite.
+\end{lemma}
+
+\begin{proof}
+For real $z$ outside the spectrum of $L_0$, its resolvent is real
+symmetric.  The imaginary cross terms in $v_s^*(zI-L_0)^{-1}v_s$ cancel.
+The determinant lemma gives (HI1); polynomial continuation gives it for
+all $z$.  The matrix itself is Hermitian, and the last assertion follows
+from $v_sv_s^*\succeq0$.
+\end{proof}
+
+For a leaf moved from vertex $u$ to vertex $v$, take $L_0$ to be the
+Laplacian after detaching the leaf $a$, and use
+$x=e_u-e_a$, $y=e_v-e_a$.  This realizes the affine interpolation of the
+two original tree characteristic polynomials without assuming that the
+intermediate matrix is a graph Laplacian.
+
+\begin{lemma}[A degree-preserving two-edge switch]\label{r7:switch-interpolation}
+Suppose two tree edges $uw$ and $va$ disconnect the tree, when removed,
+into a body containing $u,v$ and two disjoint tails rooted at $w,a$.
+Replace these edges by $ua$ and $vw$, preserving every vertex degree.
+The convex combination of the two Laplacian characteristic polynomials
+is the characteristic polynomial of a Hermitian matrix for every
+$0\le s\le1$.
+\end{lemma}
+
+\begin{proof}
+Keep the diagonal degrees and all within-component entries fixed.  Couple
+the body coordinates $(u,v)$ to the tail roots $(w,a)$ by the block
+$-U_s$, with conjugate transpose in the opposite block, where
+\[
+ U_s=\begin{pmatrix}\sqrt{1-s}&i\sqrt{s}\\
+                       i\sqrt{s}&\sqrt{1-s}\end{pmatrix}.
+\]
+This block is unitary.  The endpoints represent the original and switched
+trees, up to diagonal unitary phases on the two tails.
+
+For generic real $z$, eliminate the two tails.  If their scalar resolvent
+entries are $g_w,g_a$, their self-energy on $(u,v)$ is
+$\Sigma_s=U_s\operatorname{diag}(g_w,g_a)U_s^*$.  Its diagonal entries are
+$(1-s)g_w+sg_a$ and $sg_w+(1-s)g_a$; its off-diagonal entries are purely
+imaginary and opposite; and $\det\Sigma_s=g_wg_a$ is constant.  If $G$ is
+the real symmetric $2\times2$ restriction of the body resolvent, then
+\[
+ \det(I-G\Sigma_s)=1-\operatorname{tr}(G\Sigma_s)
+                         +\det G\det\Sigma_s
+\]
+is affine in $s$, since the off-diagonal trace terms cancel.  Multiplying
+by the fixed component determinants proves the claimed characteristic
+identity, first for generic real $z$ and then identically.  The constructed
+matrix is Hermitian, so the entire affine family is real-rooted.
+\end{proof}
+
+If both endpoints are connected trees of order $n$, this Hermitian family
+is also positive semidefinite.  Indeed, its determinant always has the
+root zero and the derivative there is the common nonzero value
+$(-1)^{n-1}n$.  Zero is thus simple throughout.  Starting from the positive
+semidefinite first endpoint, no eigenvalue can become negative without
+another eigenvalue crossing zero, which would contradict simplicity.
+
+\subsection{Continuants and the two exact differences}
+
+Put $g=z(z-5)$, $t=z-1$, $c=g+1-t^2=-3z$, and define
+\[
+ U_{-1}=0,\quad U_0=1,\quad
+ U_j=(g+2)U_{j-1}-t^2U_{j-2}\quad(j\ge1),\qquad
+ F_j=U_j-U_{j-1}.                                \tag{CT1}
+\]
+In particular $U_1=g+2$ and $F_0=1$.  The polynomial $F_j$ is the
+determinant of a length-$j$ core path with diagonal $g+2$, except for
+diagonal $g+1$ at its far endpoint.  The full saturated path-core
+determinant on $k\ge2$ vertices is
+\[
+ \Phi_k=U_k-2U_{k-1}+U_{k-2}.                       \tag{CT2}
+\]
+The elementary continuant addition identity
+$U_{a+b}=U_aU_b-t^2U_{a-1}U_{b-1}$ gives
+\[
+ F_aF_b-F_{a+b}=-cU_{a-1}U_{b-1},\qquad
+ F_r-t^2F_{r-1}=cU_{r-1}.                       \tag{CT3}
+\]
+
+Each $U_j$ has $j$ roots in $(0,1)$ and $j$ roots in $(2,\infty)$.
+Indeed its factors are
+\[
+ z^2+(2\cos\theta_m-5)z+2-2\cos\theta_m,
+ \qquad \theta_m=\frac{m\pi}{j+1},\quad1\le m\le j.
+\]
+Each factor is positive at zero, negative at one and two, and has
+positive leading coefficient.  The two asserted root locations follow.
+The convention $U_0=1$ covers empty segments.
+
+\begin{lemma}[Tripode difference]\label{r7:tripode-difference}
+Let $H=S(p,q,r)$ be the core tripode with positive arm lengths $p,q,r$,
+and let $k=p+q+r+1$.  Then
+\[
+ \det M_{P_k}(z)-\det M_H(z)
+       =9z^2U_{p-1}U_{q-1}U_{r-1}.              \tag{CT4}
+\]
+\end{lemma}
+
+\begin{proof}
+Expansion at the central core vertex gives
+\[
+ \det M_H=(g+3)F_pF_qF_r-t^2
+ (F_{p-1}F_qF_r+F_pF_{q-1}F_r+F_pF_qF_{r-1}).
+\]
+Regarding the fused path as two arms of lengths $p+q$ and $r$ at the
+original center gives
+\[
+ \Phi_k=(g+2)F_{p+q}F_r
+      -t^2(F_{p+q-1}F_r+F_{p+q}F_{r-1}).
+\]
+Substitute (CT1)--(CT3) into their difference.  The result is
+\[
+ cU_{p-1}U_{q-1}(F_r-t^2F_{r-1})
+ =c^2U_{p-1}U_{q-1}U_{r-1},
+\]
+which proves (CT4).
+\end{proof}
+
+\begin{lemma}[A single path-core leaf defect]\label{r7:defect-difference}
+Let $T_i$ be obtained from $\mathcal S(P_k)$ by deleting one leaf at core
+vertex $i$, where the core vertices are numbered along the path.  For
+$1<i<k$, its characteristic polynomial satisfies
+\[
+ \chi_{T_i}(z)-\chi_{T_1}(z)
+   =3z^2(z-1)^{k+1}U_{i-2}U_{k-i-1}.           \tag{CT5}
+\]
+\end{lemma}
+
+\begin{proof}
+Leaf elimination contributes the common factor $(z-1)^{k+1}$.  The
+remaining pencil equals $M_{P_k}(z)+ze_ie_i^{\mathsf T}$, because removing
+one pendant leaf changes its core diagonal from degree four to degree
+three.  Its determinant is $\Phi_k+zF_{i-1}F_{k-i}$.  At the endpoint it is
+$\Phi_k+zF_{k-1}$.  Formula (CT3) gives (CT5).
+\end{proof}
+
+\subsection{All saturated tripode cores}
+
+\begin{theorem}\label{r7:all-tripode-cores}
+For every $p,q,r\ge1$, with $k=p+q+r+1$,
+\[
+ LE\bigl(\mathcal S(S(p,q,r))\bigr)
+     < LE\bigl(\mathcal S(P_k)\bigr),            \tag{TC1}
+\]
+at the original common mean $2-2/(3k+2)$.
+\end{theorem}
+
+\begin{proof}
+Let $u$ be the tripode center, let $v$ be the terminal core vertex on the
+$p$-arm, let $w$ be the first vertex on the $q$-arm, and choose one leaf
+$a$ attached to $v$.  The two-edge switch $uw,va\mapsto ua,vw$ turns the
+saturated tripode into $\mathcal S(P_k)$ and preserves every degree.
+Lemma~\ref{r7:switch-interpolation} supplies an affine real-rooted
+characteristic family $\chi_s$ between these graphs.
+
+At each endpoint the subcubic-core spectral-gap result gives $k$ roots
+below one, $k+2$ roots equal to one, and $k$ roots above two.  The common
+factorization is
+\[
+ \chi_s(z)=(z-1)^{k+2}zR_s(z),\qquad
+ \partial_sR_s=9zU_{p-1}U_{q-1}U_{r-1}.         \tag{TC2}
+\]
+The endpoint signs at every fixed $z\in(1,2]$ agree and are nonzero.
+Their affine combination therefore has no zero in that interval.
+The common zero is simple throughout, as explained after
+Lemma~\ref{r7:switch-interpolation}.  At one, the two reduced determinants
+have the same nonzero sign, since $M_H(1)=D_H-4I$ is negative definite
+for both subcubic cores.  Thus there are exactly $\ell=k-1$ positive low
+roots of $R_s$ below one and $h=k$ high roots above two for all $s$.
+
+Delete the center and all three terminal core vertices from the full
+Hermitian interpolation matrix.  Every varying coupling is incident with
+the center or the chosen terminal, so the resulting principal submatrix
+is fixed.  Its characteristic polynomial is
+\[
+ (z-1)^{k+6}U_{p-1}U_{q-1}U_{r-1}.              \tag{TC3}
+\]
+One way to count the exponent is to note that the $k-4$ remaining core
+vertices form three disjoint interior path segments, each core vertex
+retains two leaves, and the four deleted vertices leave ten isolated
+degree-one diagonal coordinates.  The segment blocks contribute
+$(z-1)^{k-4}$ times the displayed product, and the isolated coordinates
+contribute $(z-1)^{10}$.
+
+Write the $k-4$ low and high roots of this product as
+$\mu_1\le\cdots\le\mu_{k-4}$ and
+$\nu_1\le\cdots\le\nu_{k-4}$.  Cauchy interlacing for deletion of four
+vertices, with the full zero root included, gives
+\[
+ \mu_j\le\lambda_{j+3},\qquad \nu_j\ge\eta_j. \tag{TC4}
+\]
+Here the $\lambda_i$ are the $k-1$ positive low roots and the $\eta_i$
+are the $k$ high roots, both ordered increasingly.  Match the additional
+numerator root zero in (TC2) to $\lambda_3$, match $\mu_j$ to
+$\lambda_{j+3}$, and match $\nu_j$ to $\eta_j$.  There remain two
+unmatched low roots and four unmatched high roots.  For $k=4$ the
+products and the indexed inequalities are empty, and the zero-to-third
+low-root match still applies.
+
+Thus (TC2) satisfies Lemma~\ref{r7:paired-residues}, with
+$p=k-3$, $q=k-4$, and $(-1)^{h-q}=1$.  The high-root sum strictly
+increases.  The common roots zero and one contribute equally to the two
+original energies, whose mean belongs to $(1,2)$.  This proves (TC1).
+\end{proof}
+
+\subsection{Every position of a single missing leaf on a path core}
+
+\begin{theorem}\label{r7:all-single-defects}
+For $k\ge3$ and every $1<i<k$, the trees in
+Lemma~\ref{r7:defect-difference} satisfy
+\[
+ LE(T_i)<LE(T_1)=LE(T_k),                         \tag{SD1}
+\]
+at the original common mean $2-2/(3k+1)$.  Thus the original endpoint
+defect is the unique maximizing position up to reflection within this
+entire single-defect path-core family.
+\end{theorem}
+
+\begin{proof}
+In $T_i$, choose a leaf $a$ at core endpoint one.  Detach it to obtain
+the forest Laplacian $L_0$, then use Lemma~\ref{r7:leaf-interpolation}
+with $x=e_1-e_a$ and $y=e_i-e_a$.  Its endpoints are $T_i$ and $T_1$.
+This supplies a positive semidefinite Hermitian family whose
+characteristic polynomial is the affine endpoint combination.
+
+Both endpoint pencils are $M_{P_k}(z)+ze_je_j^{\mathsf T}$ for their
+respective defect positions.  At one this is negative definite.  At two
+it equals $Q_{P_k}-6I+2e_je_j^{\mathsf T}\prec0$, because
+$Q_{P_k}\prec4I$.  The pencil is convex in $z$, with second derivative
+$2I$, so it is negative definite throughout $[1,2]$.  Leaf elimination
+and inertia therefore give exactly $k$ low roots in $[0,1)$, $k+1$ roots
+equal to one, and $k$ high roots above two.  The affine interpolation
+keeps these counts: its common zero is simple, the reduced endpoint
+signs at one agree, and the endpoint signs throughout $(1,2]$ agree.
+Consequently
+\[
+ \chi_s(z)=(z-1)^{k+1}zR_s(z),\qquad
+ \partial_sR_s=-3zU_{i-2}U_{k-i-1},              \tag{SD2}
+\]
+with $k-1$ positive low roots and $k$ high roots throughout.
+
+Delete the three core coordinates $1,i,k$ from the Hermitian matrix.
+On the remaining coordinates, $v_s$ has only its leaf coordinate,
+equal to $-\sqrt{1-s}-i\sqrt{s}$, of squared modulus one.  Hence the
+principal submatrix is fixed.  Its characteristic polynomial is
+\[
+ (z-1)^{k+4}U_{i-2}U_{k-i-1}.                   \tag{SD3}
+\]
+Indeed there are $k-3$ remaining interior core vertices, each retaining
+two leaves, and seven isolated degree-one diagonal coordinates after
+the deletions.  Each interior segment contributes its $U$ factor and
+one factor $(z-1)$ per core vertex.
+
+Let $\mu_j,\nu_j$ be the increasingly ordered low and high roots of the
+$U$ product, each list of length $k-3$.  Interlacing after deleting
+three coordinates gives
+\[
+ \mu_j\le\lambda_{j+2},\qquad \nu_j\ge\eta_j. \tag{SD4}
+\]
+Match the extra zero root in (SD2) to $\lambda_2$, the $\mu_j$ to
+$\lambda_{j+2}$, and the $\nu_j$ to $\eta_j$.  There is one unmatched
+low root and there are three unmatched high roots; the sign
+$(-1)^{k-(k-3)}=-1$ is exactly the sign in (SD2).
+Lemma~\ref{r7:paired-residues} proves that the high-root sum strictly
+increases.  The common mean lies in $(1,2)$, so (SD1) follows.  Reflection
+of the core gives $T_1\cong T_k$.
+\end{proof}
+
+\subsection{Balancing two missing leaves between the endpoints}
+
+\begin{theorem}\label{r7:balanced-end-defects}
+For $k\ge2$, let $A_k$ be obtained from $\mathcal S(P_k)$ by deleting
+two leaves at one endpoint, and let $B_k$ be obtained by deleting one leaf
+at each endpoint.  At the original common mean $2-2/(3k)$,
+\[
+ LE(A_k)<LE(B_k).                                 \tag{BD1}
+\]
+\end{theorem}
+
+\begin{proof}
+After leaf elimination, both characteristic polynomials have the common
+factor $(z-1)^k$.  Their core determinants are, respectively,
+\[
+ \Phi_k+2zF_{k-1},\qquad
+ \Phi_k+2zF_{k-1}+z^2U_{k-2}.                       \tag{BD2}
+\]
+The second formula follows by expanding the determinant after adding
+$ze_1e_1^{\mathsf T}+ze_ke_k^{\mathsf T}$: the two single minors are
+$F_{k-1}$ and the mixed minor is $U_{k-2}$.
+
+Move one leaf from the nondefective endpoint of $A_k$ to its defective
+endpoint.  Lemma~\ref{r7:leaf-interpolation} gives a positive semidefinite
+Hermitian interpolation from $A_k$ to $B_k$, with affine characteristic
+polynomial.  At one, the two core pencils are negative definite.  At
+two, the negative of the first pencil has diagonal entries $1,4,\ldots,4,5$
+and off-diagonal entries $-1$; the negative of the second has diagonal
+entries $3,4,\ldots,4,3$ and off-diagonal entries $-1$.  Both are positive
+definite by diagonal dominance and connectivity (also when $k=2$).
+Convexity of the pencils in the spectral parameter gives negativity
+throughout $[1,2]$.  As in the preceding proof, the affine family has
+exactly $k$ high roots above two, a simple root zero, and $k-1$ further
+low roots in $(0,1)$ after removing its common factor $(z-1)^k$.
+Write its reduced polynomial as $R_s$; then
+\[
+ \chi_s=z(z-1)^kR_s,\qquad \partial_sR_s=zU_{k-2}. \tag{BD3}
+\]
+
+Delete both endpoint core coordinates from the interpolation matrix.
+The moved leaf has diagonal one in this fixed principal submatrix,
+because the remaining coordinate of its rank-one interpolation vector
+has squared modulus one.  There are $k-2$ interior core coordinates with
+two leaves each, and four isolated degree-one diagonal coordinates.
+Thus this common principal characteristic polynomial is
+\[
+ (z-1)^{k+2}U_{k-2}.                              \tag{BD4}
+\]
+Writing the low and high roots of $U_{k-2}$ as $\mu_j$ and $\nu_j$ in
+increasing order, Cauchy interlacing after deletion of two coordinates
+gives
+\[
+ \mu_j\le\lambda_{j+1},\qquad \nu_j\ge\eta_j. \tag{BD5}
+\]
+Match the numerator root zero in (BD3) to $\lambda_1>0$, and each
+$\mu_j$ to $\lambda_{j+1}$.  All $\ell=k-1$ low roots are matched,
+with at least the zero-to-$\lambda_1$ match strict.  Match $\nu_j$ to
+$\eta_j$, leaving two unmatched high roots.  The derivative has degree
+$2k-3=(\ell+h)-2$ and sign $(-1)^{h-(k-2)}=1$.
+The extended case of Lemma~\ref{r7:paired-residues} therefore applies.
+The high-root sum, and hence the original energy, strictly increases.
+For $k=2$, all $U_0$ root lists are empty and the same strict zero match
+proves the assertion.
+\end{proof}
+
+These are all-parameter comparison theorems for specified original
+subclasses.  They do not reduce every chemical tree to those subclasses,
+and do not by themselves resolve the full three-residue-class assertion
+in Rule~7.
+
+
+% Internal exact proof fragment. This is a proper-subclass theorem, not full Rule 7.
+\section{Every saturated core with the maximal high-root count}
+\label{r7:maximal-count-section}
+
+For a core tree $H$ of order $k$ and maximum degree at most four, put
+\[
+ n=3k+2,\qquad \alpha=2-\frac2n,\qquad
+ \sigma(H)=\#\{\lambda(L_{\mathcal S(H)})>\alpha\}.
+\]
+The leaf Schur complement shows that $\sigma(H)\le k$.
+Here the equality case admits a complete comparison theorem, including
+cores with vertices of degree four.
+
+\begin{theorem}[Fusion in the maximal-count class]
+\label{r7:maximal-count-fusion}
+Suppose $H$ has two pendant core paths of positive lengths $p,q$ at a
+vertex $u$ of core degree $d+2$, where $d\in\{1,2\}$.  Let $H^\pi$
+be obtained by joining those paths: move the first edge of the second
+path from $u$ to the far endpoint of the first.  If $\sigma(H)=k$, then
+\[
+ \sigma(H^\pi)=k,
+ \qquad LE(\mathcal S(H^\pi))>LE(\mathcal S(H)).             \tag{MC1}
+\]
+Both energies use their original common mean $\alpha$.
+Consequently, every nonpath core $H$ with $\sigma(H)=k$ satisfies
+\[
+ LE(\mathcal S(H))<LE(\mathcal S(P_k)).                    \tag{MC2}
+\]
+\end{theorem}
+
+We prove the statement using the paired-residue principle
+(Lemma~\ref{r7:paired-residues}) and the degree-preserving Hermitian
+interpolation (Lemma~\ref{r7:switch-interpolation}).  All root counts needed for these applications are established below.
+Extra unit roots are retained in the low multisets, so the argument does
+not assume that a degree-four core has the subcubic spectral pattern.
+
+\begin{lemma}[A grounded branch and its Kron reduction]
+\label{r7:grounded-kron}
+Let a connected tree have a distinguished vertex of degree three.
+Write its Laplacian, after adding one to that diagonal entry, as
+\[
+ B=\begin{pmatrix}4&-c^{\mathsf T}\\-c&D\end{pmatrix},
+ \qquad c^{\mathsf T}c=3,
+ \qquad K=D-\frac{cc^{\mathsf T}}3.
+\]
+Then $K$ is positive semidefinite with a simple zero eigenvalue.
+For every real $\tau<1$,
+\[
+ n_-(K-\tau I)\ge n_-(B-\tau I),                           \tag{MC3}
+\]
+and for every real $\tau>1$,
+\[
+ 0\le n_+(B-\tau I)-n_+(K-\tau I)\le1.                    \tag{MC4}
+\]
+Furthermore, with $b=z-1$ and
+$w(z)=\langle e,(zI-B)^{-1}e\rangle$ at the distinguished root,
+\[
+ \det(zI-B)(1-bw(z))=-3\det(zI-K).                        \tag{MC5}
+\]
+\end{lemma}
+
+\begin{proof}
+The ordinary branch Laplacian has top-left entry three.  Its Schur
+complement at that positive pivot is $K$.  Congruence therefore gives
+positive semidefiniteness and the same nullity, namely one.
+For $\tau<1$, eliminating the positive pivot $4-\tau>3$ in
+$B-\tau I$ leaves
+\[
+ D-\tau I-\frac{cc^{\mathsf T}}{4-\tau}
+       \succeq K-\tau I,
+\]
+which proves (MC3).  For $1<\tau<4$, the inequality reverses and the
+positive pivot contributes one, giving the upper bound in (MC4).
+For $\tau>4$, the Schur complement is $K-\tau I$ plus a positive
+rank-one matrix, so it again has at most one additional positive
+eigenvalue.  The lower bound follows for every $\tau$ from principal
+interlacing and $K\preceq D$.  At $\tau=4$, use the eventual constant
+strict-positive counts at thresholds decreasing to four from above.
+Finally, the determinant lemma makes the left side of (MC5) equal to
+$\det(zI-B-bee^{\mathsf T})$.  Its top-left entry is the constant
+$-3$, whose elimination gives (MC5).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{r7:maximal-count-fusion}]
+Put $a=z(z-5)$, $b=z-1$, and $M_H=aI+D_H+bA_H$.
+The hypothesis is equivalent to $M_H(\alpha)\prec0$.
+Since $M_H(1)=D_H-4I\preceq0$ and $M_H''(z)=2I$, matrix convexity
+gives
+\[
+ M_H(z)\preceq
+ \frac{\alpha-z}{\alpha-1}M_H(1)
+ +\frac{z-1}{\alpha-1}M_H(\alpha)\prec0
+ \quad(1<z\le\alpha).                                    \tag{MC6}
+\]
+Thus the full tree has exactly $k$ roots above $\alpha$ and no roots
+in $(1,\alpha]$.
+
+Remove the two chosen core paths, leaving a residual rooted core $C$ at
+$u$.  Deleting $u$ divides $C$ into $d$ branches of core orders
+$m_1,\ldots,m_d$, with
+\[
+ m=\sum_jm_j=k-p-q-1.
+\]
+Let $B_j$ be the corresponding full principal Laplacian branch: its
+root has diagonal four, although its actual degree after removing $u$
+is three.  It has $3m_j+1$ vertices.  The branch pencil is a principal submatrix of $M_H(\alpha)$, so $B_j$
+has exactly $m_j$ eigenvalues above $\alpha$.  Its leaf-coordinate
+subspace has dimension $2m_j+1$ and is identically zero for the quadratic
+form $B_j-I$.  Thus $n_+(B_j-I)\le m_j$: there are no roots in
+$(1,\alpha]$.  Moreover, leaf vectors whose sums at each core vertex
+vanish give at least $m_j+1$ unit roots.  The matrix $B_j$ is positive
+definite, because it is an ordinary connected branch Laplacian plus a
+positive diagonal grounding at its root.  After removing $m_j+1$ unit
+roots, its remaining roots consist of $m_j$ low roots in $(0,1]$ and
+$m_j$ high roots above $\alpha$.
+
+Apply Lemma~\ref{r7:grounded-kron} to $B_j$ and call the resulting
+matrix $K_j$.  The compression $D_j$ obtained by deleting its root has
+only $m_j-1$ core coordinates; its leaf-coordinate subspace is identically
+zero for the quadratic form $D_j-I$.  Hence
+$n_+(D_j-I)\le m_j-1$.  As $K_j\preceq D_j$, (MC4) at $\alpha$
+forces $K_j$ to have exactly $m_j-1$ roots above $\alpha$ and no roots
+in $(1,\alpha]$.
+
+Every purely leaf-supported unit eigenvector of $B_j$ remains a unit
+eigenvector of $K_j$: its root coordinate is zero, the root equation
+gives $c^{\mathsf T}y=0$, and hence the Schur correction annihilates it.
+Thus $K_j$ also has at least $m_j+1$ unit roots.  After removing those
+roots, its remaining roots are $m_j$ low roots in $[0,1]$, including
+its simple zero, and $m_j-1$ high roots above $\alpha$.  Extra unit
+roots, if present, belong to these low multisets; they are not canceled.
+
+We now establish the determinant difference and its sign.  With
+$\chi_C=\det M_C$ and $r_C$ its root-deleted principal minor, the
+root expansion gives
+\begin{align*}
+ \det M_H&=\chi_CF_pF_q+
+ r_C\{2F_pF_q-b^2(F_{p-1}F_q+F_pF_{q-1})\},\\
+ \det M_{H^\pi}&=\chi_CF_{p+q}
+              +r_C\{F_{p+q}-b^2F_{p+q-1}\}.
+\end{align*}
+The first coefficient difference is
+$F_{p+q}-F_pF_q=-3zU_{p-1}U_{q-1}$.  The second coefficient
+difference is $-a$ times the first: this also follows by taking $C$ to
+be a singleton, when $\chi_C=a$, $r_C=1$, and both resulting cores are
+the same path.  Thus
+\[
+ \det M_{H^\pi}-\det M_H
+   =-3zU_{p-1}U_{q-1}(\chi_C-ar_C).                       \tag{MC8}
+\]
+Each branch root resolvent $w_j$ in (MC5) is $b$ times the corresponding
+core cofactor ratio.  Expanding at $u$, and clearing the branch leaf
+factors, gives the exact positive-sum identity
+\[
+ b^{m+d}(\chi_C-ar_C)
+   =-3\sum_{j=1}^d\det(zI-K_j)
+                    \prod_{i\ne j}\det(zI-B_i).           \tag{MC9}
+\]
+Indeed $\chi_C/r_C-a=d-b\sum_jw_j=\sum_j(1-bw_j)$,
+while $\prod_j\det(zI-B_j)=b^{m+d}r_C$; apply (MC5) termwise.
+
+At $z=\alpha$, every product on the right of (MC9) has exactly $m-1$
+roots above $\alpha$.  Thus $\chi_C(\alpha)-a(\alpha)r_C(\alpha)$
+has sign $(-1)^m$.  Each $U_j(\alpha)$ has sign $(-1)^j$, so the
+nonzero difference in (MC8) has sign $(-1)^k$, the same sign as
+$\det M_H(\alpha)$.  Hence the target determinant is nonzero and has
+the same sign as the source determinant.
+
+The actual saturated-tree operation is the switch
+$uw,va\mapsto ua,vw$, where $v$ is the first path's far endpoint,
+$w$ starts the second path, and $a$ is one of the three leaves at $v$.
+The difference of the two Laplacians has nonzero eigenvalues $+2,-2$.
+Their above-$\alpha$ counts therefore differ by at most one.  The same
+nonzero characteristic sign at $\alpha$ makes their count difference
+even.  It must be zero, proving $\sigma(H^\pi)=k$.
+
+Let $\chi_t$ be the affine Hermitian characteristic interpolation from
+the source to the target, for $0\le t\le1$.  Its zero is simple
+throughout, and it is positive semidefinite.  Applying (MC6) also to the target, whose count was just proved to be $k$,
+shows that the endpoint signs agree at every point of $(1,\alpha]$, so the interpolation has no roots there.
+The universal unit factor and the remaining factor are
+\[
+ \chi_t(z)=b^{k+2}zR_t(z).                                  \tag{MC10}
+\]
+The factor $b^{k+2}$ divides both endpoint polynomials by leaf
+elimination and hence divides their affine combination.  It is not
+necessary to remove any extra unit roots.  Thus $R_t$ has
+\[
+ \ell=k-1\text{ low roots in }(0,1],\qquad
+ h=k\text{ high roots above }\alpha.                       \tag{MC11}
+\]
+The two clusters have a fixed separating interval $(1,\alpha)$.
+
+For each $j$, remove the guaranteed unit roots and the one zero from the
+corresponding summand in (MC9), defining the monic polynomial $P_j$ by
+\[
+ z b^{m+d}P_j(z)
+   =U_{p-1}(z)U_{q-1}(z)\det(zI-K_j)
+                        \prod_{i\ne j}\det(zI-B_i).        \tag{MC12}
+\]
+The polynomial $P_j$ has $k-4=\ell-3$ low roots in $(0,1]$ and
+$k-4=h-4$ high roots above $\alpha$.  Equations (MC8)--(MC10) simplify to
+\[
+ \partial_tR_t(z)=9z\sum_{j=1}^d P_j(z).                  \tag{MC13}
+\]
+
+It remains to verify the pairings, uniformly in $t$.  Delete from the full
+Hermitian interpolation the center and the two terminal core vertices of
+the chosen paths.  The remaining matrix $Z$ is fixed: all varying
+couplings touched the center or the first terminal.  Its components are
+the interior path segments, isolated unit coordinates, and the branches
+$B_1,\ldots,B_d$.  Replace $B_j$ by $K_j$ and call the result $Z_j'$.
+Its characteristic polynomial is
+\[
+ \det(zI-Z_j')=z b^{k+5}P_j(z).                        \tag{MC14}
+\]
+For clarity, before replacement the path and isolated-leaf factors
+contribute $b^{p+q+6-d}U_{p-1}U_{q-1}$; combining this with (MC12)
+gives (MC14).
+
+Deletion of three coordinates loses at most three roots on either side
+of any threshold.  By (MC3), the replacement cannot decrease the number
+below a threshold less than one.  By (MC4), it loses at most one root
+above a threshold greater than one.  If the low and high roots of $P_j$
+are $\mu_1\le\cdots\le\mu_{\ell-3}$ and
+$\nu_1\le\cdots\le\nu_{h-4}$, respectively, and the roots of $R_t$
+are $\lambda_1\le\cdots\le\lambda_\ell$ and
+$\eta_1\le\cdots\le\eta_h$, these count inequalities give
+\[
+ \mu_i\le\lambda_{i+3},\qquad \nu_i\ge\eta_i.            \tag{MC15}
+\]
+For the low comparison, if $\lambda_{i+3}<\mu_i\le1$, choose a
+threshold strictly between them and below one.  The full matrix would
+then have at least four more roots below it than $Z_j'$, contrary to
+the preceding count bound.  This also covers a numerator root $\mu_i=1$.
+The zero root in $zP_j$ can be matched to $\lambda_3$.
+Thus each summand in (MC13) has two unmatched low roots and four
+unmatched high roots, with positive coefficient and the required sign
+$(-1)^4=1$.  A core admitting this operation has $k\ge4$, so $\ell\ge3$;
+the argument covers the empty-product cases too.
+
+The proof of Lemma~\ref{r7:paired-residues} is linear in
+$\partial_tR_t$.  Apply it termwise to (MC13): each summand contributes
+a strictly positive contour residue.  The low-root sum strictly decreases
+and the high-root sum strictly increases.  The original mean $\alpha$ lies strictly between every low root and
+every high root, so the absolute-value energy formula applies.  All roots
+removed in (MC10) contribute equally.  This proves the strict energy inequality in (MC1).
+
+Finally, every nonpath finite tree has a branching vertex incident with
+at least two pendant paths: choose an end branch vertex in its reduced
+branching skeleton.  A core fusion reduces the number of core leaves by
+one, preserves the order and maximum degree bound, and, by (MC1),
+preserves $\sigma=k$ while strictly increasing LE.  Repetition ends at
+the path, proving (MC2) with strictness for every nonpath source.
+\end{proof}
+
+\begin{corollary}[A condition on the unsaturated core spectrum]
+\label{r7:core-radius-condition}
+If a core tree $H$ of order $k\ge2$ and maximum degree at most four
+satisfies
+\[
+ \lambda_{\max}(L_H)\le6+\frac{2}{3k+2},
+\]
+then $\sigma(H)=k$.  Hence the strict path comparison (MC2) applies
+unless $H$ is already a path.
+\end{corollary}
+
+\begin{proof}
+The signless Laplacian $Q_H=D_H+A_H$ is diagonally similar to $L_H$.
+Writing $b=\alpha-1>0$, one obtains
+\[
+ M_H(\alpha)
+ =bQ_H+(2-\alpha)D_H-\alpha(5-\alpha)I
+ \preceq b\{\lambda_{\max}(Q_H)-(8-\alpha)\}I\preceq0.
+\]
+Equality in the quadratic form for a nonzero vector would require both
+a top eigenvector of the irreducible matrix $Q_H$ and support only on
+degree-four vertices.  Its Perron eigenvector is nonzero at every
+vertex, whereas a finite tree has leaves.  Thus equality is impossible
+and $M_H(\alpha)\prec0$.  Inertia gives $\sigma(H)=k$.
+\end{proof}
+
+The theorem contains all saturated subcubic cores because they have no
+Laplacian eigenvalues in $(1,2]$ and have exactly $k$ eigenvalues above
+two.  It does not cover saturated cores with $\sigma(H)<k$, nor arbitrary
+chemical trees with other degree profiles.  Those are genuine remaining
+parts of the original Rule~7 assertion.
+
+
+% Internal global subclass proof. Concentrated interior defects are excluded.
+\section{Two distinct missing-leaf positions on a path core}
+\label{r7:two-distinct-section}
+
+For $k\ge2$ and $1\le i<j\le k$, let $T_{i,j}$ be obtained from
+$\mathcal S(P_k)$ by deleting one leaf at each of core vertices $i,j$.
+Every such tree has order $3k$.
+
+\begin{theorem}\label{r7:two-distinct-defects}
+At the original common mean $\alpha=2-2/(3k)$,
+\[
+ LE(T_{i,j})\le LE(T_{1,k}),                       \tag{DD1}
+\]
+with equality if and only if $(i,j)=(1,k)$.
+\end{theorem}
+
+We use a version of the grounded-branch comparison allowing a root of
+degree two as well as degree three.
+
+\begin{lemma}\label{r7:general-grounded-kron}
+Suppose $B$ is obtained from the Laplacian of a connected graph by adding
+one to a distinguished diagonal of positive degree $c$.  In coordinates
+with that vertex first, write
+\[
+ B=\begin{pmatrix}c+1&-v^{\mathsf T}\\-v&D\end{pmatrix},
+ \qquad K=D-\frac{vv^{\mathsf T}}c.
+\]
+Then $K\succeq0$ has a simple zero.  For $\tau<1$ and $\tau>1$,
+respectively,
+\[
+ n_-(K-\tau I)\ge n_-(B-\tau I),\qquad
+ 0\le n_+(B-\tau I)-n_+(K-\tau I)\le1.           \tag{DD2}
+\]
+If $b=z-1$ and $\chi_D(z)=\det(zI-D)$, then
+\[
+ \chi_B(z)-b\chi_D(z)=-c\chi_K(z).              \tag{DD3}
+\]
+\end{lemma}
+
+\begin{proof}
+The Schur complement of the positive root pivot $c$ in the ordinary
+connected graph Laplacian is $K$; congruence proves its positive
+semidefiniteness and simple nullity.  For $\tau\ne c+1$, the Schur
+complement at the root of $B-\tau I$ is
+\[
+ K-\tau I+\left(\frac1c-\frac1{c+1-\tau}\right)vv^{\mathsf T}.
+\]
+For $\tau<1$ the pivot and the displayed rank-one coefficient are
+positive.  This gives the first inequality.  For $1<\tau<c+1$ the
+pivot is positive and the coefficient negative; its contribution of one
+and the rank-one change give the upper bound in the second inequality.
+For $\tau>c+1$ the pivot is negative and the coefficient positive,
+again giving that upper bound.  The lower bound follows from principal
+interlacing and $K\preceq D$.  At $\tau=c+1$ it follows by thresholds
+approaching from above.  Finally, subtracting $b\chi_D$ from the root
+expansion of $\chi_B$ replaces the root diagonal of $zI-B$ by the
+constant $-c$.  Its elimination proves (DD3).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{r7:two-distinct-defects}]
+It suffices first to prove
+\[
+ LE(T_{i,j})<LE(T_{1,j})\quad\text{whenever }1<i<j\le k. \tag{DD4}
+\]
+Use $g=z(z-5)$, $b=z-1$, and the continuants $U_r,F_r$ from (CT1).
+The core pencil for $T_{i,j}$ is
+\[
+ M_{P_k}(z)+ze_ie_i^{\mathsf T}+ze_je_j^{\mathsf T}.       \tag{DD5}
+\]
+At one it is negative definite.  At two its negative has off-diagonal
+entries $-1$, diagonal at least two at every internal vertex, and
+diagonal at least three at both endpoints.  It is therefore positive
+definite by irreducible diagonal dominance.  Matrix convexity in $z$
+gives negativity of (DD5) on $[1,2]$.  Leaf elimination and inertia give
+exactly $k$ Laplacian roots in $[0,1)$, $k$ unit roots, and $k$ roots above
+two.  The same holds for $T_{1,j}$.
+
+Move one leaf $a$ from endpoint one in $T_{i,j}$ to core vertex $i$.
+This fills the defect at $i$ and creates the defect at one.  The
+rank-one Hermitian leaf interpolation from
+Lemma~\ref{r7:leaf-interpolation} supplies an affine characteristic
+family from $T_{i,j}$ to $T_{1,j}$.  The matrix is positive semidefinite.
+Its zero is simple and its common unit factor is $b^k$.  As the endpoint
+characteristic signs agree at every point of $(1,2]$, there are no
+intermediate roots there. After dividing by the common unit factor,
+the endpoint values at one are nonzero and have the same sign $(-1)^k$,
+because both endpoint core pencils are negative definite there. Their
+affine combination is therefore nonzero at one. Write
+\[
+ \chi_s(z)=zb^kR_s(z).
+\]
+The reduced polynomial has $\ell=k-1$ positive low roots below one and
+$h=k$ high roots above two throughout the interpolation.
+
+Consider the right core segment $i+1,\ldots,k$, of length $m=k-i$,
+with its retained defect at $j$.  Let $G(z)$ be its inherited core-pencil
+determinant and $G_x(z)$ its minor at the first core vertex $x=i+1$.
+Let $B$ be the corresponding grounded full Laplacian branch.  It has
+$3m$ coordinates, $m$ of them core coordinates and $2m$ leaf coordinates.
+The root degree after disconnecting it from $i$ is
+\[
+ c=\begin{cases}2,&j=i+1,\\3,&j>i+1.\end{cases}
+\]
+Thus $B$ has root diagonal $c+1$ and the Kron reduction $K$ in
+Lemma~\ref{r7:general-grounded-kron} is well defined.  Leaf elimination
+gives
+\[
+ \chi_B=b^mG,\qquad\chi_D=b^{m+1}G_x,
+ \qquad G-b^2G_x=-c\,\chi_K/b^m.                \tag{DD6}
+\]
+
+To compute the full determinant difference, temporarily include only
+the fixed defect at $j$.  Deleting core vertex $i$ gives the minor
+$F_{i-1}G$, whereas deleting core vertex one gives
+$U_{i-1}G-b^2U_{i-2}G_x$.  Since
+$F_{i-1}=U_{i-1}-U_{i-2}$, adding the moving defect yields
+\begin{align*}
+ \det M_{T_{1,j}}-\det M_{T_{i,j}}
+ &=zU_{i-2}(G-b^2G_x)\\
+ &=-c zU_{i-2}\chi_K/b^m.                       \tag{DD7}
+\end{align*}
+This is a polynomial identity; all apparent divisions cancel.
+
+Here is an optional explicit continuant form of the same identity.
+Set $r=j-i-1\ge0$ and $t=k-j\ge0$, so $m=r+t+1$.  Then
+\[
+ G=F_m+zU_rF_t,\qquad G_x=F_{m-1}+zU_{r-1}F_t,
+\]
+where $U_{-1}=0$.  Consequently
+\[
+ G-b^2G_x=-zW_{r,t},\quad
+ W_{r,t}=3U_{r+t}-F_t(U_r-b^2U_{r-1})
+         =\frac{c\chi_K}{zb^m}.                 \tag{DD8}
+\]
+Its leading coefficient is $c$, including the adjacent-defect case
+$r=0$ where $c=2$.
+
+The branch core Schur complement at two is a negative definite principal
+submatrix of (DD5), so $B$ has exactly $m$ roots above two.  Its
+leaf-coordinate subspace bounds the number of roots above one by $m$.
+It is positive definite and has at least $m$ unit roots.  The root-deleted
+matrix $D$ has only $m-1$ core coordinates, so $n_+(D-I)\le m-1$.
+Since $K\preceq D$, (DD2) gives exactly $m-1$ roots of $K$ above two and
+none in $(1,2]$.  The purely leaf-supported unit eigenvectors of $B$
+remain unit eigenvectors of $K$, because the root equation makes their
+inner product with $v$ zero.  Thus $K$ has at least $m$ unit roots as well
+as its simple zero.  The monic polynomial
+\[
+ V(z)=\frac{\chi_K(z)}{zb^m}
+\]
+therefore has $m-1$ low roots in $(0,1]$ and $m-1$ high roots above two.
+For $m=1$, it is the constant one.  Define $P=U_{i-2}V$; it has $k-3$
+roots on each side of the gap.  Equation (DD7) becomes
+\[
+ \partial_sR_s=-c zP(z).                         \tag{DD9}
+\]
+
+Delete the two core coordinates one and $i$ from the full Hermitian
+interpolation.  Its principal matrix $Z$ is fixed: on the remaining
+coordinates the interpolation vector has only the moved-leaf entry,
+of squared modulus one.  The matrix $Z$ consists of the left interior
+segment on $i-2$ core vertices, the grounded right branch $B$, and four
+isolated degree-one diagonal coordinates.  Replacing $B$ by $K$ gives
+$Z'$ with
+\[
+ \chi_{Z'}(z)=zb^{k+2}P(z).                      \tag{DD10}
+\]
+Deleting two coordinates loses at most two low roots at any threshold
+below one, and (DD2) shows that the subsequent replacement loses none.
+At a threshold above two, deletion loses at most two high roots and the
+replacement loses at most one.  Therefore, if $\mu_j,\nu_j$ are the low
+and high roots of $P$ in increasing order and $\lambda_j,\eta_j$ those
+of $R_s$, then
+\[
+ \mu_j\le\lambda_{j+2},\qquad \nu_j\ge\eta_j. \tag{DD11}
+\]
+For a possible $\mu_j=1$, the first inequality follows by choosing a
+threshold strictly below one if the inequality were to fail.
+
+Match the additional numerator root zero in (DD9) to $\lambda_2$, and
+match $\mu_j$ to $\lambda_{j+2}$ and $\nu_j$ to $\eta_j$.  There is one
+unmatched low root and there are three unmatched high roots.  The sign
+of (DD9) is exactly $(-1)^3$, so
+Lemma~\ref{r7:paired-residues} gives strict growth of the high-root sum.
+The original mean lies strictly between every low and high root, proving
+(DD4).
+
+For arbitrary $i<j$, first use (DD4) if $i>1$.  Then, if $j<k$, reflect
+the path and apply (DD4) again to move that remaining defect to the other
+endpoint while the first endpoint defect stays fixed.  At least one
+strict step occurs unless the original pair was already $(1,k)$.
+This proves (DD1), including its equality assertion.  For $k=2$, the
+only pair is $(1,2)$, so the statement is immediate.
+\end{proof}
+
+The theorem concerns two distinct defective core vertices.  It does not
+include a double defect at an internal core vertex; that degree-two
+internal vertex can change the high-root count and requires a separate
+argument.
+
+
+
+% Internal proof fragment.  Both finite certificate interfaces below have
+% been replayed successfully; their complete programs belong in the appendix.
+\section{A uniform gap for an internal double defect}
+\label{r7:internal-double-section}
+
+Write $E_c(T)=\sum_{j=1}^{|T|}|\lambda_j(L_T)-c|$ and
+$\alpha_n=2-2/n$, so that $LE(T)=E_{\alpha_n}(T)$.
+For integers $p,q\ge1$, put $k=p+q+1$ and let $T_{p,q}$ be
+the saturated path-core tree $\mathcal S(P_k)$ with both pendant
+leaves at its $(p+1)$st core vertex deleted.  Its order is $3k$.
+Let $Q_{3k}$ be the tree obtained instead by deleting one pendant leaf
+at each endpoint of the saturated core.  Thus $Q_{3k}$ is precisely
+the order-$3k$ family displayed in the original Rule~7.
+
+\begin{theorem}\label{r7:internal-double-defect}
+For every pair of integers $p,q\ge1$,
+\[
+ LE(Q_{3(p+q+1)})-LE(T_{p,q})>\frac1{32}.
+\]
+\end{theorem}
+
+The proof has a finite interval-arithmetic component with an explicit
+analytic tail.  In particular, the finite computations below are not an
+extrapolation in either arm length.
+
+\paragraph{The exact determinant ratio.}
+Keep the continuants $U_{-1}=0$, $U_0=1$, and
+\[
+ b=z-1,\qquad g=z(z-5),\qquad
+ U_j=(g+2)U_{j-1}-b^2U_{j-2}.
+\]
+The uniform-leaf spectrum underlying the first identity is already
+contained in Rojo's caterpillar framework~\cite{Rojo}. We record
+the determinant calculation here for the comparison. Leaf elimination
+and the continuant addition identity give
+\begin{align}
+ \chi_{Q_{3k}}(z)&=z(z-3)b^kU_{k-1}(z),\label{r7:CI1}\\
+ \chi_{Q_{3k}}(z)-\chi_{T_{p,q}}(z)
+ &=z^2b^k\bigl(U_{p+q-1}(z)-6U_{p-1}(z)U_{q-1}(z)\bigr).
+ \label{r7:CI2}
+\end{align}
+For clarity, the first identity also follows by replacing the two
+endpoint diagonal entries in the saturated core pencil by $g+2+b$:
+\[
+ U_k+2bU_{k-1}+b^2U_{k-2}=z(z-3)U_{k-1}.
+\]
+For the second, the internal double deletion changes the saturated
+core determinant by $2zF_pF_q$, where $F_j=U_j-U_{j-1}$; substituting
+$F_pF_q-F_{p+q}=3zU_{p-1}U_{q-1}$ and the continuant recurrence gives
+\eqref{r7:CI2}.  These are polynomial identities, including at values
+where a quotient used below would have a removable singularity.
+
+Set $z=2+iy$, $y\ge0$, and define
+\begin{equation}\label{r7:CI3}
+ \tau=\frac{g+2}{b}=z-4-\frac2{z-1},\qquad
+ \rho+\rho^{-1}=\tau,\qquad |\rho|<1.
+\end{equation}
+The branch is uniquely determined because $\operatorname{Re}\tau<-2$.
+Explicitly,
+\[
+ \rho=\frac{\tau+\sqrt{\tau^2-4}}2
+      =\frac2{\tau-\sqrt{\tau^2-4}},
+\]
+where the square root is principal.  At $y=0$ it gives
+$\rho=\sqrt3-2$, and replacing $y$ by $-y$ conjugates $\rho$.
+The closed form of the continuants is
+\begin{equation}\label{r7:CI4}
+ U_j=b^j\rho^{-j}\frac{1-\rho^{2j+2}}{1-\rho^2}.
+\end{equation}
+Introduce the following quantities, all depending on $y$:
+\[
+ \begin{aligned}
+ A&=\rho^{2p},\quad B=\rho^{2q},\quad
+ r=\frac\rho b,\quad C=\frac{6r^2}{1-\rho^2},\quad
+ \\
+ d&=\frac z{z-3},\quad
+ D=r(1-\rho^2)+C(1+\rho^2),\quad
+ R_\infty=1-d(r-C).
+ \end{aligned}
+\]
+Equations \eqref{r7:CI1}--\eqref{r7:CI4} yield the exact ratio
+\begin{equation}\label{r7:CI5}
+ R_{p,q}(y):=\frac{\chi_{T_{p,q}}(2+iy)}{\chi_{Q_{3k}}(2+iy)}
+ =R_\infty-d\frac{C(A+B)-DAB}{1-\rho^2AB}.
+\end{equation}
+Indeed, the quotient of continuants inside \eqref{r7:CI2} equals
+\[
+ \frac{r(1-AB)-C(1-A)(1-B)}{1-\rho^2AB}.
+\]
+The one-arm limiting ratio is
+\begin{equation}\label{r7:CI6}
+ R_{\infty,q}=R_\infty-dC\rho^{2q},\qquad
+ R_{p,q}-R_{\infty,q}
+ =-dA\frac{C-DB+C\rho^2B^2}{1-\rho^2AB}.
+\end{equation}
+
+\begin{lemma}\label{r7:rho-bounds}
+For every $y\ge0$, with $s=1+y^2$,
+\[
+ |\rho|<\frac13,\qquad |\rho|\le\frac1{\sqrt{s}}.
+\]
+The second inequality is strict when $y>0$.
+\end{lemma}
+\begin{proof}
+Put $w=y^2$.  The real and imaginary parts of $\tau$ are
+\[
+ X=-\frac{2(w+2)}{w+1},\qquad
+ Y=\frac{y(w+3)}{w+1}.
+\]
+Under $\rho\mapsto\rho+\rho^{-1}$, the circle $|\rho|=a<1$
+maps to the ellipse with semiaxes $a+a^{-1}$ and $a^{-1}-a$.
+The smaller-modulus root lies in $|\rho|<a$ exactly when $\tau$
+lies outside that ellipse.  For $a=1/3$,
+\[
+ \frac{X^2}{(10/3)^2}+\frac{Y^2}{(8/3)^2}-1
+ =\frac{225w^3+326w^2+1129w+704}{1600(w+1)^2}>0.
+\]
+For $w>0$ and $a=(1+w)^{-1/2}$, the corresponding ellipse
+expression is $1+9/w>1$.  At $y=0$, the second bound follows
+already from $|\rho|<1/3<1$.
+\end{proof}
+
+\begin{lemma}[An integrable uniform arm-length error]\label{r7:ratio-tail}
+Set
+\[
+ M=8,\qquad \varepsilon=9^{1-M}=\frac1{4782969},\qquad
+ e(y)=\varepsilon\left(
+ \frac{615}{364(1+y^2)^2}
+ +\frac{15}{182(1+y^2)^{3/2}}\right).
+\]
+If $p\ge8$ and $q\ge1$, then
+\[
+ |R_{p,q}-R_{\infty,q}|\le e(y).
+\]
+If both $p,q\ge8$, then
+\[
+ |R_{p,q}-R_\infty|\le2e(y).
+\]
+\end{lemma}
+\begin{proof}
+Lemma~\ref{r7:rho-bounds} gives, for $p\ge8$ and $q\ge1$,
+\[
+ \begin{gathered}
+ |A|\le\frac\varepsilon s,\quad |B|\le\frac19,\quad
+ |r|\le\frac1{3\sqrt s},\quad |C|\le\frac3{4s},\quad
+ |d|\le2,\\
+ |D|\le\frac{10}9(|r|+|C|),\quad
+ |1-\rho^2AB|\ge\frac{728}{729}.
+ \end{gathered}
+\]
+For the first inequality, use one factor $|\rho|^2\le1/s$ and
+the remaining $p-1$ factors $|\rho|^2\le1/9$.
+Substitution in \eqref{r7:CI6} gives
+\[
+ |R_{p,q}-R_{\infty,q}|
+ \le |A|\left(\frac{205}{91}|C|+\frac{45}{182}|r|\right)
+ \le e(y).
+\]
+If also $q\ge8$, then
+$|R_{\infty,q}-R_\infty|=|dCB|\le3\varepsilon/(2s^2)\le e(y)$.
+The triangle inequality proves the second assertion.
+\end{proof}
+
+\paragraph{From determinant ratios to energy.}
+For real-rooted monic polynomials of the same degree, the elementary
+identity
+\[
+ \int_0^\infty\log\frac{y^2+a^2}{y^2+b^2}\,dy
+   =\pi(|a|-|b|)
+\]
+gives, after adding over their roots,
+\begin{equation}\label{r7:CI7}
+ \Delta_{p,q}:=E_2(Q_{3k})-E_2(T_{p,q})
+ =-\frac2\pi\int_0^\infty\log|R_{p,q}(y)|\,dy.
+\end{equation}
+An isolated zero at $y=0$ is harmless for this identity.  The finite
+cases below are checked directly, while the limiting-ratio comparisons
+give a uniform nonzero modulus whenever an arm is at least $8$.
+For any limiting ratio $R_*$ used below, write
+\[
+ \Delta_*=-\frac2\pi\int_0^\infty\log|R_*(y)|\,dy.
+\]
+
+\begin{lemma}\label{r7:log-tail}
+Suppose the limiting ratio in question satisfies $|R_*(y)|\ge1/4$
+for all $y\ge0$.  Then
+\begin{align*}
+ |\Delta_{p,q}-\Delta_{\infty,q}|&<8\varepsilon
+    &&(p\ge8),\\
+ |\Delta_{p,q}-\Delta_\infty|&<16\varepsilon
+    &&(p,q\ge8).
+\end{align*}
+\end{lemma}
+\begin{proof}
+We have $2e(y)\le2e(0)<4\varepsilon<1/8$.
+If $|R-R_*|\le e(y)$, then
+\[
+ \left|\log|R|-\log|R_*|\right|
+ \le8e(y),
+\]
+because $|R/R_*-1|\le4e(y)<1/2$ and
+$|\log|1+u||\le |u|/(1-|u|)\le2|u|$ for $|u|\le1/2$.
+With $2e(y)$ the bound becomes $16e(y)$.
+Finally,
+\[
+ \int_0^\infty e(y)\,dy
+ =\varepsilon\left(\frac{615\pi}{1456}+\frac{15}{182}\right),
+\]
+so that the first energy error is at most
+\[
+ \frac{16}{\pi}\int_0^\infty e(y)\,dy
+ =\frac{615+120/\pi}{91}\varepsilon<8\varepsilon.
+\]
+The second is less than $16\varepsilon$.
+\end{proof}
+
+\paragraph{The infinite-integral tail and finite certificate interface.}
+The eight limiting functions required are
+\begin{equation}\label{r7:CI8}
+ R_\infty,\quad R_{\infty,1},\quad\ldots,\quad R_{\infty,7}.
+\end{equation}
+For any of these and $y\ge4$, Lemma~\ref{r7:rho-bounds} gives
+$|r|\le s^{-1}$, $|C|\le27/(4s^2)$, and
+\begin{equation}\label{r7:CI9}
+ |R_*-1|\le\frac2s+\frac{27}{2s^2}+\frac{27}{2s^3}
+ <\frac3s<\frac15.
+\end{equation}
+Consequently $|R_*|>4/5$ on $[4,\infty)$, and for $Y\ge4$,
+\begin{equation}\label{r7:CI10}
+ \frac2\pi\int_Y^\infty|\log|R_*||\,dy
+ <\frac{15}{2\pi}\int_Y^\infty\frac{dy}{1+y^2}
+ <\frac5{2Y}.
+\end{equation}
+Thus a global modulus bound requires interval verification only on
+$[0,4]$, and an integral truncated at $Y=2048$ has the explicit
+absolute error $5/4096$.
+
+The two complete certificate programs in Appendices~\ref{r7:finite-code}
+and~\ref{r7:limit-code}
+establish the following finite statements:
+\begin{enumerate}
+ \item For every function in \eqref{r7:CI8}, closed dyadic intervals
+ cover $[0,4]$ and directed Arb arithmetic gives $|R_*|>1/4$
+ on every interval.  Directed complex integration gives
+ \[
+  -\frac2\pi\int_0^{2048}\log|R_*|\,dy-\frac5{4096}
+  >\frac1{30}.
+ \]
+ The program uses $100$-bit Arb arithmetic and the conjugate product
+ \[
+ -\frac1\pi\log\bigl(R_*(2+iy)R_*(2-iy)\bigr)
+ \]
+ as its analytic integrand; here the notation $R_*(z)$ means that
+ the defining rational and square-root expressions are evaluated at
+ $z$, before setting $z=2+iy$.  On the real integration axis this
+ product is $|R_*(2+iy)|^2>0$.  Analytic square-root and logarithm
+ flags are passed to the interval integrator.  Its segments are
+ $0,1/4,1/2,1,2,4,8,\ldots,2048$; it accepts only finite enclosures,
+ checks that the imaginary enclosure contains zero, and compares the
+ directed real lower bound after subtracting the analytic tail with
+ $1/30$.
+ \item For all $1\le p\le q\le7$, exact rational inertia bisection
+ of the two integer Laplacian matrices proves $\Delta_{p,q}>1/30$.
+ There are $28$ such cases.  Their smallest certified lower bound is
+ \[
+  \frac{38879865}{1073741824}>\frac1{30}.
+ \]
+ No floating-point eigenvalues are used in these finite comparisons.
+\end{enumerate}
+The limit program in Appendix~\ref{r7:limit-code} requires
+\texttt{python-flint} (Arb). The finite program in
+Appendix~\ref{r7:finite-code} uses the Python standard library.
+The exact formulas, all truncation constants, and every
+inequality to be certified have been specified above.  These finite
+checks close the interval and small-arm parts of the proof.
+
+\begin{proof}[Proof of Theorem~\ref{r7:internal-double-defect}]
+Equations \eqref{r7:CI9}--\eqref{r7:CI10} and the first certificate
+give $|R_*|>1/4$ on the whole half-line and $\Delta_*>1/30$ for
+all eight limiting ratios.  If $p,q<8$, symmetry and the second
+certificate give $\Delta_{p,q}>1/30$.  If exactly one arm is at
+least $8$, use the corresponding one-arm limit and
+Lemma~\ref{r7:log-tail}.  If both arms are at least $8$, use
+$R_\infty$.  These cases exhaust all $p,q\ge1$ and yield
+\begin{equation}\label{r7:CI11}
+ \Delta_{p,q}>\frac1{30}-\frac{16}{4782969}>\frac1{32}.
+\end{equation}
+
+It remains to return to the original mean $\alpha_{3k}$; this step
+does not assume an unproved eigenvalue count for $T_{p,q}$.
+By \eqref{r7:CI1}, $Q_{3k}$ has exactly $k$ eigenvalues above $2$
+and none in $(1,2]$: the additional root is $3$, and $U_{k-1}$
+has $k-1$ roots in $(0,1)$ and $k-1$ roots above $2$.
+The principal submatrix of $L_{T_{p,q}}$ on its $2k$ pendant leaves
+is the identity.  Cauchy interlacing therefore gives
+\[
+ N_{>c}(T_{p,q})\le k\qquad(c>1).
+\]
+The function $E_c(Q_{3k})-E_c(T_{p,q})$ is continuous and piecewise
+linear, with derivative almost everywhere on $[\alpha_{3k},2]$
+equal to
+\[
+ 2\bigl(N_{>c}(T_{p,q})-k\bigr)\le0.
+\]
+Since $\alpha_{3k}>1$, its value at the original mean is at least
+its value at $2$.  Equation~\eqref{r7:CI11} proves the theorem.
+\end{proof}
+
+\subsection{All chemical caterpillars with the smallest possible core}
+\label{r7:minimal-core-section}
+
+For a tree of order at least $3$, its core will mean the induced
+subtree on its nonleaf vertices.  This terminology refers to this
+single deletion of the original leaves, not to repeated leaf pruning.
+For $n\ge6$, let $Q_n$ be the original Rule~7 tree: its core is
+$P_k$, where $k=\lceil(n-2)/3\rceil$, its internal core vertices
+each have two pendant leaves, and its two core endpoints have
+respectively $(2,2)$, $(3,2)$, or $(3,3)$ pendant leaves when
+$n=3k$, $3k+1$, or $3k+2$.
+
+\begin{theorem}\label{r7:minimum-core-caterpillars}
+Let $n\ge6$.  Among all $n$-vertex chemical caterpillars with
+exactly $k=\lceil(n-2)/3\rceil$ nonleaf vertices, $Q_n$ is the
+unique Laplacian-energy maximizer, up to graph isomorphism.
+\end{theorem}
+\begin{proof}
+If a chemical tree has $k$ nonleaf vertices and $n-k$ leaves, then
+its degree sum gives
+\[
+ 2n-2\le4k+(n-k),\qquad n\le3k+2.
+\]
+Thus the indicated $k$ is the smallest possible number of nonleaf
+vertices, and $Q_n$ realizes it.
+For a caterpillar with this core order, number its path-core vertices
+$1,\ldots,k$.  Let
+\[
+ \delta_i=4-d_{P_k}(i)-a_i\ge0,
+\]
+where $a_i$ is the number of leaves attached to core vertex $i$.
+Its order is
+\[
+ n=k+\sum_i a_i=3k+2-\sum_i\delta_i.
+\]
+Therefore the total deficit is $0$, $1$, or $2$.
+The case of total deficit $0$ is exactly $Q_{3k+2}$.
+For total deficit $1$, Theorem~\ref{r7:all-single-defects} moves
+the sole defect to a core endpoint, with strict improvement unless
+it is already at an endpoint; these two endpoint choices are
+isomorphic and give $Q_{3k+1}$.  If $k=2$, there are no internal
+positions and the same conclusion is immediate.
+For total deficit $2$, two distinct defective vertices are covered
+by Theorem~\ref{r7:two-distinct-defects}.  A double defect at one
+endpoint is strictly inferior by
+Theorem~\ref{r7:balanced-end-defects}, and a double defect at an
+internal vertex is strictly inferior by
+Theorem~\ref{r7:internal-double-defect}.  The sole maximizing
+profile is one defect at each endpoint, namely $Q_{3k}$.
+Every possible nonnegative deficit profile of total at most $2$
+has been included, and all asserted strictness statements are for
+the unchanged mean-centered energy at the common order.
+\end{proof}
+
+Theorem~\ref{r7:minimum-core-caterpillars} is an all-order theorem
+for the stated class.  It does not assert that a maximizer among
+all chemical trees must have the smallest possible core, or that
+its core must be a path.  Those are additional reductions required
+for the full original Rule~7.
+\section{Exact obstructions to unrestricted transfer}
+\label{r7:obstructions}
+
+The preceding theorems require the hypotheses that are stated in them.
+Two exact examples identify why tempting stronger claims cannot be
+inserted into a proof of (R7).
+
+\subsection{Degree majorization does not order the maxima}
+
+Let $T=Q_6$ be the double star with two leaves at each center. Let $U$
+be obtained by subdividing one edge of the four-leaf star. Their sorted
+degree sequences are respectively
+\[
+ (3,3,1,1,1,1),\qquad (4,2,1,1,1,1).
+\]
+The second strictly majorizes the first. Each sequence determines a
+unique tree, since the two nonleaf vertices must be adjacent. Nevertheless,
+\[
+ LE(T)>LE(U). \tag{O1}
+\]
+Indeed,
+\[
+ \chi_T(z)=z(z-1)^2(z-3)(z^2-5z+2),\qquad
+ \chi_U(z)=z(z-1)^2f(z),\quad f(z)=z^3-8z^2+16z-6.
+\]
+The cubic has one root $r$ in $(0,1)$, one in $(2,3)$, and one in
+$(5,6)$, by its signs at the six endpoints. At the original mean $5/3$,
+\[
+ LE(T)=\frac{13+3\sqrt{17}}3,\qquad LE(U)=\frac{28}3-2r.
+\]
+Put $b=(5-\sqrt{17})/2\in(0,1)$. Since
+$f(z)=(z-3)(z^2-5z+2)-z$, we have $f(b)=-b<0$. Also
+$f'(z)=3z^2-16z+16\ge3$ for $0\le z\le1$. Thus $r>b$, and the
+difference of energies is $2(r-b)>0$. This rules out monotonicity of
+the ordinary-LE maximum under degree-sequence majorization even at
+order six. It agrees with the Rule-7 candidate.
+
+\subsection{A 56-vertex obstruction to arbitrary core fusion}
+
+Consider the 18-vertex core $H$ with edge set
+\[
+\begin{split}
+ E(H)=\{&(0,1),(0,13),(0,9),(0,17),(1,8),(1,2),(1,6),\\
+ &(2,3),(2,4),(2,5),(6,7),(9,10),(9,11),(9,12),\\
+ &(13,16),(13,14),(13,15)\}.
+\end{split} \tag{O2}
+\]
+The vertex labels agree with Figure~\ref{r7:obstruction-figure}; the
+same pair list is used in Appendix~\ref{r7:finite-code}.
+Let
+\[
+ E(H^\pi)=E(H)\setminus\{(1,6)\}\cup\{(8,6)\}.
+\]
+This is a pendant-core-path fusion at vertex 1, joining the paths
+$1,8$ and $1,6,7$. Both saturated graphs have 56 vertices.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=.85cm,y=.85cm,
+ v/.style={circle,draw=ink,fill=white,inner sep=1.6pt,font=\scriptsize},
+ every path/.style={line width=.65pt}]
+\foreach \id/\x/\y in
+ {0/0/0,1/2/0,13/-2/-1.4,9/-2/1.4,17/0/-1.4,
+ 8/2/1.6,2/4/0,6/2/-1.6,7/3.6/-1.6,
+ 3/5.6/1,4/5.6/0,5/5.6/-1,
+ 10/-3.6/2.4,11/-3.6/1.4,12/-3.6/.4,
+ 16/-3.6/-.6,14/-3.6/-1.6,15/-3.6/-2.6}
+ {\node[v] (v\id) at (\x,\y) {\id};}
+\foreach \u/\v in {0/1,0/13,0/9,0/17,1/8,1/2,2/3,2/4,2/5,
+ 6/7,9/10,9/11,9/12,13/16,13/14,13/15}
+ {\draw[ink] (v\u)--(v\v);}
+\draw[red!70!black,line width=1pt] (v1)--(v6);
+\draw[teal,densely dashed,line width=1pt] (v8) to[bend left=32] (v6);
+\end{tikzpicture}
+\caption{The obstruction core $H$. The fusion removes the red edge and
+adds the dashed edge. Saturation attaches enough leaves to make every
+displayed vertex have degree four. The resulting full trees are compared
+at their original common mean $55/28$.}
+\label{r7:obstruction-figure}
+\end{figure}
+
+\begin{proposition}[Exact failure outside the maximal-count class]
+\label{r7:exact-obstruction}
+For the cores in (O2),
+\[
+ -\frac{29}{10000}
+ <LE(\mathcal S(H^\pi))-LE(\mathcal S(H))
+ <-\frac7{2500}<0. \tag{O3}
+\]
+Both above-mean counts equal 17, whereas the core order is 18.
+Moreover,
+\[
+ LE(Q_{56})-LE(\mathcal S(H))>\frac43. \tag{O4}
+\]
+Thus this example is not a counterexample to Rule 7.
+\end{proposition}
+
+\begin{proof}[Exact certificate proof]
+Appendix~\ref{r7:finite-code} reconstructs the two graphs and $Q_{56}$
+from their integer edge lists. The full-graph fusion exchanges one leaf
+of vertex 8 with the branch starting at vertex 6, so every full-graph
+vertex degree is preserved. The program evaluates the inertia of
+$L-tI$ by exact rational congruence. At a nonzero pendant pivot $d$ it
+updates its neighbor by $-1/d$; at a zero pendant pivot it removes the
+$2\times2$ block
+$\left(\begin{smallmatrix}0&-1\\-1&d\end{smallmatrix}\right)$,
+whose inertia is $(1,1,0)$ and whose inverse has bottom-right entry
+zero. The remaining tree matrix is therefore unchanged in that case.
+
+The eigenvalues lie in $[0,8]$, since the maximum degree is four.
+Bisection by these exact inertia counts encloses all eigenvalues above
+$\alpha=55/28$ in rational intervals of width at most $2^{-30}$.
+No numerical root approximation is used. If $s$ roots lie above $c$,
+their sum $S$ gives the exact identity
+\[
+ E_c(T):=\sum_j|\lambda_j-c|
+ =2(S-sc)+nc-2(n-1). \tag{O5}
+\]
+At $c=\alpha$, the last two terms cancel. The certificate gives
+\[
+ -\frac{24691407}{8589934592}
+ \le LE(\mathcal S(H^\pi))-LE(\mathcal S(H))
+ \le-\frac{10802311}{3758096384},
+\]
+and
+\[
+ LE(Q_{56})-LE(\mathcal S(H))
+ \ge\frac{20068238775}{15032385536}.
+\]
+Exact rational comparison proves (O3)--(O4). The corresponding strictly
+above-mean counts, checked by the same congruence, are $17,17,18$.
+\end{proof}
+
+The obstruction pinpoints a real restriction in
+Theorem~\ref{r7:maximal-count-fusion}; a monotone-fusion argument valid
+for every saturated core is false. It does not preclude a different
+global comparison that tolerates local energy decreases.
+
+\section{Verification record and the remaining Rule-7 gap}
+\label{r7:boundary}
+
+\subsection{What the computations certify}
+
+The main fusion theorem, the single-defect theorem, the balanced-endpoint
+theorem, and the two-distinct-defect theorem have analytic proofs for all
+their permitted integer parameters. Exact symbolic reconstruction of
+representative characteristic identities and independent review of the
+root-pairing inequalities were used to detect transcription errors; those
+finite checks are not hypotheses of the analytic theorems.
+
+The internal-double-defect theorem has a separate computer-assisted
+step. Its finite checker uses Python's standard-library rational
+arithmetic only. The 28 cases $1\le p\le q\le7$ all give a center-two
+gap larger than $1/30$; the least reported rational lower endpoint is
+$38879865/1073741824$. The second checker uses python-flint 0.9.0 at
+100-bit precision and Arb's outward ball bounds~\cite{Johansson,Integration,Flint}.
+It validates the modulus on all of $[0,4]$ by closed dyadic interval
+subdivision, integrates the analytic product of conjugate-line ratios
+to 2048, and subtracts the proved tail bound $5/4096$. All eight
+resulting lower bounds exceed $1/30$. The analytic truncation error is
+less than $16/4782969$, so the remaining infinitely many pairs have
+gap exceeding $1/32$. Both complete programs appear below.
+
+The use of ball arithmetic is explicit. Ordinary floating-point
+sampling is not used to certify an integral sign, and the programs do
+not treat a tolerance or a displayed decimal as a proof bound. This is
+a reproducible computer-assisted mathematical proof within the stated
+software arithmetic model; it is not a proof-assistant formalization.
+
+Large exploratory searches also guided the choice of statements.
+They included over two million terminal-fusion comparisons and
+1,500,963 near-saturated profiles in the discovery runs. These finite
+experiments supplied no counterexample to the original candidate and
+helped isolate the 56-vertex transfer obstruction. They are not used
+to assert (R7), to close an omitted parameter range, or to establish
+historical priority.
+
+\subsection{G1--G6 assessment}
+
+The requested success conditions are assessed for the \emph{original}
+problem, not for a newly defined replacement.
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.10\linewidth}p{.22\linewidth}X@{}}
+\toprule
+Gate & Status & Evidence and precise limit\\\midrule
+G1 & Established & The original 2007 Rule 7 and Figure 6 identify the
+existing named target.\\
+G2 & Retained & All final comparisons use the original $Q_n$, chemical
+trees, and mean-centered $LE$. Subclass results are labeled as such.\\
+G3 & Not certified & No exact prior solution was located in the primary
+sources inspected. This does not establish the absence of one.\\
+G4 & Not met for Rule 7 & Complete proofs are supplied for (T3) and
+(T5), including the infinite tails in the latter. General saturated
+low-count cores and other degree profiles remain untreated.\\
+G5 & Substantive subclass comparisons & Real-rootedness, matched-root
+inequalities, a strict residue sign, and uniform error bounds produce
+actual energy inequalities beyond determinant identities. A new
+full-range Rule-7 theorem is not obtained.\\
+G6 & Not certified & No assertion of firstness or absence of an
+equivalent earlier proof is made.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The unresolved reductions}
+
+For $n=3k+2$, even saturated cores with $\sigma(H)<k$ still require
+a comparison with $Q_n$. Proposition~\ref{r7:exact-obstruction} shows
+why the proved monotone transformation cannot simply be extended to
+that class. For orders $3k$ and $3k+1$, branching cores with one or two
+missing leaves are not covered by the path-core theorem. Finally,
+arbitrary chemical trees can have more than $\lceil(n-2)/3\rceil$
+nonleaf vertices. Neither degree majorization nor an unproved
+saturation principle is used to discard them.
+
+Consequently, the manuscript supplies two rigorous unbounded subclass
+maxima, a transferable comparison mechanism, and an exact obstruction
+to a stronger proposed mechanism. The statement quantified over all
+chemical trees remains an open step in this research attempt. The
+present text cannot be cited as a proof, refutation, or priority claim
+for original Rule 7.
+
+\clearpage
+{\small
+\begin{thebibliography}{99}
+\bibitem{RG}
+S. Radenkovi\'c and I. Gutman,
+Total $\pi$-electron energy and Laplacian energy: How far the analogy goes?,
+\emph{Journal of the Serbian Chemical Society} 72 (2007), 1343--1350.
+\href{https://doi.org/10.2298/JSC0712343R}{doi:10.2298/JSC0712343R}.
+Rule 7 and Figure 6 are on printed page 1349.
+
+\bibitem{Rojo}
+O. Rojo, Line graph eigenvalues and line energy of caterpillars,
+\emph{Linear Algebra and its Applications} 435 (2011), 2077--2086.
+\href{https://doi.org/10.1016/j.laa.2011.03.064}{doi:10.1016/j.laa.2011.03.064}.
+
+\bibitem{AMW}
+E. O. D. Andriantiana, V. Razanajatovo Misanantenaina, and S. Wagner,
+Extremal trees with fixed degree sequence,
+\emph{Electronic Journal of Combinatorics} 28(1) (2021), P1.1.
+\href{https://doi.org/10.37236/9770}{doi:10.37236/9770}.
+
+\bibitem{JYZ}
+Y.-L. Jin, Y.-N. Yeh, and X.-D. Zhang,
+Laplacian coefficient, matching polynomial and incidence energy of trees
+with described maximum degree,
+\emph{Journal of Combinatorial Optimization} 31 (2016), 1345--1372.
+\href{https://doi.org/10.1007/s10878-015-9977-4}{doi:10.1007/s10878-015-9977-4}.
+\href{https://arxiv.org/abs/1512.01333}{arXiv:1512.01333}.
+
+\bibitem{F11}
+E. Fritscher, C. Hoppen, I. Rocha, and V. Trevisan,
+On the sum of the Laplacian eigenvalues of a tree,
+\emph{Linear Algebra and its Applications} 435 (2011), 371--399.
+\href{https://doi.org/10.1016/j.laa.2011.01.036}{doi:10.1016/j.laa.2011.01.036}.
+
+\bibitem{F14}
+E. Fritscher, C. Hoppen, I. Rocha, and V. Trevisan,
+Characterizing trees with large Laplacian energy,
+\emph{Linear Algebra and its Applications} 442 (2014), 20--49.
+\href{https://doi.org/10.1016/j.laa.2013.01.028}{doi:10.1016/j.laa.2013.01.028}.
+\href{https://arxiv.org/abs/1205.6487}{arXiv:1205.6487}.
+
+\bibitem{VMRC}
+QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus},
+repository snapshot, commit
+\texttt{407c48d73c6902bc96d2af46a61c111a922fd1f9}, inspected
+1 December 2026. Selected inputs: manuscripts [043], [253], [292], [335].
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+
+\bibitem{Johansson}
+F. Johansson, Arb: efficient arbitrary-precision midpoint-radius interval
+arithmetic, \emph{IEEE Transactions on Computers} 66(8) (2017), 1281--1292.
+\href{https://doi.org/10.1109/TC.2017.2690633}{doi:10.1109/TC.2017.2690633}.
+
+\bibitem{Integration}
+F. Johansson, Numerical integration in arbitrary-precision ball arithmetic,
+2018. \href{https://arxiv.org/abs/1802.07942}{arXiv:1802.07942}.
+
+\bibitem{Flint}
+The python-flint developers, \emph{python-flint 0.9.0 documentation},
+complex ball arithmetic, \texttt{acb.integral}, \texttt{acb.sqrt}, and
+\texttt{acb.log}; consulted 1 December 2026.
+\url{https://python-flint.readthedocs.io/en/latest/acb.html}.
+\end{thebibliography}
+}
+
+\appendix
+\clearpage
+\section{Standalone exact finite certificates}
+\label{r7:finite-code}
+
+Copy the following listing into \texttt{reproduce\_finite\_certificates.py}
+and run it with Python 3. It uses only \texttt{fractions} and
+\texttt{collections} from the standard library and needs no data file.
+The first part certifies Proposition~\ref{r7:exact-obstruction}; the
+second certifies all 28 bounded-arm cases of the internal-double-defect
+comparison. Successful execution prints two \texttt{PASS} conclusions
+and the exact rational intervals. The graph-order assertion, tree
+inertia totals, endpoint counts, and every final inequality are checked
+in the code itself.
+
+
+% BEGIN_EXACT_CERTIFICATE
+\begin{lstlisting}
+"""Standalone exact finite certificates. Python standard library; no input files.
+
+Certifies a fusion obstruction and 28 internal-defect comparisons.
+"""
+from fractions import Fraction as Q
+from collections import deque
+
+CORE_EDGES = [(0,1),(0,13),(0,9),(0,17),
+ (1,8),(1,2),(1,6),(2,3),(2,4),(2,5),(6,7),
+ (9,10),(9,11),(9,12),(13,16),(13,14),(13,15)]
+
+def saturate(k, edges):
+    g = [set() for _ in range(k)]
+    for u,v in edges:
+        assert u != v and v not in g[u]
+        g[u].add(v); g[v].add(u)
+    assert len(edges) == k-1 and max(map(len,g)) <= 4
+    seen = {0}; pending = [0]
+    while pending:
+        u = pending.pop()
+        for v in g[u]-seen:
+            seen.add(v); pending.append(v)
+    assert len(seen) == k
+    for u in range(k):
+        for _ in range(4-len(g[u])):
+            v = len(g); g.append({u}); g[u].add(v)
+    assert len(g) == 3*k+2
+    assert set(map(len,g)) == {1,4}
+    return g
+
+def inertia(graph, t):
+    """Exact inertia of L-tI by congruence, including zero pivots."""
+    g = [set(ns) for ns in graph]
+    d = [Q(len(ns))-t for ns in graph]
+    alive = [True]*len(g)
+    queue = deque(i for i,ns in enumerate(g) if len(ns) <= 1)
+    pos = neg = zero = 0
+    while queue:
+        u = queue.popleft()
+        if not alive[u] or len(g[u]) > 1:
+            continue
+        if d[u]:
+            pos += d[u] > 0; neg += d[u] < 0
+            if g[u]:
+                v = next(iter(g[u]))
+                d[v] -= 1/d[u]
+                g[v].remove(u)
+                if len(g[v]) <= 1: queue.append(v)
+            alive[u] = False; g[u].clear()
+        elif not g[u]:
+            zero += 1; alive[u] = False
+        else:
+            v = next(iter(g[u]))
+            # [[0,-1],[-1,d[v]]] has one positive and one negative
+            # eigenvalue; the lower-right entry of its inverse is zero.
+            # Thus all remaining diagonal entries stay unchanged.
+            pos += 1; neg += 1
+            for w in list(g[v]):
+                if w != u:
+                    g[w].remove(v)
+                    if len(g[w]) <= 1: queue.append(w)
+            alive[u] = alive[v] = False
+            g[u].clear(); g[v].clear()
+    assert not any(alive) and pos+neg+zero == len(graph)
+    return pos,neg,zero
+
+def energy_interval(g, threshold=None):
+    n = len(g)
+    mean = Q(2)-Q(2,n) if threshold is None else Q(threshold)
+    assert sum(map(len,g)) == 2*(n-1)
+    assert inertia(g,Q(0)) == (n-1,0,1)
+    assert inertia(g,Q(8)) == (0,n,0)
+    count,neg,zero = inertia(g,mean)
+    assert zero == 0 and neg == n-count
+    todo = [(mean,Q(8),count)]
+    lo = hi = Q(0); covered = 0
+    while todo:
+        a,b,c = todo.pop()
+        if not c: continue
+        if b-a <= Q(1,2**30):
+            lo += c*a; hi += c*b; covered += c
+            continue
+        mid = (a+b)/2
+        right = inertia(g,mid)[0]-inertia(g,b)[0]
+        left = c-right
+        assert 0 <= left <= c and 0 <= right <= c
+        todo.append((a,mid,left)); todo.append((mid,b,right))
+    assert covered == count
+    shift = n*mean-2*(n-1)
+    return 2*(lo-count*mean)+shift,2*(hi-count*mean)+shift,count
+
+def obstruction():
+    g = saturate(18,CORE_EDGES)
+    h = [set(ns) for ns in g]
+    a = min(v for v in h[8] if v >= 18)
+    for u,v in [(1,6),(8,a)]:
+        h[u].remove(v); h[v].remove(u)
+    for u,v in [(8,6),(1,a)]:
+        assert v not in h[u]
+        h[u].add(v); h[v].add(u)
+    assert [len(ns) for ns in g] == [len(ns) for ns in h]
+    q = saturate(18,[(i,i+1) for i in range(17)])
+    gl,gh,gc = energy_interval(g)
+    hl,hh,hc = energy_interval(h)
+    ql,qh,qc = energy_interval(q)
+    lower,upper = hl-gh,hh-gl
+    assert (gc,hc,qc) == (17,17,18)
+    assert Q(-29,10000) < lower <= upper < Q(-7,2500)
+    assert ql-gh > Q(4,3)
+    print('PASS: exact degree-preserving fusion obstruction')
+    print('Fused minus source interval:',lower,upper)
+    print('Rule 7 candidate minus source lower bound:',ql-gh)
+    print('Above-mean counts:',gc,hc,qc)
+    print('No floating point or external input was used.')
+
+def caterpillar(k, defects):
+    g = [set() for _ in range(k)]
+    for i in range(k-1):
+        g[i].add(i+1); g[i+1].add(i)
+    for i in range(k):
+        leaves = 4-len(g[i])-defects.get(i,0)
+        assert leaves >= 0
+        for _ in range(leaves):
+            j = len(g); g.append({i}); g[i].add(j)
+    assert len(g) == 3*k+2-sum(defects.values())
+    assert max(map(len,g)) <= 4
+    return g
+
+def finite_internal_cases():
+    least = None; cases = 0
+    for p in range(1,8):
+        for q in range(p,8):
+            k = p+q+1
+            balanced = caterpillar(k,{0:1,k-1:1})
+            internal = caterpillar(k,{p:2})
+            ql,qh,qc = energy_interval(balanced,2)
+            tl,th,tc = energy_interval(internal,2)
+            assert (qc,tc) == (k,k-1)
+            lower,upper = ql-th,qh-tl
+            assert lower > Q(1,30)
+            if least is None or lower < least: least=lower
+            cases += 1
+            print('FINITE',p,q,lower,upper,flush=True)
+    assert cases == 28
+    print('PASS: 28 finite internal-defect comparisons; least lower:',least)
+
+if __name__ == '__main__':
+    obstruction()
+    finite_internal_cases()
+\end{lstlisting}
+% END_EXACT_CERTIFICATE
+
+\bigskip
+\section{Standalone directed-interval limit certificates}
+\label{r7:limit-code}
+
+Copy the following listing into \texttt{certify\_internal\_limits.py}.
+It was executed with Python 3.12.14 and python-flint 0.9.0.
+The code requires that package, but no external input file. It writes a
+JSON record next to the script. Its final \texttt{PASS} message appears
+only after every modulus and integral assertion has passed.
+The index $p=0$ in the program means the two-infinite-arm limit;
+$p=1,\ldots,7$ means one fixed arm and one infinite arm.
+
+The integration callback treats its argument as a complex variable and
+passes the integrator's analyticity flag to both square roots and the
+logarithm. Along the real axis it evaluates the logarithm of the product
+of conjugate-line ratios, equal to the positive squared modulus. This
+avoids treating the nonholomorphic absolute value as an analytic
+integrand. All error constants appearing in the final inequalities are
+derived in Section~\ref{r7:internal-double-section}.
+
+
+% BEGIN_INTERVAL_CERTIFICATE
+\begin{lstlisting}
+"""Directed Arb certificates for eight infinite-arm limits.
+
+Requires python-flint 0.9.0. No input files. The paper proves all tail
+and truncation constants used in the final assertions.
+"""
+from flint import arb,acb,ctx
+import json,time
+from pathlib import Path
+
+ctx.prec = 100
+I = acb(0,1)
+M = 8
+Y = 2048
+
+def limit_ratio(z,p,analytic=False):
+    b = z-1
+    tau = z-4-2/b
+    root = (tau*tau-4).sqrt(analytic=analytic)
+    rho = 2/(tau-root)
+    r = rho/b
+    C = 6*r*r/(1-rho*rho)
+    d = z/(z-3)
+    R = 1-d*(r-C)
+    if p:
+        R -= d*C*rho**(2*p)
+    return R
+
+def modulus_check(p):
+    # Closed dyadic intervals cover the whole interval [0,4].
+    stack=[(0,4,0)]
+    accepted=0;min_bound=arb(100)
+    while stack:
+        lo,hi,depth=stack.pop()
+        a=arb(lo)/2**depth; b=arb(hi)/2**depth
+        y=arb((a+b)/2,(b-a)/2)
+        v=abs(limit_ratio(acb(2)+I*y,p))
+        if v > arb(1)/4:
+            accepted+=1
+            if v.lower()<min_bound: min_bound=v.lower()
+            continue
+        assert depth<24,(p,lo,hi,depth,str(v))
+        mid=lo+hi
+        stack.append((2*lo,mid,depth+1))
+        stack.append((mid,2*hi,depth+1))
+    return accepted,str(min_bound)
+
+def integrand(y,analytic,p):
+    product=limit_ratio(2+I*y,p,analytic)*limit_ratio(2-I*y,p,analytic)
+    return -product.log(analytic=analytic)/arb.pi()
+
+def main():
+    records=[]
+    ends=[arb(0),arb(1)/4,arb(1)/2,arb(1),arb(2)]
+    ends += [arb(2**j) for j in range(2,12)]
+    assert ends[-1]==Y
+    for p in range(M):
+        started=time.monotonic()
+        cells,modulus=modulus_check(p)
+        total=acb(0)
+        for a,b in zip(ends,ends[1:]):
+            v=acb.integral(lambda y,analytic:integrand(y,analytic,p),a,b,
+               rel_tol=arb(2)**-65,abs_tol=arb(2)**-65,
+               deg_limit=120,eval_limit=100000,depth_limit=40)
+            assert v.is_finite(),(p,a,b,v)
+            total+=v
+        assert total.imag.contains(0),(p,total)
+        error=arb(5)/(2*Y)
+        bound=total.real-error
+        assert bound>arb(1)/30,(p,total,bound)
+        record={'p':p,'meaning':'both arms infinite' if p==0 else 'one arm p; other infinite',
+                'modulus_cells':cells,'modulus_lower_bound':modulus,
+                'integral_0_Y':str(total),'tail_error':'5/(2*2048)',
+                'strict_lower_bound':str(bound.lower()),
+                'seconds':time.monotonic()-started}
+        records.append(record)
+        print('PASS_LIMIT',p,record,flush=True)
+    assert arb(1)/30-arb(16)/4782969>arb(1)/32
+    result={'status':'PASS_ALL_EIGHT_DIRECTED_ARB_LIMIT_CERTIFICATES',
+            'precision_bits':100,'M':M,'Y':Y,'records':records}
+    Path(__file__).with_suffix('.json').write_text(json.dumps(result,indent=2)+'\n')
+    print(result['status'],flush=True)
+
+if __name__=='__main__':main()
+\end{lstlisting}
+% END_INTERVAL_CERTIFICATE
+\end{document}

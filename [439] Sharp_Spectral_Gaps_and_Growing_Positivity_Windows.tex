@@ -1,0 +1,1451 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=25mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,longtable,enumitem}
+\usepackage{xcolor,fancyhdr,listings,tikz}
+\usepackage[hyphens]{url}
+\definecolor{ink}{HTML}{173B50}
+\definecolor{accent}{HTML}{176459}
+\definecolor{muted}{HTML}{52616B}
+\definecolor{pale}{HTML}{F0F4F6}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink]{hyperref}
+\hypersetup{
+ pdftitle={Sharp Laplacian-Energy Gaps and Growing Positivity Windows},
+ pdfauthor={Keio--Shaitetsu Research Notes},
+ pdfsubject={A sharp all-order tripode theorem and uniform coefficient bounds; explicit limits of historical-problem closure}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape Spectral gaps and growing positivity windows}
+\fancyhead[R]{\small Research manuscript}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\LE}{LE}
+\setlength{\emergencystretch}{2em}
+\setlist{topsep=4pt,itemsep=3pt,leftmargin=*}
+\allowdisplaybreaks[1]\raggedbottom
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,
+ columns=fullflexible,keepspaces=true,breaklines=true,
+ frame=single,rulecolor=\color{muted},showstringspaces=false,
+ xleftmargin=4pt,xrightmargin=4pt,aboveskip=8pt,belowskip=8pt}
+\title{\textbf{Sharp Laplacian-Energy Gaps and\\Growing Positivity Windows}\\[5pt]
+ \large Two global results from exact spectral and analytic estimates}
+\author{Keio--Shaitetsu Research Notes}
+\date{30 November 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We prove two quantitative results with all stated parameters unrestricted.
+First, among all trees with exactly three leaves and order $n\geq13$,
+the tripode $B_n=S(2,2,n-5)$ uniquely minimizes ordinary Laplacian energy.
+More strongly, the least nonzero energy difference from $B_n$, taken
+simultaneously over every order and every other tripode, is attained
+uniquely at $n=14$ and $S(3,5,5)$. Its exact value is
+$\delta=LE(S(3,5,5))-LE(S(2,2,9))>1/200$,
+with a certified decimal value $0.00517301169524773282473433355\ldots$.
+The proof combines a positive determinant product, exact transport from
+threshold $2$ to the original mean degree, two uniform rational integral
+bounds, and 33 exact finite comparisons. The finite part is reproducible
+using Python's standard library alone.
+
+Second, for every quantum-binomial row and finite diagonal in
+McNamara--Sagan Conjecture~5.5(a,c), every normalized nonlinear iterate
+$H_{r,m}$ at a nonconstant position satisfies
+$[t^d]H_{r,m}\geq(2^r/4)^d/d!$ for
+$0\leq d\leq\lfloor2^r/2048\rfloor$; reciprocity gives the same upper-edge
+bound. A common disk free of zeros and an explicit logarithmic budget
+give this result without assuming positivity of intermediate iterates.
+The full all-tree Rule~6 is treated separately as an application dependent
+on a stated external fusion theorem whose computation has not been
+independently replayed here. The full quantum conjectures and historical
+priority are not claimed resolved.
+\end{abstract}
+\noindent\textbf{Keywords.} Laplacian energy; tripode; sharp stability;
+exact inertia; quantum binomial; iterated log-concavity; coefficient positivity.
+
+\section{Main result and the scope of the synthesis}
+\label{sec:main}
+
+For a finite tree $T$ of order $n$, write $L_T$ for its ordinary Laplacian,
+with eigenvalues $\lambda_1,\ldots,\lambda_n$, and define
+\[
+ \alpha_n=2-\frac2n,\qquad
+ LE(T)=\sum_{j=1}^n|\lambda_j-\alpha_n|,
+ \qquad
+ \Phi_t(T)=\operatorname{Tr}(L_T-tI)_+.
+\]
+The trace is $2(n-1)$, so $LE(T)=2\Phi_{\alpha_n}(T)$.
+The notation $S(a,b,c)$ means three paths of positive \emph{edge lengths}
+$a,b,c$ joined at a common endpoint. Its order is $a+b+c+1$.
+A tree has exactly three leaves if and only if it is such a tripode:
+the identity
+\[
+ \#\{\text{leaves}\}
+ =2+\sum_{\deg(v)\geq3}(\deg(v)-2)
+\]
+forces exactly one vertex of degree three and no larger degree.
+
+\newpage
+\begin{theorem}[The sharp global tripode gap]
+\label{rg6:sharp-global-gap}
+Put $B_n=S(2,2,n-5)$ for $n\geq13$, and set
+\[
+ \delta=LE(S(3,5,5))-LE(S(2,2,9)).
+\]
+For every tree $T$ of order $n\geq13$ with exactly three leaves,
+\[
+ LE(T)\geq LE(B_n),
+\]
+with equality if and only if $T\cong B_n$.
+For every such $T\not\cong B_n$,
+\[
+ \boxed{\quad LE(T)-LE(B_n)\geq\delta>\frac1{200}.\quad}
+\]
+Equality in the boxed lower bound holds if and only if
+$n=14$ and $T\cong S(3,5,5)$. Thus $\delta$ is the best possible
+constant simultaneously over the entire infinite class.
+\end{theorem}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=.85,line width=.65pt,draw=ink]
+\begin{scope}[xshift=-3cm]
+ \foreach \len/\ang in {2/90,2/210,9/330}{
+   \draw (0,0)--(\ang:{.43*\len});
+   \foreach \k in {1,...,\len}
+     \fill[ink] (\ang:{.43*\k}) circle(1.8pt);
+ }
+ \fill[accent] (0,0) circle(2.7pt);
+ \node[font=\small] at (1,-2.65) {$B_{14}=S(2,2,9)$};
+\end{scope}
+\begin{scope}[xshift=3.2cm]
+ \foreach \len/\ang in {3/90,5/210,5/330}{
+   \draw (0,0)--(\ang:{.43*\len});
+   \foreach \k in {1,...,\len}
+     \fill[ink] (\ang:{.43*\k}) circle(1.8pt);
+ }
+ \fill[accent] (0,0) circle(2.7pt);
+ \node[font=\small] at (0,-2.65) {$S(3,5,5)$};
+\end{scope}
+\end{tikzpicture}
+\caption{The pair attaining the sharp gap. Each drawing has fourteen
+vertices; arm lengths count edges. The claim includes every larger order.}
+\end{figure}
+
+The auxiliary extremal question solved by the theorem is to determine
+the infimum of $LE(T)-LE(B_n)$ over all orders and all nonreference
+tripodes, including its exact equality cases. Its connection to the
+historical problem is literal: $B_n$ is the graph $P_n(2)$ in
+Radenkovi\'c and Gutman's original Rule~6, printed on page~1348 and in
+Figure~5 of their 2007 paper \cite{RG}. That rule concerns \emph{all}
+trees. The three-leaf theorem is not substituted for that larger
+quantifier.
+
+Our second result, Theorem~\ref{qe:linear-window}, is an explicit growing
+interval of positive coefficients for every original quantum row and
+finite diagonal. Its interval grows proportionally to $2^r$, although
+the middle of the full polynomial remains uncontrolled.
+
+\subsection{What was taken from the corpus}
+
+The supplied Verifiable Mathematical Reasoning Corpus was inspected at
+the following commit, with its repository head rechecked during this study
+\cite{VMRC}:
+\begin{center}\small
+\texttt{407c48d73c6902bc96d2af46a61c111a922fd1f9}
+\end{center}
+The present synthesis uses selected methodological components; it is not
+a claim that every manuscript in the repository has been independently
+refereed.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.28\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Corpus component & Role in the present proof\\
+\midrule
+\texttt{[043]} Local Certificates, Stability, and Concavity &
+Keep explicit quantitative margins and separate local certificates
+from global quantifiers.\\
+\texttt{[253]} Reflected Hankel Determinants &
+Normalize complete determinant expressions before estimating them,
+and retain the surviving sign and magnitude.\\
+\texttt{[292]} Classical Problems Transfer Obstructions &
+Verify the original target and the transfer step separately; record
+an unproved extension as such.\\
+\texttt{[335]} Sharp Spectral Ratios &
+Use rational spectral bracketing and exact elimination in place of
+uncertified eigenvalue decimals.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+No corpus theorem is assumed as an unverified premise. The substantive
+estimates are proved below using standard facts about symmetric matrices,
+Gaussian polynomials, and analytic functions. They are the uniform integral reserves
+$\Lambda_6,\Xi$ and the uniform analytic bound
+$|2^{-r}\log H_{r,m}|\leq2/9$. A coordinate identity alone does not
+supply any of those inequalities.
+
+\section{Exact spectral identities and parity ordering}
+We write $\chi_T(z)=\det(zI-L_T)$.
+
+\subsection{An exact characteristic polynomial and a positive product}
+Define $F_0(z)=1$, $F_1(z)=z-1$, and
+\[
+ F_m(z)=(z-2)F_{m-1}(z)-F_{m-2}(z)\quad(m\geq2).
+\]
+These are the characteristic determinants of the arm blocks, with diagonal
+$2$ at the internal vertices and $1$ at the leaf.  Expanding at the branch
+vertex gives
+\begin{align*}
+ \chi_{S(a,b,c)}(z)
+ ={}&(z-3)F_aF_bF_c-F_{a-1}F_bF_c\\
+ &-F_aF_{b-1}F_c-F_aF_bF_{c-1}.
+\end{align*}
+For $z=2+q+q^{-1}$, direct solution of the recurrence gives
+\[
+ F_m(z)=q^{-m}\frac{1-q^{2m+1}}{1-q}.
+\]
+Consequently
+\begin{equation}\label{rg6:characteristic}
+ \chi_{S(a,b,c)}(2+q+q^{-1})
+ =q^{-n}\frac{1+q}{(1-q)^3}J_{a,b,c}(q),
+\end{equation}
+where
+\[
+ J_{a,b,c}(q)=1-2q+(2-q)q^{2n+1}
+       +\sum_{r\in\{a,b,c\}}\bigl(q^{2r+2}-q^{2n-2r}\bigr).
+\]
+The three arms are counted with multiplicities in the sum.
+
+For $z=2+iy$, $y>0$, take $q=-is$, where $0<s<1$ and $y=s^{-1}-s$.
+Put $x=s^2$ and $\sigma=(-1)^n$. A direct rearrangement yields
+\begin{equation}\label{rg6:positive-real}
+ J_{a,b,c}(-is)=R_{a,b,c}(x)+2is(1-\sigma x^n),
+\end{equation}
+with
+\[
+ R_{a,b,c}(x)=(1-x)(1-\sigma x^n)
+       +x\prod_{r\in\{a,b,c\}}(1-(-x)^r)>0.
+\]
+At fixed $n$ the imaginary part is independent of the arms.  Thus ordering
+these characteristic-polynomial moduli is equivalent to ordering the real
+positive products
+\[
+ P_{a,b,c}(x)=\prod_{r\in\{a,b,c\}}(1-(-x)^r),\qquad 0<x<1.
+\]
+For any two trees $T,U$ of equal order and equal Laplacian trace,
+\[
+ \Phi_2(T)-\Phi_2(U)=\frac1\pi\int_0^\infty
+       \log\left|\frac{\chi_T(2+iy)}{\chi_U(2+iy)}\right|\,dy.
+\]
+To verify the integral constant directly, for real $\lambda,\mu,t$ use
+\[
+ \int_0^\infty\log\left|\frac{t+iy-\lambda}{t+iy-\mu}\right|\,dy
+ =\frac\pi2\bigl(|\lambda-t|-|\mu-t|\bigr).
+\]
+This follows by integrating the logarithm of two quadratic factors, or by
+differentiating in their nonnegative absolute shifts and using continuity
+at zero. Summing over equally many eigenvalues and using equality of the
+traces changes the difference of shifted absolute sums into twice the
+difference of positive-part traces. The resulting integral converges;
+its possible logarithmic singularities at zero are integrable and its tail
+is $O(y^{-2})$.
+
+Hence a strict product inequality for every $x\in(0,1)$ gives a strict
+$\Phi_2$ inequality.  The characteristic prefactor in
+\eqref{rg6:characteristic} cancels exactly.
+
+\begin{proposition}\label{rg6:phi2-first}
+For every $n\geq13$, $B_n$ uniquely minimizes $\Phi_2$ among tripodes of
+order $n$.  Among the remaining tripodes, $S(2,4,n-7)$ uniquely minimizes
+$\Phi_2$.
+\end{proposition}
+\begin{proof}
+All comparisons are strict for $0<x<1$ unless the arm multisets coincide.
+Suppose first that $n$ is odd, so $a+b+c$ is even.  If all arms are even,
+then $\log(1-x^r)$ is strictly concave and increasing as a function of
+$r>0$. Transferring two units from a smaller even arm to a larger one
+therefore decreases the product. Repeating such transfers gives the
+multiset $(2,2,n-5)$.  If that multiset is excluded, the same procedure,
+keeping at least one of the two shorter arms at least four, gives
+$(2,4,n-7)$.  If instead exactly two arms are odd, the product is at least
+$1-x^2$: each odd factor exceeds one and the even arm is at least two.
+Both comparison products $(2,2,n-5)$ and $(2,4,n-7)$ are strictly smaller
+than $1-x^2$.
+
+Suppose next that $n$ is even.  In the case of exactly one odd arm $c$,
+the even arms are at least two. For an even arm $a\geq4$,
+\[
+ (1-x^a)(1+x^c)-(1-x^{a-2})(1+x^{c+2})
+ =(1-x^2)(x^{a-2}+x^c)>0.
+\]
+Reducing both even arms to two gives the first minimizer; with the first
+multiset excluded, reducing them to two and four gives the second.
+If all arms are odd, their product exceeds one.  Since $n\geq14$,
+\[
+ (1-x^2)(1-x^4)(1+x^{n-7})
+ \leq(1-x^2)(1-x^4)(1+x^2)=(1-x^4)^2<1.
+\]
+This also exceeds neither of the two stated comparison products. The
+positive-real representation and the integral formula finish the proof.
+\end{proof}
+
+The difference between the two extremal products has a particularly simple
+form:
+\[
+ P_{2,4,n-7}(x)-P_{2,2,n-5}(x)
+ =(1-x^2)^2\bigl(x^2-(-x)^{n-7}\bigr)>0\quad(n\geq13).
+\]
+This formula is a comparison at threshold $2$, not yet a comparison of
+Laplacian energies at $\alpha_n$.
+
+\section{Transport to the original mean degree}
+\begin{lemma}\label{rg6:mean-gap}
+No tripode of order $n\geq13$ has a Laplacian eigenvalue in
+$[\alpha_n,2)$. Moreover,
+\[
+ \#\{\lambda(L_{S(a,b,c)})>2\}=\left\lfloor\frac{n-1}{2}\right\rfloor.
+\]
+The eigenvalue $2$ occurs precisely when $n$ is even and exactly one arm is
+odd; in that case it is simple.
+\end{lemma}
+\begin{proof}
+First exclude eigenvalues in the indicated interval. Write
+$z=2-2\sin\varphi$ with $0<\varphi\leq\arcsin(1/n)$, and set
+$\theta=\pi/2+\varphi$. Formula \eqref{rg6:characteristic}, with
+$q=e^{-i\theta}$, shows that $z$ is an eigenvalue if and only if
+\begin{equation}\label{rg6:zero-equation}
+ \sin(a\theta)\sin(b\theta)\sin(c\theta)
+ =\sin^2(\theta/2)\sin(n\theta).
+\end{equation}
+Indeed, dividing $J(q)$ by $2iq^{n+1}$ gives
+\[
+ \sin((n+1)\theta)-2\sin(n\theta)
+       +\sum_{r\in\{a,b,c\}}\sin((n-2r-1)\theta),
+\]
+which equals four times the difference of the two sides of
+\eqref{rg6:zero-equation}. The identity
+$\sum\sin((a+b+c-2r)\theta)-\sin((a+b+c)\theta)
+=4\sin(a\theta)\sin(b\theta)\sin(c\theta)$ proves the last assertion.
+
+Convexity of $\arcsin$ on $[0,1/2]$ gives
+$n\varphi\leq\pi/3$. If $n$ is odd and two arms are odd, the two sides
+of \eqref{rg6:zero-equation} have opposite signs. If all arms are even,
+after removing the common sign their left side is
+$\prod\sin(r\varphi)$, at most
+\[
+ \left(\frac{(n-1)\varphi}{3}\right)^3
+ <\left(\frac\pi9\right)^3<\frac14,
+\]
+whereas the right side is
+$(1+\sin\varphi)\cos(n\varphi)/2\geq1/4$.
+
+If $n$ is even and exactly one arm is odd, the signs are again opposite.
+If all three arms are odd, the left side, after removing the common sign,
+is $\prod\cos(r\varphi)\geq\cos((n-1)\varphi)>1/2$. Here repeatedly
+use $\cos u\cos v\geq\cos(u+v)$ for nonnegative arguments of sum at
+most $\pi/3$. The right side is at most
+\[
+ \frac{1+1/n}{2}\sin(n\varphi)
+ \leq\frac{7\sqrt3}{26}<\frac12.
+\]
+Thus no equality is possible, including at $z=\alpha_n$.
+
+For the eigenvalue count, each arm block has characteristic roots
+\[
+ 2+2\cos\frac{2j\pi}{2a+1},\qquad 1\leq j\leq a,
+\]
+for an arm of length $a$, as follows from the continuant formula.
+Exactly $\lfloor a/2\rfloor$ of these roots exceed $2$, and none equals
+$2$. At $z=2$,
+\[
+ \frac{F_{a-1}(2)}{F_a(2)}
+ =\begin{cases}1,&a\text{ odd},\\-1,&a\text{ even}.\end{cases}
+\]
+If $o$ is the number of odd arms, the scalar Schur complement of the
+three invertible arm blocks in $2I-L_T$ is
+\[
+ -1-\sum_{a,b,c}\frac{F_{a-1}(2)}{F_a(2)}
+ =2-2o.
+\]
+Sylvester's law of inertia therefore gives
+\[
+ \#\{\lambda(L_T)>2\}
+ =\sum_{a,b,c}\left\lfloor\frac a2\right\rfloor
+   +\mathbf1_{\{o\geq2\}}
+ =\left\lfloor\frac{n-1}{2}\right\rfloor.
+\]
+The same Schur complement has a one-dimensional kernel exactly when
+$o=1$. This is precisely the even-order, one-odd-arm case.
+\end{proof}
+
+\begin{corollary}\label{rg6:odd-tripodes}
+For every odd $n\geq13$, the original Laplacian energy is uniquely minimized
+among tripodes by $B_n$. For even $n\geq14$, the same is true among tripodes
+with exactly one odd arm.
+\end{corollary}
+\begin{proof}
+Within each stated class the counts of eigenvalues at least $2$ coincide,
+and there is no eigenvalue between $\alpha_n$ and $2$. Thus the difference
+of positive-part traces is unchanged when the threshold moves from $2$ to
+$\alpha_n$. Apply Proposition~\ref{rg6:phi2-first}.
+\end{proof}
+
+For even $n$ and an all-odd tripode $T$, the exact comparison instead is
+\begin{equation}\label{rg6:remaining-deficit}
+ LE(T)-LE(B_n)
+ =2\bigl(\Phi_2(T)-\Phi_2(B_n)\bigr)-\frac4n.
+\end{equation}
+Within the all-odd class, the product $P_{a,b,c}(x)$ is minimized when the
+arms differ by at most two. Indeed, $\log(1+x^r)$ is strictly convex in
+$r$, so balancing odd arms lowers the product. The same exact threshold
+transport applies to every all-odd tripode. Therefore, to complete the
+comparison of $B_n$ with all tripodes, only the following three families
+remain:
+\[
+\begin{array}{c|c}
+ n&\text{balanced odd arms}\\ \hline
+ 6k&(2k-1,2k-1,2k+1)\\
+ 6k+2&(2k-1,2k+1,2k+1)\\
+ 6k+4&(2k+1,2k+1,2k+1).
+\end{array}
+\]
+
+\section{Uniform reserves and the sharp gap}
+\subsection{The all-odd class}
+\begin{lemma}\label{rg6:improved-odd-reserve}
+For every even $n\geq14$ and every all-odd tripode $T$ of order $n$,
+\[
+ 2(\Phi_2(T)-\Phi_2(B_n))>\Lambda_6,
+ \qquad
+ \Lambda_6=
+ \frac{1147938148142217864967}{20304446155197618585600}
+ >\frac9{160}.
+\]
+Thus, for every even $n\geq80$,
+$LE(T)-LE(B_n)>1/160$.
+\end{lemma}
+\begin{proof}
+For $0<x<1$, write
+\[
+ h=1-x^n,\quad u=(1-x^2)^2,\quad p=(1-x^2)^2(1+x^4),\quad
+ R_1=(1-x)h+x.
+\]
+Let $R_B=(1-x)h+xP_B$ and $I^2=4xh^2$. The all-odd product
+exceeds one, while $u<P_B\leq p<1$. In fact,
+\[
+ 1-p=x^2(2-2x^2+2x^4-x^6)>0.
+\]
+Using $\log t\geq1-t^{-1}$ for $t\geq1$ gives
+\[
+ \log\frac{|J_T|^2}{|J_B|^2}
+ >\log\frac{R_1^2+I^2}{R_B^2+I^2}
+ \geq\frac{(R_1-R_B)(R_1+R_B)}{R_1^2+I^2}.
+\]
+Here $R_1-R_B\geq x(1-p)$,
+$R_1+R_B\geq2(1-x)(1-x^6)+x(1+u)$,
+and $R_1^2+I^2\leq1+4x$. Therefore
+\[
+ \log\frac{|J_T|^2}{|J_B|^2}
+ >\frac{x(1-p)\{2(1-x)(1-x^6)+x(1+u)\}}{1+4x},
+\]
+now using $h\geq1-x^6$, valid since $n\geq14$. The new bracket is
+\[
+ 2(1-x)(1-x^6)+x(1+u)=2-2x^3+x^5-2x^6+2x^7.
+\]
+Consequently the exact integral is bounded below by
+\[
+ \frac1\pi\int_0^1\frac{
+ s^4(1+s^2)(2-2s^4+2s^8-s^{12})
+ (2-2s^6+s^{10}-2s^{12}+2s^{14})}{1+4s^2}\,ds
+ =\frac{A_6+B_6\arctan2}{\pi},
+\]
+where polynomial division yields
+\[
+ A_6=\frac{284686345850482179371}{3230252797417802956800},
+ \qquad B_6=\frac{384632391}{4294967296}>0.
+\]
+The elementary estimates $\pi>3$ and $\arctan(1/2)<1/2$ imply
+$\arctan2=\pi/2-\arctan(1/2)>1$.
+Together with $\pi<22/7$, this shows that the integral exceeds
+$7(A_6+B_6)/22=\Lambda_6$. Direct rational comparison gives
+$\Lambda_6>9/160$, and therefore
+\[
+ LE(T)-LE(B_n)>\Lambda_6-\frac4n
+ \geq\Lambda_6-\frac1{20}>\frac1{160}
+ \qquad(n\geq80).
+\]
+\end{proof}
+
+\subsection{A uniform bound for all other parity patterns}
+Let $C_n=S(2,4,n-7)$. The pointwise product ordering proved above gives
+$P_T\geq P_{C_n}$ for every $T\not\cong B_n$. We use it only in the
+parity classes whose threshold counts agree with those of $B_n$.
+
+\begin{lemma}\label{rg6:other-parity-reserve}
+If $n\geq13$, $T\not\cong B_n$, and $T$ is not an even-order all-odd
+tripode, then
+\[
+ LE(T)-LE(B_n)>\Xi,
+ \qquad
+ \Xi=\frac{136238112433163234775211}{24933667267235748847288320}
+ >\frac1{190}.
+\]
+\end{lemma}
+\begin{proof}
+Set
+\[
+ d=x^3(1-x^2)^3(1+x^2),\qquad
+ r=(1-x)(1-x^2)+x(1-x^2)^2(1-x^8).
+\]
+At fixed $n\geq13$, the product difference is
+\[
+ P_{C_n}-P_{B_n}=(1-x^2)^2\bigl(x^2-(-x)^{n-7}\bigr).
+\]
+For odd $n$, $n-7$ is even and at least six, so this difference is at
+least $x^2(1-x^2)^3(1+x^2)$. For even $n$, the sign is positive instead,
+and the same lower bound follows from $1-x^4\leq1$. Hence
+\[
+ R_{C_n}-R_{B_n}\geq d.
+\]
+Also $A\geq1-x^2$ and
+$P_{B_n}\geq(1-x^2)^2(1-x^8)$, so $R_{B_n}\geq r$.
+
+For the denominator, $P_{C_n}<1$. This is immediate at odd orders; at
+even orders use
+\[
+ (1-x^2)(1-x^4)(1+x^{n-7})
+ \leq(1-x^2)(1-x^4)(1+x^2)=(1-x^4)^2<1.
+\]
+Since $A\leq1+x^n\leq1+x^2$,
+\[
+ R_{C_n}\leq(1-x)(1+x^2)+x\leq1+x^2,
+ \qquad
+ |J_{C_n}|^2\leq(1+x^2)^2(1+4x).
+\]
+Writing $U=|J_{C_n}|^2$ and $V=|J_{B_n}|^2$, we obtain
+\begin{align*}
+ \log\frac UV
+ &\geq\frac{U-V}{U}\\
+ &\geq\frac{d(2r+d)}{(1+x^2)^2(1+4x)}\\
+ &\geq\frac{d(2r+d)}{(1+x^2)(1+x)(1+4x)}.
+\end{align*}
+The last denominator is larger because $x^2\leq x$. After setting $x=s^2$,
+the factor $1+x$ from $|dy/dx|$ and the factor $1+x^2$ from $d$ cancel.
+The resulting lower integral is
+\[
+ \frac1\pi\int_0^1\frac{s^4(1-s^4)^3
+       \{2r(s^2)+d(s^2)\}}{1+4s^2}\,ds
+ =\frac{A_X+B_X\arctan2}{\pi},
+\]
+where
+\[
+ A_X=-\frac{17855585439426637807351}{566674256073539746529280},
+ \qquad
+ B_X=\frac{214106034375}{4398046511104}>0.
+\]
+Exact polynomial division verifies the identity. Although $A_X<0$,
+$A_X+B_X>0$, so $\arctan2>1$ and $\pi<22/7$ still give the lower bound
+$7(A_X+B_X)/22=\Xi$. Direct rational comparison gives $\Xi>1/190$.
+The mean-degree difference equals the threshold-$2$ difference in these
+parity classes. The product ordering transfers the estimate from $C_n$
+to every stated $T$. The final bound is strict, since $\arctan2>1$.
+\end{proof}
+
+
+\subsection{Thirty-three exact finite comparisons}
+By the balancing reduction, the only cases not covered by Lemma~\ref{rg6:improved-odd-reserve} are the balanced odd tripodes at $n=14,16,\ldots,78$.
+These cases are certified using rational arithmetic as follows.
+
+For each graph, construct its integer characteristic polynomial from the
+arm recurrence. Compute a squarefree factorization and verify that its
+factors, with their stated multiplicities, multiply back to the original
+polynomial. For each squarefree factor $f$, form the classical Sturm chain
+\[
+ f,\quad f',\quad -\operatorname{rem}(f,f'),\quad\ldots,
+\]
+rescaling each polynomial only by a positive rational number. Count its
+roots in $(2,6]$ and isolate them in disjoint rational intervals of width at
+most $2^{-20}$ by bisection. This interval contains every relevant root:
+all eigenvalues of these tripode Laplacians lie in $[0,6]$, by the maximum
+degree bound $\lambda_{\max}\leq2\Delta=6$. The number isolated, with
+multiplicity, is checked to be $(n-2)/2$ for each graph. In particular,
+the zero root and the reference graph's eigenvalue $2$ are not included in
+the positive-part sum.
+
+If $\ell_T,u_T$ bound the sum of the eigenvalues strictly above $2$ for
+the balanced odd tripode, and $\ell_B,u_B$ are the corresponding bounds
+for $B_n$, define
+\[
+ L_n=2(\ell_T-u_B)-\frac4n,\qquad
+ U_n=2(u_T-\ell_B)-\frac4n.
+\]
+The equal above-$2$ counts cancel the constants in $\Phi_2$. Thus
+\[
+ L_n\leq LE(T)-LE(B_n)\leq U_n.
+\]
+The table records the exact positive integers $\gamma_n$ such that
+$L_n=\gamma_n/(n2^{19})$. It is reproduced by the standalone algorithm in Appendix~\ref{app:finite}, which uses
+only exact rational operations and no external data.
+\begin{center}
+\begin{tabular}{rr|rr|rr}
+\hline
+$n$ & $\gamma_n$ & $n$ & $\gamma_n$ & $n$ & $\gamma_n$ \\
+\hline
+14 & 37918 & 36 & 820396 & 58 & 1634452 \\
+16 & 73088 & 38 & 894588 & 60 & 1710568 \\
+18 & 165592 & 40 & 964528 & 62 & 1785040 \\
+20 & 238948 & 42 & 1042306 & 64 & 1857728 \\
+22 & 295524 & 44 & 1116608 & 66 & 1933534 \\
+24 & 380080 & 46 & 1187754 & 68 & 2007668 \\
+26 & 453994 & 48 & 1264816 & 70 & 2081008 \\
+28 & 518300 & 50 & 1338998 & 72 & 2156320 \\
+30 & 599218 & 52 & 1411028 & 74 & 2231182 \\
+32 & 673472 & 54 & 1487584 & 76 & 2304388 \\
+34 & 741406 & 56 & 1561832 & 78 & 2379814 \\
+\hline
+\end{tabular}
+\end{center}
+In particular, all 33 lower bounds exceed $1/200$, and all bounds with
+$n\geq16$ exceed $1/125$. At the smallest order,
+\begin{equation}\label{rg6:delta-enclosure}
+ \frac{18959}{3670016}
+ \leq LE(S(3,5,5))-LE(S(2,2,9))
+ \leq\frac{19043}{3670016}.
+\end{equation}
+
+The entire finite certificate has also been verified independently, using
+only integer arithmetic and the standard rational-number operations. This
+second verifier reconstructs the full Laplacian of each graph and counts
+its eigenvalues at every recorded interval endpoint by congruence. A
+nonzero pendant diagonal is eliminated by its scalar Schur complement;
+a zero pendant diagonal is eliminated with its neighbor using the block
+$\left(\begin{smallmatrix}0&-1\\-1&d\end{smallmatrix}\right)$, which has
+one positive and one negative eigenvalue and gives zero correction to the
+remaining block. The second check confirms interval disjointness, the
+multiplicity of every enclosed eigenvalue, complete coverage above $2$,
+the simple zero Laplacian eigenvalue, and the mean-degree threshold counts.
+It neither constructs nor uses a Sturm sequence.
+
+
+For a single-source reproduction, Appendix~\ref{app:finite} constructs
+the same dyadic enclosures directly from the full-matrix inertia function,
+without importing a symbolic-algebra package or reading a certificate
+file. A root at a bisection endpoint is counted in the interval
+$(a,b]$, using $N(a)-N(b)$ for the number $N(t)$ of eigenvalues
+strictly greater than $t$. Repeated eigenvalues are counted with their
+multiplicity. Bisection stops at a fixed dyadic width, so the procedure
+terminates even when an interval contains a multiple root.
+
+\subsection{Attainment of the global minimum}
+\begin{proof}[Proof of Theorem~\ref{rg6:sharp-global-gap}]
+The finite certificate gives
+\[
+ \frac{18959}{3670016}\leq\delta\leq\frac{19043}{3670016}<\frac1{190},
+ \qquad \frac{18959}{3670016}>\frac1{200}.
+\]
+Every tripode in the other parity classes has gap greater than $1/190$.
+Every all-odd tripode of even order $n\geq80$ has gap greater than
+$1/160$. For $n=16,18,\ldots,78$, the balanced-odd comparisons have
+certified lower bounds greater than $1/125$; every nonbalanced all-odd
+tripode of the same order has strictly greater gap by the strict convexity
+of $\log(1+x^a)$ and the common threshold counts. At order $14$, the
+unique balanced odd multiset is $(3,5,5)$, and all other all-odd multisets
+have strictly greater gap by the same balancing argument. These exhaustive
+cases prove the asserted sharp minimum and its unique equality case.
+Since $\delta>0$, they also prove the unique minimum at every fixed
+order, including the trivial equality $T\cong B_n$.
+\end{proof}
+
+
+
+\subsection{An exact value and a certified decimal enclosure}
+The graph-energy expression defining $\delta$ is exact. It is an
+algebraic number because both graph Laplacians have integer entries.
+For an independently reproducible enclosure, put
+\[
+ A_*=22951499831639536594696031029,\qquad
+ D_*=4436777100798802905238461218816.
+\]
+The same rational inertia procedure, at width $2^{-100}$, gives
+\[
+ \frac{A_*}{D_*}\leq\delta\leq\frac{A_*+84}{D_*}.
+\]
+Consequently
+\[
+ \delta=0.00517301169524773282473433355\ldots.
+\]
+The finite comparisons establish a minimum after the analytic estimates
+have eliminated every larger order. They are not being used to infer an
+infinite statement from a numerical sample.
+
+\section{A uniform growing region of positive quantum coefficients}
+\label{qe:section}
+
+For a sequence extended by zero, write
+\[
+ (\mathcal L a)_m=a_m^2-a_{m-1}a_{m+1}.
+\]
+McNamara and Sagan's original Conjecture~5.5(a,c) asks for
+coefficientwise nonnegativity of every iterate of the quantum binomial rows
+and of the sequences
+\[
+ a_m(q)=\left\langle\begin{matrix}n+mu\\mv\end{matrix}\right\rangle_q,
+ \qquad n\geq0,\quad 0\leq u<v,\quad m\geq0
+ \tag{Q}\label{qe:original}
+\]
+\cite{mcnamara2010}. The quantum normalization is
+\[
+ \left\langle\begin{matrix}N\\K\end{matrix}\right\rangle_q
+ =q^{-K(N-K)}\begin{bmatrix}N\\K\end{bmatrix}_{q^2}.
+\]
+The row case is $u=0,v=1$. All parameters and zero-extension conventions
+in \eqref{qe:original} are retained here.
+
+The result below controls an explicit interval whose width is proportional
+to $2^r$, uniformly over all original parameters. It does not control all
+coefficients, so it does not resolve the original conjecture.
+
+Put
+\[
+ w=v-u,\quad c=vw,\quad M=\left\lfloor\frac nw\right\rfloor,
+ \quad b_m=mv(n-mw),\quad I=\{0,\ldots,M\}.
+\]
+Define $H_{r,m}=0$ outside $I$, and inside $I$ set
+\begin{align}
+ H_{0,m}(t)&=\begin{bmatrix}n+mu\\mv\end{bmatrix}_t,
+ \label{qe:seed}\\
+ H_{r+1,m}(t)&=H_{r,m}(t)^2
+       -t^{c2^r}H_{r,m-1}(t)H_{r,m+1}(t).
+ \label{qe:recurrence}
+\end{align}
+
+\begin{theorem}[A uniform linear coefficient window]
+\label{qe:linear-window}
+For every choice of integers $n\geq0$, $0\leq u<v$, every $m\in I$ with
+$b_m>0$, and every integer $r\geq0$, put $\lambda=2^r$ and
+$D=\lfloor\lambda/2048\rfloor$. Then
+\begin{equation}
+ [t^d]H_{r,m}(t)\geq\frac{(\lambda/4)^d}{d!}>0
+ \qquad(0\leq d\leq D).
+ \label{qe:coefficient-bound}
+\end{equation}
+The polynomial $H_{r,m}$ is monic, reciprocal, and of degree $\lambda b_m$,
+so the same lower bound holds for $[t^{\lambda b_m-d}]H_{r,m}$.
+If $b_m=0$, then $H_{r,m}=1$ for every $r$.
+
+Equivalently, the coefficients of
+$q^{-\lambda b_m+2d}$ and $q^{\lambda b_m-2d}$ in
+$(\mathcal L^r a)_m(q)$ are strictly positive for the displayed values of
+$d$. The other exponent parity is absent by the exact normalization.
+The middle coefficients of the supported parity remain uncontrolled.
+\end{theorem}
+
+The constant $2048$ is an explicit sufficient constant and is not asserted
+to be optimal. The proof has two independent ingredients: a disk free of
+zeros for the whole nonlinear array, and an elementary coefficient
+recursion for an exponential with a positive first logarithmic coefficient.
+Neither ingredient assumes that intermediate iterates have nonnegative
+coefficients.
+
+\subsection{Exact normalization and endpoint conventions}
+
+Since $b_{m-1}+b_{m+1}=2b_m-2c$, direct induction gives
+\begin{equation}
+ (\mathcal L^r a)_m(q)=q^{-2^r b_m}H_{r,m}(q^2).
+ \label{qe:normalization}
+\end{equation}
+This identity uses the quadratic formula for $b_m$ when both neighboring
+indices are valid; if one neighbor is outside $I$, the corresponding
+product is zero on both sides.
+
+The Gaussian polynomial in \eqref{qe:seed} enumerates partitions contained
+in a rectangle with side lengths $mv$ and $n-mw$. Its constant and leading
+coefficients are one, and its degree is $b_m$. Let $p(d)$ denote the number
+of unrestricted partitions of $d$, with $p(0)=1$. Then
+\begin{equation}
+ 0\leq[t^d]H_{0,m}(t)\leq p(d)\qquad(d\geq0).
+ \label{qe:partition-majorant}
+\end{equation}
+If $b_m>0$, the two rectangle sides are positive and
+$[t]H_{0,m}=1$. If $b_m=0$, then $m=0$ or $mw=n$; this is an endpoint of
+$I$. The seed is one and at least one neighbor is outside $I$, so
+\eqref{qe:recurrence} gives $H_{r,m}=1$ at every stage.
+
+Every valid polynomial has constant coefficient one. The degree and
+reciprocity statements follow by induction: the square term has degree
+$2^{r+1}b_m$, while, whenever the neighboring product is nonzero, that
+product after multiplication by $t^{c2^r}$ has degree
+$2^{r+1}b_m-c2^r$. Moreover, it is reciprocal relative to degree
+$2^{r+1}b_m$, because its shift is exactly half the missing degree on each
+side. Thus the subtraction changes neither the extreme coefficients nor
+reciprocity.
+
+\subsection{A disk free of zeros for every iterate}
+
+\begin{lemma}[Uniform logarithmic bound]
+\label{qe:disk}
+Every valid polynomial $H_{r,m}$ is nonzero on the closed disk
+$|t|\leq1/16$. Its analytic logarithm $\ell_{r,m}$ normalized by
+$\ell_{r,m}(0)=0$ satisfies
+\begin{equation}
+ \left|2^{-r}\ell_{r,m}(t)\right|\leq\frac29
+ \qquad\left(|t|\leq\frac1{16}\right).
+ \label{qe:log-bound}
+\end{equation}
+No logarithm is assigned to the zero polynomials outside $I$.
+\end{lemma}
+
+\begin{proof}
+Set $\rho=1/16$ and $A=2/9$. A partition of a positive integer $d$ is in
+particular a composition after its parts are put in decreasing order, so
+$p(d)\leq2^{d-1}$ for $d\geq1$. Hence \eqref{qe:partition-majorant} gives
+\[
+ |H_{0,m}(t)-1|
+ \leq\sum_{d\geq1}2^{d-1}\rho^d
+ =\frac{\rho}{1-2\rho}=\frac1{14}.
+\]
+The seed has no zero on the closed disk and the logarithmic series gives
+\[
+ |\ell_{0,m}(t)|\leq
+ \frac{1/14}{1-1/14}=\frac1{13}<A.
+\]
+
+Assume the zero-free and logarithmic assertions through stage $j$. At a
+valid position define
+\[
+ Z_{j,m}(t)=
+ \begin{cases}
+ t^{c2^j}\exp(\ell_{j,m-1}+\ell_{j,m+1}-2\ell_{j,m}),
+       &m-1,m+1\in I,\\
+ 0,&\text{otherwise}.
+ \end{cases}
+\]
+The recurrence becomes
+$H_{j+1,m}=H_{j,m}^2(1-Z_{j,m})$. Since $c\geq1$,
+\[
+ |Z_{j,m}(t)|\leq
+ \bigl(\rho e^{4A}\bigr)^{2^j}
+ <5^{-2^j}.
+\]
+Here $e^{4A}=e^{8/9}<e<3$ and $3/16<1/5$, so no numerical exponential
+estimate is needed. In particular, $1-Z_{j,m}$ has no zero on the closed
+disk. The logarithm defined by its convergent series has value zero at the
+origin and obeys
+\[
+ |\log(1-Z_{j,m})|
+ \leq\frac{|Z_{j,m}|}{1-|Z_{j,m}|}
+ \leq\frac54\,5^{-2^j}.
+\]
+The normalized analytic logarithms therefore satisfy the exact recursion
+\[
+ \ell_{j+1,m}=2\ell_{j,m}+\log(1-Z_{j,m}).
+\]
+After division by $2^r$ and telescoping, the bound at any stage $r$ is
+\begin{align*}
+ |2^{-r}\ell_{r,m}|
+ &\leq\frac1{13}+\frac54
+       \sum_{j=0}^{r-1}2^{-j-1}5^{-2^j}\\
+ &\leq\frac1{13}+\frac54\sum_{j\geq0}10^{-j-1}
+ =\frac1{13}+\frac5{36}=\frac{101}{468}<\frac29.
+\end{align*}
+The second inequality uses $2^j\geq j+1$. This closes the induction.
+
+The argument holds on the closed disk itself. At every fixed stage each
+polynomial is also nonzero on a slightly larger disk, by compactness and
+finiteness of its zeros; thus its logarithm is analytic in a neighborhood
+of the integration circle used below. The logarithm is the analytic
+branch normalized at zero, not a pointwise choice of principal arguments.
+\end{proof}
+
+Let $f_{r,m}=2^{-r}\ell_{r,m}$. Cauchy's coefficient estimate gives
+\begin{equation}
+ |[t^j]f_{r,m}(t)|\leq\frac29\,16^j\qquad(j\geq1).
+ \label{qe:cauchy}
+\end{equation}
+If $b_m>0$, then
+\begin{equation}
+ [t]f_{r,m}(t)\geq\frac12.
+ \label{qe:linear-term}
+\end{equation}
+Indeed, the seed coefficient is one. The only subtraction that can affect
+the coefficient of $t$ occurs when $j=0,c=1$, and then subtracts at most
+one from twice that coefficient. All later shifts have degree at least
+two, so subsequent first coefficients double. In the original family,
+$c=1$ is precisely the row case $u=0,v=1$.
+
+\subsection{An elementary positive-coefficient lemma}
+
+\begin{lemma}[Quantitative positivity from an analytic logarithm]
+\label{qe:exponential}
+Let $f(t)=\sum_{j\geq1}f_jt^j$ have real coefficients, be analytic on a
+neighborhood of $|t|\leq1/16$, and satisfy
+\[
+ \sup_{|t|\leq1/16}|f(t)|\leq\frac29,
+ \qquad a=f_1\geq\frac12.
+\]
+For $\lambda>0$, write $\exp(\lambda f(t))=\sum_{d\geq0}h_dt^d$.
+Then, for every $1\leq d\leq\lfloor\lambda/2048\rfloor$,
+\begin{equation}
+ h_d>0,\qquad
+ \frac{h_d}{h_{d-1}}\geq\frac{\lambda a}{2d}.
+ \label{qe:ratio}
+\end{equation}
+Consequently $h_d\geq(\lambda/4)^d/d!$ throughout that interval, also
+including $d=0$.
+\end{lemma}
+
+\begin{proof}
+Cauchy's estimate gives $|f_j|\leq A\rho^{-j}$ for
+$A=2/9$, $\rho=1/16$. Formal differentiation yields
+\begin{equation}
+ d h_d=\lambda\sum_{j=1}^d j f_j h_{d-j}.
+ \label{qe:coefficient-recursion}
+\end{equation}
+The induction starts with $h_0=1$ and $h_1=\lambda a$.
+Suppose \eqref{qe:ratio} holds below $d$. For $2\leq j\leq d$,
+the already positive coefficients obey
+\[
+ \frac{h_{d-j}}{h_{d-1}}
+ =\prod_{i=d-j+1}^{d-1}\frac{h_{i-1}}{h_i}
+ \leq\left(\frac{2d}{\lambda a}\right)^{j-1}.
+\]
+Put $y=2d/(\lambda a\rho)$. The assumed range gives $y\leq1/32$.
+After division of \eqref{qe:coefficient-recursion} by $h_{d-1}$,
+the total absolute contribution of the terms $j\geq2$, before the factor
+$\lambda$, is at most
+\begin{align*}
+ \sum_{j=2}^d j|f_j|\frac{h_{d-j}}{h_{d-1}}
+ &\leq\frac{A}{\rho}\sum_{j\geq2}j y^{j-1}\\
+ &=\frac{32}{9}\left(\frac1{(1-y)^2}-1\right)\\
+ &\leq\frac{32}{9}\frac{63}{961}
+ =\frac{224}{961}<\frac14\leq\frac a2.
+\end{align*}
+Thus $d h_d/h_{d-1}\geq\lambda a/2>0$, proving the induction.
+Multiplying the successive ratio estimates gives the claimed coefficient
+lower bound.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{qe:linear-window}]
+Apply Lemma~\ref{qe:exponential} to $f=f_{r,m}$ and $\lambda=2^r$,
+using Lemma~\ref{qe:disk} and \eqref{qe:linear-term}. Then
+$\exp(\lambda f)=H_{r,m}$. Reciprocity and the exact normalization
+\eqref{qe:normalization} give the high-degree and Laurent-polynomial
+conclusions. The constant endpoints were handled above.
+\end{proof}
+
+
+\begin{corollary}[A signed-seed version]\label{qe:signed}
+Let $I$ be a finite interval of integers. For $m\in I$, let $G_{0,m}$
+have real Taylor coefficients, be analytic near $|t|\leq1/16$, and satisfy
+\[
+ G_{0,m}(0)=1,\qquad
+ \sup_{|t|\leq1/16}|G_{0,m}(t)-1|\leq\frac1{14}.
+\]
+Set entries outside $I$ to zero. For arbitrary integer shifts
+$s_{r,m}\geq2^r$, define
+\[
+ G_{r+1,m}=G_{r,m}^2-t^{s_{r,m}}G_{r,m-1}G_{r,m+1}.
+\]
+At any position with $[t]G_{0,m}=1$,
+\[
+ [t^d]G_{r,m}\geq\frac{(2^r/4)^d}{d!}>0
+ \quad\left(0\leq d\leq\lfloor2^r/2048\rfloor\right).
+\]
+No sign condition is required on the higher coefficients of the seeds.
+\end{corollary}
+\begin{proof}
+The disk induction uses only the displayed initial analytic bound,
+constant coefficient one, and $s_{r,m}\geq2^r$. At the selected
+position, the first coefficient is initially one, can lose at most one
+from its double in the first update, and doubles thereafter.
+Thus its normalized logarithmic first coefficient is at least $1/2$.
+Apply Lemma~\ref{qe:exponential}. Reciprocity is not needed for this
+lower-edge statement.
+\end{proof}
+
+\subsection{What this adds, and what remains}
+
+For each fixed edge degree $d$, the theorem is uniform in every original
+parameter and proves positivity for all $r$ with $2^r\geq2048d$.
+At a fixed nonconstant position, the protected interval has width
+$\lfloor2^r/2048\rfloor$ even when the Gaussian rectangle has a side of
+length one. This is different from a fixed partition prefix determined
+only by the smaller rectangle side.
+
+Nevertheless, the complete polynomial has degree $2^r b_m$. The theorem
+does not bridge the middle between the two positive intervals. In
+particular, increasing the iteration count does not make the present
+bound cover the whole polynomial. Neither Conjecture~5.5(a) nor
+Conjecture~5.5(c) is resolved here.
+
+\paragraph{Relation to earlier methods.}
+Positive coefficients near the ends of high powers belong to an existing
+literature. De Angelis studies coefficients of large powers of analytic
+functions and eventual positivity of polynomial powers
+\cite{deangelis2003}. Michelen and Sahasrabudhe's Lemma~10 proves a linear
+edge interval for sufficiently high powers of a fixed polynomial under
+their positive-covering hypothesis \cite{michelen2020}. The elementary
+exponential lemma above is a quantitative local form of that general
+large-power phenomenon; it is not claimed as a historically new principle.
+Here the analytic function depends on both the nonlinear iteration and
+the quantum parameters. The zero-free induction supplies one disk and
+one explicit bound for the entire family, permitting the displayed
+uniform application. Historical priority of that application is not
+asserted by this note.
+
+The recent first-step Schur log-concavity results for the quantum Pascal
+triangle \cite{gutierrez2025} concern a different iteration scope. They do
+not supply the coefficient positivity of all nonlinear iterates used or
+claimed here; the proof above is independent of such an assumption.
+
+
+\section{Historical targets, external dependencies, and priority}
+\label{sec:status}
+
+\subsection{The exact all-tree consequence and its dependency}
+
+The original Rule~6 states that for every $n\geq13$, $P_n(2)=B_n$
+has the second-smallest Laplacian energy among all $n$-vertex trees
+\cite{RG}. The following deduction records precisely the additional
+input needed beyond Theorem~\ref{rg6:sharp-global-gap}.
+
+\begin{proposition}[All-tree consequence of universal strict fusion]
+\label{thm:conditional-fusion}
+Assume the following assertion: whenever a finite rooted tree $(C,u)$
+has $\deg_C(u)\geq1$, adjoining two positive-length pendant paths
+$uv_1\cdots v_p$ and $uw_1\cdots w_q$ gives a tree $T$ whose energy
+strictly decreases upon deleting $uw_1$ and adding $v_pw_1$.
+Then for every $n\geq13$,
+\[
+ LE(P_n)<LE(B_n)<LE(T)
+\]
+for every $n$-vertex tree $T$ not isomorphic to $P_n$ or $B_n$.
+In particular, original Rule~6 follows with a unique second minimizer.
+\end{proposition}
+\begin{proof}
+Every nonpath tree has a branch vertex incident to at least two
+pendant paths: choose a terminal vertex in the minimal subtree spanning
+all branch vertices. Removing two such paths leaves a residual rooted
+core of positive root degree. Fusion preserves the order and removes
+exactly one leaf, since the old path endpoint becomes a vertex of
+degree two while the attachment vertex remains of degree at least two.
+For a tree with at least four leaves, repeat until exactly three leaves
+remain. Each step strictly lowers $LE$. The resulting tripode has
+energy at least $LE(B_n)$ by Theorem~\ref{rg6:sharp-global-gap}.
+A nonreference tripode itself has strictly larger energy by that theorem.
+Finally, fuse the two length-two arms of $B_n$; the residual core is
+its nonempty third arm, and the image is $P_n$. The assumed strict
+fusion inequality gives $LE(B_n)>LE(P_n)$.
+\end{proof}
+
+The premise is exactly the universal strict-fusion theorem stated as
+Theorem~1.3 in Gebendorfer's September 2026 manuscript \cite{GebFusion}.
+We inspected its complete written analytic reductions and found no
+concrete contradiction in the determinant normalization, disk reduction,
+threshold transport, or leaf descent. Its decisive quantitative steps
+use 1,302 computer-generated witnesses. That package was not independently
+replayed in this study: the public host returned a network-traffic
+restriction. This is an access limitation, not evidence of a missing or
+incorrect proof.
+
+The author's public October reproduction report records a successful
+complete run \cite{GebIssue}. The inspected November checkpoint of the
+subsequent Lean project explicitly leaves three input families open and
+does not report a complete universal kernel check \cite{GebLean}.
+Incomplete formalization does not refute the written computer-assisted
+proof. It does mean that the inspected Lean project cannot supply the
+missing independent certificate here. DataCite records a later
+15 October deposit, DOI~10.5281/zenodo.23390573; its files were not
+compared with the September public PDF. Accordingly, the all-tree
+consequence is presented with its literature dependency exposed, and
+is not described as independently certified by this manuscript.
+Neither main theorem uses that dependency.
+
+\subsection{Closest inspected predecessors}
+
+Gebendorfer's August three-leaf theorem compares each tripode with
+the path, proving $LE(T)>LE(P_n)$ \cite{GebThree}.
+The present result determines the minimizer \emph{within} the tripodes,
+and the sharp positive gap simultaneously over all orders.
+The inspected theorem and scope discussion in that source do not contain
+the present $B_n$ minimum or $\delta$ equality classification.
+
+Ili\'c and Ili\'c's work on fixed numbers of leaves concerns Laplacian
+coefficients and Laplacian-like energy \cite{IlicIlic}. Das and Sun
+study normalized Laplacian energy and Randi\'c energy \cite{DasSun}.
+Those quantities differ from the mean-centered ordinary Laplacian energy
+used here. The publisher abstracts were checked for these adjacent
+results; that is a bounded comparison, not a full exclusion of their
+entire literatures.
+
+For the quantum result, the relevant antecedents include the original
+conjecture \cite{mcnamara2010}, recent first-step Schur log-concavity
+\cite{gutierrez2025}, and existing large-power positivity methods
+\cite{deangelis2003,michelen2020}. The new application proved here supplies
+uniform analytic control for the entire nonlinear array. The determinant
+integral, arm transfer, Cauchy estimate, high-power phenomenon, and
+rational root certification are not individually claimed as new principles.
+
+\clearpage
+\subsection{The requested success conditions}
+
+The table refers to the \emph{original named global targets}, not to a
+renaming of either proved result.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{.07\linewidth}p{.24\linewidth}X@{}}
+\toprule
+Gate & Requirement & Result of this study\\
+\midrule
+G1 & Prior named problem &
+Original Rule~6 (2007) and Conjecture~5.5(a,c) (2010) are identified
+in their primary sources.\\
+G2 & Original statement &
+The original energies, constants, quantum normalization and parameters
+are preserved. The tripode restriction and coefficient windows are
+explicit limitations.\\
+G3 & Genuine unresolved status &
+The cited prior results and the 2026 fusion claim were compared.
+Absence of an identified duplicate is not certification of open status.\\
+G4 & Unconditional global closure &
+Both stated main theorems have complete proofs.
+The full all-tree consequence depends on the un-replayed fusion theorem;
+the quantum middle remains unproved. Full-target closure is not certified.\\
+G5 & Substantive extension &
+The sharp across-order gap and the uniform growing coefficient bounds
+use actual inequalities beyond the normalizing identities.
+Their application priority is a separate issue.\\
+G6 & No prior equivalent solution &
+No identical theorem and essentially identical proof was located in the
+bounded searches. Historical priority is not established by that fact.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Thus the two mathematical results are complete at their stated scope,
+but this document is not an all-G1--G6 success claim.
+External mathematical review and a broader priority search remain
+appropriate before any publication claim of novelty.
+
+
+\appendix
+\clearpage
+\section{A standalone exact reproduction of the finite comparisons}
+\label{app:finite}
+
+Copy the following listing to \texttt{reproduce\_exact\_gap.py} and run
+it with Python~3. It needs only the standard library and no input files.
+It regenerates all 33 lower and upper bounds and the $100$-bit
+enclosure of $\delta$ from the trees themselves. Every mathematical
+operation is integral or rational. The listed assertions have been run
+successfully.
+
+To justify the inertia routine, work with $L_T-tI$. Eliminating a pendant
+vertex with nonzero current diagonal $d$ contributes the sign of $d$
+and subtracts $1/d$ from its neighbor's diagonal. If $d=0$, eliminate
+the pendant vertex and its neighbor together. Their block is
+\[
+ \begin{pmatrix}0&-1\\-1&e\end{pmatrix},
+ \qquad
+ \begin{pmatrix}0&-1\\-1&e\end{pmatrix}^{-1}
+ =\begin{pmatrix}-e&-1\\-1&0\end{pmatrix}.
+\]
+It has one positive and one negative eigenvalue. Only the neighbor
+touches the remaining vertices, so the zero bottom-right inverse entry
+makes the remaining Schur correction zero. These congruences prove
+every count used by bisection, including singular thresholds.
+The procedure terminates because each step deletes one or two vertices
+of a forest. The tree's maximum degree is three, so the bound
+$\lambda_{\max}\leq6$ covers every relevant eigenvalue.
+
+\begin{lstlisting}
+from fractions import Fraction as Q
+from collections import deque
+
+def tree(arms):
+    n = sum(arms) + 1
+    adj = [set() for _ in range(n)]
+    v = 1
+    for length in arms:
+        u = 0
+        for _ in range(length):
+            adj[u].add(v); adj[v].add(u)
+            u = v; v += 1
+    return adj
+
+def inertia(arms, t):
+    adj = tree(arms)
+    diag = [Q(len(a)) - t for a in adj]
+    alive = set(range(len(adj)))
+    leaves = deque(v for v in alive if len(adj[v]) <= 1)
+    pos = neg = zero = 0
+    while alive:
+        v = leaves.popleft()
+        if v not in alive or len(adj[v]) > 1:
+            continue
+        if not adj[v]:
+            pos += diag[v] > 0
+            neg += diag[v] < 0
+            zero += diag[v] == 0
+            alive.remove(v)
+            continue
+        u = next(iter(adj[v]))
+        if diag[v]:
+            pos += diag[v] > 0; neg += diag[v] < 0
+            diag[u] -= 1 / diag[v]
+            adj[u].remove(v); alive.remove(v)
+            if len(adj[u]) <= 1: leaves.append(u)
+        else:
+            pos += 1; neg += 1
+            for w in list(adj[u]):
+                if w != v:
+                    adj[w].remove(u)
+                    if len(adj[w]) <= 1: leaves.append(w)
+            alive.remove(v); alive.remove(u)
+    assert pos + neg + zero == sum(arms) + 1
+    return pos, neg, zero
+
+def root_sum(arms, bits=20):
+    n = sum(arms) + 1
+    assert inertia(arms, Q(0)) == (n-1, 0, 1)
+    at_two = inertia(arms, Q(2))
+    assert at_two[0] == (n-2)//2
+    expected_zero = int(sum(a % 2 for a in arms) == 1)
+    assert at_two[2] == expected_zero
+    at_mean = inertia(arms, Q(2)-Q(2,n))
+    assert at_mean[2] == 0
+    assert at_mean[0] == at_two[0] + expected_zero
+    at_six = inertia(arms, Q(6))
+    assert at_six[0] == 0
+    stack = [(Q(2), Q(6), at_two[0], 0)]
+    low = high = Q(0)
+    total = 0
+    width = Q(1, 2**bits)
+    while stack:
+        a, b, na, nb = stack.pop()
+        count = na - nb
+        assert count >= 0
+        if not count:
+            continue
+        if b-a <= width:
+            low += count*a; high += count*b; total += count
+            continue
+        mid = (a+b)/2
+        nm = inertia(arms, mid)[0]
+        stack.append((a, mid, na, nm))
+        stack.append((mid, b, nm, nb))
+    assert total == at_two[0]
+    return low, high
+
+def balanced_odd(n):
+    k, r = divmod(n, 6)
+    if r == 0: return (2*k-1, 2*k-1, 2*k+1)
+    if r == 2: return (2*k-1, 2*k+1, 2*k+1)
+    return (2*k+1,)*3
+
+def gap(n, bits=20):
+    al, au = root_sum(balanced_odd(n), bits)
+    bl, bu = root_sum((2,2,n-5), bits)
+    return 2*(al-bu)-Q(4,n), 2*(au-bl)-Q(4,n)
+
+if __name__ == "__main__":
+    expected_gamma = [
+        37918,73088,165592,238948,295524,380080,453994,518300,
+        599218,673472,741406,820396,894588,964528,1042306,
+        1116608,1187754,1264816,1338998,1411028,1487584,
+        1561832,1634452,1710568,1785040,1857728,1933534,
+        2007668,2081008,2156320,2231182,2304388,2379814
+    ]
+    for n, gamma in zip(range(14,80,2), expected_gamma):
+        low, high = gap(n)
+        assert low == Q(gamma, n*2**19)
+        assert low > (Q(1,200) if n == 14 else Q(1,125))
+        print(n, str(low), str(high))
+    low, high = gap(14, bits=100)
+    denominator = 4436777100798802905238461218816
+    assert low == Q(22951499831639536594696031029, denominator)
+    assert high == Q(22951499831639536594696031113, denominator)
+    assert high < Q(1,190)
+    print("All 33 comparisons and the 100-bit enclosure passed.")
+
+
+\end{lstlisting}
+
+\clearpage
+\section{Exact verification of the two rational integral reserves}
+\label{app:integrals}
+
+This listing also uses only Python's standard library. Polynomial
+coefficient lists are in ascending degree. Dividing the numerator
+by $1+4s^2$ gives an even polynomial quotient and a constant remainder;
+the latter integrates to one half of its value times $\arctan2$.
+The program reconstructs each numerator from quotient and remainder,
+and checks the exact constants and separating inequalities used above.
+
+\begin{lstlisting}[basicstyle=\ttfamily\fontsize{8}{9}\selectfont]
+from fractions import Fraction as Q
+def trim(a):
+    a=list(map(Q,a))
+    while len(a)>1 and a[-1]==0:a.pop()
+    return a
+def add(a,b):
+    c=[Q(0)]*max(len(a),len(b))
+    for i,v in enumerate(a):c[i]+=v
+    for i,v in enumerate(b):c[i]+=v
+    return trim(c)
+def scale(a,c):return trim([c*v for v in a])
+def sub(a,b):return add(a,scale(b,-1))
+def mul(a,b):
+    c=[Q(0)]*(len(a)+len(b)-1)
+    for i,u in enumerate(a):
+        for j,v in enumerate(b):c[i+j]+=u*v
+    return trim(c)
+def power(a,k):
+    b=[Q(1)]
+    for _ in range(k):b=mul(b,a)
+    return b
+def mon(k):return [Q(0)]*k+[Q(1)]
+def terms(items):
+    p=[Q(0)]
+    for k,c in items:p=add(p,scale(mon(k),c))
+    return p
+def divide(a,b):
+    r=trim(a);b=trim(b);q=[Q(0)]*max(1,(len(r)-len(b)+1))
+    while len(r)>=len(b) and any(r):
+        j=len(r)-len(b);c=r[-1]/b[-1];q[j]+=c
+        r=sub(r,[Q(0)]*j+scale(b,c))
+    assert add(mul(q,b),r)==trim(a)
+    return trim(q),r
+def integral_constants(numer):
+    q,r=divide(numer,terms([(0,1),(2,4)]))
+    assert len(r)==1
+    A=sum(c/Q(j+1) for j,c in enumerate(q))
+    B=r[0]/2
+    assert B>0 and A+B>0
+    return A,B,Q(7,22)*(A+B)
+s4=mon(4)
+base=terms([(0,2),(4,-2),(8,2),(12,-1)])
+prefactor=mul(s4,terms([(0,1),(2,1)]))
+f6=mul(mul(prefactor,base),terms([(0,2),(6,-2),(10,1),(12,-2),(14,2)]))
+A6,B6,L6=integral_constants(f6)
+assert A6==Q(284686345850482179371,3230252797417802956800)
+assert B6==Q(384632391,4294967296)
+assert L6==Q(1147938148142217864967,20304446155197618585600)
+assert L6-Q(1,20)>Q(1,160)
+om2=terms([(0,1),(2,-1)])
+om4=terms([(0,1),(4,-1)])
+r=add(mul(om2,om4),mul(mon(2),mul(power(om4,2),terms([(0,1),(16,-1)]))))
+d=mul(mon(6),mul(power(om4,3),terms([(0,1),(4,1)])))
+fX=mul(mul(s4,power(om4,3)),add(scale(r,2),d))
+AX,BX,Xi=integral_constants(fX)
+assert AX==Q(-17855585439426637807351,566674256073539746529280)
+assert BX==Q(214106034375,4398046511104)
+assert Xi==Q(136238112433163234775211,24933667267235748847288320)
+assert Xi>Q(1,190)
+assert Q(19043,3670016)<Q(1,190)
+assert Q(18959,3670016)>Q(1,200)
+for name,A,B,L in [('all-odd',A6,B6,L6),('other parity',AX,BX,Xi)]:
+    print(name, 'A=',A, 'B=',B, 'rational lower=',L)
+print('Both exact integral identities and separations passed.')
+
+\end{lstlisting}
+
+\clearpage
+\begin{thebibliography}{99}\small\raggedright
+
+\bibitem{RG}
+S. Radenkovi\'c and I. Gutman,
+Total $\pi$-electron energy and Laplacian energy: How far the analogy goes?,
+\emph{J. Serb. Chem. Soc.} \textbf{72}(12) (2007), 1343--1350.
+Rule~6, printed p.~1348, Figure~5.
+\url{https://doi.org/10.2298/JSC0712343R}.
+
+\bibitem{VMRC}
+QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus},
+repository snapshot
+\texttt{407c48d73c6902bc96d2af46a61c111a922fd1f9}.
+Entries [043], [253], [292], and [335].
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+
+\bibitem{GebThree}
+J. J. Gebendorfer, \emph{The Radenkovi\'c--Gutman Lower Bound for
+Trees with Three Leaves}, preprint, 9 August 2026, Theorem~1.
+\url{https://doi.org/10.5281/zenodo.21863938}.
+Author-uploaded full text on ResearchGate, publication 412052839.
+
+\bibitem{GebFusion}
+J. J. Gebendorfer, \emph{Laplacian energy of trees and pendant-path
+fusion: A computer-assisted proof of the Radenkovi\'c--Gutman conjecture},
+preprint, 5 September 2026, 32 pp., Theorem~1.3.
+\url{https://doi.org/10.5281/zenodo.22342611}.
+Later version metadata:
+\url{https://doi.org/10.5281/zenodo.23390573} (15 October 2026).
+The original computation was not independently replayed here.
+
+\bibitem{GebIssue}
+RhudeJJJJ, \emph{Radenkovi\'c--Gutman: path-minimum problem and reported
+computer-assisted resolution}, public author reproduction report,
+issue~7222, October 2026.
+\url{https://github.com/google-deepmind/formal-conjectures/issues/7222}.
+
+\bibitem{GebLean}
+RhudeJJJJ, partial Lean development, November checkpoint,
+commit \texttt{5c8135b0e15b89e3e38693df04dc1943fc69e227},
+README status dated 7 November 2026.
+\url{https://github.com/RhudeJJJJ/formal-conjectures/blob/5c8135b0e15b89e3e38693df04dc1943fc69e227/Proofs/RG_Lean_20261019/README.md}.
+
+\bibitem{IlicIlic}
+A. Ili\'c and M. Ili\'c,
+Laplacian coefficients of trees with given number of leaves or vertices
+of degree two, \emph{Linear Algebra Appl.} \textbf{431} (2009),
+2195--2202. Publisher abstract inspected.
+\url{https://doi.org/10.1016/j.laa.2009.07.014}.
+
+\bibitem{DasSun}
+K. C. Das and S. Sun,
+Extremal graph on normalized Laplacian spectral radius and energy,
+\emph{Electron. J. Linear Algebra} \textbf{29} (2015), 237--253.
+\url{https://doi.org/10.13001/1081-3810.3263}.
+
+\bibitem{mcnamara2010}
+P. R. W. McNamara and B. E. Sagan,
+Infinite log-concavity: Developments and conjectures,
+\emph{Adv. Appl. Math.} \textbf{44} (2010), 1--15.
+Conjecture~5.5(a,c).
+\url{https://doi.org/10.1016/j.aam.2009.03.001}.
+\url{https://arxiv.org/abs/0808.1065}.
+
+\bibitem{gutierrez2025}
+\'A. Guti\'errez and C. Krattenthaler,
+Schur log-concavity and the quantum Pascal triangle,
+arXiv:2509.22648 (2025).
+\url{https://arxiv.org/abs/2509.22648}.
+
+\bibitem{deangelis2003}
+V. De Angelis,
+Asymptotic expansions and positivity of coefficients for large powers
+of analytic functions,
+\emph{Int. J. Math. Math. Sci.} \textbf{2003}, no.~16, 1003--1025.
+\url{https://doi.org/10.1155/S0161171203205056}.
+Author manuscript: \url{https://vdeangel.xula.edu/Publications/asy.pdf}.
+
+\bibitem{michelen2020}
+M. Michelen and J. Sahasrabudhe,
+A characterization of polynomials whose high powers have
+non-negative coefficients,
+\emph{Discrete Analysis} (2020), paper~20; especially Lemma~10.
+\url{https://doi.org/10.19086/da.18560}.
+\url{https://arxiv.org/abs/1910.06890}.
+
+\end{thebibliography}
+\end{document}
