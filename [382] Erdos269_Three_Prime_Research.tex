@@ -1,0 +1,1043 @@
+% Standalone research checkpoint. All proofs, references and code are embedded.
+% Compile twice with pdflatex. No bibliography file or external input is needed.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[left=25mm,right=25mm,top=24mm,bottom=25mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,enumitem,xcolor,fancyhdr,listings,xurl}
+\definecolor{ink}{HTML}{193E4A}
+\definecolor{accent}{HTML}{236D70}
+\definecolor{codebg}{HTML}{F4F7F8}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent]{hyperref}
+\hypersetup{pdftitle={Erdos Problem 269 beyond two primes},
+ pdfsubject={Exact periodization, denominator obstructions, and a signed continuation},
+ pdfauthor={Research checkpoint prepared for Keio}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Z}{\mathbb Z}
+\DeclareMathOperator{\lcm}{lcm}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.1em}
+\setlist{itemsep=3pt,topsep=5pt}
+\allowdisplaybreaks[2]
+\raggedbottom
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}Erd\H{o}s \#269 beyond two primes}
+\fancyhead[R]{\small\sffamily\color{ink}Research checkpoint}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,
+ backgroundcolor=\color{codebg},frame=single,rulecolor=\color{black!15},
+ breaklines=true,breakatwhitespace=false,columns=fullflexible,
+ keepspaces=true,showstringspaces=false,tabsize=4,
+ keywordstyle=\color{ink},commentstyle=\color{accent},
+ numbers=left,numberstyle=\tiny\color{black!45},numbersep=6pt,
+ xleftmargin=2mm,framexleftmargin=2mm}
+\setcounter{tocdepth}{1}
+
+\begin{document}
+\thispagestyle{empty}
+\noindent{\small\sffamily\color{accent}NUMBER THEORY RESEARCH NOTE\hfill29 November 2026}\par
+\vspace{1.3em}
+\noindent{\fontsize{24}{29}\selectfont\bfseries\color{ink}
+Erd\H{o}s Problem \#269\\[3pt]beyond two primes\par}
+\vspace{.7em}
+\noindent{\large Exact periodization, an arithmetic obstruction,\\
+and a signed continuation\par}
+\vspace{.8em}
+\noindent{\small Prepared for Keio. Proof review and exact arithmetic experiments.}\par
+\vspace{1em}
+
+\begin{abstract}
+We investigate the original running least-common-multiple series of smooth
+numbers, retaining every repeated denominator. Starting with Fan's two-prime
+factorization, the explicit continued-fraction approximation in the supplied
+manuscript, and selected arithmetic methods from the Verifiable Mathematical
+Reasoning Corpus, we construct positive rational approximants to the actual
+three-prime series. Their integer numerator is explicit. An exact relation
+between the prime-power subseries produces an integer $J\ge1$ and the uniform
+obstruction $Q(R-S_P)\ge J/(\max P-1)$ for every rectangular period choice.
+After reduction, any sequence satisfying $q(R-S_P)\to0$ must satisfy
+$\gcd(N,Q)/J\to\infty$. A signed two-box combination cancels the axis defect;
+its exact error formula isolates the further arithmetic estimate required.
+Exact finite searches for $P=\{2,3,5\}$ do not provide that estimate.
+\textbf{This note does not prove the irrationality of $S_{\{2,3,5\}}$ or resolve
+the problem for finite prime sets of size at least three.}
+\end{abstract}
+
+\section{Outcome, scope, and the two-prime input}
+\label{sec:scope}
+
+For a finite prime set $P$, let $1=a_1<a_2<\cdots$ enumerate all positive
+$P$-smooth integers. The target throughout this note is
+\[
+ S_P=\sum_{n\ge1}\frac1{[a_1,\ldots,a_n]}.
+\]
+The brackets denote the least common multiple. No denominator is discarded
+when its value repeats. Erd\H{o}s's original question and the current catalogue
+entry are recorded in \cite{erdos,bloom}. The conclusions below are ordinary
+mathematical proofs accompanied by finite exact checks. They have not been
+formally verified or independently reviewed by a human referee. The selected
+literature search does not establish historical priority for the auxiliary
+lemmas developed here.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}p{.32\textwidth}X@{}}
+\toprule
+Object & Result and limitation\\
+\midrule
+Two-prime original series & Transcendental by Fan's public reduction and the
+Hecke--Mahler input. The supplied manuscript adds explicit approximants.\\
+Three-prime original series & Exact rational approximation and error identities;
+irrationality remains unproved here.\\
+Positive rectangular approximants & A universal obstruction with the displayed
+denominator, plus a necessary condition using the reduced denominator.\\
+Signed two-box correction & An exact cancellation formula. Its error is not
+proved to be nonzero and small along an infinite sequence.\\
+Prime-power subseries & A short independent proof for $\{2,3,5\}$ is included.
+The general irrationality assertion already appears in Cook's public note.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{What Fan's method provides}
+Let $p<q$ be primes, and set $\theta=\log p/\log q$. Define
+\[
+ F=\sum_{a\ge0}p^{-a}q^{-\lfloor a\theta\rfloor},\qquad
+ G=\sum_{b\ge0}q^{-b}p^{-\lfloor b/\theta\rfloor}.
+\]
+The two exact identities are
+\begin{equation}\label{eq:FG-input}
+ S_{\{p,q\}}=FG,\qquad
+ (p-1)F+(q-1)G=p+q-1.
+\end{equation}
+The first follows by separating the two floor functions in the kernel;
+the second follows by telescoping all prime-power jumps. Consequently
+\[
+ S_{\{p,q\}}=\frac{(p+q-1)F-(p-1)F^2}{q-1}.
+\]
+For the standard Hecke--Mahler series
+\[
+ F_\theta(x,y)=\sum_{n\ge1}\sum_{m=1}^{\lfloor n\theta\rfloor}x^ny^m,
+\]
+geometric summation gives
+\[
+ F=\frac p{p-1}-(q-1)F_\theta(1/p,1/q).
+\]
+The applicable transcendence theorem is stated in Bugeaud--Laurent,
+Theorem~1.1 \cite{BL}; this homogeneous case goes back to
+Loxton--van der Poorten. A nonconstant rational polynomial in a transcendental
+number is transcendental. Fan's forum post of 26 June 2026 already records
+this application to Problem~\#269 \cite{fan}; Cook explicitly attributes the
+reduction to Fan \cite{cook}.
+
+\subsection{What the supplied manuscript adds}
+The attachment \cite{attachment} gives an explicit continued-fraction route.
+In its notation, let $\mu_j/\kappa_j$ be the convergents to
+$\gamma=\log r/\log s$, let
+\[
+ h(a)=r^a s^{\lfloor a\gamma\rfloor},\quad
+ H=\sum_{a\ge0}h(a)^{-1},\quad
+ L_j=r^{\kappa_j}s^{\mu_j},\quad
+ A_j=L_j\sum_{0\le a<\kappa_j}h(a)^{-1}.
+\]
+Along the even-index convergents, it proves
+\begin{equation}\label{eq:attachment-asymptotic}
+ L_jL_{j+1}\left(\frac{A_j}{L_j-1}-H\right)\longrightarrow s-1.
+\end{equation}
+The first floor defect is at $\kappa_{j+1}$, and successive defects are
+separated by at least this much. Reciprocal slopes handle the other parity.
+The resulting approximants exclude degree at most two by the elementary
+Liouville inequality, which already proves the irrationality of the quadratic
+expression in \eqref{eq:FG-input}. Roth's theorem supplies transcendence.
+
+The continued-fraction, parity, and error steps were checked in this review;
+no defect was found in the core argument. The statement in the attachment
+that no finite-prime case was previously known needs a historical correction:
+Fan's two-prime result predates the attachment. The transcendence route should
+also be described as using Roth, not as an elementary proof without external
+input. We do not edit the supplied file here.
+
+\subsection{Why the third prime changes the factorization}
+Put $P=\{p_1,p_2,p_3\}$ and
+$h_i(a)=\prod_jp_j^{\lfloor a\log_{p_j}p_i\rfloor}$.
+For $\boldsymbol e=(e_1,e_2,e_3)$, define
+\[
+ \delta_j(\boldsymbol e)=
+ \left\lfloor\sum_{i\ne j}\{e_i\log_{p_j}p_i\}\right\rfloor
+ \in\{0,1\}.
+\]
+Floor addition gives the exact kernel
+\begin{equation}\label{eq:three-carries}
+ \frac1{\mathcal L(p_1^{e_1}p_2^{e_2}p_3^{e_3})}
+ =\frac{\prod_jp_j^{-\delta_j(\boldsymbol e)}}
+ {h_1(e_1)h_2(e_2)h_3(e_3)}.
+\end{equation}
+Here $\mathcal L(x)$ is the running LCM defined precisely in the next section.
+The carry factors depend on pairs of coordinates. For example,
+$\mathcal L_{\{2,3,5\}}(30)=10800$, whereas
+$\mathcal L(2)\mathcal L(3)\mathcal L(5)=720$. The missing factor is $15$.
+Thus the direct product of the three axis sums is not the original series.
+This elementary carry structure is also recorded in Cook, Remark~5.9
+\cite{cook}. Our task is to retain these factors while controlling arithmetic
+height, rather than use the two-prime product formula outside its range.
+
+% Independent proof review and exact lemmas for the original Erd\H{o}s #269 sum.
+% This file deliberately contains no document preamble.
+% Required packages: amsmath, amssymb, amsthm.
+% The host document should define theorem, proposition, lemma, corollary, remark.
+
+\section{Notation and an exact one-axis defect formula}
+\label{sec:review-axis}
+
+Let $P=\{p_1,\ldots,p_d\}$ be a finite set of distinct primes, with $d\ge2$.
+For $x\ge1$ and $\boldsymbol e\in\mathbb Z_{\ge0}^d$, put
+\[
+ \mathcal L(x)=\prod_{j=1}^d p_j^{\lfloor\log_{p_j}x\rfloor},
+ \qquad x(\boldsymbol e)=\prod_{i=1}^d p_i^{e_i},
+ \qquad w(\boldsymbol e)=\frac1{\mathcal L(x(\boldsymbol e))}.
+\]
+The running least common multiple of the $P$-smooth integers up to $x$ is
+$\mathcal L(x)$: the largest admissible power of each prime itself occurs
+among those integers. The original, multiplicity-preserving target is
+\[
+ S_P=\sum_{\boldsymbol e\in\mathbb Z_{\ge0}^d}w(\boldsymbol e).
+\]
+All the sums below converge absolutely. For example,
+$\mathcal L(x)>x^d/\prod_{p\in P}p$, so their convergence follows from
+products of geometric series. Set
+\[
+ h_i(a)=\mathcal L(p_i^a),\qquad
+ H_i=\sum_{a\ge0}\frac1{h_i(a)}.
+\]
+
+\begin{proposition}[One-axis defect identity]\label{prop:review-axis}
+Fix $i$ and an integer $k\ge1$. Write
+\[
+ D=h_i(k),\qquad
+ A=D\sum_{0\le a<k}\frac1{h_i(a)},\qquad
+ H_i^*=\frac{A}{D-1}.
+\]
+For $j\ne i$, define
+\[
+ \gamma_j=\frac{\log p_i}{\log p_j},\qquad
+ \eta_j=\{k\gamma_j\},\qquad
+ c(a)=\prod_{j\ne i}p_j^{-\boldsymbol 1_{\{a\gamma_j\}\ge1-\eta_j}}.
+\]
+Then $A$ is an integer and
+\begin{equation}\label{eq:review-axis-defect}
+ H_i^*-H_i
+ =\frac1{D-1}\sum_{a\ge0}\frac{1-c(a)}{h_i(a)}>0.
+\end{equation}
+Let $K=\min\{a\ge0:c(a)<1\}$ and $C_i=\prod_{j\ne i}p_j$.
+Then $K$ exists and
+\begin{equation}\label{eq:review-axis-bounds}
+ \frac{p_i^{-dK}}{2(D-1)}
+ \le H_i^*-H_i
+ \le\frac{C_i\,p_i^{-dK}}{(D-1)(1-p_i^{-d})}.
+\end{equation}
+Consequently, uniformly in $k$,
+\[
+ -\log(H_i^*-H_i)=d(k+K)\log p_i+O_P(1),\qquad
+ \log(D-1)=dk\log p_i+O_P(1).
+\]
+These estimates concern the displayed denominator $D-1$; reduction of
+the rational fraction can only decrease its denominator.
+\end{proposition}
+
+\begin{proof}
+The divisibility $h_i(a)\mid h_i(k)$ for $a<k$ proves integrality.
+The floor addition formula gives
+\[
+ \frac1{h_i(a+k)}=\frac{c(a)}{D\,h_i(a)}.
+\]
+Split the defining sum for $H_i$ before $k$ and shift its remaining index:
+\[
+ D H_i=A+\sum_{a\ge0}\frac{c(a)}{h_i(a)}
+       =A+H_i-\sum_{a\ge0}\frac{1-c(a)}{h_i(a)}.
+\]
+This is \eqref{eq:review-axis-defect}. Each $\eta_j$ lies strictly between
+zero and one, by multiplicative independence of distinct primes. If a
+carry never occurred along the progression $0,k,2k,\ldots$, repeated use
+of the floor addition formula would give
+$\lfloor nk\gamma_j\rfloor=n\lfloor k\gamma_j\rfloor$ for every $n$.
+The positive quantity $\eta_j$ makes this impossible for sufficiently
+large $n$. Thus $K$ exists, proving strict positivity.
+
+For every $a\ge0$,
+\[
+ C_i^{-1}p_i^{da}<h_i(a)\le p_i^{da}.
+\]
+At the first defect, $c(K)\le1/2$. Keeping that single term proves the
+lower bound. For the upper bound, use $1-c(a)\le1$ and sum the geometric
+majorant $C_i p_i^{-da}$ over $a\ge K$. Finally,
+$\log D=dk\log p_i+O_P(1)$ and $D\ge2$ give the logarithmic statements.
+\end{proof}
+
+\begin{lemma}[The exact axis relation]\label{lem:review-axis-relation}
+For every finite $P$ as above,
+\begin{equation}\label{eq:review-axis-relation}
+ \sum_{i=1}^d(p_i-1)(H_i-1)=1.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The function $\mathcal L$ changes exactly at the positive prime powers.
+At $p_i^a$, $a\ge1$, it is multiplied by $p_i$ and its new value is
+$h_i(a)$. Distinct primes have no common positive prime power.
+Consequently the jump in $1/\mathcal L$ is $(p_i-1)/h_i(a)$.
+The sum of all these jumps telescopes from $1$ to $0$.
+\end{proof}
+
+\section{Positive rational approximants to the original three-prime sum}
+\label{sec:review-box}
+
+In this section $d=3$. Choose arbitrary positive integers $k_1,k_2,k_3$ and
+define
+\[
+ D_i=h_i(k_i),\qquad Q=\prod_{i=1}^3(D_i-1),\qquad
+ \mathcal B=\{\boldsymbol b:0\le b_i<k_i\},
+\]
+\begin{equation}\label{eq:review-NR}
+ N=\Bigl(\prod_{i=1}^3D_i\Bigr)
+       \sum_{\boldsymbol b\in\mathcal B}w(\boldsymbol b),
+ \qquad R=\frac NQ.
+\end{equation}
+
+\begin{proposition}[Integer numerator and positive box approximation]
+\label{prop:review-box}
+The number $N$ in \eqref{eq:review-NR} is a positive integer, and
+$R>S_P$. Furthermore $R\to S_P$ whenever $\min_i k_i\to\infty$.
+\end{proposition}
+
+\begin{proof}
+Fix a prime $p_j\in P$ and $\boldsymbol b\in\mathcal B$.
+The exponent of $p_j$ in $\mathcal L(x(\boldsymbol b))$ is
+\[
+ b_j+\sum_{i\ne j}\lfloor b_i\log_{p_j}p_i\rfloor+\delta_j,
+ \qquad \delta_j\in\{0,1\}.
+\]
+Here there are only two nonintegral summands. Since $b_j\le k_j-1$ and
+the other floors are monotone, this exponent is at most
+\[
+ k_j+\sum_{i\ne j}\lfloor k_i\log_{p_j}p_i\rfloor
+ =v_{p_j}\Bigl(\prod_iD_i\Bigr).
+\]
+Thus every $\mathcal L(x(\boldsymbol b))$ divides $\prod_iD_i$, proving
+integrality of $N$.
+
+Write every exponent vector uniquely as
+$e_i=b_i+n_i k_i$, with $0\le b_i<k_i$ and $n_i\ge0$, and set
+\[
+ w^*(\boldsymbol e)=w(\boldsymbol b)\prod_iD_i^{-n_i}.
+\]
+For positive $P$-smooth $x,y$, floor addition shows that
+$\mathcal L(x)\mathcal L(y)\mid\mathcal L(xy)$. Iterating this fact
+gives $w^*(\boldsymbol e)\ge w(\boldsymbol e)$. Geometric summation gives
+\[
+ \sum_{\boldsymbol e}w^*(\boldsymbol e)
+ =\sum_{\boldsymbol b\in\mathcal B}w(\boldsymbol b)
+       \prod_i\frac{D_i}{D_i-1}=R.
+\]
+The inequality is strict somewhere: choose $j\ne i$ and put
+$\eta=\{k_i\log_{p_j}p_i\}>0$. For an integer $n$ with $n\eta\ge1$,
+the exponent of $p_j$ in $\mathcal L(p_i^{nk_i})$ exceeds its exponent
+in $D_i^n$. Hence $w(nk_i\boldsymbol e_i)<w^*(nk_i\boldsymbol e_i)$.
+
+For convergence, note the uniform summable majorant
+\[
+ 0\le w^*(\boldsymbol e)\le\frac1{x(\boldsymbol e)},\qquad
+ \sum_{\boldsymbol e}\frac1{x(\boldsymbol e)}
+   =\prod_i(1-p_i^{-1})^{-1}<\infty.
+\]
+The bound follows from $\mathcal L(x(\boldsymbol b))\ge x(\boldsymbol b)$
+and $D_i\ge p_i^{k_i}$. Each fixed $\boldsymbol e$ eventually belongs
+to $\mathcal B$, where $w^*=w$. Dominated convergence proves $R\to S_P$.
+\end{proof}
+
+
+\begin{remark}[The actual omitted carries]
+For $e_i=b_i+n_i k_i$ as above, put
+\[
+ c_j(\boldsymbol b,\boldsymbol n)=
+ \left\lfloor\{\log_{p_j}x(\boldsymbol b)\}
+       +\sum_i n_i\{k_i\log_{p_j}p_i\}\right\rfloor\ge0.
+\]
+Then floor addition gives exactly
+\[
+ w(\boldsymbol e)=w^*(\boldsymbol e)
+                    \prod_jp_j^{-c_j(\boldsymbol b,\boldsymbol n)},
+ \qquad
+ R-S_P=\sum_{\boldsymbol e}w^*(\boldsymbol e)
+            \left(1-\prod_jp_j^{-c_j(\boldsymbol b,\boldsymbol n)}\right).
+\]
+This also identifies the defects away from the coordinate axes.
+\end{remark}
+
+\begin{remark}[Finite boxes eliminate the infinite slabs]
+Let $(T_i f)(\boldsymbol e)=f(\boldsymbol e+k_i\boldsymbol e_i)$ and
+$\mathcal E_i=I-D_iT_i$. The operators commute. Successive telescoping
+in each coordinate and expansion of
+$D_i(I-T_i)=(D_i-1)I+\mathcal E_i$ give the exact identity
+\begin{equation}\label{eq:review-mixed}
+ N-QS_P=
+ \sum_{\varnothing\ne J\subseteq\{1,2,3\}}
+ \left(\prod_{i\notin J}(D_i-1)\right)
+ \sum_{\boldsymbol e\ge0}
+    \left(\prod_{j\in J}\mathcal E_j\right)w(\boldsymbol e).
+\end{equation}
+All sums are absolutely convergent. For example each expanded mixed
+difference is a finite linear combination of translates of $w$.
+Mixed differences of order at least two need not have a fixed sign.
+Nevertheless their full combination is positive, as the preceding
+proposition proves without cancellation estimates.
+\end{remark}
+
+\section{A universal obstruction and the primitive denominator}
+\label{sec:review-obstruction}
+
+For each axis use the same $k_i$ as in the box, and let
+\[
+ A_i=D_i\sum_{0\le a<k_i}\frac1{h_i(a)},\qquad
+ H_i^*=\frac{A_i}{D_i-1},\qquad
+ \Delta_i=H_i^*-H_i>0.
+\]
+Set $p_{\max}=\max P$ and
+\begin{equation}\label{eq:review-epsilon}
+ \varepsilon=\sum_i(p_i-1)(H_i^*-1)-1,
+ \qquad J=Q\varepsilon.
+\end{equation}
+
+\begin{theorem}[Obstruction for the unreduced denominator]
+\label{thm:review-obstruction}
+For every choice of the positive integers $k_i$, $J$ is a positive
+integer and
+\begin{equation}\label{eq:review-obstruction}
+ Q(R-S_P)\ge\frac{J}{p_{\max}-1}\ge\frac1{p_{\max}-1}.
+\end{equation}
+Thus these positive box approximants can never satisfy
+$Q(R-S_P)\to0$, regardless of how the box sizes are chosen.
+\end{theorem}
+
+\begin{proof}
+Equation \eqref{eq:review-axis-relation} gives
+$\varepsilon=\sum_i(p_i-1)\Delta_i>0$.
+Each $H_i^*$ has denominator dividing $D_i-1$, so $Q\varepsilon$ is
+an integer. This proves $J\ge1$.
+
+Restrict the nonnegative summands $w^*-w$ to the coordinate axes.
+On the $i$th axis their sum is precisely $\Delta_i$.
+Different axes intersect only at the origin, whose defect is zero.
+Consequently
+\[
+ R-S_P\ge\sum_i\Delta_i
+       \ge\frac1{p_{\max}-1}\sum_i(p_i-1)\Delta_i
+       =\frac{\varepsilon}{p_{\max}-1}.
+\]
+Multiply by $Q$.
+\end{proof}
+
+\begin{corollary}[A necessary condition after reducing the fraction]
+\label{cor:review-primitive}
+Let $g=\gcd(N,Q)$ and $q=Q/g$, the reduced denominator of $R$.
+Then
+\begin{equation}\label{eq:review-primitive}
+ q(R-S_P)\ge\frac{J}{(p_{\max}-1)g}.
+\end{equation}
+If a sequence of these approximants satisfies $q(R-S_P)\to0$, it
+necessarily satisfies $g/J\to\infty$.
+\end{corollary}
+
+\begin{proof}
+Divide \eqref{eq:review-obstruction} by $g$.
+\end{proof}
+
+\begin{remark}[Scope of the obstruction]
+Nonzero approximations with $q|R-S_P|\to0$ would prove irrationality:
+if $S_P=a/b$, then $bq(R-S_P)$ is a nonzero integer.
+The obstruction rules out using $Q$ itself in this argument. It does
+not bound $g$, and it does not prove that the reduced fractions fail.
+The condition $g/J\to\infty$ is necessary, not sufficient; no such
+sequence is established here. In particular these results do not
+settle the original three-prime problem.
+\end{remark}
+
+
+\begin{remark}[What unusually large cancellation would require]
+Let $\ell$ be the least common multiple of the reduced denominators of
+$H_1^*,H_2^*,H_3^*$. Since $\ell\varepsilon$ is a positive integer,
+\[
+ \frac gJ=\frac1{q\varepsilon}\le\frac\ell q.
+\]
+Thus $g/J\to\infty$ requires $q/\ell\to0$: the reduced denominator of the
+whole approximation must become much smaller than the common denominator
+of its axis approximations. If $\ell\mid q$, then the obstruction survives
+reduction as $q(R-S_P)\ge1/(p_{\max}-1)$.
+Also $g/J\to\infty$ forces $\min_i k_i\to\infty$, since a bounded period
+on any axis supplies a fixed positive lower bound for $\varepsilon$.
+No bound $g\le C_PJ$ is proved. The tempting divisibility $g\mid J$ is
+already false at $(k_1,k_2,k_3)=(1,1,1)$, where $g=5$ and $J=138$.
+\end{remark}
+
+\section{An exact signed correction that cancels the axis defect}
+\label{sec:review-signed}
+
+Index two box choices by $a$ and $b$, writing $N_a,Q_a,J_a,R_a$
+and $N_b,Q_b,J_b,R_b$ for their preceding data. Put
+\[
+ \varepsilon_a=\frac{J_a}{Q_a},\quad
+ \varepsilon_b=\frac{J_b}{Q_b},\quad
+ E_a=R_a-S_P,\quad E_b=R_b-S_P.
+\]
+
+\begin{proposition}[Two-box signed cancellation]\label{prop:review-signed}
+Suppose $\varepsilon_a\ne\varepsilon_b$, or equivalently
+$W=J_bQ_a-J_aQ_b\ne0$. Define
+\begin{equation}\label{eq:review-signed}
+ U=J_bN_a-J_aN_b,\qquad
+ \widehat R=\frac UW
+ =\frac{\varepsilon_bR_a-\varepsilon_aR_b}
+        {\varepsilon_b-\varepsilon_a}.
+\end{equation}
+The coefficients in this affine combination sum to one and their
+weighted axis defect is zero. In particular the target remains exactly
+$S_P$. The resulting error is
+\begin{align}
+ \widehat R-S_P
+ &=\frac{\varepsilon_bE_a-\varepsilon_aE_b}
+         {\varepsilon_b-\varepsilon_a}\label{eq:review-signed-error}\\
+ &=\frac{J_aJ_b}{W}
+   \left(\frac{E_a}{\varepsilon_a}
+                -\frac{E_b}{\varepsilon_b}\right).\notag
+\end{align}
+If $\widehat g=\gcd(|U|,|W|)$ and
+$\widehat q=|W|/\widehat g$ is the reduced positive denominator, then
+\begin{equation}\label{eq:review-signed-height}
+ \widehat q\,|\widehat R-S_P|
+ =\frac{J_aJ_b}{\widehat g}
+   \left|\frac{E_a}{\varepsilon_a}
+                -\frac{E_b}{\varepsilon_b}\right|.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The two coefficients are
+$\varepsilon_b/(\varepsilon_b-\varepsilon_a)$ and
+$-\varepsilon_a/(\varepsilon_b-\varepsilon_a)$.
+Their sum is one, whereas the same combination of
+$\varepsilon_a,\varepsilon_b$ is zero. Substitution of
+$R_t=N_t/Q_t$ and $\varepsilon_t=J_t/Q_t$ proves
+\eqref{eq:review-signed}. Subtracting $S_P$ gives
+\eqref{eq:review-signed-error}; its second form follows by factoring
+$\varepsilon_a\varepsilon_b$. Multiply its absolute value by
+$|W|/\widehat g$ to obtain \eqref{eq:review-signed-height}.
+\end{proof}
+
+\begin{remark}[The remaining quantitative requirement]
+This construction removes the displayed positive axis defect exactly,
+but the signed error need not be positive and need not be nonzero.
+To obtain an irrationality proof from it, one must produce infinitely
+many pairs for which the signed errors are nonzero and the right-hand
+side of \eqref{eq:review-signed-height} tends to zero.
+Neither requirement is proved here. The identity is an exact
+reformulation that preserves the original sum, not a resolution of
+Erd\H{o}s Problem~\#269 for three primes.
+\end{remark}
+
+\section{Optional extension: the integer factor in general dimension}
+\label{sec:review-general-d}
+
+For general $d\ge2$, use the same box definition and let
+$M_P=\prod_{p\in P}p$, $C_P=M_P^{\max(d-3,0)}$.
+Then
+\[
+ N_d=C_P\Bigl(\prod_iD_i\Bigr)
+       \sum_{\boldsymbol b\in\mathcal B}w(\boldsymbol b)
+ \quad\hbox{is an integer},\qquad
+ R=\frac{N_d}{C_P\prod_i(D_i-1)}>S_P.
+\]
+Indeed the $d-1$ nonintegral contributions to the exponent of a fixed
+$p_j$ produce a carry of at most $d-2$. The strict box condition on
+the $j$th coordinate saves one exponent. The possible excess over
+$v_{p_j}(\prod_iD_i)$ is therefore at most $d-3$, and $C_P$ clears it.
+The positivity and convergence proof is unchanged. The axis argument
+also still gives $Q(R-S_P)\ge J/(p_{\max}-1)$ with
+$Q=\prod_i(D_i-1)$ and $J=Q\varepsilon\in\mathbb Z_{>0}$.
+
+\section{A short check on the three prime-power subseries}
+\label{sec:axis-irrational}
+
+For $P=\{2,3,5\}$, each of $H_2,H_3,H_5$ is irrational. This conclusion
+is \emph{not claimed as new}: Cook's Remark~5.10 gives a more general ordinary
+proof for every axis of every finite prime set \cite{cook}. We include a short
+independent proof for this example because it makes clear why controlling an
+axis is easier than controlling the original sum.
+
+\begin{lemma}[Separated normalized tails]\label{lem:separated}
+Let $h_0=1$ and let $b_n=h_{n+1}/h_n$ be integers in a finite alphabet
+$\mathcal A\subseteq\{2,3,\ldots\}$. Put
+\[
+ H=\sum_{n\ge0}\frac1{h_n},\qquad
+ z_n=\sum_{m\ge1}\frac{h_n}{h_{n+m}}.
+\]
+Suppose $0<z_n\le M$ and the intervals
+$I_b=(1/b,(1+M)/b]$, $b\in\mathcal A$, are pairwise disjoint.
+If $(b_n)$ is not eventually periodic, then $H$ is irrational.
+\end{lemma}
+\begin{proof}
+We have $z_n=(1+z_{n+1})/b_n$. Disjointness makes $z_n$ determine $b_n$,
+and then $z_{n+1}=b_nz_n-1$. If $H=A/B$ were rational, then
+\[
+ Bz_n=A h_n-B\sum_{j=0}^n\frac{h_n}{h_j}
+\]
+would be an integer between $0$ and $BM$. Thus the sequence of states $z_n$
+would take finitely many values and follow a deterministic rule. It would
+eventually repeat, forcing $(b_n)$ to be eventually periodic.
+\end{proof}
+
+Apply the lemma with $h_n=\mathcal L(p^n)$. The following bounds suffice:
+\begin{center}
+\begin{tabular}{@{}cclc@{}}
+\toprule
+$p$ & Possible $b_n$ & Tail bound $M$ & Smallest adjacent ratio\\
+\midrule
+$2$ & $\{2,6,10,30\}$ & $7/11$ & $5/3$\\
+$3$ & $\{6,12,30,60\}$ & $1/5$ & $2$\\
+$5$ & $\{60,120,180,360\}$ & $1/59$ & $3/2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $p=3,5$ the geometric bound $M=1/(\min b-1)$ suffices. For $p=2$,
+two consecutive steps multiply the denominator by at least $12$, since
+$2\log_3 2>1$. Consequently
+\[
+ z_n\le\sum_{j\ge0}\left(\frac1{2\cdot12^j}
+                         +\frac1{12^{j+1}}\right)=\frac7{11}.
+\]
+In all three rows $1+M$ is strictly smaller than the last column, proving
+interval separation. If $b_n$ were eventually periodic, its $q$-adic valuation
+for any $q\in P\setminus\{p\}$ would also be eventually periodic. Averaging these valuations
+would make
+\[
+ \lim_{n\to\infty}\frac{\lfloor n\log_qp\rfloor}{n}=\log_qp
+\]
+rational, contrary to unique prime factorization. The lemma applies.
+Nevertheless the exact relation
+\[
+ H_2+2H_3+4H_5=8
+\]
+shows why individual irrationality is not enough to resolve the arithmetic
+of combinations. More importantly, \eqref{eq:three-carries} still couples the
+coordinates of the original $S_P$.
+
+\section{Exact finite verification for \texorpdfstring{$P=\{2,3,5\}$}{P = 2,3,5}}
+\label{sec:experiments}
+
+Every floor logarithm in the calculations was evaluated by integer division,
+not floating-point logarithms. Finite sums, $N,Q,J$, all greatest common
+divisors, and comparisons to the reference interval used exact integer or
+rational arithmetic. Decimal outputs below are only presentations of those
+calculations.
+
+\subsection{A certified interval for the original series}
+Summing the $83{,}142$ smooth integers $u\le2^{120}$ gives a rational lower
+bound $S_-$. On the shell $2^{120+j}<u\le2^{121+j}$ there are at most
+$(122+j)^3$ exponent triples, and $\mathcal L(u)>u^3/30$. Thus
+\begin{equation}\label{eq:tail-bound}
+ 0<S_P-S_-<30\cdot8^{-120}\sum_{j\ge0}(122+j)^3\,8^{-j}
+ <2.661\times10^{-101}.
+\end{equation}
+The sum of the cubic times the geometric sequence is evaluated exactly by
+the usual four geometric moments. In particular,
+\[
+ S_{\{2,3,5\}}=1.80931935238931640956917467775789576316957371718283\ldots.
+\]
+This numerical accuracy alone says nothing about irrationality.
+
+\subsection{The positive family}
+All $4{,}096$ boxes with $1\le k_1,k_2,k_3\le16$ were examined. The smallest
+observed reduced-denominator error $q(R-S_P)$ occurred at $(1,1,1)$ and was
+$37.2501582090\ldots$. That box also had the largest $g/J$, namely $5/138$.
+Representative values are:
+\begin{center}
+\small
+\begin{tabular}{@{}crrr@{}}
+\toprule
+$\boldsymbol k$ & $R$ (rounded) & $g$ & $q(R-S_P)$ (rounded)\\
+\midrule
+$(1,1,1)$ & $2.440677966101695$ & $5$ & $3.72502\times10^1$\\
+$(2,2,2)$ & $1.866408545577395$ & $1$ & $8.11377\times10^5$\\
+$(4,4,4)$ & $1.810297988559551$ & $1$ & $7.09101\times10^{12}$\\
+$(5,3,2)$ & $1.809475462623092$ & $1$ & $1.31048\times10^8$\\
+$(8,8,8)$ & $1.809319378984681$ & $7$ & $4.50068\times10^{25}$\\
+$(16,16,16)$ & $1.809319352389327$ & $23$ & $7.67680\times10^{53}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The values of $R$ approach $S_P$ while the denominators grow much faster than
+the errors shrink in these examples. For $(1,1,1)$ the exact data are
+\[
+ (N,Q,g,J)=(720,295,5,138),\qquad R=\frac{144}{59}.
+\]
+The theorem, not the finite search, establishes the obstruction for every
+unreduced denominator. The finite search does not settle the reduced case.
+
+\subsection{The signed family}
+For $1\le k_1,k_2,k_3\le6$ there are $216$ boxes and $23{,}220$ unordered
+pairs. Exactly $23{,}184$ pairs have distinct $\varepsilon$ values, producing
+$22{,}476$ distinct rational signed outputs. None lies in the certified
+interval for $S_P$. The smallest reduced-denominator errors are:
+\begin{center}
+\small
+\begin{tabular}{@{}ccrr@{}}
+\toprule
+$\boldsymbol k_a$ & $\boldsymbol k_b$ & $\widehat R$ &
+$\widehat q\,|\widehat R-S_P|$\\
+\midrule
+$(1,1,1)$ & $(1,1,3)$ & $54/25$ & $8.7670161903\ldots$\\
+$(1,1,1)$ & $(1,2,1)$ & $6840/3481$ & $541.7593343328\ldots$\\
+$(1,1,1)$ & $(2,1,1)$ & $32544/17405$ & $1052.7966716639\ldots$\\
+\bottomrule
+\end{tabular}
+\end{center}
+These results supply no evidence of the required small integer linear forms
+in the tested range. They do not prove that all larger or more structured
+signed combinations fail. Exact defect cancellation and adequate arithmetic
+approximation are distinct requirements.
+
+\section{What was transferred from the corpus}
+\label{sec:corpus}
+
+The Verifiable Mathematical Reasoning Corpus was inspected at this pinned commit:
+\begin{quote}\small\ttfamily
+3259ed81c99d808cd1bd58e0e8d6212f79ee8e11
+\end{quote}
+This was a targeted review of selected entries. We use their methodological ideas, not their conclusions
+about other constants or other Erd\H{o}s problems as theorems about this series.
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}p{.16\textwidth}XX@{}}
+\toprule
+Entry & Method used here & Additional requirement in this problem\\
+\midrule
+081 \cite{V81} & Retain exact carry defects instead of treating floors as
+smooth quantities. & Prove the multi-coordinate defect estimates explicitly.\\
+100 \cite{V100} & Rationality gives integer tail states; use a deterministic
+recurrence when its state set is finite. & Original repeated-series tails
+are not bounded by the axis argument.\\
+105 \cite{V105} & Evaluate error against the primitive denominator; distinguish
+positive-kernel restrictions from signed cancellation. & Bound $g/J$, or the
+new signed denominator and residual error.\\
+169 \cite{V169} & Keep denominator clearing and the first surviving tail
+together. & A sparse-support tail estimate is not available merely because
+the summands are smooth numbers.\\
+186 \cite{V186} & Track actual heights and valuations in Diophantine
+approximation. & A useful non-Archimedean saving must be proved for the actual
+integer forms; it does not follow from their notation.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The decisive transfer was the primitive-denominator test. Without it, a
+numerically small positive error could be mistaken for an irrationality
+argument, or an obstruction using an oversized denominator could be mistaken
+for an obstruction to every rational approximation. Both mistakes are avoided
+by keeping $N,Q,g,J$ explicit.
+
+\subsection{Why a modern transcendence theorem does not finish the argument}
+Luca--Ouaknine--Worrell's Theorem~6 applies to polynomially bounded integer
+coefficients in a fixed algebraic base, under their fixed-coefficient finite-difference condition with expanding
+gaps and polynomial variation \cite{LOW}. Those hypotheses need verification for the
+actual target.
+
+Here is a concrete check. For $P=\{2,3,5\}$ put
+$\Lambda_n=\mathcal L(2^n)$ and
+\[
+ a_n=\sum_{\substack{u\in\mathcal S_P\\2^n\le u<2^{n+1}}}
+                 \frac{\Lambda_{n+1}}{\mathcal L(u)}\in\Z_{>0}.
+\]
+For each pair of exponents of $3$ and $5$, at most one exponent of $2$
+belongs to a given shell. Hence $a_n=O(n^2)$, since each displayed quotient
+is at most $30$. We have the exact representation
+\[
+ S_P=\sum_{n\ge0}\frac{a_n}{\Lambda_{n+1}},\qquad
+ \Lambda_n=2^n3^{\lfloor n\log_3 2\rfloor}
+                  5^{\lfloor n\log_5 2\rfloor}\asymp8^n.
+\]
+Writing this in base $30$ gives integer coefficients
+$a_n30^{n+1}/\Lambda_{n+1}$, but they grow exponentially, at least as fast
+as $(30/8)^{n+1}$. Writing it in base $8$ keeps polynomial size but gives
+rational coefficients with potentially exponential denominator height.
+Neither rewriting verifies the cited theorem's hypotheses. Position-dependent
+weighted shifts also do not supply its fixed coefficients automatically.
+
+There is a second independent issue in simultaneous rotation arguments.
+Unique factorization proves the $\Q$-linear independence of
+$\log2,\log3,\log5$, but it does not establish the $\Q$-linear independence of
+$1,\log_3 2,\log_5 2$. No such extra independence is assumed in any proof above.
+
+\section{The precise unfinished step}
+\label{sec:unfinished}
+
+Within the positive family, Corollary~\ref{cor:review-primitive} requires
+$g/J\to\infty$ for the small-integer-linear-form criterion
+$q(R-S_P)\to0$. No sequence
+with that property has been established.
+
+Within the signed two-box family, the quantitative target is exactly
+\[
+ 0<\frac{J_aJ_b}{\widehat g}
+ \left|\frac{E_a}{\varepsilon_a}-\frac{E_b}{\varepsilon_b}\right|
+ \longrightarrow0,
+ \qquad J_bQ_a-J_aQ_b\ne0.
+\]
+For example, a common asymptotic constant for $E/\varepsilon$ would only be
+the start: the rate of its remainder must still beat $J_aJ_b/\widehat g$.
+The exact cancellation does not by itself prove such a common asymptotic
+constant or rate. A proof must also show that the signed errors are nonzero
+for infinitely many pairs.
+
+Thus the useful output of this continuation is a fully specified family of
+approximants to the original sum, its obstruction theorem, and an exact
+arithmetic target for a signed extension. The remaining estimate is explicit;
+it has not been obtained by the present argument or the finite experiments.
+
+\appendix
+\section{Standalone exact-arithmetic reproduction}
+\label{app:code}
+
+The following Python 3 program uses only the standard library. It reproduces
+the finite-box identities, the certified tail interval, and the signed-pair
+search. It writes no files. The decimal printing is not used for decisions;
+all assertions and rankings use rational arithmetic. The source is embedded
+so that this \TeX{} file has no auxiliary code dependency.
+
+\begin{lstlisting}
+"""Exact finite checks for the original Erdos 269 series at P=(2,3,5).
+No floating-point operation decides a floor, sign, gcd, or comparison.
+"""
+from decimal import Decimal, localcontext
+from fractions import Fraction as F
+from functools import lru_cache
+from itertools import product, combinations
+from math import prod, gcd
+
+P = (2, 3, 5)
+
+def ilog(x, p):
+    n = 0
+    while x >= p:
+        x //= p
+        n += 1
+    return n
+
+@lru_cache(None)
+def L(x):
+    return prod(p ** ilog(x, p) for p in P)
+
+def decimal(x, digits=35):
+    with localcontext() as ctx:
+        ctx.prec = digits
+        return str(Decimal(x.numerator) / Decimal(x.denominator))
+
+def reference(cutoff=120):
+    X, items = 2 ** cutoff, []
+    for a in range(cutoff + 1):
+        u = 2 ** a
+        while u <= X:
+            v = u
+            while v <= X:
+                items.append(v)
+                v *= 5
+            u *= 3
+    den = L(X)
+    low = F(sum(den // L(u) for u in items), den)
+    z, b = F(1, 8), cutoff + 2
+    moments = (1/(1-z), z/(1-z)**2,
+               z*(1+z)/(1-z)**3,
+               z*(1+4*z+z*z)/(1-z)**4)
+    series = (b**3*moments[0] + 3*b*b*moments[1]
+              + 3*b*moments[2] + moments[3])
+    tail = F(30, 8**cutoff) * series
+    return low, low + tail, len(items)
+
+def all_boxes(K):
+    # s[i][j][k] is the actual finite kernel sum over that box.
+    s = [[[F(0) for k in range(K+1)]
+          for j in range(K+1)] for i in range(K+1)]
+    axis = {}
+    for p in P:
+        for k in range(1, K+1):
+            D = L(p**k)
+            A = sum(D // L(p**a) for a in range(k))
+            axis[p, k] = D, F(A, D-1)
+    records = []
+    for i, j, k in product(range(1, K+1), repeat=3):
+        w = F(1, L(2**(i-1)*3**(j-1)*5**(k-1)))
+        s[i][j][k] = (w+s[i-1][j][k]+s[i][j-1][k]+s[i][j][k-1]
+                      -s[i-1][j-1][k]-s[i-1][j][k-1]
+                      -s[i][j-1][k-1]+s[i-1][j-1][k-1])
+        ks = i, j, k
+        ap = [axis[p, n] for p, n in zip(P, ks)]
+        D = [t[0] for t in ap]
+        H = [t[1] for t in ap]
+        N = prod(D) * s[i][j][k]
+        Q = prod(t-1 for t in D)
+        eps = sum((p-1)*(u-1) for p, u in zip(P, H))-1
+        J = Q * eps
+        assert N.denominator == J.denominator == 1 and J > 0
+        records.append((ks, N.numerator, Q, J.numerator, H))
+    return records
+
+def error_interval(r, low, high):
+    q = r.denominator
+    if r > high:
+        return q*(r-high), q*(r-low)
+    if r < low:
+        return q*(low-r), q*(high-r)
+    return F(0), q*max(r-low, high-r)
+
+def main():
+    low, high, count = reference()
+    assert count == 83142
+    assert high-low < F(2661, 10**104)
+    records = all_boxes(16)
+    assert len(records) == 4096
+    positive = []
+    for ks, N, Q, J, H in records:
+        r, g = F(N, Q), gcd(N, Q)
+        assert r > high
+        # Stronger interval version of the proved obstruction.
+        assert Q*(r-high) >= F(J, 4)
+        lo, hi = error_interval(r, low, high)
+        positive.append((lo, hi, ks, r, g, J))
+    positive.sort()
+    best = positive[0]
+    assert best[2] == (1, 1, 1) and best[3] == F(144, 59)
+    assert all(t[3] == best[3] or best[1] < t[0]
+               for t in positive[1:])
+    assert max(F(t[4], t[5]) for t in positive) == F(5, 138)
+    print("Reference points:", count)
+    print("S lower:", decimal(low, 105))
+    print("S upper:", decimal(high, 105))
+    print("Interval width:", decimal(high-low))
+    print("Positive boxes:", len(records))
+    print("Best positive:", best[2], best[3], decimal(best[0]))
+
+    small = [t for t in records if max(t[0]) <= 6]
+    seen, signed = set(), []
+    attempted = valid = overlap = 0
+    for a, b in combinations(small, 2):
+        attempted += 1
+        ka, Na, Qa, Ja, Ha = a
+        kb, Nb, Qb, Jb, Hb = b
+        U, W = Jb*Na-Ja*Nb, Jb*Qa-Ja*Qb
+        if W == 0:
+            continue
+        valid += 1
+        lam, mu = F(Jb*Qa, W), -F(Ja*Qb, W)
+        assert lam+mu == 1
+        assert lam*F(Ja, Qa)+mu*F(Jb, Qb) == 0
+        Hhat = [lam*x+mu*y for x, y in zip(Ha, Hb)]
+        assert sum((p-1)*(h-1) for p, h in zip(P, Hhat)) == 1
+        r = F(U, W)
+        if r in seen:
+            continue
+        seen.add(r)
+        lo, hi = error_interval(r, low, high)
+        overlap += (lo == 0)
+        signed.append((lo, hi, ka, kb, r))
+    signed.sort()
+    best = signed[0]
+    assert (attempted, valid, len(seen), overlap) == (
+        23220, 23184, 22476, 0)
+    assert best[4] == F(54, 25)
+    assert best[1] < signed[1][0]
+    print("Pairs / valid / distinct:", attempted, valid, len(seen))
+    print("Best signed:", best[2], best[3], best[4])
+    print("Reduced signed error:", decimal(best[0]), decimal(best[1]))
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+\begin{thebibliography}{VMRC 186}
+\bibitem{erdos}
+P. Erd\H{o}s, Letter to the editor, dated 1 January 1973,
+\emph{The Fibonacci Quarterly} 12 (1974), 335.
+\href{https://www.fq.math.ca/Scanned/12-4/letter.pdf}{Original letter}.
+
+\bibitem{bloom}
+T. F. Bloom, Erd\H{o}s Problem \#269.
+\url{https://www.erdosproblems.com/269}.
+Catalogue and discussion checked during the present research on 29 November
+2026; the indexed catalogue snapshot predates some recent discussion.
+
+\bibitem{fan}
+S. Fan, Comment on Erd\H{o}s Problem \#269, 26 June 2026,
+thread 269, post 7218.
+\href{https://www.erdosproblems.com/forum/thread/269\#post-7218}{Public forum post}.
+The attribution is also explicitly recorded in \cite{cook}.
+
+\bibitem{BL}
+Y. Bugeaud and M. Laurent, Transcendence and continued fraction expansion of
+values of Hecke--Mahler series, \emph{Acta Arithmetica} 209 (2023), 59--90.
+\href{https://doi.org/10.4064/aa220323-18-1}{doi:10.4064/aa220323-18-1}.
+\href{https://arxiv.org/abs/2203.12901}{arXiv:2203.12901}.
+
+\bibitem{attachment}
+User-supplied manuscript, \emph{The lcm series of $\{p,q\}$-smooth numbers
+is transcendental (Erd\H{o}s Problem \#269 for two primes)}, dated
+29 November 2026, filename \texttt{erdos269\_two\_primes.tex}.
+No author is specified in the supplied source.
+
+\bibitem{cook}
+W. Cook, \emph{Running least common multiples: distinct values and
+multiplicities}, public research note, July 2026, revised 5 October 2026.
+\href{https://wcook04.github.io/practical-formal-verification/maths/papers/erdos269-running-lcm-reasoning-surface--complete.html}{Complete research record}.
+The note declares extensive AI assistance and does not claim independent
+human verification of every argument.
+
+\bibitem{LOW}
+F. Luca, J. Ouaknine and J. Worrell, Transcendence of Hecke--Mahler series,
+\emph{Bulletin of the London Mathematical Society} 57, no.~5 (2025),
+1360--1368.
+\href{https://doi.org/10.1112/blms.70033}{doi:10.1112/blms.70033}.
+\href{https://people.mpi-sws.org/~joel/publications/hecke-mahler25.pdf}{Author-hosted publication}.
+
+\bibitem[VMRC 081]{V81}
+Verifiable Mathematical Reasoning Corpus, entry 081,
+\emph{Carry Forcing for Zero--One Relations}.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/blob/3259ed81c99d808cd1bd58e0e8d6212f79ee8e11/\%5B081\%5D_carry_forcing_trinomial_bases.tex}{Pinned source}.
+
+\bibitem[VMRC 100]{V100}
+Same corpus, entry 100, \emph{Sondow Integrals and Three-Grid Cantor Series:
+Rigidity, Logarithm Elimination, and Remaining Obstructions}.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/blob/3259ed81c99d808cd1bd58e0e8d6212f79ee8e11/\%5B100\%5D\%20Sondow_Grid_Research_Checkpoint.tex}{Pinned source}.
+
+\bibitem[VMRC 105]{V105}
+Same corpus, entry 105,
+\nolinkurl{gamma_consolidated_positive_kernels_and_arithmetic_2026_11_02.tex}.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/blob/3259ed81c99d808cd1bd58e0e8d6212f79ee8e11/\%5B105\%5D\%20gamma_consolidated_positive_kernels_and_arithmetic_2026_11_02.tex}{Pinned source}.
+
+\bibitem[VMRC 169]{V169}
+Same corpus, entry 169, \emph{Integer orbits and reciprocal Mersenne sums}.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/blob/3259ed81c99d808cd1bd58e0e8d6212f79ee8e11/\%5B169\%5D\%20erdos257_unified.tex}{Pinned source}.
+
+\bibitem[VMRC 186]{V186}
+Same corpus, entry 186, \emph{Transcendence criteria from congruences and
+continued fractions}.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/blob/3259ed81c99d808cd1bd58e0e8d6212f79ee8e11/\%5B186\%5D\%20Transcendence_Criteria_and_Continued_Fractions.tex}{Pinned source}.
+\end{thebibliography}
+
+\end{document}

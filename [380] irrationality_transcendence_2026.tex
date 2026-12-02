@@ -1,0 +1,717 @@
+% !TEX program = xelatex
+% 무리성·초월성 판별: 2026년 최전선과 새 판정 정리
+% 컴파일: xelatex 세 번 (Noto Serif CJK KR / Noto Sans CJK KR 글꼴 필요; kotex 없이 동작)
+% 본문 글꼴 하나로 한글과 라틴 문자를 모두 쓰고, 수식은 표준 TeX 글꼴을 그대로 쓴다.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage[no-math]{fontspec}
+\setmainfont{Noto Serif CJK KR}[ItalicFont={Noto Sans CJK KR},BoldItalicFont={Noto Sans CJK KR Bold}]
+\setsansfont{Noto Sans CJK KR}
+\newfontfamily\lmr{Latin Modern Roman}
+\newcommand{\odac}{{\lmr\char"0151}}% ő (Erdős, Pethő)
+\XeTeXlinebreaklocale "ko"% 한글 음절 사이 줄바꿈 허용
+\XeTeXlinebreakskip=0pt plus 0.6pt
+\emergencystretch=2.5em
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,citecolor=green!35!black,
+  urlcolor=blue!55!black,
+  pdftitle={무리성·초월성 판별: 2026년 최전선과 새 판정 정리},
+  pdfauthor={Claude (Anthropic)}}
+\linespread{1.12}
+\setlength{\parskip}{0.3em}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Qbar}{\overline{\mathbb{Q}}}
+\newcommand{\OK}{\mathcal{O}_K}
+\DeclareMathOperator{\trdeg}{trdeg}
+\newcommand{\lv}[1]{\textsf{\small[#1]}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\theoremstyle{definition}% 한글 글꼴에는 이탤릭이 없으므로 정리 본문을 정체로 쓴다
+\newtheorem{theorem}{정리}[section]
+\newtheorem{lemma}[theorem]{보조정리}
+\newtheorem{corollary}[theorem]{따름정리}
+\newtheorem*{thmA}{정리 A}
+\newtheorem*{thmB}{정리 B (비율-2 회랑 정리)}
+\newtheorem*{thmC}{정리 C}
+\newtheorem*{thmDN}{정리 DN (Duverney–Nishioka 판정법)}
+\newtheorem*{thmK}{정리 K (Kubota)}
+\newtheorem*{thmN}{정리 N (Nishioka)}
+\newtheorem{algo}[theorem]{알고리즘}
+\newtheorem{remark}[theorem]{참고}
+\renewcommand{\proofname}{증명}
+\renewcommand{\abstractname}{요약}
+\renewcommand{\refname}{참고문헌}
+\renewcommand{\tablename}{표}
+\renewcommand{\contentsname}{차례}
+
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,
+  frame=single,language=Python,showstringspaces=false,keepspaces=true,
+  keywordstyle=\color{blue!60!black},commentstyle=\color{green!40!black}}
+
+\title{무리성·초월성 판별: 2026년 최전선과 새 판정 정리\\[3pt]
+\large 피보나치형 급수를 중심으로}
+\author{Claude (Anthropic)\thanks{사용자와의 대화 중 작성한 연구 노트. 이 노트의 새 결과(정리 A--C)는 고정밀 수치로 확인했으나 동료 검토를 거치지 않았다.}}
+\date{2026년 11월 29일}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+이 노트는 세 가지를 담는다. 첫째, 2026년 11월 29일 기준으로 무리성·초월성 판별의 최전선을 결과마다 검증 수준을 붙여 정리한다. 2026년 하반기에 $\zeta(5)$의 무리성이 Lean으로 형식 검증되었고, 카탈랑 상수의 무리성과 $\mu(\pi)=2$가 형식화와 함께 주장되었다. 둘째, 주어진 상수를 어떤 도구로 판별할 수 있는지를 판별 규칙 R1--R9와 판별 순서로 체계화한다. 셋째, 피보나치형 급수에 대해 세 정리를 증명한다.
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item \textbf{정리 A.} 모든 정수 $a\ge1$, $b$, $c$에 대해 $\sum_n F_{2^n-an-c}/(F_{2^n}+b)$는 초월수이다. 처음 질문의 급수 $\sum F_{2^n-n}/(F_{2^n}+1)$가 그 특수한 경우다.
+\item \textbf{정리 B.} $n_k/2^k$가 양의 유리수 $\theta$로 수렴하면, $Q=\pm1$인 Lucas 수열 $U_n$의 역수합 $\sum a_k/U_{n_k}$이 대수적인 것은 $\theta$가 2진 유리수이고 결국 $n_k=\theta2^k$, $a_k$가 상수일 때뿐이다. $V_n$의 역수합은 항상 초월수이다. Erd\odac{}s--Graham 문제의 초월성 판에서 Nguyen 정리가 멈추는 비율 2의 경계를, 유리수 기울기 회랑 전체에 대해 닫는다.
+\item \textbf{정리 C.} $\sum_k 1/F_{2^k+s}$ ($s\ge1$)와 $\sum_k1/L_{2^k+s'}$ ($s'\ge0$)들은 $\Q$ 위에서 대수적으로 독립이다.
+\end{itemize}
+끝으로 무리성 지수를 마음대로 정한 초월수의 명시적 구성과 연분수 실험 자료를 싣고, 현재 도구로 닫을 수 없는 벽을 정확히 기술한다.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{이 노트의 구성과 읽는 법}
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}l Y l@{}}
+\toprule
+ & 내용 & 수준\\
+\midrule
+정리 A & $\sum_n F_{2^n-an-c}/(F_{2^n}+b)$의 초월성 ($a\ge1$; 처음의 급수 포함) & \lv{본 노트}\\
+정리 B & 비율-2 회랑: $n_k/2^k\to\theta\in\Q_{>0}$일 때 $Q=\pm1$ Lucas 수열 역수합의 완전 판정 & \lv{본 노트}\\
+정리 C & 고정 이동 역수합들의 대수적 독립 & \lv{본 노트} (기존 결과와 겹칠 수 있음)\\
+\S\ref{sec:frontier} & 2026년 11월 최전선 지도 & 항목별 표기\\
+\S\ref{sec:tools} & 판별 규칙 R1--R9와 판별 순서 & ---\\
+\S\ref{sec:exp} & 지정 지수 초월수의 구성, 연분수 실험 & 구성·실험\\
+\S\ref{sec:walls} & 현재 도구로 닫을 수 없는 벽과 필요한 정리 & ---\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{검증 수준 표기.}
+\begin{description}[leftmargin=7.2em,labelwidth=6.8em,itemsep=0pt,font=\normalfont]
+\item[\lv{확립}] 동료 심사를 거쳐 출판된 결과.
+\item[\lv{형식}] 증명이 Lean 등 증명 보조기로 형식화되어 공개된 결과.
+\item[\lv{형식·미검토}] 형식화는 공개되었으나 사람의 검토 기록이 없는 결과.
+\item[\lv{주장}] 프리프린트·보고 단계이거나 반론이 제기된 결과.
+\item[\lv{미해결}] 증명이 알려지지 않은 문제 (2026-11-29 검색 기준).
+\item[\lv{본 노트}] 이 노트의 새 결과. 완결된 증명과 고정밀 수치 확인이 있으나 동료 검토는 없다.
+\end{description}
+
+\paragraph{기호.} $\phi=(1+\sqrt5)/2$, $F_n=(\phi^n-(-\phi)^{-n})/\sqrt5$, $L_n=\phi^n+(-\phi)^{-n}$. 대수적 수 $x$의 크기 $\|x\|$는 $x$의 켤레들의 최대 절댓값과 $x$의 분모 중 큰 값이다. $v_2(N)$은 $N$을 나누는 2의 최고 지수, 2진 유리수는 $p/2^v$ 꼴의 유리수이다. $\mu(\xi)$는 무리성 지수, 곧 $|\xi-p/q|<q^{-\nu}$의 해가 무한히 많은 $\nu$의 상한이다.
+
+%======================================================================
+\section{출발점: 처음 질문의 급수}\label{sec:start}
+
+\[
+S=\sum_{n\ge1}\frac{F_{2^n-n}}{F_{2^n}+1}=\frac12+\frac14+\frac5{22}+\frac{36}{247}+\cdots
+\]
+\[
+S=1.35908965123278426219828016750718909518345884782324759290342\ldots
+\]
+\textbf{판정: 초월수} (따름정리~\ref{cor:A}). 항이 $\phi^{-n}$ 정도로만 줄어들어 ``부분합의 분모 $\times$ 꼬리 $\to0$'' 꼴의 초등 판정법은 쓸 수 없다(\S\ref{sec:elem}). 처음에는 $S=\tfrac12+\phi^{-2}f(\phi^{-4})-\phi^2g(\phi^{-4})$로 쓰고, $A(x)=1/(1+\sqrt5x-x^2)$, $B(x)=x^2A(x)$에 대해 함수방정식 $f(x)=A(x)+\phi^{-1}f(x^2)$, $g(x)=B(x)-\phi\,g(x^2)$를 만족하는 두 Mahler 함수의 대수적 독립에 Nishioka 정리를 적용해 증명했다. 아래의 정리 A는 Duverney--Nishioka 판정법으로 더 짧게, 가족 전체를 한 번에 처리한다.
+
+%======================================================================
+\section{2026년 11월 최전선 지도}\label{sec:frontier}
+
+표~\ref{tab:frontier}의 2026년 항목은 2026-11-29의 웹 검색과 공개 저장소 확인에 근거한다.
+
+\begin{table}[ht]\centering\small
+\caption{무리성·초월성 판별의 현재 상태 (2026-11-29 기준)}\label{tab:frontier}
+\begin{tabularx}{\textwidth}{@{}L{0.17\textwidth} Y L{0.24\textwidth} L{0.16\textwidth}@{}}
+\toprule
+대상 & 결과 & 출처 & 수준\\
+\midrule
+$\zeta(3)$ & 무리수 & Apéry \cite{Ap79} & \lv{확립}\\
+$\zeta(2k+1)$ & 무한히 많이 무리수 & Ball--Rivoal \cite{BR01} & \lv{확립}\\
+$L(2,\chi_{-3})$ & 무리수; $1,\zeta(2),L(2,\chi_{-3})$는 $\Q$-선형독립 & Calegari--Dimitrov--Tang \cite{CDT24} & 프리프린트(후속 연구들이 전제)\\
+$\zeta_2(5)$ (2-adic) & 무리수 & \cite{CDT25}, \cite{LSZ25} & 프리프린트\\
+$\zeta(5)$ & 무리수 (정규화된 Hankel 행렬식) & Fauzan \cite{Fau26} & \lv{형식} Lean 2건 \cite{Rom26,mo26}\\
+$\mu(\zeta(5))$ & $\le 260$, 이어서 $\le 87$ & \cite{Fau26}, \cite{Lit26} & \lv{주장}\\
+홀수 제타값 & $\zeta(3),\dots,\zeta(s)$ 중 무리수 개수 $\ge(2.788\ldots-\varepsilon)\sqrt{s\log\log s/\log s}$ & Fischler--Lai--Sprang--Zudilin \cite{FLSZ26} & \lv{주장}\\
+카탈랑 상수 $G$ & 무리수 & OpenAI \cite{OAI26}; Sun \cite{Sun26}의 주장에는 반론 \cite{Wac26} & \lv{형식·미검토}\\
+$\pi$ & $\mu(\pi)=2$ (이전 최선 $\mu(\pi)\le7.103\ldots$ \cite{ZZ20}) & OpenAI \cite{OAI26} & \lv{형식·미검토}\\
+$\sum_k1/F_{n_k}$, $\frac{n_{k+1}}{n_k}\ge c>1$ & 무리수 (Erd\odac{}s 문제 \#267) & AlphaProof \cite{FC267} & \lv{형식}\\
+같은 합, $c>2$ & 초월수 ($c>2$는 최적) & Nguyen \cite{Ng22} & \lv{확립}\\
+Mahler 함수 값 & 초월차수 보존, 초월성 판정 알고리즘 & \cite{Ni90}, \cite{AF18}, \cite{AF23} & \lv{확립}\\
+오일러 상수 $\gamma$ & 무리성조차 미증명 & \cite{Pow26} & \lv{미해결}\\
+$\sum_n1/F_n$ & 무리수 \cite{AJ89}, 초월성 미증명 & \cite{Wal04} & \lv{미해결}\\
+Erd\odac{}s--Borwein $E$ & 무리수 \cite{Erd48,Bor92}, 초월성 미증명 & & \lv{미해결}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{관찰.} 2026년의 새 결과($\zeta(5)$, 카탈랑 상수, $\mu(\pi)$, 홀수 제타값)는 모두 무리성 또는 무리성 지수, 곧 선형형식에 관한 결과이다. 함수방정식이나 모듈러 구조가 없는 수의 초월성에는 새 도구가 보이지 않는다. 이는 검색 범위 안에서의 관찰이다.
+
+\paragraph{OpenAI 저장소의 정적 검사.} 2026-11-29에 공개 저장소 \cite{OAI26}를 직접 내려받아 다음을 확인했다.
+\begin{enumerate}[label=(\roman*),itemsep=1pt]
+\item 비교기(Comparator) 진술: 카탈랑 상수는 $\sum_{j\ge0}(-1)^j/(2j+1)^2$의 무리성이다. $\pi$는 ``모든 $\nu>2$에 대해 충분히 큰 모든 $q$와 모든 $p$에서 $|\pi-p/q|\ge q^{-\nu}$''이고, 근사 지수의 상한이 정확히 2라는 진술이 함께 있다.
+\item 증명 소스(카탈랑 약 57만 줄, $\pi$ 약 9.5만 줄)에서 \texttt{sorry}와 \texttt{axiom} 선언을 하나도 찾지 못했다. 빌드는 하지 않았으므로 정적 검사일 뿐이다.
+\item 형식화 카탈로그의 검토 상태는 \texttt{unchecked}이다. README는 결과마다 검증 단계가 다르고, 형식화되지 않은 결과에는 문제가 있을 수 있다고 적고 있다.
+\end{enumerate}
+
+%======================================================================
+\section{판별 도구상자와 판별 순서}\label{sec:tools}
+
+\begin{table}[ht]\centering\small
+\caption{판별 규칙}\label{tab:rules}
+\begin{tabularx}{\textwidth}{@{}l L{0.27\textwidth} Y L{0.2\textwidth}@{}}
+\toprule
+규칙 & 적용 대상 & 판별 내용 & 근거\\
+\midrule
+R1 & E-함수의 대수적 점 값 & 값 사이 대수관계는 함수 관계의 특수화; 대수적 값 판정 알고리즘 & \cite{Shi89,Beu06,AR18}\\
+R2 & 선형 Mahler 체계의 정칙 대수적 점 값 & 값의 초월차수 $=$ 함수의 초월차수; 초월 / $k(\alpha)$ 판정 알고리즘 & \cite{Ni90,AF18,AF23}\\
+R3 & DN형 급수 $\sum_kE_k(\alpha^{r^k})/F_k(\alpha^{r^k})$ & 대수적 $\iff\Phi\in K(z)$: 함수의 유리성 문제로 환원 & \cite{DN03}\\
+R4 & E값--M값 혼합, 여러 밑의 Mahler 값 & 섞인 대수관계의 구조, 독립성 & \cite{AF24,AF26}\\
+R5 & 대수적 $q$에서의 모듈러·세타 값 & $\pi,e^\pi,\Gamma(1/4)$의 대수적 독립 등 & \cite{Nes96}\\
+R6 & 자동수, 성긴(lacunary) 급수 & 초월성 (부분공간 정리) & \cite{AB07,Ng22}\\
+R7 & 주기·제타값·$L$값 & 무리성, 무리성 지수, 선형독립 & \cite{Ap79,BR01,CDT24,Fau26,LBK26}\\
+R8 & 급수렴 유리수 급수 & 무리성 (성장 조건) & \cite{Erd48,Bad87}\\
+R9 & 지수 구성 & 지정된 무리성 지수의 수 & \cite{Son04}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{판별 순서.}
+\begin{enumerate}[itemsep=1pt]
+\item 상수의 구조를 식별한다. E-함수 값인가, Mahler 함수나 DN형 급수의 값인가, 모듈러·세타 값인가, 성긴 전개인가.
+\item 완전 판정기(R1--R4)가 적용되면 질문을 함수 쪽 문제(유리성, 대수적 독립)로 바꿔 푼다. 정리 A--C가 모두 이 단계에 속한다.
+\item 부분 판정기(R5, R6)를 시도한다.
+\item 구조가 없으면 무리성 엔진(R7, R8)으로 무리성과 무리성 지수만 노린다.
+\item 그래도 닫히지 않으면 벽으로 기록하고, 닫는 데 필요한 정리를 명시한다(\S\ref{sec:walls}).
+\end{enumerate}
+
+\paragraph{R3에서 쓰는 비유리성 증인.} 함수 $\Phi$가 유리함수가 아님을 보이는 세 가지 방식을 아래 증명들에서 쓴다.
+\begin{description}[leftmargin=1.5em,itemsep=1pt,font=\normalfont\bfseries]
+\item[W1 (극의 누적)] 단위원판 안에서 반지름이 서로 다른 무한히 많은 원 위에 상쇄되지 않는 극이 있다.
+\item[W2 (기하수열 구조)] $N=2^k(2j+1)$ 방향의 계수가 단일 기하수열이고, 그 공비가 유한 개 특성근의 $2^{k+1}$제곱으로 표현될 수 없다.
+\item[W3 (2진 값매김)] 계수가 $v_2(N)$만의 함수인데 결국 상수가 아니다.
+\end{description}
+
+%======================================================================
+\section{준비}\label{sec:prep}
+
+\begin{thmDN}[\cite{DN03}]
+$K$를 수체, $r\ge2$, $L\ge1$이라 하자. $E_k\in K[x]$는 상수항이 $0$, $F_k\in\OK[x]$는 상수항이 $1$이고 둘 다 차수가 $L$ 이하이며, 모든 계수 $\gamma$가 $\log\|\gamma\|=o(r^k)$를 만족한다고 하자. $\alpha\in K$, $0<|\alpha|<1$이고 모든 $k$에서 $F_k(\alpha^{r^k})\ne0$이면
+\[
+\Phi(x)=\sum_{k\ge0}\frac{E_k(x^{r^k})}{F_k(x^{r^k})}
+\quad\text{에 대해}\quad \Phi(\alpha)\in\Qbar\iff\Phi(x)\in K(x).
+\]
+\end{thmDN}
+
+\begin{lemma}[지수다항식]\label{lem:exp}
+$R\in\C(z)$가 $0$에서 정칙이고 $R=\sum c_Nz^N$이면, 서로 다른 $\rho_1,\dots,\rho_t\in\C^\times$와 다항식 $P_i$가 있어 충분히 큰 $N$에서 $c_N=\sum_iP_i(N)\rho_i^N$이다. 등차수열 $N=u+vj$로 제한하면 $c_{u+vj}=\sum_\lambda Q_\lambda(j)\lambda^j$ $(\lambda\in\{\rho_i^{\,v}\})$이고, 밑 $\lambda$가 서로 다른 이런 표현은 유일하다.
+\end{lemma}
+\noindent 부분분수 분해와, 서로 다른 $(e,\lambda)$에 대한 함수 $j\mapsto j^e\lambda^j$들의 선형독립에서 나오는 표준적 사실이다.
+
+\begin{lemma}[2진 값매김]\label{lem:v2}
+$h:\Z_{\ge0}\to\C$, $v_0\ge0$이라 하자. $\sum_{N\ge1}c_Nz^N\in\C(z)$이고 $v_2(N)\ge v_0$인 모든 $N$에서 $c_N=h(v_2(N))$이면, $h$는 결국 상수이다.
+\end{lemma}
+\begin{proof}
+보조정리~\ref{lem:exp}의 표현 $c_N=\sum_iP_i(N)\rho_i^N$에서, $\rho_i$ 가운데 위수가 2의 거듭제곱인 1의 거듭제곱근들의 첨자 집합을 $I_1$이라 하고, 그 위수가 모두 $2^W$를 나누도록 $W\ge v_0$를 잡는다. $v\ge W$를 고정하고 $N=2^v(2j+1)$을 대입하면 $h(v)=\sum_\lambda Q_\lambda(j)\lambda^j$, $\lambda\in\{\rho_i^{2^{v+1}}\}$이다. $\rho_i^{2^{v+1}}=1$인 것은 정확히 $i\in I_1$이고 이때 $\rho_i^{2^v}=1$이므로, $\lambda=1$ 성분은 $Q(2^v(2j+1))$, $Q:=\sum_{i\in I_1}P_i$이다. 표현의 유일성에서 모든 큰 $j$에 대해 $Q(2^v(2j+1))=h(v)$이므로 다항식 $Q$는 상수 $h(v)$이다. $Q$는 $v$와 무관하므로 $h$는 $v\ge W$에서 상수이다.
+\end{proof}
+
+\begin{lemma}[Lucas 망원합]\label{lem:tel}
+$|x|<1$, $K\ge0$이면 $\displaystyle\sum_{k\ge K}\frac{x^{2^k}}{1-x^{2^{k+1}}}=\frac{x^{2^K}}{1-x^{2^K}}$.
+\end{lemma}
+\begin{proof}
+$\frac{y}{1-y^2}=\frac{y}{1-y}-\frac{y^2}{1-y^2}$를 $y=x^{2^k}$에 적용해 더하면 망원합이 된다.
+\end{proof}
+
+%======================================================================
+\section{정리 A: 처음 급수의 가족 전체}\label{sec:A}
+
+\begin{thmA}
+$b\in\Z$이고, 정수열 $t(n)$이 $t(n)\to\infty$, $t(n)=o(2^n)$을 만족하며 $T:=\sum_{n\ge n_0}\phi^{-t(n)}$이 대수적이라 하자. $n\ge n_0$에서 $2^n-t(n)\ge0$이고 $F_{2^n}+b\ne0$이면
+\[
+S_{b,t}:=\sum_{n\ge n_0}\frac{F_{2^n-t(n)}}{F_{2^n}+b}
+\]
+는 초월수이다. 특히 $t(n)=an+c$ $(a\ge1,\ c\in\Z)$이면 $T$가 등비급수의 합이므로 $S_{b,t}$는 항상 초월수이다.
+\end{thmA}
+
+\begin{corollary}\label{cor:A}
+\textup{(1)} 처음 질문의 급수 $S$ $(a=1,b=1,c=0)$는 초월수이다.
+\textup{(2)} 분모의 $+1$을 뺀 $\sum_{n\ge1}F_{2^n-n}/F_{2^n}=2+\sum_{k\ge3}(-1)^kF_{k-2}/F_{2^k}=1.9533932054637867764889\ldots$도 초월수이다. 이 경우는 DN의 정리 3에서도 바로 나온다.
+\end{corollary}
+
+\begin{proof}[정리 A의 증명]
+\emph{1단계: 항등식.} $n\ge1$, $w=\phi^{-2^n}$, $t=t(n)$이라 하자. $2^n$이 짝수이므로 Binet 공식에서
+\[
+F_{2^n-t}=\frac{\phi^{-t}-(-1)^t\phi^{t}w^2}{\sqrt5\,w},\qquad F_{2^n}+b=\frac{1+\sqrt5\,bw-w^2}{\sqrt5\,w}.
+\]
+$\phi^{-t}-(-1)^t\phi^t=-(-1)^t\sqrt5F_t$를 쓰면
+\[
+\frac{F_{2^n-t}}{F_{2^n}+b}=\phi^{-t}+\frac{E_n(w)}{F(w)},\qquad
+E_n(y)=-\sqrt5\,b\,\phi^{-t}y-(-1)^t\sqrt5F_t\,y^2,\quad F(y)=1+\sqrt5\,by-y^2 .
+\]
+따라서 $S_{b,t}=T+\Phi(\alpha)$, $\alpha=\phi^{-1}$, $\Phi(z)=\sum_{n\ge n_0}E_n(z^{2^n})/F(z^{2^n})$이다.
+
+\emph{2단계: DN 판정법의 가정.} $K=\Q(\sqrt5)$, $r=2$, $L=2$이다. $E_n(0)=0$, $F\in\OK[y]$, $F(0)=1$이다. 계수 크기는 $\log\|\cdot\|\le|t(n)|\log\phi+O(1)=o(2^n)$이다. $\alpha\in K$, $0<\alpha<1$이고 $F(\alpha^{2^n})=\sqrt5\,\phi^{-2^n}(F_{2^n}+b)\ne0$이다. 그러므로 $\Phi(\alpha)\in\Qbar\iff\Phi\in K(z)$이다.
+
+\emph{3단계: $\Phi\notin\C(z)$.}
+
+($b\ne0$, 증인 W1) $F$의 두 근 $r_\pm$는 $r_+r_-=-1$, $0<|r_-|<1<|r_+|$를 만족한다. $|z|\le\rho<1$에서 $|E_n(z^{2^n})|\le e^{o(2^n)}\rho^{2^n}$이고 $F(z^{2^n})\to1$이므로 꼬리가 균등수렴한다. 따라서 $\Phi$는 단위원판에서 유리형이다. $n$번째 항의 원판 안 극은 $z^{2^n}=r_-$인 $2^n$개의 점이고, 모두 원 $|z|=|r_-|^{2^{-n}}$ 위에 있다. 이 반지름들은 $n$마다 다르다. 한편
+\[
+E_n(r_-)=-\sqrt5\,r_-\bigl(b\phi^{-t}+(-1)^tF_tr_-\bigr)
+\]
+이고 $|b|\phi^{-t}\to0$, $F_t|r_-|\to\infty$이므로 큰 $n$에서 $E_n(r_-)\ne0$이다. 즉 그 극들은 상쇄되지 않는다. 다른 항들은 그 원 위에서 정칙이므로, $\Phi$는 1로 다가가는 무한히 많은 원 위에 극을 가지고 유리함수가 아니다.
+
+($b=0$, 증인 W3) $F(y)=1-y^2$, $E_n(y)=e_ny^2$, $e_n=-(-1)^{t(n)}\sqrt5F_{t(n)}$이다. 따라서
+$\Phi(z)=\sum_ne_n\sum_{j\ge1}z^{2^{n+1}j}$이고 $z^N$의 계수는 $H(v_2(N))$, $H(v)=\sum_{n_0\le n\le v-1}e_n$이다. $\Phi$가 유리함수라면 보조정리~\ref{lem:v2}에서 $H$가 결국 상수, 곧 큰 $n$에서 $e_n=0$이다. 그러면 $F_{t(n)}=0$, 즉 $t(n)=0$이 되어 $t(n)\to\infty$에 모순이다.
+
+\emph{4단계.} DN 판정법으로 $\Phi(\alpha)$는 초월수이고, $T\in\Qbar$이므로 $S_{b,t}=T+\Phi(\alpha)$도 초월수이다.
+\end{proof}
+
+\begin{remark}
+$T$가 초월수일 수 있는 경우(예: $t(n)=n^2$이면 $T$는 세타값)에는 $S_{b,t}-T$가 초월수라는 것까지만 나온다. 수치 확인: $(a,b,c)=(1,1,0),(1,0,0),(2,1,0),(1,-2,3),(3,5,-1),(2,0,1)$ 여섯 경우에서 $S=T+\Phi(\alpha)$가 460자리에서 성립했다(잔차 $\le5\cdot10^{-461}$). 또 $E_n(r_-)\ne0$이 40개의 $n$에서 성립했다(\S\ref{sec:num}).
+\end{remark}
+
+%======================================================================
+\section{정리 B: 비율-2 회랑}\label{sec:B}
+
+\paragraph{설정.} $P\ge1$, $Q\in\{\pm1\}$이고 $D=P^2-4Q>0$은 제곱수가 아니라고 하자($Q=1$이면 $P\ge3$). $\rho=(P+\sqrt D)/2>1$, $\sigma=Q/\rho$로 두고
+\[
+U_n=\frac{\rho^n-\sigma^n}{\sqrt D},\qquad V_n=\rho^n+\sigma^n .
+\]
+$(P,Q)=(1,-1)$이면 Fibonacci·Lucas 수, $(2,-1)$이면 Pell·Pell--Lucas 수, $(3,1)$이면 $U_n=F_{2n}$이다. $\rho$는 단원이다($\rho\sigma=Q$).
+
+\begin{thmB}
+양의 정수열 $(n_k)_{k\ge1}$이 $n_k/2^k\to\theta\in\Q_{>0}$를 만족하고, $a_k\in\Q(\sqrt D)$는 $0$이 아닌 항이 무한히 많으며 $\log\|a_k\|=o(2^k)$라 하자.
+\begin{enumerate}[label=\textup{(\Alph*)},ref=\Alph*,itemsep=1pt]
+\item[\textup{(U)}] $\sum_ka_k/U_{n_k}$가 대수적인 것은 다음과 동치이다: $\theta$가 2진 유리수이고, 어떤 $K$ 이후 모든 $k$에서 $n_k=\theta2^k$, $a_k=a$(상수). 이때 $\alpha=\rho^{-\theta}$에 대해 $K$를 충분히 크게 잡으면
+\[\textstyle\sum_{k\ge K}a/U_{\theta2^k}=a\sqrt D\,\alpha^{2^K}/(1-\alpha^{2^K}).\]
+\item[\textup{(V)}] $\sum_ka_k/V_{n_k}$는 항상 초월수이다.
+\end{enumerate}
+\end{thmB}
+
+\begin{corollary}\label{cor:B}
+$n_k/2^k$가 양의 유리수 $\theta$로 수렴하면, $\sum_k1/F_{n_k}$가 대수적인 것은 결국 $n_k=\theta2^k$인 경우(Lucas--Millin형)뿐이다. $\sum_k1/L_{n_k}$는 항상 초월수이다. 예를 들어 $\sum_{k\ge1}1/F_{3\cdot2^k}=\sqrt5/(\phi^6-1)$이고, Pell 수에 대해 $\sum_{k\ge1}1/P_{2^k}=2-\sqrt2$이다.
+\end{corollary}
+
+\paragraph{의미.} Nguyen \cite{Ng22}의 조건 $c>2$는 Lucas--Millin 항등식 $\sum_k1/F_{2^k}=(7-\sqrt5)/2$ 때문에 더 낮출 수 없다. 정리 B는 비율이 2로 가는 유리수 기울기 회랑 안에서는 바로 그 항등식이 유일한 장애임을 보인다. 표~\ref{tab:B}의 수열들은 비율이 2로 가거나 2보다 작아 Nguyen 정리 밖에 있지만, 정리 B로 모두 판정된다.
+
+\begin{table}[ht]\centering\small
+\caption{정리 B의 예 (합은 $k\ge1$; 수치는 460자리 계산에서 발췌)}\label{tab:B}
+\begin{tabularx}{\textwidth}{@{}L{0.25\textwidth} c l Y@{}}
+\toprule
+수열 & $\theta$ & 판정 & 값 또는 닫힌 꼴\\
+\midrule
+$1/F_{2^k+1}$ & $1$ & 초월 & $0.73003822250424324230412\ldots$ \cite{BT94}과 일치\\
+$1/F_{2^k-1}$ & $1$ & 초월 & $1.57856316397912667302082\ldots$\\
+$1/F_{2^k+k}$ ($k\ge2$에서 비율$<2$) & $1$ & 초월 & $0.63638381611066852334637\ldots$\\
+$1/F_{2^k+(-1)^k}$ & $1$ & 초월 & $1.27754999379313057953088\ldots$\\
+$1/F_{2^k+\lfloor2^k/k\rfloor}$ ($k\ge4$에서 비율$<2$) & $1$ & 초월 & $0.47666299675835567478621\ldots$\\
+$1/F_{\lfloor2^{k+1}/3\rfloor}$ & $2/3$ & 초월 & $2.21827317948789794783278\ldots$\\
+$1/L_{2^k}$ & $1$ & 초월 & $0.49792038099906271987068\ldots$\\
+$1/L_{3\cdot2^k}$ & $3$ & 초월 & $0.05867079058636853617554\ldots$\\
+$1/F_{3\cdot2^k}$ & $3$ & 대수 & $\sqrt5/(\phi^6-1)$ (잔차 $7\cdot10^{-462}$)\\
+$1/F_{3\cdot2^{k-1}}$ & $3/2$ & 대수 & $1/2+\sqrt5/(\phi^6-1)$\\
+$1/P_{2^k}$ (Pell) & $1$ & 대수 & $2-\sqrt2$\\
+$1/P_{2^k+1}$, $1/P_{2^k+k}$ (Pell) & $1$ & 초월 & $0.23549886679585672865\ldots$, $0.21445996248944388465\ldots$\\
+$1/Q_{2^k}$ (Pell--Lucas) & $1$ & 초월 & $0.19694573341161195575\ldots$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{proof}[정리 B의 증명]
+$\theta=p/q$(기약)로 쓰고 $K=\Q(\rho^{1/q})$, $\alpha=\rho^{-\theta}\in K$, $s_k=n_k-\theta2^k\in\tfrac1q\Z$, $\varepsilon_k=Q^{n_k}$로 둔다. 가정에서 $s_k=o(2^k)$이다. $\rho^{1/q}$는 단원이고 $\sqrt D=2\rho-P\in\OK$이다.
+
+\emph{1단계: DN 판정법에 넣기.} $\rho^{-n_k}=\rho^{-s_k}\alpha^{2^k}$이므로 $y=\alpha^{2^k}$에서
+\[
+\frac{a_k}{U_{n_k}}=\frac{\sqrt D\,a_k\rho^{-s_k}\,y}{1-\varepsilon_k\rho^{-2s_k}y^2},\qquad
+\frac{a_k}{V_{n_k}}=\frac{a_k\rho^{-s_k}\,y}{1+\varepsilon_k\rho^{-2s_k}y^2}.
+\]
+분모 다항식은 $\OK[y]$에 있고 상수항이 $1$이다. 계수 크기는 $\log\|\cdot\|=O(|s_k|)+o(2^k)=o(2^k)$이고, 분모값 $1\mp\rho^{-2n_k}$는 $0$이 아니다. 따라서 합이 대수적인 것과 $\Phi(z)=\sum_kE_k(z^{2^k})/F_k(z^{2^k})$가 유리함수인 것이 동치이다.
+
+\emph{2단계: 계수.} $k\ge1$이면 $N=2^k(2j+1)$ 표현이 유일하므로, $\Phi=\sum c_Nz^N$에서
+\[
+c_{2^k(2j+1)}=C_k\,\mu_k^{\,j},\qquad C_k\ne0\iff a_k\ne0,\qquad
+\mu_k=\begin{cases}\ \ \varepsilon_k\rho^{-2s_k}&(U),\\-\varepsilon_k\rho^{-2s_k}&(V).\end{cases}
+\]
+
+\emph{3단계: 회랑에서 벗어나면 유리함수가 아니다 (증인 W2).} $\Phi$가 유리함수라 하자. 보조정리~\ref{lem:exp}에서 큰 $N$에 대해 $c_N=\sum_iP_i(N)\rho_i^N$이다. $a_k\ne0$인 $k$에서 $N=2^k(2j+1)$로 제한하면, 표현의 유일성 때문에 $\rho_i^{2^{k+1}}=\mu_k$인 $i$가 있어야 하고, 따라서 $|\rho_i|=\rho^{-s_k/2^k}$이다. 이 값들은 유한집합 $\{|\rho_i|\}$에 들어가고 $s_k/2^k\to0$이므로, $a_k\ne0$인 큰 $k$에서는 $s_k=0$이다. 이런 $k$가 무한히 많으므로 $\theta2^k\in\Z$가 무한히 자주 성립하고, $\theta$는 2진 유리수이다. 이때 큰 $k$에서 $n_k=\theta2^k$는 짝수이고 $\varepsilon_k=1$이다.
+
+\emph{4단계: (V).} 이때 $\mu_k=-1$이므로 $\rho_i^{2^{k+1}}=-1$, 곧 $\rho_i$는 위수가 정확히 $2^{k+2}$인 1의 거듭제곱근이다. 무한히 많은 $k$에 대해 서로 다른 위수가 필요하므로 모순이다. 따라서 $\Phi$는 유리함수가 아니고 합은 초월수이다.
+
+\emph{5단계: (U).} 이때 $\mu_k=1$이므로 큰 $v$에서 $c_{2^v(2j+1)}=\sqrt D\,a_v$이고, 이 값은 $j$와 무관하다($a_v=0$이어도 성립). 보조정리~\ref{lem:v2}에서 $a_v$는 결국 상수이다. 역으로 조건이 성립하면, $K$를 $\theta2^K$가 짝수가 되도록 크게 잡아 보조정리~\ref{lem:tel}을 쓰면
+$\sum_{k\ge K}\sqrt D\,\alpha^{2^k}/(1-\alpha^{2^{k+1}})=\sqrt D\,\alpha^{2^K}/(1-\alpha^{2^K})$이고, 이는 대수적이다.
+\end{proof}
+
+\begin{remark}[기존 결과와의 관계]
+고정 이동 지수 $cd^k+l$의 경우는 Duverney--Kanoko--Tanaka \cite{DKT02}, Kanoko \cite{Kan02}, Tanaka \cite{Tan99} 등이 다뤘다. 특히 \cite{DKT02}는 $\sum a^k/(R_{cd^k}+b)$ 꼴에서 대수적인 예외가 $\sum1/F_{c2^k}$, $\sum4^k/(L_{c2^k}+2)$, $\sum(-2)^k/(L_{c2^k}-1)$ 셋뿐임을 보였다. 정리 B의 (U)·(V)는 분모에 상수항이 없는 경우($b=0$) 이와 일치한다. $\sum1/F_{2^k+1}$의 초월성 \cite{BT94}과 $\sum1/L_{2^k}$의 초월성(Mahler 방법으로 알려짐, 예: \cite{BP87})도 특수한 경우로 다시 얻는다. 이동량이 $o(2^k)$로 변하는 경우와 2진이 아닌 유리수 $\theta$($K=\Q(\rho^{1/q})$로 넓혀야 함)는 확인한 문헌에서 찾지 못했다. 원 논문들을 모두 확인하지는 못했으므로, 이미 알려진 결과일 가능성은 남아 있다.
+\end{remark}
+
+\begin{algo}[회랑 판정기]\label{alg:D}
+입력: 종류(U 또는 V), $\theta\in\Q_{>0}$, 그리고 $s_k=n_k-\theta2^k$와 $a_k$를 주는 규칙(``결국 $0$인가'', ``결국 상수인가''를 판정할 수 있는 꼴).
+\begin{enumerate}[itemsep=0pt]
+\item V형이면 \textbf{초월}.
+\item $\theta$의 분모가 2의 거듭제곱이 아니면 \textbf{초월}.
+\item $a_k\ne0$이면서 $s_k\ne0$인 $k$가 무한히 많으면 \textbf{초월}.
+\item $a_k$가 결국 상수가 아니면 \textbf{초월}.
+\item 그 밖에는 \textbf{대수}이고, 값은 유한합 $+\;a\sqrt D\,\alpha^{2^K}/(1-\alpha^{2^K})$이다.
+\end{enumerate}
+\end{algo}
+
+%======================================================================
+\section{정리 C: 대수적 독립}\label{sec:C}
+
+\begin{thmK}[\cite{Ku77}; \cite{Ni96}, Thm.~3.5; \cite{Vaa15}, Theorem K의 특수한 경우]
+$f_1,\dots,f_m\in\C[[z]]\setminus\{0\}$이 열린 단위원판에서 수렴하고 $f_j(z^d)=f_j(z)+a_j(z)$, $a_j\in\C(z)\setminus\{0\}$을 만족한다고 하자. 모두 $0$은 아닌 상수 $c_j$들에 대해 $g(z^d)=g(z)-\sum_jc_ja_j(z)$를 만족하는 $g\in\C(z)$가 없으면, $f_1,\dots,f_m$은 $\C(z)$ 위에서 대수적으로 독립이다.
+\end{thmK}
+
+\begin{thmN}[\cite{Ni96}, Thm.~4.2.1; \cite{Vaa15}, Theorem N1]
+$K$가 수체이고 $f_1,\dots,f_m\in K[[z]]$가 $0$ 근방의 원판 $U$에서 수렴하며 $\mathbf f(z^d)=A(z)\mathbf f(z)+\mathbf b(z)$ ($A,\mathbf b$의 성분은 $K(z)$)를 만족한다고 하자. 대수적 수 $\alpha\in U\setminus\{0\}$에 대해 어떤 $\alpha^{d^j}$도 $A$와 $\mathbf b$의 성분의 극이 아니면 $\trdeg_\Q\Q(f_1(\alpha),\dots,f_m(\alpha))\ge\trdeg_{K(z)}K(z)(f_1,\dots,f_m)$이다.
+\end{thmN}
+
+\begin{thmC}
+$\mathcal S\subset\Z_{\ge1}$, $\mathcal S'\subset\Z_{\ge0}$이 유한집합이면, 다음 $|\mathcal S|+|\mathcal S'|$개의 수는 $\Q$ 위에서 대수적으로 독립이다.
+\[
+\xi_s=\sum_{k\ge1}\frac1{F_{2^k+s}}\ (s\in\mathcal S),\qquad \eta_{s'}=\sum_{k\ge1}\frac1{L_{2^k+s'}}\ (s'\in\mathcal S').
+\]
+\end{thmC}
+
+\begin{proof}
+$k\ge1$이면 $(-1)^{2^k+s}=(-1)^s$이므로, $1/F_n=\sqrt5\phi^{-n}/(1-(-1)^n\phi^{-2n})$, $1/L_n=\phi^{-n}/(1+(-1)^n\phi^{-2n})$에서 $\xi_s=f_s(\phi^{-1})$, $\eta_{s'}=g_{s'}(\phi^{-1})$이다. 여기서
+\[
+f_s(z)=\sum_{k\ge1}\frac{\sqrt5\,\phi^{-s}z^{2^k}}{1-(-1)^s\phi^{-2s}z^{2^{k+1}}},\qquad
+g_{s'}(z)=\sum_{k\ge1}\frac{\phi^{-s'}z^{2^k}}{1+(-1)^{s'}\phi^{-2s'}z^{2^{k+1}}}.
+\]
+\emph{함수방정식과 수렴.} $f_s(z^2)=f_s(z)-T_s(z)$이고, $T_s(z)=\sqrt5\phi^{-s}z^2/(1-(-1)^s\phi^{-2s}z^4)$는 $k=1$ 항이다. $g_{s'}$도 같다. $k$번째 항의 극은 절댓값이 $\phi^{s/2^k}\ge1$이므로 모두 열린 단위원판 밖에 있다. 그래서 $f_s$ ($s\ge1$)와 $g_{s'}$ ($s'\ge0$)는 $|z|<1$에서 수렴하고, $\alpha^{2^j}=\phi^{-2^j}$는 $T_s$의 극이 아니다.
+
+\emph{$\C(z)$를 법으로 한 선형독립.} $N=2^k(2j+1)$ ($k\ge1$)일 때 $f_s$의 $z^N$ 계수는 $\sqrt5\phi^{-s}\beta_s^{\,j}$, $\beta_s=(-1)^s\phi^{-2s}$이다. $g_{s'}$의 계수는 $\phi^{-s'}\gamma_{s'}^{\,j}$, $\gamma_{s'}=-(-1)^{s'}\phi^{-2s'}$이다. 홀수 $N$의 계수는 $0$이다. 밑 $\beta_s,\gamma_{s'}$들은 모두 서로 다르다: 절댓값 $\phi^{-2s}$가 $s$마다 다르고, 같은 $s$에서는 부호가 다르다. 비자명한 결합 $H=\sum c_sf_s+\sum d_{s'}g_{s'}$가 유리함수라 하자. $H$의 $z^{2^k(2j+1)}$ 계수는 $k$와 무관한 지수다항식
+\[G(j)=\sum_sc_s\sqrt5\,\phi^{-s}\beta_s^{\,j}+\sum_{s'}d_{s'}\phi^{-s'}\gamma_{s'}^{\,j}\]
+이다. 보조정리~\ref{lem:exp}에 의해 각 $k\ge1$에서, $G$에 $0$이 아닌 계수로 나타나는 밑 $\beta$는 어떤 $\rho_i^{2^{k+1}}$와 같다. $|\beta|<1$이면 $|\rho_i|=|\beta|^{2^{-(k+1)}}$이 $k$마다 다른 값이 되어 모순이다. $\beta=\gamma_0=-1$이면 $\rho_i$가 위수 $2^{k+2}$의 1의 거듭제곱근이어야 하므로 모순이다. 따라서 모든 계수가 $0$이다.
+
+\emph{결론.} 유리해 $g$가 있으면 $h=\sum c_jf_j+g$가 $h(z^2)=h(z)$를 만족하여 상수가 되고, 이는 방금 보인 선형독립에 모순이다. 그러므로 정리 K의 조건이 성립하고 $f_s,g_{s'}$들은 $\C(z)$ 위에서 대수적으로 독립이다. 정리 N ($K=\Q(\sqrt5)$, $d=2$, $A=I$, $\alpha=\phi^{-1}$)에서 값들의 초월차수는 $|\mathcal S|+|\mathcal S'|$이다.
+\end{proof}
+
+\begin{remark}
+$s=0$인 $\sum1/F_{2^k}$는 대수적이므로 제외된다. 음의 이동은 함수가 단위원판 안에 극을 가져 위 형태의 정리 K를 그대로 쓸 수 없으므로 주장하지 않는다. 비슷한 대수적 독립 결과가 Nishioka \cite{Ni97}, Tanaka \cite{Tan99}에 있으므로 정리 C는 그 일부와 겹칠 수 있다.
+\end{remark}
+
+%======================================================================
+\section{무리성 지수}\label{sec:exp}
+
+\subsection{지수를 마음대로 정한 초월수 (Jarník 구성)}
+$2<\mu<\infty$에 대해 연분수 $\xi_\mu=[0;a_1,a_2,\dots]$를
+\[a_1=2,\qquad a_{n+1}=\lfloor q_n^{\,\mu-2}\rfloor,\qquad q_{n+1}=a_{n+1}q_n+q_{n-1}\]
+로 정한다. $\mu(\xi)=2+\limsup_n\log a_{n+1}/\log q_n$이고, $q_n^{\mu-2}-1<a_{n+1}\le q_n^{\mu-2}$이므로 $\mu(\xi_\mu)=\mu$이다. 더 강하게 $|\xi_\mu-p_n/q_n|\,q_n^{\mu}\to1$이다. Roth 정리에서 대수적 무리수의 지수는 2이므로, $\mu>2$이면 $\xi_\mu$는 초월수이다. 이 구성은 Jarník로 거슬러 올라가며 Sondow \cite{Son04}가 지수 지정 문제로 정리했다.
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+$\mu$ & 연분수 & 값\\
+\midrule
+$3$ & $[0;2,2,5,27,734,538783,290287121823,\dots]$ & $0.407356950757540599007642805540\ldots$\\
+$2.5$ & $[0;2,1,1,2,3,6,16,66,543,\dots]$ & $0.386282394239992925014739198335\ldots$\\
+$\pi$ & $[0;2,2,6,52,4772,75563464,\dots]$ & $0.406231276288530353443196482890\ldots$\\
+\bottomrule
+\end{tabular}
+\end{center}
+$-\log|\xi-p_n/q_n|/\log q_n$은 $\mu=3$과 $\mu=\pi$에서 $n=5$--$8$에 목표값과 8자리 이상 일치했고, $q_n$이 느리게 자라는 $\mu=2.5$에서는 $n=8$에 $2.49989$였다. 경계값: $\mu<2$는 무리수에서 불가능하다. $\mu=2$에서는 위 규칙이 대수적 수 $(3-\sqrt5)/2$를 주므로 따로 $e$ 같은 수를 쓴다. $\mu=\infty$는 Liouville 수 $\sum10^{-n!}$ 등이다.
+
+\subsection{연분수 실험 (증명 아님)}
+표~\ref{tab:cf}는 460자리 값에서 연분수를 계산한 결과이다. 경험적 지수는 $2+\max_{30\le n<N}\log a_{n+1}/\log q_n$이다. 유한 구간의 값이므로 $\mu=2$와 양립하며, 무작위 실수도 비슷한 값을 보인다. 이 표는 $\mu=2$를 시사할 뿐 증명하지 않는다.
+
+\begin{table}[ht]\centering\small
+\caption{연분수 실험 (Khinchin 상수 $K_0\approx2.685$)}\label{tab:cf}
+\begin{tabular}{@{}llrrcc@{}}
+\toprule
+상수 & 판정 & 항 수 & 최대 부분몫 & 경험적 $\mu$ & 기하평균\\
+\midrule
+$S$ (처음의 급수) & 초월 (정리 A) & 380 & 980 & 2.094 & 2.981\\
+$\sum1/F_{2^k+1}$ & 초월 & 427 & 180 & 2.137 & 2.546\\
+$\sum1/F_{2^k+k}$ & 초월 (정리 B) & 426 & 1669 & 2.066 & 2.531\\
+$\sum1/L_{2^k}$ & 초월 & 402 & 1019 & 2.080 & 2.765\\
+$\psi=\sum1/F_n$ & 미해결 & 397 & 370 & 2.095 & 2.788\\
+$(7-\sqrt5)/2$ (대조군) & 2차 무리수 & 1004 & 2 & 2.000 & 1.001\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{초등 판정법이 \texorpdfstring{$S$}{S}에서 실패하는 이유}\label{sec:elem}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{근사의 질.} 기하 부분을 Abel 합으로 지우면 $S=1+\sum_{n\ge1}t_n$ ($t_n$은 유리수, $|t_n|\approx\phi^{\,n-1-2^n}$)으로 급수렴한다. 그러나 부분합의 기약분모 $Q_N$에 대해 오차는 $Q_N^{-\mu}$, $\mu\approx0.58,0.56,0.55,0.53$ ($N=5,\dots,8$)이고, 판정에 필요한 것은 $\mu>1$이다. $F_{2^n}+1$들이 서로 나누지 않아 공통분모가 곱으로 커지기 때문이다.
+\item \textbf{성장조건형 판정법.} Badea의 조건 $a_{n+1}>\frac{b_{n+1}}{b_n}(a_n^2-a_n)+1$ \cite{Bad87}은 $b_n=F_{2^n-n}$, $a_n=F_{2^n}+1$에서 $n\ge2$마다 깨진다.
+\item \textbf{대조.} $+1$이 없으면 $F_{2^k}\mid F_{2^N}$이어서 $F_{2^N}\cdot|\text{꼬리}|\to0$이고, 초등적으로 무리수이다. 분자가 $1$이면 $+1$이 있어도 Badea 조건이 성립한다. 같은 꼴의 유리수 합 $\sum_{k\ge0}2^k/(2^{2^k}+1)=1$도 있어서, 크기 비교만으로는 둘을 가를 수 없다.
+\end{itemize}
+
+%======================================================================
+\section{남은 벽}\label{sec:walls}
+
+\subsection{무리수 기울기 회랑}
+$n_k/2^k\to\theta\notin\Q$ (예: $n_k=\lfloor\sqrt2\cdot2^k\rfloor$)이면 Gelfond--Schneider 정리에 의해 $\alpha=\phi^{-\theta}$가 초월수가 되어 DN 판정법을 쓸 수 없다. Nguyen의 부분공간 정리 방법은 비율 $\ge c>2$를 요구한다. 무리성은 Erd\odac{}s 문제 \#267의 해결로 보장되지만 \cite{FC267}, 초월성을 다룰 도구는 현재 없다. 이 계열에서 가장 가까운 미해결 지점이다(잠정적 판단). 비율이 $(1,2)$에 있는 일반 수열도 Mahler형 부분열($\{3\cdot2^k\}\cup\{4\cdot2^k\}$ 등)을 빼면 초월성이 열려 있다.
+
+\subsection{Lambert 벽}
+$\beta=\phi^{-2}$, $L(x)=\sum_{n\ge1}x^n/(1-x^n)$, $\theta_2(q)=2\sum_{n\ge0}q^{(n+1/2)^2}$로 두면 (Landau \cite{Lan1899}; 120자리에서 확인)
+\[
+\sum_{n\ge1}\frac1{F_n}
+=\underbrace{\frac{\sqrt5}4\,\theta_2(\beta)^2}_{=\sum1/F_{2n-1}:\ \text{초월성 알려짐 \cite{DNNS97}}}
++\underbrace{\sqrt5\bigl(L(\beta)-L(\beta^2)\bigr)}_{=\sum1/F_{2n}:\ \text{미해결}}
+=3.3598856662431775531720113\ldots
+\]
+Erd\odac{}s--Borwein 상수도 $E=\sum1/(2^n-1)=L(1/2)$로 같은 벽에 걸린다. 이 벽을 닫으려면 ``대수적 점에서 Lambert 급수 값이 초월수이고 세타값들과 대수적으로 독립''이라는 새 정리가 필요하다. Lambert 급수는 Mahler형 함수방정식도 모듈러성도 없어 R1--R6의 판정기 밖에 있고, 2026년의 Hankel형 엔진은 무리성 엔진이라 여기에 직접 닿지 않는다(합리적 추론). 현재 알려진 것은 Padé 방법에 의한 무리성과 무리성 지수뿐이다 \cite{Erd48,Bor92}.
+
+\subsection{그 밖의 벽}
+오일러 상수 $\gamma$는 무리성조차 증명되지 않았다(2026년 1월 문헌 \cite{Pow26}; 이후의 증명 주장은 검색에서 찾지 못했다). 위 표~\ref{tab:frontier}의 \lv{형식·미검토} 항목들은 사람의 검토가 끝나야 \lv{확립}으로 옮겨진다.
+
+%======================================================================
+\section{수치 검증 요약과 재현}\label{sec:num}
+
+\begin{table}[ht]\centering\small
+\caption{수치 검증 (부록~\ref{app:script}의 스크립트, 약 50초)}
+\begin{tabularx}{\textwidth}{@{}L{0.36\textwidth} Y L{0.22\textwidth}@{}}
+\toprule
+항목 & 방법 & 결과\\
+\midrule
+정리 A: $S=T+\Phi(\alpha)$, 6개 $(a,b,c)$ & 460자리 직접 합과 분해 비교 & 잔차 $\le5\cdot10^{-461}$\\
+정리 A: 증인 $E_n(r_-)\ne0$ & 40개의 $n$ & 모두 성립\\
+정리 B: 대수적 닫힌 꼴 & 5개 Lucas 수열 $\times$ 3개 $\theta$, Pell & 잔차 $\le3\cdot10^{-461}$\\
+정리 B: 초월 예측 12개, 정리 A 6개 & PSLQ ($\Q(\sqrt D)$ 위 1차, tol $10^{-400}$, 계수 $\le10^{25}$), 정수다항식 2--8차 (계수 $\le10^6$) & 관계 없음\\
+정리 C & 3변수 3차 이하 단항식 20개의 PSLQ (tol $10^{-440}$, 계수 $\le10^{12}$) & 관계 없음\\
+Lambert 항등식, $E=L(1/2)$ & 120자리 & 잔차 $\le8\cdot10^{-121}$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{방법상의 주의.} mpmath의 \texttt{pslq}는 기본 허용오차가 작업 정밀도보다 훨씬 느슨하다. 20개의 수에 대해 이를 그대로 쓰면, 계수가 $10^{12}$ 정도인 가짜 ``관계''를 돌려준다. 실제로 그 벡터의 잔차는 $6.7\cdot10^{-227}$로 작업 정밀도($10^{-460}$)에 한참 못 미쳤다. 위 표의 검사는 모두 허용오차를 명시해 다시 수행했다. PSLQ 검사는 정합성 점검일 뿐 증명이 아니다.
+
+%======================================================================
+\begin{thebibliography}{99}\small
+\bibitem[AB07]{AB07} B.~Adamczewski, Y.~Bugeaud, On the complexity of algebraic numbers I. Expansions in integer bases, \emph{Ann. of Math.} 165 (2007), 547--565.
+\bibitem[AF17]{AF17} B.~Adamczewski, C.~Faverjon, Méthode de Mahler: relations linéaires, transcendance et applications aux nombres automatiques, \emph{Proc. London Math. Soc.} 115 (2017), 55--90.
+\bibitem[AF18]{AF18} B.~Adamczewski, C.~Faverjon, Méthode de Mahler, transcendance et relations linéaires: aspects effectifs, \emph{J. Théor. Nombres Bordeaux} 30 (2018), 557--573.
+\bibitem[AF23]{AF23} B.~Adamczewski, C.~Faverjon, A new proof of Nishioka's theorem in Mahler's method, \emph{C. R. Math.} 361 (2023), 1011--1028.
+\bibitem[AF24]{AF24} B.~Adamczewski, C.~Faverjon, Relations algébriques entre valeurs de E-fonctions ou de M-fonctions, \emph{C. R. Math.} 362 (2024), 1215--1241.
+\bibitem[AF26]{AF26} B.~Adamczewski, C.~Faverjon, Mahler's method in several variables and finite automata, \emph{Ann. of Math.}, to appear (2026); arXiv:2012.08283.
+\bibitem[AJ89]{AJ89} R.~André-Jeannin, Irrationalité de la somme des inverses de certaines suites récurrentes, \emph{C. R. Acad. Sci. Paris Sér. I} 308 (1989), 539--541.
+\bibitem[Ap79]{Ap79} R.~Apéry, Irrationalité de $\zeta(2)$ et $\zeta(3)$, \emph{Astérisque} 61 (1979), 11--13.
+\bibitem[AR18]{AR18} B.~Adamczewski, T.~Rivoal, Exceptional values of E-functions at algebraic points, \emph{Bull. London Math. Soc.} 50 (2018), 697--708.
+\bibitem[Bad87]{Bad87} C.~Badea, The irrationality of certain infinite series, \emph{Glasgow Math. J.} 29 (1987), 221--228.
+\bibitem[Beu06]{Beu06} F.~Beukers, A refined version of the Siegel--Shidlovskii theorem, \emph{Ann. of Math.} 163 (2006), 369--379.
+\bibitem[Bor92]{Bor92} P.~Borwein, On the irrationality of certain series, \emph{Math. Proc. Cambridge Philos. Soc.} 112 (1992), 141--146.
+\bibitem[BP87]{BP87} P.~Bundschuh, A.~Peth\odac{}, Zur Transzendenz gewisser Reihen, \emph{Monatsh. Math.} 104 (1987), 199--223.
+\bibitem[BR01]{BR01} K.~Ball, T.~Rivoal, Irrationalité d'une infinité de valeurs de la fonction zêta aux entiers impairs, \emph{Invent. Math.} 146 (2001), 193--207.
+\bibitem[BT94]{BT94} P.-G.~Becker, T.~Töpfer, Transcendency results for sums of reciprocals of linear recurrences, \emph{Math. Nachr.} 168 (1994), 5--17.
+\bibitem[CDT24]{CDT24} F.~Calegari, V.~Dimitrov, Y.~Tang, The linear independence of $1$, $\zeta(2)$, and $L(2,\chi_{-3})$, arXiv:2408.15403 (2024).
+\bibitem[CDT25]{CDT25} F.~Calegari, V.~Dimitrov, Y.~Tang, Arithmetic holonomy bounds and effective Diophantine approximation, arXiv:2510.04156 (2025).
+\bibitem[DKT02]{DKT02} D.~Duverney, T.~Kanoko, T.~Tanaka, Transcendence of certain reciprocal sums of linear recurrences, \emph{Monatsh. Math.} 137 (2002), 115--128.
+\bibitem[DN03]{DN03} D.~Duverney, K.~Nishioka, An inductive method for proving the transcendence of certain series, \emph{Acta Arith.} 110 (2003), 305--330.
+\bibitem[DNNS97]{DNNS97} D.~Duverney, Ke.~Nishioka, Ku.~Nishioka, I.~Shiokawa, Transcendence of Rogers--Ramanujan continued fraction and reciprocal sums of Fibonacci numbers, \emph{Proc. Japan Acad. Ser. A} 73 (1997), 140--142.
+\bibitem[Erd48]{Erd48} P.~Erd\odac{}s, On arithmetical properties of Lambert series, \emph{J. Indian Math. Soc.} 12 (1948), 63--66.
+\bibitem[Fau26]{Fau26} A.~Fauzan, $\zeta(5)$ is irrational, preprint (17 Sep 2026), doi:10.5281/zenodo.22826419.
+\bibitem[FC267]{FC267} Google DeepMind Formal Conjectures, Erd\odac{}s Problem 267 (formal proof by AlphaProof), \url{https://google-deepmind.github.io/formal-conjectures/}.
+\bibitem[FLSZ26]{FLSZ26} S.~Fischler, L.~Lai, J.~Sprang, W.~Zudilin, Many more odd zeta values are irrational, arXiv:2611.16156 (2026).
+\bibitem[Kan02]{Kan02} T.~Kanoko, Transcendence of certain reciprocal sums of linear recurrences, \emph{RIMS Kôkyûroku} 1274 (2002).
+\bibitem[Ku77]{Ku77} K.~K.~Kubota, On the algebraic independence of holomorphic solutions of certain functional equations and their values, \emph{Math. Ann.} 227 (1977), 9--50.
+\bibitem[Lan1899]{Lan1899} E.~Landau, Sur la série des inverses des nombres de Fibonacci, \emph{Bull. Soc. Math. France} 27 (1899), 298--300.
+\bibitem[LBK26]{LBK26} E.~Leibtag, H.~Barkan, R.~Kalisch, S.~Weinbaum, M.~Shalyt, I.~Kaminer, New directions in irrationality, arXiv:2610.27799 (2026).
+\bibitem[Lit26]{Lit26} S.~Litsey, An irrationality measure for $\zeta(5)$ (2026), hexagonmath.org/2611.00841v2.
+\bibitem[LSZ25]{LSZ25} L.~Lai, J.~Sprang, W.~Zudilin, A note on the irrationality of $\zeta_2(5)$, arXiv:2505.05005 (2025).
+\bibitem[mo26]{mo26} mo271, Zeta5 (Lean formalization), \url{https://github.com/mo271/Zeta5} (2026).
+\bibitem[Nes96]{Nes96} Yu.~V.~Nesterenko, Modular functions and transcendence questions, \emph{Sb. Math.} 187 (1996), 1319--1348.
+\bibitem[Ng22]{Ng22} K.~D.~Nguyen, Transcendental series of reciprocals of Fibonacci and Lucas numbers, \emph{Algebra Number Theory} 16 (2022), 1627--1654.
+\bibitem[Ni90]{Ni90} Ku.~Nishioka, New approach in Mahler's method, \emph{J. Reine Angew. Math.} 407 (1990), 202--219.
+\bibitem[Ni96]{Ni96} Ku.~Nishioka, \emph{Mahler Functions and Transcendence}, Lecture Notes in Math. 1631, Springer, 1996.
+\bibitem[Ni97]{Ni97} Ku.~Nishioka, Algebraic independence of reciprocal sums of binary recurrences, \emph{Monatsh. Math.} 123 (1997), 135--148.
+\bibitem[OAI26]{OAI26} OpenAI, \emph{math} repository: ``Catalan's constant is irrational'' and ``The irrationality exponent of $\pi$ is 2'' (24 Sep 2026), with Lean formalizations, \url{https://github.com/openai/math}.
+\bibitem[Pow26]{Pow26} M.~R.~Powers, Transcendence results for $\Gamma^{(n)}(1)$ and related generalized-constant sequences, arXiv:2511.01849 (v6, Jan 2026).
+\bibitem[Rom26]{Rom26} D.~Romik, $\zeta(5)$ is irrational: a Lean 4 formalization of A.~Fauzan's proof, \url{https://github.com/danromik/zeta5-irrationality} (2026).
+\bibitem[Shi89]{Shi89} A.~B.~Shidlovskii, \emph{Transcendental Numbers}, de Gruyter, 1989.
+\bibitem[Son04]{Son04} J.~Sondow, Irrationality measures, irrationality bases, and a theorem of Jarník, arXiv:math/0406300 (2004).
+\bibitem[Sun26]{Sun26} Z.-W.~Sun, Catalan's constant is irrational, arXiv:2609.04176 (2026).
+\bibitem[Tan99]{Tan99} T.~Tanaka, Algebraic independence results related to linear recurrences, \emph{Osaka J. Math.} 36 (1999), 203--227.
+\bibitem[Vaa15]{Vaa15} K.~Väänänen, Algebraic independence of certain Mahler numbers, arXiv:1507.02510 (2015).
+\bibitem[Wac26]{Wac26} D.~Wachs, A note on a recent claimed proof of the irrationality of Catalan's constant, arXiv:2609.22339 (2026).
+\bibitem[Wal04]{Wal04} M.~Waldschmidt, Open Diophantine problems, \emph{Moscow Math. J.} 4 (2004), 245--305; arXiv:math/0312440.
+\bibitem[ZZ20]{ZZ20} D.~Zeilberger, W.~Zudilin, The irrationality measure of $\pi$ is at most $7.103205334137\ldots$, \emph{Moscow J. Comb. Number Theory} 9 (2020), 407--419.
+\end{thebibliography}
+
+%======================================================================
+\appendix
+\section{검증 스크립트}\label{app:script}
+Python 3와 mpmath로 실행한다 (\texttt{python3 verify\_all.py}). 출력은 \texttt{verify\_output.txt}에 저장된다.
+\begin{lstlisting}
+#!/usr/bin/env python3
+"""Reproducible numerical checks for the paper (mpmath >= 1.3)."""
+import sys
+from mpmath import mp, mpf, sqrt, nstr, pslq, findpoly, floor, log
+sys.set_int_max_str_digits(0)
+mp.dps = 460
+phi = (1 + sqrt(5)) / 2; s5 = sqrt(5)
+
+def lucas_pair(n, P, Q):
+    """exact (U_n, V_n) for U_{n+1}=P U_n - Q U_{n-1}, U_0=0,U_1=1, V_0=2,V_1=P"""
+    U0, U1, V0, V1 = 0, 1, 2, P
+    for _ in range(n):
+        U0, U1 = U1, P * U1 - Q * U0
+        V0, V1 = V1, P * V1 - Q * V0
+    return U0, V0
+
+_fib_cache = {}
+def fibluc(n):
+    def fd(n):
+        if n == 0: return (0, 1)
+        a, b = fd(n >> 1); c = a * (2 * b - a); d = a * a + b * b
+        return (d, c + d) if n & 1 else (c, d)
+    if n not in _fib_cache:
+        F, F1 = fd(n); _fib_cache[n] = (F, 2 * F1 - F)
+    return _fib_cache[n]
+def F(n): return fibluc(n)[0] if n >= 0 else (-1) ** (n + 1) * fibluc(-n)[0]
+def L(n): return fibluc(n)[1]
+
+def sanity(x, extra=None, label=""):
+    basis = [mpf(1), x] if extra is None else [mpf(1), extra, x, extra * x]
+    r = pslq(basis, tol=mpf(10) ** (-400), maxcoeff=10 ** 25, maxsteps=10 ** 6)
+    polys = [findpoly(x, d, maxcoeff=10 ** 6, tol=mpf(10) ** (-300)) for d in range(2, 9)]
+    ok = r is None and all(p is None for p in polys)
+    return "no small relation" if ok else f"RELATION FOUND {r} {polys}"
+
+out = []
+def rep(*a):
+    s = " ".join(str(x) for x in a); print(s); out.append(s)
+
+# ---------------- Theorem A ----------------
+rep("== Theorem A: S(a,b,c) = sum_n F_{2^n-an-c}/(F_{2^n}+b)")
+def thmA(a, b, c, N=13):
+    n0 = next(n for n in range(1, 50) if 2 ** n - a * n - c >= 0 and F(2 ** n) + b != 0
+              and all(2 ** m - a * m - c >= 0 and F(2 ** m) + b != 0 for m in range(n, n + 6)))
+    t = lambda n: a * n + c
+    direct = sum(mpf(F(2 ** n - t(n))) / (F(2 ** n) + b) for n in range(n0, N + 1)) \
+        + phi ** (-t(N + 1)) / (1 - phi ** (-a))            # tail: terms = phi^{-t(n)} + O(phi^{t(n)-2^{n+1}})
+    T = phi ** (-t(n0)) / (1 - phi ** (-a))
+    E = lambda n, y: -s5 * b * phi ** (-t(n)) * y - (-1) ** t(n) * s5 * F(t(n)) * y ** 2
+    Fy = lambda y: 1 + s5 * b * y - y ** 2
+    decomp = T + sum(E(n, phi ** (-2 ** n)) / Fy(phi ** (-2 ** n)) for n in range(n0, N + 1))
+    # non-vanishing of E_n at the inner root r_- (b != 0)
+    if b != 0:
+        rm = (s5 * b - sqrt(5 * b * b + 4)) / 2 if b > 0 else (s5 * b + sqrt(5 * b * b + 4)) / 2
+        nz = all(abs(E(n, rm)) > mpf(10) ** (-50) for n in range(n0 + 2, n0 + 40))
+    else:
+        nz = all(F(t(n)) != 0 for n in range(n0, n0 + 40))
+    return n0, direct, decomp, nz
+for (a, b, c) in [(1, 1, 0), (1, 0, 0), (2, 1, 0), (1, -2, 3), (3, 5, -1), (2, 0, 1)]:
+    n0, d, k, nz = thmA(a, b, c)
+    rep(f"  (a,b,c)=({a},{b},{c}) n0={n0}: S={nstr(d, 25)}  |S-(T+Phi(alpha))|={nstr(abs(d - k), 3)}"
+        f"  witness_ok={nz}  sanity: {sanity(d, s5)}")
+
+# ---------------- Theorem B ----------------
+rep("== Theorem B: corridor theorem for Lucas sequences U_n(P,Q), V_n(P,Q), Q=+-1")
+def rho_of(P, Q): D = P * P - 4 * Q; return (P + sqrt(D)) / 2, sqrt(D)
+def sumU(P, Q, nk, ks, a=lambda k: 1, which="U"):
+    tot = mpf(0)
+    for k in ks:
+        U, V = lucas_pair(nk(k), P, Q); tot += mpf(a(k)) / (U if which == "U" else V)
+    return tot
+for (P, Q, name) in [(1, -1, "Fibonacci"), (2, -1, "Pell"), (3, 1, "U(3,1)=F_2n"), (4, 1, "U(4,1)"), (3, -1, "U(3,-1)")]:
+    rho, sD = rho_of(P, Q)
+    for theta_num, theta_den, K in [(1, 1, 1), (3, 1, 1), (5, 4, 3)]:
+        # n_k = theta*2^k integer for k >= K (and even, so Q^{n_k}=1)
+        nk = lambda k, tn=theta_num, td=theta_den: tn * 2 ** k // td
+        lhs = sumU(P, Q, nk, range(K, 13))
+        al = rho ** (-mpf(theta_num) / theta_den)
+        rhs = sD * al ** (2 ** K) / (1 - al ** (2 ** K))
+        rep(f"  {name:12s} theta={theta_num}/{theta_den}: sum_(k>={K}) 1/U_(theta 2^k) - sqrtD a^(2^K)/(1-a^(2^K)) = {nstr(lhs - rhs, 3)}")
+rho, sD = rho_of(2, -1)
+rep(f"  Pell: sum_(k>=1) 1/P_(2^k) - (2 - sqrt2) = {nstr(sumU(2, -1, lambda k: 2 ** k, range(1, 13)) - (2 - sqrt(2)), 3)}")
+r2 = sqrt(2)
+for label, (P, Q, nk, which) in {
+    "Pell U_(2^k+1)": (2, -1, lambda k: 2 ** k + 1, "U"),
+    "Pell U_(2^k+k)": (2, -1, lambda k: 2 ** k + k, "U"),
+    "Pell-Lucas V_(2^k)": (2, -1, lambda k: 2 ** k, "V"),
+    "U(3,1)_(floor(2^(k+1)/3))": (3, 1, lambda k: 2 ** (k + 1) // 3, "U"),
+}.items():
+    x = sumU(P, Q, nk, range(1, 14), which=which)
+    ext = r2 if P == 2 else s5
+    rep(f"  predicted transcendental {label:28s} = {nstr(x, 25)}  sanity: {sanity(x, ext)}")
+# Fibonacci / Lucas corridor examples from the previous section (sum k>=1)
+for label, (nk, w) in {
+    "F_(2^k+1)": (lambda k: 2 ** k + 1, "F"), "F_(2^k-1)": (lambda k: 2 ** k - 1, "F"),
+    "F_(2^k+k)": (lambda k: 2 ** k + k, "F"), "F_(2^k+(-1)^k)": (lambda k: 2 ** k + (-1) ** k, "F"),
+    "F_(2^k+floor(2^k/k))": (lambda k: 2 ** k + 2 ** k // k, "F"), "F_(floor(2^(k+1)/3))": (lambda k: 2 ** (k + 1) // 3, "F"),
+    "L_(2^k)": (lambda k: 2 ** k, "L"), "L_(3*2^k)": (lambda k: 3 * 2 ** k, "L")}.items():
+    x = sum(mpf(1) / (F(nk(k)) if w == "F" else L(nk(k))) for k in range(1, 14))
+    rep(f"  predicted transcendental {label:28s} = {nstr(x, 25)}  sanity: {sanity(x, s5)}")
+for label, val, exact in [
+    ("sum_(k>=1) 1/F_(3*2^k)", sum(mpf(1) / F(3 * 2 ** k) for k in range(1, 13)), s5 / (phi ** 6 - 1)),
+    ("sum_(k>=1) 1/F_(3*2^(k-1))", sum(mpf(1) / F(3 * 2 ** (k - 1)) for k in range(1, 14)), mpf(1) / 2 + s5 / (phi ** 6 - 1)),
+    ("sum 7/F_(2^k)", sum(mpf(7) / F(2 ** k) for k in range(1, 13)), 7 * s5 / (phi ** 2 - 1))]:
+    rep(f"  predicted algebraic {label:28s} residual = {nstr(val - exact, 3)}")
+
+# ---------------- Theorem C ----------------
+rep("== Theorem C: algebraic independence sanity (integer relations among monomials of degree <= 3)")
+xs = [sum(mpf(1) / F(2 ** k + 1) for k in range(1, 14)),
+      sum(mpf(1) / F(2 ** k + 2) for k in range(1, 14)),
+      sum(mpf(1) / L(2 ** k) for k in range(1, 14))]
+from itertools import combinations_with_replacement
+mons = [mpf(1)]
+for deg in (1, 2, 3):
+    for combo in combinations_with_replacement(range(3), deg):
+        v = mpf(1)
+        for i in combo: v *= xs[i]
+        mons.append(v)
+# NB: mpmath's default PSLQ tolerance is far looser than the working precision and then
+# returns spurious ~1e12-size 'relations' for 20 numbers; the tolerance is set explicitly.
+r = pslq(mons, tol=mpf(10) ** (-440), maxcoeff=10 ** 12, maxsteps=10 ** 7)
+rep(f"  {len(mons)} monomials in (x_1, x_2, y_0), tol 1e-440: relation with |coeff|<=1e12 -> {r}")
+spur = [11929157639, -253148926183, 176957559401, 395887082354, 115647958775, -187909041341, 72992009543,
+        -3369212561, -26789200380, -172838622418, 110756579718, -771508236942, 162423007903, 473899971310,
+        -549711893605, -273573089036, -108246511970, 533532304897, 648826570263, -249261883517]
+rep(f"  residual of the vector returned at default tolerance: {nstr(abs(sum(c * m for c, m in zip(spur, mons))), 3)} (spurious)")
+
+# ---------------- continued-fraction experiment ----------------
+rep("== Empirical continued-fraction data (experimental; not a proof)")
+def cf_stats(x, digits):
+    a_list, p0, q0, p1, q1 = [], 1, 0, None, None
+    q_prev, q = 0, 1
+    y = x
+    qs = []
+    while True:
+        a = int(floor(y)); a_list.append(a)
+        q_prev, q = q, a * q + q_prev
+        qs.append(q)
+        if 2 * len(str(q)) > digits - 40: break
+        y = 1 / (y - a)
+    n_terms = len(a_list)
+    ratios = [log(mpf(a_list[n + 1])) / log(mpf(qs[n])) for n in range(30, n_terms - 1) if a_list[n + 1] > 1]
+    gm = mp.e ** (sum(log(mpf(t)) for t in a_list[1:]) / (n_terms - 1))
+    return n_terms, max(a_list[1:]), (2 + max(ratios)) if ratios else mpf(2), gm, a_list[:14]
+S_orig = phi - sum(phi ** (-n) - mpf(F(2 ** n - n)) / (F(2 ** n) + 1) for n in range(1, 15))
+psi = sum(mpf(1) / F(n) for n in range(1, 2400))
+consts = {
+    "S (original series)": S_orig,
+    "sum 1/F_(2^k+1)": sum(mpf(1) / F(2 ** k + 1) for k in range(1, 15)),
+    "sum 1/F_(2^k+k)": sum(mpf(1) / F(2 ** k + k) for k in range(1, 15)),
+    "sum 1/L_(2^k)": sum(mpf(1) / L(2 ** k) for k in range(1, 15)),
+    "psi = sum 1/F_n": psi,
+    "(7-sqrt5)/2 (control, quadratic)": (7 - s5) / 2,
+}
+for name, x in consts.items():
+    n, amax, mu_emp, gm, head = cf_stats(x, 460)
+    rep(f"  {name:34s} terms={n:4d} max a_n={amax:6d} empirical mu~{nstr(mu_emp, 4)} geo-mean={nstr(gm, 4)} CF={head}")
+rep("  (Khinchin constant K0 = 2.6854...; the empirical mu uses n>=30 only)")
+rep(f"  S (60 digits) = {nstr(S_orig, 60)}")
+rep(f"  psi (40 digits) = {nstr(psi, 40)}")
+
+# ---------------- Lambert wall ----------------
+mp.dps = 120
+beta = phi ** (-2)
+Lq = lambda q: sum(q ** n / (1 - q ** n) for n in range(1, 3000))
+th2 = lambda q: 2 * sum(q ** ((n + mpf(1) / 2) ** 2) for n in range(0, 300))
+even = sum(mpf(1) / F(2 * n) for n in range(1, 600)); odd = sum(mpf(1) / F(2 * n - 1) for n in range(1, 600))
+rep("== Lambert wall identities")
+rep(f"  sum 1/F_(2n) - sqrt5(L(beta)-L(beta^2)) = {nstr(even - s5 * (Lq(beta) - Lq(beta ** 2)), 3)}")
+rep(f"  sum 1/F_(2n-1) - (sqrt5/4) theta2(beta)^2 = {nstr(odd - s5 / 4 * th2(beta) ** 2, 3)}")
+rep(f"  Erdos-Borwein E - L(1/2) = {nstr(sum(mpf(1) / (2 ** n - 1) for n in range(1, 500)) - Lq(mpf(1) / 2), 3)}")
+open("verify_output.txt", "w").write("\n".join(out) + "\n")
+\end{lstlisting}
+
+\end{document}

@@ -1,0 +1,709 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs,enumitem,xcolor,array}
+\usepackage{fancyvrb}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\hypersetup{pdftitle={Exact cancellation of two tails: a second-residual irrationality criterion and the sqrt(3) law for simultaneously rational Ahmes series},pdfauthor={Verifiable Mathematical Reasoning Corpus (research note)}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{problem}[theorem]{Problem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\N}{\mathbb N}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\statusbox}[1]{\begin{center}\fbox{\begin{minipage}{0.94\textwidth}\small #1\end{minipage}}\end{center}}
+
+\title{Exact cancellation of two tails:\\
+a second-residual irrationality criterion and the $\sqrt3$ law\\
+for simultaneously rational Ahmes series}
+\author{Verifiable Mathematical Reasoning Corpus --- research note}
+\date{29 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Erdős and Graham asked how fast a strictly increasing sequence of integers $a_n$ can grow if both
+$\sum 1/a_n$ and $\sum 1/(a_n-1)$ are rational (Erdős problem \#265).  Erdős expected $a_n^{1/2^n}\to1$ to be
+necessary.  Kovač and Tao constructed such sequences with $a_n^{1/\beta^n}\to\infty$ for every
+$\beta<\sqrt{6/5}$, and in September 2026 K.~Kitamura announced a Lean-verified proof that
+$\log a_n/2^n\to0$ always.  The precise doubly exponential base is open.
+
+We isolate a quantity in which the main terms of the two tails cancel identically, the \emph{second residual}
+$Q_n=R_nT_n-(T_n-R_n)=\sum_{j\ne k\ge n}1/(a_j(a_k-1))$, where $R_n,T_n$ are the tails of the two series.
+Rationality of both sums forces $Q_n$ to be a positive rational whose denominator divides
+$qq'\,\lcm(a_1,\dots,a_{n-1})\lcm(a_1-1,\dots,a_{n-1}-1)$.  Combining this with an upper bound for $Q_n$ in terms of
+a \emph{crowding} parameter $\kappa_{n+1}=a_{n+1}\sum_{k>n}1/a_k$, we prove a two-series irrationality criterion
+that goes beyond the classical base $2$: \emph{if $\log a_n\ge c\beta^n$ for all large $n$ with some $\beta>\sqrt3$,
+then $\sum1/a_n$ and $\sum1/(a_n-1)$ are not both rational.}  More precisely, every sequence with both sums rational
+that is either eventually lacunary or satisfies $\liminf_n\beta^{-n}\log a_n>0$ for some $\beta>1$ obeys
+$\log a_n=O(3^{n/2})$.  Hence the optimal base $\beta^\ast$ lies in $[\sqrt{6/5},\sqrt3]$.  We also show that
+the size inequalities behind the criterion are compatible with sparse bursts of base-$2$ growth, so the regularity
+hypothesis cannot be removed by size arguments alone.
+\emph{We do not determine $\beta^\ast$, and the problem is not closed.}  The identities and integrality claims are
+checked in exact arithmetic by the scripts printed in the appendix.
+\end{abstract}
+
+\statusbox{\textbf{Status (read first).}  Target: Erdős problem \#265 (Erdős--Graham 1980, p.~64; Erdős 1988,
+p.~104).  Its qualitative part is settled by others: doubly exponential growth is possible (Kovač--Tao 2024),
+and $\log a_n/2^n\to 0$ is necessary (Kitamura, Lean proof announced 7 September 2026; the second residual is
+already the key object there).  The database lists the \emph{precise exponent} as the remaining question.
+This note proves a new upper bound, the $\sqrt3$ law (Theorem~\ref{thm:main}), for all sequences of genuinely
+doubly exponential growth and all eventually lacunary sequences.  It does \emph{not} determine the exponent, and it
+does not prove the $\sqrt3$ law for arbitrary sequences (Question~\ref{q:general}); Proposition~\ref{prop:burst}
+shows that size arguments alone cannot do so.  In the acceptance audit of
+Section~\ref{sec:audit}, gate G4 (complete solution of the named problem) \textbf{fails}.}
+
+\tableofcontents
+
+\section{Introduction}
+
+\subsection{The problem}
+Throughout, $a_1<a_2<\cdots$ are integers with $a_1\ge2$.  Erdős and Graham asked \cite{EG80,Er88}:
+
+\begin{problem}[Erdős problem \#265 \cite{Bl265}]\label{prob:265}
+How fast can $a_n\to\infty$ grow if $\sum_n 1/a_n$ and $\sum_n 1/(a_n-1)$ are both rational?
+\end{problem}
+
+Cantor observed that $a_n=\binom n2$ $(n\ge3)$ works: $\sum_{n\ge3}1/\binom n2=1$ and
+$\sum_{n\ge3}1/(\binom n2-1)=\frac{11}{9}$.  Erdős believed that $a_n^{1/n}\to\infty$ is possible but that
+$a_n^{1/2^n}\to1$ is necessary \cite{Er88}.  Since $\sum1/a_n$ is irrational whenever $a_n^{1/2^n}\to\infty$
+(a folklore criterion), the question is about doubly exponential growth.  The following is known.
+
+\begin{itemize}[leftmargin=1.6em]
+\item Kovač and Tao \cite[Thm.~2.8, Cor.~2.9]{KT24}: for $d=2$ and every $1<\beta<\sqrt{6/5}$ there is a strictly
+increasing sequence with $\lim_n a_n^{1/\beta^n}=\infty$ for which $\sum1/a_n$ and $\sum1/(a_n+1)$ are rational;
+shifting $b_n=a_n+1$ gives the pair $\sum1/b_n,\ \sum1/(b_n-1)$ of Problem~\ref{prob:265}.
+\item Kitamura \cite{Ki26}: for every such sequence $\log a_n/2^n\to0$; in particular
+$\limsup a_n^{1/2^n}=1$, which answers the question ``can $\limsup a_n^{1/2^n}>1$?'' recorded in
+\cite{Bl265} negatively.  His argument uses an integral lower bound for a ``second residual'' of the two tails, the
+same object as our $Q_n$ below.
+\end{itemize}
+
+What remains (``the precise exponent possible'' \cite{Bl265}) can be phrased as follows.  Let
+\begin{multline*}
+\beta^\ast:=\sup\Bigl\{\beta>1:\ \text{there is a strictly increasing integer sequence }(a_n),\ a_1\ge2,\\
+\text{with }\textstyle\sum\frac1{a_n},\ \sum\frac1{a_n-1}\in\Q\ \text{and}\ \liminf_{n\to\infty}\beta^{-n}\log a_n>0\Bigr\}.
+\end{multline*}
+The Kovač--Tao sequences satisfy $\log a_n\ge\beta^n$ eventually, so $\beta^\ast\ge\sqrt{6/5}\approx1.0954$, and
+Kitamura's theorem gives $\beta^\ast\le2$.
+
+\subsection{Results}
+For a sequence as above write
+\[
+R_n=\sum_{k\ge n}\frac1{a_k},\qquad T_n=\sum_{k\ge n}\frac1{a_k-1},\qquad
+Q_n=R_nT_n-(T_n-R_n),\qquad \kappa_n=a_nR_n\ \ (\ge1),
+\]
+and $L_n=\lcm(a_1,\dots,a_{n-1})$, $L'_n=\lcm(a_1-1,\dots,a_{n-1}-1)$ (empty lcm $=1$).
+
+\begin{itemize}[leftmargin=1.6em]
+\item \textbf{Second-residual criterion} (Theorem~\ref{thm:integral}, Corollary~\ref{cor:criterion}).
+$Q_n=\sum_{j\ne k\ge n}1/(a_j(a_k-1))>0$, and if $\sum1/a_n=p/q$, $\sum1/(a_n-1)=p'/q'$ then
+$qq'L_nL'_nQ_n$ is a positive integer for every $n$.  Hence, if $\liminf_n L_nL'_nQ_n=0$, the two sums are not
+both rational.
+\item \textbf{Crowding bound} (Lemmas~\ref{lem:size}, \ref{lem:crowd}).  $Q_n\le6\kappa_{n+1}^2/(a_na_{n+1})$, and
+$\kappa_m=O(\log\log a_m)$ whenever $\log a_k\ge c\beta^k$ for all large $k$.
+\item \textbf{The $\sqrt3$ law} (Theorem~\ref{thm:main}).  If both sums are rational and either $\kappa_n$ is
+bounded (e.g.\ $a_{n+1}\ge\lambda a_n$ with $\lambda>1$) or $\liminf\beta^{-n}\log a_n>0$ for some $\beta>1$, then
+$\log a_n=O(3^{n/2})$.
+\item \textbf{Consequences} (Corollaries~\ref{cor:bracket}--\ref{cor:explicit}).
+$\sqrt{6/5}\le\beta^\ast\le\sqrt3$; if $\log a_{n+1}/\log a_n\to\gamma>1$ then $\gamma\le\sqrt3$; and for every
+$\theta>1$, $\gamma>\sqrt3$, any strictly increasing integer sequence with $a_n=\lfloor\theta^{\gamma^n}\rfloor$ for
+large $n$ has $\sum1/a_n$ and $\sum1/(a_n-1)$ not both rational.  For $\sqrt3<\gamma<2$ no single-series criterion
+known to us decides either sum.
+\item \textbf{Other shifts} (Theorem~\ref{thm:shifts}).  The same holds for $\sum1/(a_n+s)$ and $\sum1/(a_n+t)$ with
+any distinct integers $s,t$.
+\item \textbf{Limits of size arguments} (Proposition~\ref{prop:burst}).  The four size inequalities behind
+Theorem~\ref{thm:integral} are satisfied by integer sequences with $\log a_m\ge\beta^m$ for infinitely many $m$, for any
+$\beta<2$.  For irregular sequences, therefore, size arguments cannot lower the base $2$ of Kitamura's theorem, and the
+regularity hypothesis of the $\sqrt3$ law is essential to the method.
+\end{itemize}
+
+\subsection{What is not proved}
+We do not determine $\beta^\ast$; the interval $[\sqrt{6/5},\sqrt3]$ remains.  We do not prove the $\sqrt3$ law
+without a regularity hypothesis (Question~\ref{q:general}), and Proposition~\ref{prop:burst} shows that the size
+inequalities used here cannot do so; Kitamura's theorem covers arbitrary sequences only at the base $2$.  We prove nothing about the irrationality of an individual sum.
+
+\subsection{Provenance}
+This note was prepared with the assistance of a large language model.  It is unrefereed and not formalised.
+The literature was consulted on 29 November 2026: \cite{KT24}, the problem page and forum of \cite{Bl265}, and the
+repository \cite{Ki26} were read; an arXiv search (titles and abstracts) found no other work on the growth
+question.  We cannot exclude that Theorem~\ref{thm:main} is known.
+
+\section{The second residual}\label{sec:residual}
+
+\begin{lemma}[identities]\label{lem:identities}
+For every $n\ge1$,
+\[
+T_n-R_n=\sum_{k\ge n}\frac1{a_k(a_k-1)},\qquad Q_n=R_nT_n-(T_n-R_n)=\sum_{\substack{j,k\ge n\\ j\ne k}}\frac1{a_j(a_k-1)}>0 .
+\]
+\end{lemma}
+\begin{proof}
+The first identity is $\frac1{a-1}-\frac1a=\frac1{a(a-1)}$.  Expanding $R_nT_n=\sum_{j,k\ge n}\frac1{a_j(a_k-1)}$ (all
+series converge absolutely), the diagonal $j=k$ is exactly $T_n-R_n$.
+\end{proof}
+
+The point is that for a tail consisting of a single term $a$ the two series satisfy the exact relation
+$\frac1a\cdot\frac1{a-1}=\frac1{a-1}-\frac1a$, so $Q_n$ vanishes to first order; only the interaction between
+different terms survives.
+
+\begin{theorem}[integrality]\label{thm:integral}
+Suppose $\sum_{k\ge1}1/a_k=p/q$ and $\sum_{k\ge1}1/(a_k-1)=p'/q'$ with positive integers $q,q'$.  Then for every
+$n\ge1$ the numbers
+\[
+N_n:=qL_nR_n,\qquad N'_n:=q'L'_nT_n,\qquad Z_n:=qq'L_nL'_n\,Q_n
+\]
+are positive integers.  In particular
+\begin{equation}\label{eq:lower}
+Q_n\ \ge\ \frac1{qq'L_nL'_n}\ \ge\ \frac1{qq'P_{n-1}^2},\qquad P_{n-1}:=a_1a_2\cdots a_{n-1}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+$qL_nR_n=pL_n-\sum_{k<n}qL_n/a_k$ is an integer because $a_k\mid L_n$ for $k<n$; it is positive since $R_n>0$.  The
+same argument applies to $N'_n$.  Now $qq'L_nL'_nR_nT_n=N_nN'_n$ and
+$qq'L_nL'_n(T_n-R_n)=qL_nN'_n-q'L'_nN_n$, so
+\[
+Z_n=N_nN'_n-qL_nN'_n+q'L'_nN_n\in\Z,
+\]
+and $Z_n>0$ by Lemma~\ref{lem:identities}.  Finally $L_n\le P_{n-1}$ and $L'_n\le\prod_{k<n}(a_k-1)<P_{n-1}$.
+\end{proof}
+
+\begin{corollary}[second-residual irrationality criterion]\label{cor:criterion}
+If
+\[
+\liminf_{n\to\infty}\ \lcm(a_1,\dots,a_{n-1})\,\lcm(a_1-1,\dots,a_{n-1}-1)\sum_{\substack{j,k\ge n\\ j\ne k}}
+\frac1{a_j(a_k-1)}=0,
+\]
+then $\sum1/a_n$ and $\sum1/(a_n-1)$ are not both rational.
+\end{corollary}
+
+\begin{remark}\label{rem:compare}
+The classical single-series criterion compares $R_n\ge1/(qL_n)$ with $R_n\approx1/a_n$ and is effective when
+$a_n$ is much larger than $L_n$; for $a_{n+1}\approx a_n^\gamma$ this requires $\gamma>2$.  Corollary~\ref{cor:criterion}
+compares $Q_n\approx2/(a_na_{n+1})$ with $1/(L_nL'_n)$; the product of \emph{two} consecutive terms is weighed
+against the \emph{square} of the past, which is what moves the threshold from $2$ to $\sqrt3$.
+\end{remark}
+
+\section{Size of the residual and crowding}\label{sec:crowd}
+
+\begin{lemma}[upper bound]\label{lem:size}
+For every $n\ge1$,
+\[
+Q_n\ \le\ \frac{4R_{n+1}}{a_n}+2R_{n+1}^2\ \le\ \frac{6\,\kappa_{n+1}^2}{a_na_{n+1}},\qquad
+\kappa_{n+1}=a_{n+1}R_{n+1}\ge1 .
+\]
+\end{lemma}
+\begin{proof}
+Use $\frac1{a-1}\le\frac2a$.  In $Q_n=\sum_{j\ne k}\frac1{a_j(a_k-1)}$ the terms with $j=n$ contribute at most
+$\frac1{a_n}\sum_{k>n}\frac2{a_k}=\frac{2R_{n+1}}{a_n}$, the terms with $k=n$ at most
+$\frac2{a_n}\sum_{j>n}\frac1{a_j}=\frac{2R_{n+1}}{a_n}$, and the terms with $j,k>n$ at most
+$\sum_{j\ne k>n}\frac2{a_ja_k}\le2R_{n+1}^2$.  For the second inequality substitute $R_{n+1}=\kappa_{n+1}/a_{n+1}$
+and use $\kappa_{n+1}\ge1$, $a_{n+1}>a_n$.
+\end{proof}
+
+Combining Theorem~\ref{thm:integral} and Lemma~\ref{lem:size}: with $b_k=\log a_k$ and $y_n=\log P_{n-1}=\sum_{k<n}b_k$,
+\begin{equation}\label{eq:key}
+b_n+b_{n+1}\ \le\ 2y_n+2\log\kappa_{n+1}+\log(6qq')\qquad(n\ge1).
+\end{equation}
+This is the basic inequality of this note.  When $\kappa$ is bounded it is a pure growth recursion; in general the
+crowding $\kappa_{n+1}$ measures how much of the tail $R_{n+1}$ is \emph{not} carried by its first term.
+
+\begin{lemma}[lacunary sequences]\label{lem:lac}
+If $a_{k+1}\ge\lambda a_k$ for all $k\ge k_0$, with $\lambda>1$, then $\kappa_m\le\lambda/(\lambda-1)$ for $m\ge k_0$.
+\end{lemma}
+\begin{proof}
+$\kappa_m=\sum_{k\ge m}a_m/a_k\le\sum_{j\ge0}\lambda^{-j}$.
+\end{proof}
+
+\begin{lemma}[crowding under doubly exponential growth]\label{lem:crowd}
+Let $\beta>1$, $c>0$, and suppose $\log a_k\ge c\beta^k$ for all $k\ge k_0$.  Then for every $m\ge k_0$
+\[
+\kappa_m\ \le\ \frac{e}{e-1}\Bigl(1+\log_\beta^+\frac{b_m+1}{c}\Bigr)+\frac{0.6}{\log\beta},\qquad
+\log^+_\beta x=\max(0,\log_\beta x).
+\]
+\end{lemma}
+\begin{proof}
+For $j\ge0$ let $S_j=\{k\ge m:\ e^ja_m\le a_k<e^{j+1}a_m\}$; these sets partition $\{k\ge m\}$.  If $k\in S_j$ then
+$c\beta^k\le\log a_k<b_m+j+1$, so $k<\log_\beta\frac{b_m+j+1}c$; since also $k\ge m\ge1$,
+$|S_j|\le\log_\beta^+\frac{b_m+j+1}{c}\le\log^+_\beta\frac{b_m+1}{c}+\log_\beta(1+j)$, using
+$b_m+j+1\le(b_m+1)(1+j)$.  Each $k\in S_j$ contributes $a_m/a_k\le e^{-j}$ to $\kappa_m$.  Hence
+\[
+\kappa_m\le\sum_{j\ge0}e^{-j}\Bigl(\log^+_\beta\frac{b_m+1}{c}+\log_\beta(1+j)\Bigr)
+=\frac{e}{e-1}\log^+_\beta\frac{b_m+1}{c}+\frac{1}{\log\beta}\sum_{j\ge0}e^{-j}\log(1+j),
+\]
+and $\sum_{j\ge0}e^{-j}\log(1+j)=0.5221\ldots<0.6$.
+\end{proof}
+
+In words: under doubly exponential growth a large crowd of terms of comparable size cannot occur, because the
+indices of such terms would violate the lower growth bound; the crowding is at most logarithmic in $\log a_m$.
+
+\section{The \texorpdfstring{$\sqrt3$}{sqrt(3)} law}\label{sec:law}
+
+\begin{theorem}[$\sqrt3$ law]\label{thm:main}
+Let $(a_n)$ be strictly increasing integers with $a_1\ge2$ such that $\sum1/a_n$ and $\sum1/(a_n-1)$ are both
+rational.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+\item If $\sup_{n\ge n_0}\kappa_n<\infty$ for some $n_0$ (in particular, if $a_{n+1}\ge\lambda a_n$ for all large $n$
+and some $\lambda>1$), then $\log a_n=O(3^{n/2})$.
+\item If $\liminf_{n\to\infty}\beta^{-n}\log a_n>0$ for some $\beta>1$, then $\log a_n=O(3^{n/2})$; consequently
+$\beta\le\sqrt3$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Put $c_0=\log(6qq')$, $b_k=\log a_k$, $y_n=\sum_{k<n}b_k$, so that $y_{n+1}=y_n+b_n$ and
+$y_{n+2}=y_n+b_n+b_{n+1}$.
+
+(a) If $\kappa_n\le K$ for $n\ge n_0$, then \eqref{eq:key} gives $b_n+b_{n+1}\le2y_n+c_1$ with
+$c_1=c_0+2\log K$, hence $y_{n+2}+\tfrac{c_1}2\le3\bigl(y_n+\tfrac{c_1}2\bigr)$ for $n\ge n_0$.  Iterating along
+the two residue classes of $n$ modulo $2$ gives $y_n\le C\,3^{n/2}$, and $b_n\le y_{n+1}\le C\sqrt3\,3^{n/2}$.  By
+Lemma~\ref{lem:lac} the lacunary case is included.
+
+(b) Choose $c>0$ and $k_0$ with $b_k\ge c\beta^k$ for $k\ge k_0$.  By Lemma~\ref{lem:crowd} there are constants
+$A_0,A_1$ (depending on $c,\beta$) such that $\kappa_m\le A_0+A_1\log(b_m+2)$ for $m\ge k_0$.  Put
+$\psi(x)=\log\bigl(A_0+A_1\log(x+2)\bigr)$, an increasing function with $\psi(x)\le x/4+A_2$ for $x\ge0$.  For
+$n\ge k_0$, \eqref{eq:key} gives
+\[
+b_n+b_{n+1}\le2y_n+2\psi(b_{n+1})+c_0\le 2y_n+\tfrac12b_{n+1}+2A_2+c_0 .
+\]
+Since $b_n\ge0$ this yields $b_{n+1}\le4y_n+A_3$, hence $\psi(b_{n+1})\le\psi(4y_n+A_3)$ and
+\[
+y_{n+2}=y_n+b_n+b_{n+1}\le3y_n+2\psi(4y_n+A_3)+c_0=3y_n(1+\varepsilon_n),\qquad
+\varepsilon_n:=\frac{2\psi(4y_n+A_3)+c_0}{3y_n}.
+\]
+For $n>k_0$ we have $y_n\ge b_{n-1}\ge c\beta^{n-1}$, and $\psi(x)=O(\log\log x)$, so
+$\varepsilon_n=O\bigl(\beta^{-n/2}\bigr)$ is summable.  Iterating along each residue class modulo $2$,
+\[
+y_{n_1+2t+i}\le3^t\,y_{n_1+i}\prod_{s<t}\bigl(1+\varepsilon_{n_1+2s+i}\bigr)\le C\,3^t\qquad(i\in\{0,1\}),
+\]
+so $y_n\le C'3^{n/2}$ and $b_n\le y_{n+1}\le C'\sqrt3\,3^{n/2}$.  Finally $c\beta^n\le b_n\le C''3^{n/2}$ for all large
+$n$ forces $\beta\le\sqrt3$.
+\end{proof}
+
+\begin{corollary}[bracket for the exponent]\label{cor:bracket}
+$\sqrt{6/5}\le\beta^\ast\le\sqrt3$.  Equivalently: for every $\beta>\sqrt3$ there is no strictly increasing integer
+sequence with $\liminf_n\beta^{-n}\log a_n>0$ (in particular none with $a_n^{1/\beta^n}\to\infty$) for which
+$\sum1/a_n$ and $\sum1/(a_n-1)$ are both rational.
+\end{corollary}
+\begin{proof}
+The lower bound is the Kovač--Tao construction recalled in the introduction; the upper bound is
+Theorem~\ref{thm:main}(b).
+\end{proof}
+
+\begin{corollary}[regular growth]\label{cor:regular}
+If both sums are rational and $\log a_{n+1}/\log a_n\to\gamma\in(1,\infty]$, then $\gamma\le\sqrt3$.  If both sums
+are rational and $\lim_n a_n^{1/2^n}$ exists, the limit is $1$.
+\end{corollary}
+\begin{proof}
+If $\log a_{n+1}/\log a_n\to\gamma>1$ then for every $1<\gamma'<\gamma$ we have $\log a_n\ge c\,\gamma'^n$ for large $n$,
+so $\gamma'\le\sqrt3$ by Theorem~\ref{thm:main}(b); hence $\gamma\le\sqrt3$ (and $\gamma=\infty$ is impossible).  If
+$a_n^{1/2^n}\to\theta>1$ then $\log a_n\ge\frac12\log\theta\cdot2^n$ for large $n$, contradicting the bound
+$\log a_n=O(3^{n/2})$; $\theta=\infty$ is excluded by the folklore criterion.
+\end{proof}
+
+The second statement of Corollary~\ref{cor:regular} is of course contained in Kitamura's theorem \cite{Ki26}; we
+record it because it follows from the $\sqrt3$ law with no extra work.
+
+\begin{corollary}[explicit sequences]\label{cor:explicit}
+Let $\theta>1$ and $\gamma>\sqrt3$, and let $(a_n)$ be a strictly increasing sequence of integers $\ge2$ with
+$a_n=\lfloor\theta^{\gamma^n}\rfloor$ for all large $n$.  Then $\sum1/a_n$ and $\sum1/(a_n-1)$ are not both
+rational.
+\end{corollary}
+\begin{proof}
+$\log a_n\ge\gamma^n\log\theta-1$, so Theorem~\ref{thm:main}(b) applies with $\beta=\gamma$.
+\end{proof}
+
+\begin{remark}
+For $\gamma>2$ each of the two sums in Corollary~\ref{cor:explicit} is irrational by the classical criterion, and
+$\gamma=2$ is covered by Kitamura's theorem.  For $\sqrt3<\gamma<2$ the product $a_1\cdots a_n\approx a_n^{\gamma/(\gamma-1)}$
+exceeds $a_{n+1}\approx a_n^{\gamma}$, the single-series criteria are silent, and Corollary~\ref{cor:explicit} is, as far as
+we know, new.  Script \texttt{criterion\_demo.py} shows the quantity $\log(a_na_{n+1})-\log(L_nL'_n)$ of
+Corollary~\ref{cor:criterion} growing without bound for $\theta=3$, $\gamma=1.8$.
+\end{remark}
+
+\section{Arbitrary pairs of shifts}\label{sec:shifts}
+
+\begin{theorem}\label{thm:shifts}
+Let $s\ne t$ be integers and let $(a_n)$ be strictly increasing integers with $a_n+\min(s,t)\ge1$ for all $n$.  Suppose
+$\sum1/(a_n+s)=p_s/q_s$ and $\sum1/(a_n+t)=p_t/q_t$.  Then:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+\item with $R^s_n=\sum_{k\ge n}\frac1{a_k+s}$, $R^t_n$ likewise, and
+$Q^{s,t}_n:=R^s_nR^t_n-\frac{R^s_n-R^t_n}{t-s}=\sum_{j\ne k\ge n}\frac1{(a_j+s)(a_k+t)}$, the number
+$|t-s|\,q_sq_t\lcm_{k<n}(a_k+s)\lcm_{k<n}(a_k+t)\,Q^{s,t}_n$ is a positive integer;
+\item the conclusions of Theorem~\ref{thm:main}, of Corollaries~\ref{cor:regular} and~\ref{cor:explicit}, and the
+upper bound $\beta^\ast\le\sqrt3$ of Corollary~\ref{cor:bracket} hold verbatim for this pair.  (The lower bound
+$\sqrt{6/5}$ is not ours; Kovač and Tao state that their construction works for any fixed choice of shifts
+\cite[\S7]{KT24}.)
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) $\frac1{a+s}-\frac1{a+t}=\frac{t-s}{(a+s)(a+t)}$ gives the identity, and the integrality argument of
+Theorem~\ref{thm:integral} goes through with the extra factor $|t-s|$ coming from the division by $t-s$.
+(ii) Put $u=\min(s,t)$, $w=\max(s,t)$, and $\tilde a_k=a_k+u\ge1$.  As in Lemma~\ref{lem:size},
+$Q^{s,t}_n\le\sum_{j\ne k}1/(\tilde a_j\tilde a_k)\le2\tilde R_{n+1}/\tilde a_n+\tilde R_{n+1}^2$, where
+$\tilde R$ is the tail of $\sum1/\tilde a_k$.  On the other side $a_k+w\le(1+w-u)\tilde a_k$, so the lower bound of (i)
+is at least $(1+w-u)^{-2(n-1)}/(|t-s|q_sq_t\tilde P_{n-1}^2)$.  The factor $(1+w-u)^{2(n-1)}$ adds $O(n)$ to the
+right-hand side of \eqref{eq:key}, which is absorbed in the proof of Theorem~\ref{thm:main} exactly like the term
+$\psi$ (in case (a) the recursion becomes $y_{n+2}\le3y_n+O(n)$, which still gives $O(3^{n/2})$).  Lemmas~\ref{lem:lac}
+and \ref{lem:crowd} only use monotonicity and the growth hypothesis.
+\end{proof}
+
+The polynomial example $a_n=n(n+1)(n+5)$, $\sum_{n\ge2}1/a_n=\frac{21}{400}$,
+$\sum_{n\ge2}1/(a_n-12)=\frac{77}{1200}$ of \cite{EG80} is the case $(s,t)=(0,-12)$; script
+\texttt{residual\_check.py} verifies (i) on it, and on Cantor's example, in exact arithmetic.
+
+\section{Why \texorpdfstring{$\sqrt3$}{sqrt(3)}, and what is missing}\label{sec:why}
+
+\subsection{The extremal pattern}
+Inequality \eqref{eq:key} with bounded crowding reads $b_n+b_{n+1}\le2y_n+O(1)$.  Equality $b_{n+1}=2y_n-b_n$ gives,
+since $2y_{n+1}=2y_n+2b_n$,
+\[
+b_{n+2}=2y_{n+1}-b_{n+1}=2y_n+2b_n-(2y_n-b_n)=3b_n,
+\]
+so the extremal sequences consist of two interleaved cubing chains, $a_{n+2}\approx a_n^3$, with
+$b_n/y_n\to\sqrt3-1$, i.e.\ $a_n\approx(a_1\cdots a_{n-1})^{\sqrt3-1}$.  Two remarks follow.
+
+\begin{itemize}[leftmargin=1.6em]
+\item In this regime the single-series bounds $R_n\ge1/(qL_n)$ and $T_n-R_n\ge1/(qq'L_nL'_n)$ are far from sharp
+($a_n$ is much smaller than $a_1\cdots a_{n-1}$); only the second residual is tight.  So the
+method of this note cannot give a bound below $\sqrt3$ without new input.
+\item Tightness requires the integers $Z_n$ of Theorem~\ref{thm:integral} to stay bounded.  Work in the product
+normalisation, i.e.\ replace $L_n$ by $P_{n-1}$ and $L'_n$ by $P'_{n-1}:=\prod_{k<n}(a_k-1)$ in the definitions of
+$N_n,N'_n,Z_n$ (the proof of Theorem~\ref{thm:integral} applies verbatim).  From $N_{n+1}=a_nN_n-qP_{n-1}$ and
+$N'_{n+1}=(a_n-1)N'_n-q'P'_{n-1}$ one obtains the exact recursion
+\[
+Z_{n+1}=a_n(a_n-1)Z_n-W_n,\qquad W_n=a_nq'P'_{n-1}N_n+(a_n-1)qP_{n-1}N'_n-2qq'P_{n-1}P'_{n-1},
+\]
+checked in exact arithmetic on Cantor's example.  Bounded $Z_n$ would force $W_n$ to agree with
+$a_n(a_n-1)Z_n$ up to $O(1)$, i.e.\ $a_n(a_n-1)$ would have to almost divide an integer determined by the past.
+This is an arithmetic coincidence of the kind that makes Erdős problem \#243 hard.  We expect $\beta^\ast<\sqrt3$
+but cannot prove it.
+\end{itemize}
+
+\subsection{The general case: a barrier for size arguments}
+Without a regularity hypothesis the crowding $\kappa_{n+1}$ in \eqref{eq:key} can be large, and this is a limitation of
+the method rather than of the bookkeeping.  Recall $P'_{n-1}=\prod_{k<n}(a_k-1)$.  The proofs in
+Sections~\ref{sec:crowd}--\ref{sec:shifts} use Theorem~\ref{thm:integral} only through $L_n\le P_{n-1}$ and
+$L'_n\le P'_{n-1}$, that is, through the four \emph{size inequalities}
+\begin{equation}\label{eq:size}
+R_n\ge\frac1{qP_{n-1}},\qquad T_n\ge\frac1{q'P'_{n-1}},\qquad T_n-R_n\ge\frac1{qq'P_{n-1}P'_{n-1}},\qquad
+Q_n\ge\frac1{qq'P_{n-1}P'_{n-1}}
+\end{equation}
+for $n\ge1$.  (The third holds because $qq'L_nL'_n(T_n-R_n)=qL_nN'_n-q'L'_nN_n$ is a positive integer.)
+
+\begin{proposition}[bursts are compatible with the size inequalities]\label{prop:burst}
+Let $1<\beta<2$.  There is a strictly increasing sequence of integers $a_n\ge3$ with $\sum1/a_n<\infty$ that satisfies
+\eqref{eq:size} with $q=q'=8$ for every $n\ge1$ and has $\log a_m\ge\beta^m$ for infinitely many $m$.
+\end{proposition}
+\begin{proof}
+Put $a_1=3$, $a_2=4$ and continue in stages $s=1,2,\dots$, stage $s$ starting at the index $n_s$ ($n_1=3$).  First
+comes a \emph{burst}: $a_m=P'_{m-1}$ for $n_s\le m<k_s:=n_s+J_s$, with $J_s\ge2$ chosen below; inside a burst this
+reads $a_m=a_{m-1}(a_{m-1}-1)$.  Then comes a \emph{block}: the $N_s=\lceil A_s/a_{n_s}\rceil$ consecutive integers
+$A_s,\dots,A_s+N_s-1$, where $A_s=a_{k_s-1}+1$.  Stage $s+1$ starts at $n_{s+1}=k_s+N_s$.  The sequence is strictly
+increasing, $A_s\ge a_{n_s}(a_{n_s}-1)+1$ gives $3\le N_s\le A_s$, the block has reciprocal mass at least
+$N_s/(2A_s)\ge1/(2a_{n_s})$, and each stage contributes at most $4/a_{n_s}$ to $\sum1/a_n$, so $\sum1/a_n<2$.
+
+\emph{Burst indices} $n_s\le m<k_s$: $R_m\ge1/a_m=1/P'_{m-1}$, $T_m>1/a_m$ and $T_m-R_m>1/a_m^2=1/P'^{\,2}_{m-1}$ give the
+first three inequalities.  For the fourth, $Q_m\ge2R_{m+1}/a_m$ and the block of stage $s$ lies in the tail, so
+$Q_m\ge1/(a_{n_s}a_m)\ge1/(P_{m-1}P'_{m-1})$, since $a_{n_s}\le P_{m-1}$.
+
+\emph{The first block index} $k_s$: the tail contains the whole block, so $R_{k_s},T_{k_s}\ge1/(2a_{n_s})$,
+$T_{k_s}-R_{k_s}\ge N_s/(2A_s)^2\ge1/(4a_{n_s}A_s)$ and $Q_{k_s}\ge N_s(N_s-1)/(2A_s)^2\ge1/(8a_{n_s}^2)$, while
+$P_{k_s-1}\ge A_s/2$ and $P'_{k_s-1}\ge a_{n_s}$.
+
+\emph{Later block indices} $k_s<k<n_{s+1}$: here $P_{k-1},P'_{k-1}\ge A_s$ and $a_k\le2A_s$, which gives the first
+three inequalities, and the fourth while $a_{k+1}\le2A_s$.  At the last block index the next term is
+$a_{k+1}=P'_k=P'_{k-1}(a_k-1)$, so $Q_k\ge1/(a_k(a_k-1)P'_{k-1})$, and $a_k^2\le4A_s^2\le4P_{k-1}$ because at least two
+block terms precede $k$.
+
+\emph{Growth.}  Since $\sum_k-\log(1-1/a_k)\le2\sum_k1/a_k\le4$, along a burst $\log a_m=\log P'_{m-1}\ge y_m-4$, so
+$z_m:=y_m-4$ satisfies $z_{m+1}\ge2z_m$.  For $s\ge2$ we have $z_{n_s}\ge1$, hence $\log a_{k_s-1}\ge2^{J_s-1}$.
+Choosing $J_s$ with $2^{J_s-1}\ge\beta^{n_s+J_s-1}$, which is possible because $\beta<2$, gives $\log a_m\ge\beta^m$
+at $m=k_s-1$ for every $s\ge2$.
+\end{proof}
+
+Each burst is paid for by a block of about $A_s/a_{n_s}$ terms of comparable size.  Such blocks violate the growth
+hypothesis of Theorem~\ref{thm:main}(b) and make the crowding $\kappa$ unbounded, in accordance with
+Theorem~\ref{thm:main}.  Consequently no argument that uses Theorem~\ref{thm:integral} only through \eqref{eq:size}
+can prove, for arbitrary sequences, a bound $\log a_n\le\beta^n$ for all large $n$ with some $\beta<2$.  The arguments
+of this note are of this kind.  So is Kitamura's base-$2$ theorem, whose Lean development rests on lower bounds of the
+same shape for $T_n-R_n$ and $Q_n$ \cite{Ki26}.  For irregular sequences, base~$2$ is therefore the limit of size
+arguments.
+
+\begin{question}\label{q:general}
+Let $(a_n)$ be any strictly increasing sequence of integers $\ge2$ such that $\sum1/a_n$ and $\sum1/(a_n-1)$ are
+rational.  Is $\log a_n=O(3^{n/2})$?  Is at least $\limsup_n n^{-1}\log\log a_n<\log2$?
+\end{question}
+By Proposition~\ref{prop:burst}, a positive answer needs arithmetic information beyond sizes, for instance about the
+integers $Z_n$ or about common factors in $L_n$ and $L'_n$.  A construction of genuine sequences with bursts would
+instead show that the base $2$ in Kitamura's theorem cannot be lowered for arbitrary sequences.
+
+\subsection{Lower bounds}
+Kovač and Tao choose one term per stage in a window of size about $\sqrt{N_k}$ around $N_k$ and need the later
+stages to cover the current granularity in both coordinates $(\sum1/a,\ \sum1/(a(a-1)))$; this gives
+$\beta^2<6/5$.  A heuristic count with full windows and two-term covering suggests that topological constructions
+might reach $\beta^2+\beta<3$, i.e.\ $\beta<1.3027\ldots$; we state this only as a heuristic.
+
+\section{Methodological note}
+The mechanism used here is the ``exact main-term cancellation'' isolated as mechanism M3 in the analysis of the
+Alpöge-route manuscript \cite{Adr} in the corpus \cite{VMRC}: inequalities whose main terms cancel identically are
+worth only what survives the cancellation.  Here a single-term tail satisfies an exact polynomial relation between
+the two series, so the combination $R_nT_n-(T_n-R_n)$ removes the main term $1/(a_n(a_n-1))$ and keeps only the
+interaction $\approx2/(a_na_{n+1})$ between consecutive terms.  The denominator side is the classical
+``clear denominators'' argument, applied to a quadratic expression in the two tails.  The audit format is the
+G1--G6 protocol of \cite[item 135]{VMRC}.
+
+\section{Audit against the gates G1--G6 and open problems}\label{sec:audit}
+
+\begin{center}\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.74\textwidth}@{}}
+\toprule
+Gate & Assessment\\
+\midrule
+G1 pre-existing named problem & Met: Erdős problem \#265 (Erdős--Graham 1980; Erdős 1988).\\
+G2 original statement kept & Partly: we answer a precise sub-question of ``how fast can $a_n$ grow'' (an upper bound for
+the base $\beta^\ast$); nothing was redefined.\\
+G3 actually open & Met for the sub-question: \cite{Bl265} lists the precise exponent as open and \cite{KT24} calls the
+optimal exponent unclear.  The question ``$\limsup a_n^{1/2^n}>1$?'' is \emph{not} ours: Kitamura settled it
+\cite{Ki26}.\\
+G4 unconditional complete proof & \textbf{Not met} for Problem~\ref{prob:265}: $\beta^\ast$ is not determined and the
+$\sqrt3$ law is proved only under a regularity hypothesis, which size arguments cannot remove
+(Proposition~\ref{prop:burst}).  Theorem~\ref{thm:main} itself is proved completely and unconditionally.\\
+G5 not a restatement & Met: the crowding lemma and the two-term comparison (Remark~\ref{rem:compare}) give a new
+bound, $\sqrt3$ instead of $2$; Proposition~\ref{prop:burst} locates the limit of the method.\\
+G6 no prior duplicate & Not certified.  The second residual itself appears in \cite{Ki26}; we found the $\sqrt3$ law
+neither there nor in \cite{KT24,Bl265} nor on arXiv, but the search was limited.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Open problems.}
+(1) Determine $\beta^\ast\in[\sqrt{6/5},\sqrt3]$.  (2) Answer Question~\ref{q:general}; by
+Proposition~\ref{prop:burst} this needs arithmetic input beyond \eqref{eq:size}.  (3) Construct sequences
+with both sums rational and $\log a_n\ge\beta^n$ for some $\beta>\sqrt{6/5}$.  (4) Extend the residual method to
+$d\ge3$ shifts: the polynomial relations satisfied by a single-term tail of
+$(\sum1/(a+j))_{0\le j<d}$ generate further residuals, and the question is whether they force a base tending to
+$1$ as $d\to\infty$, as the Kovač--Tao lower bound $\bigl(\frac{2d+2}{2d+1}\bigr)^{1/d}$ does.
+
+\appendix
+\section{Scripts}\label{app:scripts}
+All checks use exact rational arithmetic.  Floating point appears in two places only: the illustration
+\texttt{criterion\_demo.py} evaluates the floors $\lfloor3^{1.8^n}\rfloor$ with 400-digit \texttt{mpmath} (all lcm's
+are exact integers), and \texttt{burst\_check.py} prints logarithms.
+
+\subsection*{residual\_check.py --- Theorem~\ref{thm:integral} and Theorem~\ref{thm:shifts}(i) on two examples}
+\begin{Verbatim}[fontsize=\footnotesize]
+from fractions import Fraction as F
+from math import lcm, comb
+
+def tail_from_partial_fractions(coeffs, m):
+    # sum_{n>=m} sum_i c_i/(n+r_i) for sum_i c_i = 0, exact (finite telescoping)
+    rmin = min(r for r, c in coeffs)
+    tot = F(0)
+    for r, c in coeffs:
+        tot += c * (-sum(F(1, j) for j in range(m + rmin, m + r)))
+    return tot
+
+def check(name, a, coeffs_s, coeffs_t, s, t, first, last):
+    Rs1 = tail_from_partial_fractions(coeffs_s, first)
+    Rt1 = tail_from_partial_fractions(coeffs_t, first)
+    qs, qt = Rs1.denominator, Rt1.denominator
+    print(f"{name}: sum 1/(a+{s}) = {Rs1}, sum 1/(a+{t}) = {Rt1}")
+    Ls, Lt = 1, 1
+    ok = True; mins = []
+    for m in range(first, last):
+        Rs = tail_from_partial_fractions(coeffs_s, m)
+        Rt = tail_from_partial_fractions(coeffs_t, m)
+        D = (Rs - Rt) / (t - s)
+        Q = Rs * Rt - D
+        Z = Q * (abs(t - s) * qs * qt * Ls * Lt)
+        if not (Z.denominator == 1 and Z > 0): ok = False
+        mins.append(Z)
+        if m == first:
+            N = 4000
+            ts = [F(1, a(n) + s) for n in range(m, m + N)]
+            tt = [F(1, a(n) + t) for n in range(m, m + N)]
+            approx = float(sum(ts)) * float(sum(tt)) - sum(float(x) * float(y) for x, y in zip(ts, tt))
+            print(f"   m={m}: Q exact = {float(Q):.12e}, truncated double sum = {approx:.12e}")
+        Ls = lcm(Ls, a(m) + s); Lt = lcm(Lt, a(m) + t)
+    print(f"   integrality of |t-s| q_s q_t L_s L_t Q_m for m in [{first},{last}): {ok};"
+          f" first values: {[int(z) for z in mins[:6]]}")
+    return ok
+
+cantor = lambda n: comb(n, 2)
+ok1 = check("Cantor", cantor, [(-1, F(2)), (0, F(-2))], [(-2, F(2, 3)), (1, F(-2, 3))], 0, -1, 3, 60)
+eg = lambda n: n * (n + 1) * (n + 5)          # a - 12 = (n-1)(n+3)(n+4)
+ok2 = check("Erdos-Graham cubic", eg, [(0, F(1, 5)), (1, F(-1, 4)), (5, F(1, 20))],
+            [(-1, F(1, 20)), (3, F(-1, 4)), (4, F(1, 5))], 0, -12, 2, 50)
+print("ALL OK" if ok1 and ok2 else "FAIL")
+\end{Verbatim}
+Output:
+\begin{Verbatim}[fontsize=\footnotesize]
+Cantor: sum 1/(a+0) = 1, sum 1/(a+-1) = 11/9
+   m=3: Q exact = 1.000000000000e+00, truncated double sum = 9.988896939170e-01
+   integrality of |t-s| q_s q_t L_s L_t Q_m for m in [3,60): True;
+   first values: [9, 23, 129, 3726, 18180, 187650]
+Erdos-Graham cubic: sum 1/(a+0) = 21/400, sum 1/(a+-12) = 77/1200
+   m=2: Q exact = 2.396527777778e-03, truncated double sum = 2.396524138317e-03
+   integrality of |t-s| q_s q_t L_s L_t Q_m for m in [2,50): True;
+   first values: [13804, 5124240, 473621760, 7000588800, 231974784000, 7639493760000]
+ALL OK
+\end{Verbatim}
+(The truncated double sums converge slowly, like $1/N$, for these polynomial sequences; they are only a sanity
+check of the closed forms.)
+
+\subsection*{identities\_check.py --- Lemmas~\ref{lem:identities}, \ref{lem:size}, \ref{lem:crowd}}
+\begin{Verbatim}[fontsize=\footnotesize]
+import random, math
+from fractions import Fraction as F
+random.seed(20261129)
+bad = 0
+for trial in range(300):
+    n = random.randint(3, 9)
+    a = sorted(random.sample(range(2, 400), n))
+    for m in range(n):
+        R = sum(F(1, x) for x in a[m:]); T = sum(F(1, x - 1) for x in a[m:])
+        D = sum(F(1, x * (x - 1)) for x in a[m:])
+        Q = R * T - D
+        off = sum(F(1, a[j] * (a[k] - 1)) for j in range(m, n) for k in range(m, n) if j != k)
+        if Q != off: bad += 1
+        R1 = sum(F(1, x) for x in a[m + 1:])
+        if Q > 4 * R1 / a[m] + 2 * R1 * R1: bad += 1
+        if (T - R) != D: bad += 1
+print("identity/bound violations on random finite sequences:", bad)
+worst = 0.0
+for trial in range(2000):
+    beta = random.uniform(1.05, 2.5); c = random.uniform(0.05, 3.0)
+    b = []; prev = 0.0
+    for k in range(1, 28):
+        cur = max(c * beta ** k,
+                  prev + random.choice([1e-6, 1e-3, 0.01, 0.1, 1.0, 5.0]) * random.random())
+        if random.random() < 0.15: cur += random.uniform(0, 50)
+        b.append(cur); prev = cur
+    for m in range(len(b) - 8):
+        kap = sum(math.exp(b[m] - x) for x in b[m:])
+        bound = (math.e / (math.e - 1)) * (1 + max(0.0, math.log((b[m] + 1) / c, beta))) \
+                + 0.6 / math.log(beta)
+        worst = max(worst, kap / bound)
+print("max observed kappa/bound over random admissible sequences:", round(worst, 4), "(must be <= 1)")
+\end{Verbatim}
+Output:
+\begin{Verbatim}[fontsize=\footnotesize]
+identity/bound violations on random finite sequences: 0
+max observed kappa/bound over random admissible sequences: 0.4987 (must be <= 1)
+\end{Verbatim}
+(For finite sequences the tails are finite sums and the identities are exact; the crowding test uses truncated
+sequences of length 27, which only decreases $\kappa_m$.)
+
+\subsection*{criterion\_demo.py --- illustration of Corollary~\ref{cor:criterion}}
+\begin{Verbatim}[fontsize=\footnotesize]
+import mpmath as mp
+from math import lcm, log
+mp.mp.dps = 400
+gamma = mp.mpf('1.8'); base = mp.mpf(3)
+a = [int(mp.floor(base ** (gamma ** n))) for n in range(1, 12)]
+L = 1; Lp = 1
+for n in range(len(a) - 1):
+    gap = log(a[n]) + log(a[n + 1]) - (log(L) + log(Lp))
+    print(f"n={n+1:2d}  digits(a_n)={len(str(a[n])):4d}  log(a_n a_n+1) - log(L_n L'_n) = {gap:12.3f}")
+    L = lcm(L, a[n]); Lp = lcm(Lp, a[n] - 1)
+\end{Verbatim}
+Output:
+\begin{Verbatim}[fontsize=\footnotesize]
+n= 1  digits(a_n)=   1  log(a_n a_n+1) - log(L_n L'_n) =        5.501
+n= 2  digits(a_n)=   2  log(a_n a_n+1) - log(L_n L'_n) =        6.225
+n= 3  digits(a_n)=   3  log(a_n a_n+1) - log(L_n L'_n) =        9.759
+n= 4  digits(a_n)=   6  log(a_n a_n+1) - log(L_n L'_n) =       11.299
+n= 5  digits(a_n)=  10  log(a_n a_n+1) - log(L_n L'_n) =       17.468
+n= 6  digits(a_n)=  17  log(a_n a_n+1) - log(L_n L'_n) =       24.242
+n= 7  digits(a_n)=  30  log(a_n a_n+1) - log(L_n L'_n) =       35.513
+n= 8  digits(a_n)=  53  log(a_n a_n+1) - log(L_n L'_n) =       56.155
+n= 9  digits(a_n)=  95  log(a_n a_n+1) - log(L_n L'_n) =       96.089
+n=10  digits(a_n)= 171  log(a_n a_n+1) - log(L_n L'_n) =      151.385
+\end{Verbatim}
+By Theorem~\ref{thm:integral} and Lemma~\ref{lem:size} (with $\kappa\le\lambda/(\lambda-1)$ bounded for this lacunary
+sequence), rationality of both sums would keep this quantity bounded.  The finite table illustrates the
+mechanism; the proof is Corollary~\ref{cor:explicit}.
+
+\subsection*{burst\_check.py --- the first stage of Proposition~\ref{prop:burst}}
+\begin{Verbatim}[fontsize=\footnotesize]
+from fractions import Fraction as F
+from math import prod, log
+
+# Profile of Proposition 6.1: a_1 = 3, a_2 = 4, then stage 1 (burst J = 2, block) and the burst of stage 2.
+a = [3, 4]
+
+def burst(J):
+    start = len(a)                        # 0-based index of the first burst term
+    for _ in range(J):
+        a.append(prod(x - 1 for x in a))  # a_m = P'_{m-1}
+    return start
+
+def block(start):
+    A = a[-1] + 1
+    N = -(-A // a[start])                 # N = ceil(A / a_{n_s})
+    a.extend(range(A, A + N))
+
+s1 = burst(2); block(s1); s2 = burst(2)
+print("terms:", [x if x < 10**6 else f"~1e{len(str(x)) - 1}" for x in a])
+
+# Indices 1..s2 (all of stage 1).  Their tails are truncated after the second burst; truncation only
+# decreases R, T, T-R and Q, so the inequalities checked here hold a fortiori for the infinite sequence.
+q = 8
+ok = True
+for n in range(s2):
+    P = prod(a[:n]); Pp = prod(x - 1 for x in a[:n])
+    R = sum(F(1, x) for x in a[n:]); T = sum(F(1, x - 1) for x in a[n:])
+    D = T - R; Q = R * T - D
+    ok &= (R >= F(1, q * P) and T >= F(1, q * Pp)
+           and D >= F(1, q * q * P * Pp) and Q >= F(1, q * q * P * Pp))
+print(f"size inequalities with q = q' = 8 at indices 1..{s2}:", ok)
+
+for m in range(s2, len(a)):               # burst of stage 2: log a_m >= y_m - 4, y_{m+1} >= 2 y_m - 4
+    y = sum(log(x) for x in a[:m])
+    print(f"index {m + 1}: log a_m = {log(a[m]):7.3f}, y_m = {y:7.3f}, y_m - log a_m = {y - log(a[m]):.3f}")
+\end{Verbatim}
+Output:
+\begin{Verbatim}[fontsize=\footnotesize]
+terms: [3, 4, 6, 30, 31, 32, 33, 34, 35, 36, '~1e12', '~1e24']
+size inequalities with q = q' = 8 at indices 1..10: True
+index 11: log a_m =  27.648, y_m =  28.739, y_m - log a_m = 1.092
+index 12: log a_m =  55.295, y_m =  56.387, y_m - log a_m = 1.092
+\end{Verbatim}
+(Later stages cannot be listed: the block of stage $2$ already has about $10^{12}$ terms.  This is the cost of a burst
+described after Proposition~\ref{prop:burst}.)
+
+\begin{thebibliography}{99}\small\raggedright
+\bibitem{Adr} J.~Adriazola, \emph{On Alpöge's Proof of the Riemann Hypothesis}, working manuscript (conditional,
+not independently verified), repository \url{https://github.com/jimjamzola/RH-Alpoge-Reconstruction}, directory
+\texttt{JustRH}.
+\bibitem{Bl265} T.~F.~Bloom, \emph{Erdős Problem \#265}, \url{https://www.erdosproblems.com/265}, and the discussion
+thread \url{https://www.erdosproblems.com/forum/thread/265}, accessed 29 November 2026.
+\bibitem{EG80} P.~Erdős, R.~L.~Graham, \emph{Old and New Problems and Results in Combinatorial Number Theory},
+Monographies de L'Enseignement Mathématique 28, Genève, 1980, p.~64.
+\bibitem{Er88} P.~Erdős, \emph{On the irrationality of certain series: problems and results}, in: New Advances in
+Transcendence Theory (Durham, 1986), Cambridge Univ.\ Press, 1988, 102--109.
+\bibitem{Ki26} K.~Kitamura, \emph{Erdős Problem 265: the critical base-two question}, Lean~4 formalization,
+\url{https://github.com/KitaKen1/erdos-265-lean}, announced on the forum of \cite{Bl265}, 7 September 2026.
+\bibitem{KT24} V.~Kovač, T.~Tao, \emph{On several irrationality problems for Ahmes series}, arXiv:2406.17593
+(2024).
+\bibitem{VMRC} QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus},
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}; item [135] (gates G1--G6).
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,737 @@
+% !TEX program = pdflatex
+% Breaking the ratio-two barrier: a renormalized Roth criterion
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=green!35!black,urlcolor=blue!55!black,
+  pdftitle={Breaking the ratio-two barrier: a renormalized Roth criterion},pdfauthor={Claude (Anthropic)}}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Qbar}{\overline{\mathbb{Q}}}
+\newcommand{\OK}{\mathcal{O}_K}
+\newcommand{\den}{\operatorname{den}}
+\DeclareMathOperator{\trdeg}{trdeg}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{premise}{Premise}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{algorithm}[theorem]{Algorithm}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,frame=single,
+  language=Python,showstringspaces=false,keepspaces=true,
+  keywordstyle=\color{blue!60!black},commentstyle=\color{green!40!black}}
+
+\title{Breaking the ratio-two barrier:\\ a renormalized Roth criterion for lacunary\\ Lucas-sequence reciprocal series}
+\author{Claude (Anthropic)\thanks{Research note written in a conversation with a user. All identities and estimates were checked in exact arithmetic, and the main proofs were checked by an independent model instance (Section~\ref{sec:num}). The results have not been peer reviewed.}}
+\date{29 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $U_n=U_n(P,Q)$ be a Lucas sequence with $Q=\pm1$ (Fibonacci, Pell, $U_n(3,1)=F_{2n}$, \dots), and let $n_k=2n_{k-1}+d_k$ with binary digits $d_k\in\{0,1\}$; equivalently $n_k=\lfloor\theta 2^k\rfloor$. We study $\xi=\sum_k 1/U_{n_k}$. This is exactly the critical ratio $n_{k+1}/n_k\to2$ of the Erdős--Graham problem. There, Nguyen's subspace-theorem method needs ratios $\ge c>2$, Mahler's method reaches only rational $\theta$, and the Lucas--Millin identity shows that algebraic values do occur.
+
+We introduce a \emph{renormalization}: subtract the doubling coboundary $1/U_{2M}=Q^{M-1}\bigl(u(2M)-u(M)\bigr)$, $u(m)=U_{m-1}/U_m$, which is precisely the algebraic obstruction. Then apply Liouville's and Roth's theorems to the sparse remainder, with denominators controlled along divisibility chains (and, for $Q=+1$, by a further factorization). We prove:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=0pt]
+\item $\xi$ is irrational for every digit sequence, and $\xi\notin\Q(\sqrt D)$ unless the digits are eventually $0$.
+\item For $Q=+1$, $\xi$ is transcendental unless the digits are eventually $0$. Hence $\sum_k1/U_{\lfloor\theta2^k\rfloor}$ is algebraic \emph{if and only if} $\theta$ is dyadic.
+\item For $Q=-1$, $\xi$ is transcendental whenever the word $100$ occurs infinitely often, or infinitely many maximal blocks of $1$s have bounded length. The remaining non-dyadic $\theta$ form a set $E_\infty$ of Hausdorff dimension $0$.
+\item If the digits have unbounded runs of $0$s (Lebesgue-almost every $\theta$), then $\xi\pm\rho^{-1}$ is a Liouville number.
+\end{enumerate}
+We also give the Mahler-method complements (rational slopes with arbitrary $o(2^k)$ shifts, the family $\sum F_{2^n-an-c}/(F_{2^n}+b)$, and algebraic independence of fixed-shift sums), a decision procedure, and a map of the available tools as of November 2026.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem and the barrier}
+Erdős and Graham \cite{EG80} asked whether $\sum_k 1/F_{n_k}$ is irrational whenever $n_{k+1}/n_k\ge c>1$. The motivation is the Lucas--Millin identity
+\[
+\sum_{k\ge0}\frac1{F_{2^k}}=\frac{7-\sqrt5}{2}\qquad\text{(algebraic, ratio exactly }2).
+\]
+Three lines of attack are known:
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Subspace theorem.} Nguyen \cite{Ng22} proved transcendence when $n_{k+1}/n_k\ge c>2$. The bound $c>2$ is best possible because of the Lucas--Millin identity.
+\item \textbf{Mahler's method.} The Duverney--Nishioka criterion \cite{DN03} and its relatives decide sequences of the form $n_k=\theta2^k+o(2^k)$ with $\theta\in\Q$ (Theorem~\ref{thm:rational} below), because then the sum is the value of a Mahler-type series at an algebraic point.
+\item \textbf{Irrationality.} The original Erdős--Graham question, for ratio $\ge c>1$, now has a formal proof by AlphaProof \cite{FC267}.
+\end{itemize}
+What remained open is the \emph{transcendence} of sums with ratio tending to $2$ and irrational slope $\theta$, such as $\sum_k1/F_{\lfloor\theta2^k\rfloor}$ for the Thue--Morse constant $\theta$. Neither existing method reaches this case: the subspace theorem needs a gap above $2$, and Mahler's method needs $\phi^{-\theta}$ to be algebraic, which fails for irrational algebraic $\theta$ by the Gelfond--Schneider theorem.
+
+\subsection{The idea}
+At ratio $2$ the summands come in long ``doubling chains'' $M\mapsto 2M$. Along a doubling, $1/U_{2M}$ is an exact coboundary $\pm(u(M)-u(2M))$ (Lemma~\ref{lem:cob}). Subtracting this coboundary removes, all at once, the part of the series that produces the Lucas--Millin algebraic value. What is left is a series $\sum\Delta_k$ whose terms \emph{vanish} on most doubling steps. Its partial sums are rational numbers whose denominators grow only along chain ends (Lemma~\ref{lem:chain}), while the gap to the next non-zero term is at least a factor $4$ in the exponent. Roth's theorem then applies with room to spare. We call this the \emph{renormalized Roth criterion} (Proposition~\ref{prop:RRC}). For $Q=+1$ a further factorization (Lemma~\ref{lem:Qplus}) lowers the denominators enough to remove every exception.
+
+\subsection{Main results}
+Throughout, $P\ge1$, $Q\in\{-1,1\}$, $D=P^2-4Q>0$ is not a square ($P\ge3$ if $Q=1$), $\rho=(P+\sqrt D)/2>1$ and $\sigma=Q/\rho$. For $n_0\ge1$ and $d=(d_k)_{k\ge1}\in\{0,1\}^{\N}$, put $n_k=2n_{k-1}+d_k$ and
+\[
+\xi=\xi_U(n_0,d)=\sum_{k\ge1}\frac1{U_{n_k}}.
+\]
+A \emph{block} is a maximal run of $1$s in $d$. Let $\tau_Q=+1$ if $Q=-1$ and $\tau_Q=-1$ if $Q=+1$.
+
+\begin{tcolorbox}[colback=gray!4,colframe=gray!50,title=Main theorems]
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+\item[\textbf{T1}] (Theorem~\ref{thm:irr}) $\xi\notin\Q$ for every $d$. If $d$ is not eventually $0$, then $\xi\notin\Q(\sqrt D)$.
+\item[\textbf{T2}] (Theorem~\ref{thm:Qminus}, $Q=-1$) $\xi$ is transcendental if $100$ occurs infinitely often in $d$, or if infinitely many blocks have length $\le A$ for some $A$.
+\item[\textbf{T3}] (Theorem~\ref{thm:Qplus}, $Q=+1$) $\xi$ is transcendental unless $d$ is eventually $0$.
+\item[\textbf{T4}] (Theorem~\ref{thm:Liouville}) If $d$ has unbounded runs of $0$s, then $\xi+\tau_Q\rho^{-1}$ is a Liouville number.
+\item[\textbf{T5}] (Corollary~\ref{cor:corridor}) For $\xi_U(\theta)=\sum_{k\ge k_0}1/U_{\lfloor\theta2^k\rfloor}$:
+\begin{itemize}[itemsep=0pt]
+\item algebraic if $\theta$ is dyadic, and $\notin\Q(\sqrt D)$ otherwise;
+\item for $Q=+1$: transcendental for every non-dyadic $\theta$;
+\item for $Q=-1$: transcendental for every non-dyadic $\theta\notin E_\infty$, where $\dim_HE_\infty=0$;
+\item for Lebesgue-a.e.\ $\theta$, $\xi_U(\theta)+\tau_Q\rho^{-1}$ is Liouville.
+\end{itemize}
+\end{itemize}
+\end{tcolorbox}
+
+Section~\ref{sec:mahler} adds three results obtained with Mahler's method: rational slopes with arbitrary $o(2^k)$ shifts and numerators (Theorem~\ref{thm:rational}), the family $\sum F_{2^n-an-c}/(F_{2^n}+b)$ (Theorem~\ref{thm:family}), and algebraic independence of fixed-shift sums (Theorem~\ref{thm:indep}). Section~\ref{sec:decide} turns everything into a decision procedure. Section~\ref{sec:frontier} records what remains open and situates the work among the 2024--2026 developments.
+
+%======================================================================
+\section{Premises}\label{sec:premises}
+
+We collect everything used later, with proofs of the elementary facts.
+
+\subsection{Lucas sequences}
+$U_0=0$, $U_1=1$, $U_{n+1}=PU_n-QU_{n-1}$, and $V_n=\rho^n+\sigma^n$. By Binet, $U_n=(\rho^n-\sigma^n)/\sqrt D$ with $|\sigma|=\rho^{-1}<1$. For $n\ge1$, $U_n$ is a positive increasing integer sequence and
+\begin{equation}\label{eq:size}
+c_1\rho^n\le U_n\le\rho^n,\qquad c_1=(1-\rho^{-2})/\sqrt D,
+\end{equation}
+where the upper bound uses $\sqrt D\ge\sqrt5>1+\rho^{-2n}$. We use the following classical identities \cite{Vaj89,Rib96}; each follows from Binet and was also checked in exact arithmetic (Section~\ref{sec:num}):
+\begin{align}
+U_mU_{n+1}-U_{m+1}U_n&=Q^nU_{m-n}\quad(m\ge n\ge0)&&\text{(d'Ocagne--Vajda)}\label{eq:docagne}\\
+U_{2m}&=U_mV_m,\ \text{so } U_m\mid U_{2m}&&\text{(divisibility)}\label{eq:div}\\
+U_{2M+1}&=U_{M+1}^2-QU_M^2&&\label{eq:odd}\\
+U_{M+1}^2-PU_MU_{M+1}+QU_M^2&=Q^M&&\text{(Cassini)}\label{eq:cassini}
+\end{align}
+We write $u(m)=U_{m-1}/U_m$ for $m\ge1$ (the \emph{potential}) and $w(m)=u(m)-\rho^{-1}$.
+
+\subsection{Diophantine premises}
+\begin{premise}[Liouville]
+If $\beta$ is algebraic of degree $\delta\ge1$, there is $c(\beta)>0$ with $|\beta-p/q|\ge c(\beta)q^{-\delta}$ for all $p/q\ne\beta$.
+\end{premise}
+\begin{premise}[Roth \cite{Roth55}]
+If $\beta$ is real algebraic and irrational and $\varepsilon>0$, then $|\beta-p/q|<q^{-2-\varepsilon}$ has only finitely many rational solutions.
+\end{premise}
+\begin{premise}[Liouville numbers]
+$\beta\in\mathbb R$ is a Liouville number if for every $w$ there are infinitely many $p/q\ne\beta$ with $|\beta-p/q|<q^{-w}$. Liouville numbers are transcendental, and adding a rational number preserves the property.
+\end{premise}
+\begin{premise}[Dimension of digit-restricted sets \cite{Fal14}]
+If $X\subset\{0,1\}^{\N}$ is a subshift with topological entropy $h(X)$, then the set of reals in $[0,1]$ whose binary digits lie in $X$ has Hausdorff dimension at most $h(X)/\log2$. Hausdorff dimension is countably stable and invariant under maps $x\mapsto2^mx+r$.
+\end{premise}
+
+\subsection{Mahler-method premises}
+These are used only in Section~\ref{sec:mahler}.
+\begin{premise}[Duverney--Nishioka \cite{DN03}]
+Let $K$ be a number field, $r\ge2$, $L\ge1$. Let $E_k\in K[x]$ have $E_k(0)=0$, let $F_k\in\OK[x]$ have $F_k(0)=1$, both of degree $\le L$, with all coefficients $\gamma$ satisfying $\log\|\gamma\|=o(r^k)$ (where $\|\gamma\|$ is the larger of the house and the denominator). Let $\alpha\in K$, $0<|\alpha|<1$, with $F_k(\alpha^{r^k})\ne0$. Then for $\Phi(x)=\sum_kE_k(x^{r^k})/F_k(x^{r^k})$ we have $\Phi(\alpha)\in\Qbar\iff\Phi\in K(x)$.
+\end{premise}
+\begin{premise}[Kubota \cite{Ku77}; \cite{Ni96}, Thm.~3.5; \cite{Vaa15}, Thm.~K]
+Let $f_1,\dots,f_m\in\C[[z]]$ converge on the open unit disc and satisfy $f_j(z^d)=f_j(z)+a_j(z)$ with $a_j\in\C(z)^\times$. If no non-trivial $\C$-linear combination of the $f_j$ is a rational function, then $f_1,\dots,f_m$ are algebraically independent over $\C(z)$.
+\end{premise}
+\begin{premise}[Nishioka \cite{Ni96}, Thm.~4.2.1; \cite{Vaa15}, Thm.~N1]
+Let $f_1,\dots,f_m\in K[[z]]$ converge on a disc $U$ around $0$ and satisfy $\mathbf f(z^d)=A(z)\mathbf f(z)+\mathbf b(z)$ over $K(z)$. If $\alpha\in U\setminus\{0\}$ is algebraic and no $\alpha^{d^j}$ is a pole of $A$ or $\mathbf b$, then $\trdeg_\Q\Q(f_i(\alpha))\ge\trdeg_{K(z)}K(z)(f_i)$.
+\end{premise}
+
+%======================================================================
+\section{The renormalized Roth criterion}\label{sec:RRC}
+
+\begin{tcolorbox}[colback=blue!3,colframe=blue!40!black,title={Proposition~\ref{prop:RRC} (Renormalized Roth Criterion)}]
+Let $\xi=\sum_{k\ge1}T_k$ with $T_k\in\Q$. Let $(g_k)_{k\ge0}$ be rationals with $g_k\to g_\infty$, and let $\Delta_k=T_k-(g_{k-1}-g_k)$. Then $\xi^*:=\sum_k\Delta_k=\xi-g_0+g_\infty$. Put $s_J=\sum_{k\le J}\Delta_k$, and suppose that for an infinite set $\mathcal J$ we have $0<|\xi^*-s_J|\le\den(s_J)^{-w_J}$.
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+\item If $g_\infty\in\Qbar$ and $w_J\ge2+\delta$ on $\mathcal J$ for some $\delta>0$, then $\xi$ is transcendental.
+\item If $w_J\to\infty$ on $\mathcal J$, then $\xi^*$ is a Liouville number.
+\item If $|\xi^*-s_J|\den(s_J)^2\to0$ on $\mathcal J$, then $\xi^*$ is neither rational nor a quadratic irrational.
+\end{enumerate}
+\end{tcolorbox}
+\begin{proposition}\label{prop:RRC}
+The statements in the box hold.
+\end{proposition}
+\begin{proof}
+The identity $\sum_{k\le J}\Delta_k=\sum_{k\le J}T_k-g_0+g_J$ gives $\xi^*=\xi-g_0+g_\infty$. Since the errors are non-zero and tend to $0$, the $s_J$ are pairwise distinct, so $\den(s_J)\to\infty$. If $\xi^*=a/b$, then $|a/b-s_J|\ge1/(b\den(s_J))$, which contradicts the hypotheses of (a), (b) and (c). This excludes rational $\xi^*$ in all three cases. In (a), Roth's theorem excludes irrational algebraic $\xi^*$; hence $\xi^*$, and therefore $\xi=\xi^*+g_0-g_\infty$, is transcendental. (b) is the definition of a Liouville number. In (c), Liouville's inequality with $\delta=2$ excludes quadratic irrationals.
+\end{proof}
+
+The criterion is useful only when the potential $g$ is chosen so that $\Delta_k=0$ on long stretches while $\den(s_J)$ grows slowly. For lacunary Lucas sums the right potential comes from the doubling coboundary.
+
+%======================================================================
+\section{The doubling coboundary}\label{sec:cob}
+
+\begin{lemma}[Coboundary]\label{lem:cob}
+For $M\ge1$, $\displaystyle\frac1{U_{2M}}=Q^{M-1}\bigl(u(2M)-u(M)\bigr)$.
+\end{lemma}
+\begin{proof}
+Apply \eqref{eq:docagne} with $m=2M-1$, $n=M-1$: $U_{2M-1}U_M-U_{2M}U_{M-1}=Q^{M-1}U_M$. Divide by $U_MU_{2M}$.
+\end{proof}
+
+\begin{definition}
+For $\tau\in\{\pm1\}$, the doubling step $M\mapsto2M$ is \emph{$\tau$-compatible} if $1/U_{2M}=\tau\bigl(u(M)-u(2M)\bigr)$, i.e.\ if $\tau=-Q^{M-1}$. For $Q=-1$, it is $(+1)$-compatible iff $M$ is even and $(-1)$-compatible iff $M$ is odd. For $Q=+1$, every doubling is $(-1)$-compatible.
+\end{definition}
+
+\begin{lemma}[Potential]\label{lem:pot}
+$w(m)=u(m)-\rho^{-1}=-\sigma^{m-1}/(\rho U_m)$. Hence $|w(m)|\le c_1^{-1}\rho^{-2m}$, and more precisely $w(m)=-\sqrt D\,Q^{m-1}\rho^{-2m}\bigl(1+O(\rho^{-2m})\bigr)$.
+\end{lemma}
+\begin{proof}
+$U_{m-1}-\rho^{-1}U_m=\sigma^{m-1}(\sigma\rho^{-1}-1)/\sqrt D$ and $\sqrt D=\rho-\sigma=(\rho^2-Q)/\rho$, so $\sigma\rho^{-1}-1=-\sqrt D/\rho$. Then use \eqref{eq:size} and $\sigma^{m-1}=Q^{m-1}\rho^{1-m}$.
+\end{proof}
+
+%======================================================================
+\section{Digit sequences: three lemmas}\label{sec:lemmas}
+
+Fix $n_0\ge1$, $d\in\{0,1\}^{\N}$, $n_k=2n_{k-1}+d_k$. Then $n_k\ge2^k$, $n_k\equiv d_k\pmod2$ for $k\ge1$, and
+\begin{equation}\label{eq:trunc}
+n_c=\bigl\lfloor n_J/2^{J-c}\bigr\rfloor\quad(0\le c\le J),\qquad n_{J-i}\le2^{-i}n_J.
+\end{equation}
+For $\tau\in\{\pm1\}$ define
+\[
+\Delta_k=\Delta_k^\tau=\frac1{U_{n_k}}-\tau\bigl(u(n_{k-1})-u(n_k)\bigr),\qquad s_J=\sum_{k\le J}\Delta_k,\qquad \xi_\tau=\sum_{k\ge1}\Delta_k=\xi-\tau\bigl(u(n_0)-\rho^{-1}\bigr).
+\]
+By Lemma~\ref{lem:cob}, $\Delta_k=0$ whenever $d_k=0$ and the doubling $n_{k-1}\mapsto n_k$ is $\tau$-compatible. Such $k$ are \emph{inactive}; all others are \emph{active}. (Exact zeros at active steps can occur only for tiny $n_{k-1}$ and play no role.) Write
+\[
+x_J=\sum_{i=1}^{J}d_{J+1-i}2^{-i}=0.d_Jd_{J-1}\dots d_1\ (\text{binary}),\qquad E_J=\{J\}\cup\{0\le c<J:\ d_{c+1}=1\}.
+\]
+
+\begin{lemma}[Sizes]\label{lem:size}
+There are constants $C,c,N_0>0$ depending only on $(P,Q)$ such that $|\Delta_k|\le C\rho^{-n_k}$ for all $k$. Moreover, for active $k$ with $n_{k-1}\ge N_0$,
+\[
+\Delta_k=\sqrt D\,\rho^{-n_k}\lambda_k+O\bigl(\rho^{-n_k-2n_{k-1}}\bigr),\qquad \lambda_k=1+\tau Q^{n_{k-1}-1}\rho^{d_k}\in\{2\}\cup\{1\pm\rho\},
+\]
+so $|\Delta_k|\ge c\rho^{-n_k}$. At an incompatible doubling, $\Delta_k=2/U_{n_k}$ exactly.
+\end{lemma}
+\begin{proof}
+By \eqref{eq:size} and Lemma~\ref{lem:pot}, $1/U_n=\sqrt D\rho^{-n}(1+O(\rho^{-2n}))$ and $u(n_{k-1})-u(n_k)=w(n_{k-1})-w(n_k)$, with $w(n_{k-1})=-\sqrt DQ^{n_{k-1}-1}\rho^{-2n_{k-1}}(1+O(\rho^{-2n_{k-1}}))$ and $\rho^{-2n_{k-1}}=\rho^{d_k}\rho^{-n_k}$. This gives both the expansion and the upper bound, using $\rho^{-2n_{k-1}}\le\rho\,\rho^{-n_k}$. The bracket $\lambda_k$ vanishes exactly at compatible doublings, equals $2$ at incompatible ones, and equals $1\pm\rho\ne0$ when $d_k=1$. The exact value $2/U_{n_k}$ at incompatible doublings is Lemma~\ref{lem:cob} with the opposite sign.
+\end{proof}
+
+\begin{lemma}[Divisibility chains]\label{lem:chain}
+$\den(s_J)$ divides $\prod_{c\in E_J}U_{n_c}$. Consequently $\log_\rho\den(s_J)\le S_J:=\sum_{c\in E_J}n_c\le(1+x_J)\,n_J$.
+\end{lemma}
+\begin{proof}
+$s_J=\sum_{k\le J}1/U_{n_k}-\tau u(n_0)+\tau u(n_J)$, so every denominator is some $U_{n_k}$ with $0\le k\le J$. Call $c\ge k$ the \emph{chain end} of $k$: the least $c\ge k$ with $c=J$ or $d_{c+1}=1$. The steps $k+1,\dots,c$ are doublings, so $U_{n_k}\mid U_{n_c}$ by \eqref{eq:div}, and $c\in E_J$. Hence all denominators divide $\prod_{E_J}U_{n_c}\le\rho^{S_J}$. Finally, $c=J-i\in E_J$ with $i\ge1$ iff $d_{J-i+1}=1$, and $n_{J-i}\le2^{-i}n_J$ by \eqref{eq:trunc}.
+\end{proof}
+
+\begin{lemma}[Legendre bookkeeping]\label{lem:legendre}
+Let $s_2(n)$ denote the binary digit sum. Then
+\[
+\sum_{0\le c<J}n_c=n_J-s_2(n_J)-n_0+s_2(n_0).
+\]
+Consequently:
+\begin{align*}
+G_J&:=n_{J+1}-\sum_{c\in E_J,\,c\ge1}n_c=d_{J+1}+s_2(n_J)+2n_0-s_2(n_0)+\sum_{1\le c<J,\ d_{c+1}=0}n_c,\\
+n_{J+2}-2S_J&=2d_{J+1}+d_{J+2}+2s_2(n_J)+2\bigl(n_0-s_2(n_0)\bigr)+2\sum_{0\le c<J,\ d_{c+1}=0}n_c.
+\end{align*}
+\end{lemma}
+\begin{proof}
+By \eqref{eq:trunc}, $\sum_{c<J}n_c=\sum_{i=1}^J\lfloor n_J/2^i\rfloor$. Legendre's formula gives $\sum_{i\ge1}\lfloor n/2^i\rfloor=n-s_2(n)$, and $\lfloor n_J/2^{J+j}\rfloor=\lfloor n_0/2^j\rfloor$. The two consequences follow by splitting $c$ according to $d_{c+1}$ and using $n_{J+1}=2n_J+d_{J+1}$, $n_{J+2}=4n_J+2d_{J+1}+d_{J+2}$.
+\end{proof}
+
+\begin{lemma}[Extra cancellation for $Q=+1$]\label{lem:Qplus}
+Let $Q=+1$, $\tau=-1$, and put $W_M=U_{M+1}+U_M$. If $d_k=1$ and $M=n_{k-1}$, then
+\[
+\Delta_k=\frac{U_{M+1}-(P+1)U_M}{W_M}+\frac{U_{M-1}}{U_M},
+\]
+so $\den(\Delta_k)\mid U_MW_M$. For $c\ge1$ put $R_c=U_{n_{c-1}+1}-U_{n_{c-1}}$ if $d_c=1$, $R_c=U_{n_c}$ if $d_c=0$, and $R_0=U_{n_0}$. Then $\den(s_J)$ divides $\prod_{k\le J,\ d_k=1}W_{n_{k-1}}R_{k-1}$. Hence
+\[
+\log_\rho\den(s_J)\le\Bigl(\tfrac32x_J+\tfrac12\beta_J\Bigr)n_J+O(J),\qquad \beta_J=\sum_{\substack{k\le J,\ d_k=1\\ k=1\text{ or }d_{k-1}=0}}2^{k-1-J}.
+\]
+\end{lemma}
+\begin{proof}
+For $Q=1$, \eqref{eq:odd} gives $U_{2M+1}=(U_{M+1}-U_M)W_M$. Writing $U_{M-1}=PU_M-U_{M+1}$ and using \eqref{eq:cassini}, one gets $1-U_{2M}=1-U_MV_M=(U_{M+1}-U_M)\bigl(U_{M+1}-(P+1)U_M\bigr)$. With $\tau=-1$, $\Delta_k=(1-U_{2M})/U_{2M+1}+U_{M-1}/U_M$; cancelling $U_{M+1}-U_M\ne0$ gives the formula. All doublings are inactive, so $s_J=\sum_{k\le J,\ d_k=1}\Delta_k$.
+
+Each element $U_{n_{k-1}}W_{n_{k-1}}$ divides the stated product. If $d_{k-1}=1$, then $U_{n_{k-1}}=R_{k-1}W_{n_{k-2}}$ by \eqref{eq:odd}, and $W_{n_{k-2}}$ is the factor contributed by the step $k-1$. If $d_{k-1}=0$, then $U_{n_{k-1}}=R_{k-1}$. For the sizes, use $W_M\le2\rho^{M+1}$ and $R_c\le\rho^{n_{c-1}+1}$ or $\rho^{n_c}$, normalise by \eqref{eq:trunc}, and note that $\sum_{d_k=1}2^{k-1-J}=x_J$. The $R$-terms contribute $\frac12(x_J-\beta_J)+\beta_J$.
+\end{proof}
+
+\begin{proposition}[Main estimate]\label{prop:main}
+Let $J$ be active, let $p>J$ be the next active index, and suppose $n_{J}$ is large. Then
+\[
+0<|\xi_\tau-s_J|\le C'\rho^{-n_p},\qquad n_p\ge2^{p-J}n_J .
+\]
+\end{proposition}
+\begin{proof}
+$\xi_\tau-s_J=\sum_{k\ge p}\Delta_k$. By Lemma~\ref{lem:size}, $|\Delta_p|\ge c\rho^{-n_p}$, while $\sum_{k>p}|\Delta_k|\le C\sum_{k>p}\rho^{-n_k}\le C''\rho^{-2n_p}$. Also $n_p\ge2^{p-J}n_J$ since $n_k\ge2n_{k-1}$.
+\end{proof}
+
+%======================================================================
+\section{Main theorems}\label{sec:main}
+
+\begin{theorem}[Irrationality]\label{thm:irr}
+For every $n_0\ge1$ and every $d\in\{0,1\}^{\N}$, $\xi\notin\Q$. If $d$ is not eventually $0$, then $\xi\notin\Q(\sqrt D)$.
+\end{theorem}
+\begin{proof}
+\emph{Irrationality.} Let $t_J=\sum_{k\le J}1/U_{n_k}$. The chain argument of Lemma~\ref{lem:chain}, applied only to $k\ge1$, gives $\log_\rho\den(t_J)\le\sum_{c\in E_J,c\ge1}n_c$. By \eqref{eq:size}, $0<\xi-t_J\le C\rho^{-n_{J+1}}$. Hence $\den(t_J)(\xi-t_J)\le C\rho^{-G_J}$.
+
+We show $G_J\to\infty$ using Lemma~\ref{lem:legendre}. Let $z=z(J)$ be the last position $\le J$ with $d_z=0$. The digits $d_{z+1},\dots,d_J$ are $1$s, so $s_2(n_J)\ge J-z$; and if $z\ge2$ the term $c=z-1$ contributes $n_{z-1}$. As $J\to\infty$, either $z(J)\to\infty$ or $J-z(J)\to\infty$, so $G_J\to\infty$. (If $d$ has no zero at all, then $s_2(n_J)\ge J$.)
+
+If $\xi=a/b$, then $b\den(t_J)(\xi-t_J)$ is a positive integer tending to $0$, which is absurd.
+
+\emph{$\xi\notin\Q(\sqrt D)$.} If $d$ is eventually $1$, then $n_k=m2^k-1$ for large $k$ and $\xi$ is transcendental by Theorem~\ref{thm:rational}. Otherwise there are infinitely many \emph{block ends} $J$ ($d_J=1$, $d_{J+1}=0$). Take $\tau=-1$. The step $J+1$ doubles the odd number $n_J$, which is $(-1)$-compatible for both values of $Q$; so the next active index is $p\ge J+2$. Proposition~\ref{prop:main} and Lemma~\ref{lem:chain} give
+\[
+|\xi_\tau-s_J|\den(s_J)^2\le C'\rho^{2S_J-n_{J+2}}.
+\]
+By Lemma~\ref{lem:legendre}, $n_{J+2}-2S_J\ge2n_{z-1}$, where $z$ is the zero preceding the block. These zeros tend to infinity along block ends, so the right-hand side tends to $0$. By Proposition~\ref{prop:RRC}(c), $\xi_\tau$ is neither rational nor quadratic. Since $\xi-\xi_\tau=\tau(u(n_0)-\rho^{-1})\in\Q(\sqrt D)$, we get $\xi\notin\Q(\sqrt D)$.
+\end{proof}
+
+\begin{theorem}[Transcendence for $Q=-1$]\label{thm:Qminus}
+Let $Q=-1$ (e.g.\ Fibonacci or Pell numbers). If the word $100$ occurs infinitely often in $d$, or if for some $A$ infinitely many blocks of $d$ have length $\le A$, then $\xi$ is transcendental. In the first case the approximation exponent is at least $8/3$; in the second it is at least $2/(1-2^{-(A+2)})$.
+\end{theorem}
+\begin{proof}
+\emph{Case $100$.} Take $\tau=+1$ and let $J$ be the position of the first $0$ in an occurrence $d_{J-1}d_Jd_{J+1}=100$. Step $J$ doubles the odd number $n_{J-1}$, so it is incompatible and active. Step $J+1$ doubles the even number $n_J$, so it is inactive. Hence $p\ge J+2$ and $n_p\ge4n_J$. Since $d_J=0$, $x_J<\tfrac12$, and Lemma~\ref{lem:chain} gives $\den(s_J)\le\rho^{\frac32n_J}$. Proposition~\ref{prop:main} then gives $|\xi_\tau-s_J|\le C'\den(s_J)^{-8/3}$.
+
+\emph{Case of short blocks.} Take $\tau=-1$ and let $J$ be the end of a block of length $a\le A$. As in Theorem~\ref{thm:irr}, $p\ge J+2$ and $n_p\ge4n_J$. The digits read backwards from $J$ are $1^a0\cdots$, so
+\[
+x_J\le(1-2^{-a})+2^{-(a+1)}=1-2^{-(a+1)}.
+\]
+Hence $|\xi_\tau-s_J|\le C'\den(s_J)^{-w}$ with $w=4/(2-2^{-(a+1)})=2/(1-2^{-(a+2)})\ge2+2^{-(A+1)}$.
+
+In both cases Proposition~\ref{prop:RRC}(a) applies, with $g_k=\tau u(n_k)$ and $g_\infty=\tau\rho^{-1}\in\Qbar$.
+\end{proof}
+
+\begin{theorem}[Complete decision for $Q=+1$]\label{thm:Qplus}
+Let $Q=+1$ (e.g.\ $U_n(3,1)=F_{2n}$). Then $\xi$ is algebraic if $d$ is eventually $0$, and transcendental otherwise. At every block end, the approximation exponent is at least $8/3-o(1)$.
+\end{theorem}
+\begin{proof}
+If $d$ is eventually $0$, see Corollary~\ref{cor:corridor}(a). If $d$ is eventually $1$, use Theorem~\ref{thm:rational}. Otherwise take $\tau=-1$ and a block end $J$ of a block of length $a$. As before, $p\ge J+2$ and $n_p\ge4n_J$.
+
+In Lemma~\ref{lem:Qplus}, $x_J\le1-2^{-(a+1)}$. Block starts are separated by at least two positions, so
+\[
+\beta_J\le2^{-a}+2^{-a-2}\bigl(1+\tfrac14+\dots\bigr)=\tfrac43\,2^{-a}.
+\]
+Hence
+\[
+\log_\rho\den(s_J)\le\Bigl(\tfrac32-\tfrac1{12}2^{-a}\Bigr)n_J+O(J)<\tfrac32n_J
+\]
+for large $J$, since $n_J\ge2^J$. Thus $|\xi_\tau-s_J|\le C'\den(s_J)^{-8/3+o(1)}$ at every block end, and Proposition~\ref{prop:RRC}(a) applies.
+\end{proof}
+
+\begin{theorem}[Liouville numbers]\label{thm:Liouville}
+If $d$ has unbounded runs of $0$s, then $\xi+\tau_Q\rho^{-1}$ is a Liouville number. In particular $\xi$ is transcendental.
+\end{theorem}
+\begin{proof}
+\emph{$Q=-1$, $\tau=+1$.} Let a run of $L$ zeros start at $J$, preceded by a $1$. Step $J$ is active; steps $J+1,\dots,J+L-1$ double even numbers and are inactive. Hence $n_p\ge2^Ln_J$ and $\den(s_J)\le\rho^{\frac32n_J}$, so the exponent is at least $2^L/(3/2)$.
+
+\emph{$Q=+1$, $\tau=-1$.} Take $J$ to be the block end preceding the run. All $L$ doublings are inactive, so $n_p\ge2^{L+1}n_J$ and $\den(s_J)\le\rho^{2n_J}$, so the exponent is at least $2^L$.
+
+By Proposition~\ref{prop:RRC}(b), $\xi_\tau=\xi+\tau\rho^{-1}-\tau u(n_0)$ is Liouville, and $u(n_0)\in\Q$.
+\end{proof}
+
+%======================================================================
+\section{The ratio-two corridor}\label{sec:corridor}
+
+For $\theta>0$ write $\theta=\lfloor\theta\rfloor+\sum_{k\ge1}d_k(\theta)2^{-k}$, using the expansion not ending in $1^\infty$. Let $k_0$ be the least $k$ with $\lfloor\theta2^k\rfloor\ge1$. Then $\lfloor\theta2^k\rfloor=2\lfloor\theta2^{k-1}\rfloor+d_k(\theta)$ for $k>k_0$. Put
+\[
+\xi_U(\theta)=\sum_{k\ge k_0}\frac1{U_{\lfloor\theta2^k\rfloor}}=\frac1{U_{n_0}}+\xi_U(n_0,d),\qquad n_0=\lfloor\theta2^{k_0}\rfloor .
+\]
+Define
+\[
+E_\infty=\{\theta>0:\ \text{the digits of }\theta\text{ eventually avoid }00\text{, and the block lengths tend to }\infty\}.
+\]
+
+\begin{corollary}[Global corridor theorem]\label{cor:corridor}
+\leavevmode
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+\item If $\theta$ is dyadic, then $\xi_U(\theta)\in\Q(\sqrt D)\setminus\Q$.
+\item If $\theta$ is not dyadic, then $\xi_U(\theta)\notin\Q(\sqrt D)$.
+\item If $Q=+1$ and $\theta$ is not dyadic, then $\xi_U(\theta)$ is transcendental. Hence, for $Q=+1$, $\xi_U(\theta)$ is algebraic if and only if $\theta$ is dyadic.
+\item If $Q=-1$ and $\theta$ is neither dyadic nor in $E_\infty$, then $\xi_U(\theta)$ is transcendental. The set $E_\infty$ consists of irrational numbers, is uncountable, and has Hausdorff dimension $0$.
+\item For Lebesgue-almost every $\theta$, $\xi_U(\theta)+\tau_Q\rho^{-1}$ is a Liouville number.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+(a) Eventually $n_k=2^{k-K}m$. Telescoping each doubling with its compatible sign gives $\sum_{j\ge1}1/U_{2^jm}\in\Q+\Q\rho^{-1}$. For $Q=+1$ the sum is $-(u(m)-\rho^{-1})$. For $Q=-1$ it is $(-1)^m\bigl(u(m)-u(2m)\bigr)+\bigl(u(2m)-\rho^{-1}\bigr)$. Irrationality follows from Theorem~\ref{thm:irr}.
+
+(b) follows from Theorem~\ref{thm:irr}, since the digits are neither eventually $0$ nor eventually $1$.
+
+(c) is Theorem~\ref{thm:Qplus}.
+
+(d) If $\theta\notin E_\infty$ is non-dyadic, then either $00$ occurs infinitely often (and then $100$ does too, since every later run of zeros is preceded by a $1$), or infinitely many blocks have bounded length; apply Theorem~\ref{thm:Qminus}. Eventually periodic digit sequences without $00$ have bounded blocks, so $E_\infty\cap\Q=\emptyset$. Choosing block lengths $a_j\in\{2j,2j+1\}$ freely shows that $E_\infty$ is uncountable.
+
+For the dimension, let $X_L$ be the subshift of concatenations of words $1^a0$ with $a\ge L$. Its entropy is $\log\lambda_L$, where $\lambda_L^L(\lambda_L-1)=1$, so $\lambda_L\to1$. For each $L$, $E_\infty$ is contained in a countable union of images of $\{\sum x_k2^{-k}:x\in X_L\}$ under maps $x\mapsto2^mx+r$. Hence $\dim_HE_\infty\le\log\lambda_L/\log2\to0$.
+
+(e) By Borel--Cantelli, almost every binary sequence has unbounded runs of zeros; apply Theorem~\ref{thm:Liouville}.
+\end{proof}
+
+\begin{remark}
+\begin{itemize}[itemsep=1pt]
+\item Statement (b) gives, for these sequences, an elementary proof of the irrationality asserted by Erdős problem~\#267. Statement (c) is, to our knowledge, the first complete transcendence classification at the critical ratio~$2$ for a Lucas sequence.
+\item For $Q=-1$, no analogue of Lemma~\ref{lem:Qplus} is available, because $U_{2M+1}=U_{M+1}^2+U_M^2$ does not factor. On $E_\infty$ the exponents at block ends tend to $2$ from above, which is exactly the limit of the method.
+\end{itemize}
+\end{remark}
+
+\begin{table}[ht]\centering\small
+\caption{Corridor sums $\xi_F(\theta)$ for Fibonacci numbers (sum over $k$ with $\lfloor\theta2^k\rfloor\ge1$), and the criterion that decides them.}\label{tab:corridor}
+\footnotesize
+\begin{tabular}{@{}lll L{4.1cm}@{}}
+\toprule
+$\theta$ & binary digits & $\xi_F(\theta)$ & verdict (certificate)\\
+\midrule
+Thue--Morse & $0.1101001100\ldots$ & $1.62930008323119137587\ldots$ & transcendental ($100$ i.o., Thm~\ref{thm:Qminus})\\
+binary Champernowne & $0.1101110010\ldots$ & $1.62929693668381550995\ldots$ & transcendental ($100$ i.o.)\\
+golden-mean & $0.1011010110\ldots$ & $2.21129241802302166231\ldots$ & transcendental (blocks $\le2$ i.o.)\\
+Fibonacci word & $0.0100101001\ldots$ & $2.36313213633770993416\ldots$ & transcendental ($100$ i.o.)\\
+$2/3$ & $0.1010\ldots$ & $2.21827317948789794783\ldots$ & transcendental (blocks $\le1$; also Thm~\ref{thm:rational})\\
+$3/8$ & $0.011$ & $1+\tfrac12+\sqrt5/(\phi^6-1)$ & algebraic (dyadic)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Mahler-method complements}\label{sec:mahler}
+
+\subsection{Two auxiliary lemmas}
+\begin{lemma}[Exponential polynomials]\label{lem:exp}
+If $R=\sum c_Nz^N\in\C(z)$ is regular at $0$, then $c_N=\sum_iP_i(N)\rho_i^N$ for large $N$, with distinct $\rho_i\in\C^\times$ and polynomials $P_i$. Restricted to $N=u+vj$, this becomes $\sum_\lambda Q_\lambda(j)\lambda^j$ with $\lambda\in\{\rho_i^{\,v}\}$, and representations with distinct bases are unique.
+\end{lemma}
+\begin{lemma}[Valuation lemma]\label{lem:v2}
+If $\sum c_Nz^N\in\C(z)$ and $c_N=h(v_2(N))$ whenever $v_2(N)\ge v_0$, then $h$ is eventually constant.
+\end{lemma}
+\begin{proof}
+Let $I_1$ index the $\rho_i$ that are roots of unity of $2$-power order, all of order dividing $2^W$ with $W\ge v_0$. For $v\ge W$ and $N=2^v(2j+1)$, the $\lambda=1$ component of $c_N$ is $Q(2^v(2j+1))$ with $Q=\sum_{I_1}P_i$. Uniqueness forces $Q\equiv h(v)$, and $Q$ does not depend on $v$.
+\end{proof}
+
+\subsection{Rational slopes}
+\begin{theorem}[Rational slopes, arbitrary shifts]\label{thm:rational}
+Let $n_k$ be positive integers with $n_k/2^k\to\theta\in\Q_{>0}$, and let $a_k\in\Q(\sqrt D)$ have infinitely many non-zero terms, with $\log\|a_k\|=o(2^k)$.
+\begin{enumerate}[label=(\roman*),itemsep=1pt]
+\item $\sum a_k/U_{n_k}$ is algebraic iff $\theta$ is dyadic and, eventually, $n_k=\theta2^k$ and $a_k$ is constant.
+\item $\sum a_k/V_{n_k}$ is always transcendental.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Write $\theta=p/q$, $K=\Q(\rho^{1/q})$, $\alpha=\rho^{-\theta}\in K$, $s_k=n_k-\theta2^k=o(2^k)$, $\varepsilon_k=Q^{n_k}$. With $y=\alpha^{2^k}$,
+\[
+\frac{a_k}{U_{n_k}}=\frac{\sqrt D a_k\rho^{-s_k}y}{1-\varepsilon_k\rho^{-2s_k}y^2},\qquad \frac{a_k}{V_{n_k}}=\frac{a_k\rho^{-s_k}y}{1+\varepsilon_k\rho^{-2s_k}y^2},
+\]
+and the Duverney--Nishioka hypotheses hold. So algebraicity is equivalent to $\Phi\in K(z)$.
+
+For $k\ge1$ the coefficient of $z^{2^k(2j+1)}$ in $\Phi$ is $C_k\mu_k^j$, with $\mu_k=\pm\varepsilon_k\rho^{-2s_k}$ (sign $+$ for $U$, $-$ for $V$). If $\Phi$ is rational, Lemma~\ref{lem:exp} gives a root $\rho_i$ with $\rho_i^{2^{k+1}}=\mu_k$, so $|\rho_i|=\rho^{-s_k/2^k}$, for every $k$ with $a_k\ne0$. Finitely many values and $s_k/2^k\to0$ force $s_k=0$ eventually. Hence $\theta$ is dyadic, $n_k=\theta2^k$ and $\varepsilon_k=1$.
+
+For $V$ this gives $\mu_k=-1$, so $\rho_i$ would have order $2^{k+2}$ for infinitely many $k$, which is impossible. For $U$, $\mu_k=1$, and Lemma~\ref{lem:v2} forces $a_k$ to be eventually constant. The converse is the telescoping identity $\sum_{k\ge K}x^{2^k}/(1-x^{2^{k+1}})=x^{2^K}/(1-x^{2^K})$.
+\end{proof}
+
+\subsection{The original family}
+\begin{theorem}\label{thm:family}
+Let $b\in\Z$ and let $t(n)\to\infty$ be integers with $t(n)=o(2^n)$ and $\sum_n\phi^{-t(n)}\in\Qbar$ (for instance $t(n)=an+c$ with $a\ge1$). Then $\sum_{n\ge n_0}F_{2^n-t(n)}/(F_{2^n}+b)$ is transcendental. In particular $\sum_{n\ge1}F_{2^n-n}/(F_{2^n}+1)=1.35908965123278426219828\ldots$ is transcendental.
+\end{theorem}
+\begin{proof}
+With $w=\phi^{-2^n}$ and $t=t(n)$, Binet gives
+\[
+\frac{F_{2^n-t}}{F_{2^n}+b}=\phi^{-t}+\frac{-\sqrt5b\phi^{-t}w-(-1)^t\sqrt5F_tw^2}{1+\sqrt5bw-w^2}.
+\]
+Apply the Duverney--Nishioka criterion with $\alpha=\phi^{-1}$. It remains to show $\Phi\notin\C(z)$.
+
+If $b\ne0$, the inner root $r_-$ of $1+\sqrt5by-y^2$ satisfies $0<|r_-|<1$, and the numerator does not vanish at $r_-$ for large $t$. So $\Phi$ has poles on the infinitely many circles $|z|=|r_-|^{2^{-n}}$ and is not rational.
+
+If $b=0$, the coefficients of $\Phi$ depend only on $v_2(N)$ through partial sums of $-(-1)^t\sqrt5F_{t(n)}$. By Lemma~\ref{lem:v2} these would have to vanish eventually, which is impossible.
+\end{proof}
+
+\subsection{Algebraic independence}
+\begin{theorem}\label{thm:indep}
+For finite sets $\mathcal S\subset\Z_{\ge1}$ and $\mathcal S'\subset\Z_{\ge0}$, the numbers $\sum_{k\ge1}1/F_{2^k+s}$ $(s\in\mathcal S)$ and $\sum_{k\ge1}1/L_{2^k+s'}$ $(s'\in\mathcal S')$ are algebraically independent over $\Q$.
+\end{theorem}
+\begin{proof}
+These numbers are $f_s(\phi^{-1})$ and $g_{s'}(\phi^{-1})$, where
+\[
+f_s=\sum_{k\ge1}\frac{\sqrt5\phi^{-s}z^{2^k}}{1-(-1)^s\phi^{-2s}z^{2^{k+1}}},\qquad g_{s'}=\sum_{k\ge1}\frac{\phi^{-s'}z^{2^k}}{1+(-1)^{s'}\phi^{-2s'}z^{2^{k+1}}}.
+\]
+They satisfy $f(z^2)=f(z)-(\text{its }k=1\text{ term})$, and they converge on the unit disc because all poles have modulus $\phi^{s/2^k}\ge1$. The coefficient of $z^{2^k(2j+1)}$ in a linear combination is a fixed exponential polynomial in $j$ with distinct bases $(-1)^s\phi^{-2s}$ and $-(-1)^{s'}\phi^{-2s'}$. If the combination were rational, Lemma~\ref{lem:exp} would make each base a $2^{k+1}$-th power of a root $\rho_i$ for every $k$. That is impossible both for bases of modulus $<1$ and for the base $-1$.
+
+So the functions are linearly independent modulo $\C(z)$, and Kubota's theorem and Nishioka's theorem give the claim.
+\end{proof}
+
+%======================================================================
+\section{A decision procedure}\label{sec:decide}
+
+\begin{algorithm}[Corridor decider]\label{alg:decide}
+\textbf{Input:} $(P,Q)$ with $Q=\pm1$; $n_0$; and a rule for the digits $d$, for which the properties below can be decided (for example eventually periodic, automatic, or given by explicit block lengths).
+\textbf{Output:} a verdict together with a certificate.
+\begin{enumerate}[itemsep=1pt]
+\item If $d$ is eventually $0$: the sum is \emph{algebraic}, with value in $\Q+\Q\rho^{-1}$ (Corollary~\ref{cor:corridor}(a)).
+\item If $d$ is eventually $1$: \emph{transcendental} (Theorem~\ref{thm:rational}).
+\item If $Q=+1$: \emph{transcendental}; the certificate is the block ends, with exponent $\ge8/3$ (Theorem~\ref{thm:Qplus}).
+\item If $Q=-1$ and $100$ occurs infinitely often: \emph{transcendental}; the certificate is those occurrences, with exponent $\ge8/3$.
+\item If $Q=-1$ and infinitely many blocks have length $\le A$: \emph{transcendental}, with exponent $\ge2/(1-2^{-(A+2)})$.
+\item Otherwise ($d\in E_\infty$): \emph{irrational and $\notin\Q(\sqrt D)$}; transcendence is undecided by this method.
+\end{enumerate}
+In addition, flag \emph{Liouville} (for $\xi+\tau_Q\rho^{-1}$) if the $0$-runs are unbounded.
+\end{algorithm}
+
+%======================================================================
+\section{Numerical verification}\label{sec:num}
+
+All checks are reproduced by the script in Appendix~\ref{app:script} (Python 3 with mpmath; about 40 seconds). The main ones are listed below.
+\begin{itemize}[itemsep=1pt]
+\item The identities \eqref{eq:docagne}, \eqref{eq:div}, Lemma~\ref{lem:cob} and Lemma~\ref{lem:Qplus} hold exactly for five or more parameter pairs over long ranges.
+\item For eleven digit sequences and both potentials, the zeros of $\Delta_k$ occur \emph{exactly} at the predicted inactive steps (in exact rational arithmetic, starting from $n_0=5$; with $n_0=1$ one accidental extra zero occurs).
+\item The observed approximation exponents at the predicted indices always exceed the proven lower bounds (Table~\ref{tab:exps}).
+\item The Legendre identities of Lemma~\ref{lem:legendre} hold exactly, and $G_J$ grows for every sequence tested.
+\item For $Q=+1$, $\log_\rho\den(s_J)/n_J$ stays below $\frac32x_J+\frac12\beta_J$.
+\item The Mahler-side closed forms hold to $10^{-460}$, and no integer relation among $20$ monomials (tolerance $10^{-440}$) was found for Theorem~\ref{thm:indep}.
+\end{itemize}
+An independent model instance re-derived the lemmas, found and corrected two over-statements in an earlier draft (an invalid irrationality argument and an unproved ``iff''), and suggested Lemma~\ref{lem:Qplus}.
+
+\begin{table}[ht]\centering\small
+\caption{Predicted lower bounds $w_J=2^{p-J}/(1+x_J)$ (Lemma~\ref{lem:chain}) versus observed exponents $-\log|\xi_\tau-s_J|/\log\den(s_J)$. Here $J$ is an active index and $p-J-1$ is the number of inactive steps that follow it.}\label{tab:exps}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+sequence ($n_0=5$) & $(P,Q)$, $\tau$ & $J$ (gap) & predicted & observed\\
+\midrule
+Thue--Morse & $(1,-1)$, $+1$ & 5 (1) & 2.977 & 3.103\\
+Fibonacci word & $(1,-1)$, $+1$ & 3 (1); 8 (1) & 3.200; 3.030 & 3.565; 3.044\\
+golden-mean (no $00$) & $(1,-1)$, $-1$ & 1; 4; 6 (1) & 2.667; 2.207; 2.349 & 3.261; 2.362; 2.413\\
+$E_\infty$-type $1\,0\,11\,0\,111\,0$ & $(1,-1)$, $-1$ & 1; 4; 8 (1) & 2.667; 2.207; 2.077 & 3.261; 2.362; 2.104\\
+sparse (long $0$-runs) & $(1,-1)$, $+1$ & 2 (1); 5 (3) & 3.200; 12.488 & 3.731; 12.830\\
+Thue--Morse & $(2,-1)$, $+1$ & 5 (1) & 2.977 & 3.066\\
+golden-mean & $(3,1)$, $-1$ & 1; 4; 6 (1) & 2.667; 2.207; 2.349 & 4.518; 3.332; 3.454\\
+\bottomrule
+\end{tabular}
+\end{table}
+For $Q=+1$ ($P=3$), Lemma~\ref{lem:Qplus} sharpens the bound: on the $E_\infty$-type sequence we observe $\log_\rho\den(s_J)/n_J=1.155$ and $1.405$ (bounds $1.375$ and $1.461$), with exponents $3.455$ and $2.846$ (computed at 12{,}000 digits).
+
+%======================================================================
+\section{What remains open, and context}\label{sec:frontier}
+
+\begin{itemize}[itemsep=1pt]
+\item \textbf{$E_\infty$ for $Q=-1$.} For example $\theta=0.1\,0\,11\,0\,111\,0\,1111\ldots$ and Fibonacci numbers. The sum is irrational and not in $\Q(\sqrt5)$, but our exponents tend to $2$. Closing this case needs either extra cancellation in $(1\pm F_{2M})/F_{2M+1}$ or a subspace-theorem argument adapted to products of Fibonacci numbers as denominators.
+\item \textbf{Lucas numbers $V_n$ with irrational $\theta$.} There is no doubling coboundary, since $\sum1/L_{2^k}$ is transcendental. Rational $\theta$ is settled by Theorem~\ref{thm:rational}.
+\item \textbf{Ratio in $(1,2)$.} Doublings do not occur, so the method gives nothing; transcendence there is open.
+\item \textbf{The Lambert wall.} By Landau's formulas, $\sum_n1/F_n=\frac{\sqrt5}{4}\theta_2(\beta)^2+\sqrt5\bigl(L(\beta)-L(\beta^2)\bigr)$, with $\beta=\phi^{-2}$ and $L(x)=\sum x^n/(1-x^n)$. Its transcendence, and that of the Erdős--Borwein constant $L(1/2)$, requires transcendence of Lambert-series values. That is beyond all current tools \cite{Wal04,Erd48,Bor92}.
+\end{itemize}
+
+\paragraph{Context (status as of 29 November 2026).} Recent progress has mostly concerned \emph{irrationality} of special constants:
+\begin{itemize}[itemsep=1pt]
+\item linear independence of $1$, $\zeta(2)$, $L(2,\chi_{-3})$ \cite{CDT24};
+\item the irrationality of $\zeta(5)$, posted in September 2026 \cite{Fau26} and formalized in Lean in two independent projects \cite{Rom26,mo26};
+\item many more irrational odd zeta values \cite{FLSZ26};
+\item claimed proofs, with Lean formalizations not yet reviewed by humans, that Catalan's constant is irrational and that the irrationality exponent of $\pi$ equals $2$ \cite{OAI26}.
+\end{itemize}
+On the transcendence side, Mahler values are completely decidable \cite{Ni90,AF18,AF23}, E-function values too \cite{Beu06,AR18}, and modular values are largely covered \cite{Nes96}. The present note adds a tool aimed at the gap between these: lacunary sums at the critical ratio, where an exact coboundary can be quotiented out before applying Diophantine approximation.
+
+%======================================================================
+\begin{thebibliography}{99}\small
+\bibitem[AB07]{AB07} B.~Adamczewski, Y.~Bugeaud, On the complexity of algebraic numbers I, \emph{Ann.\ of Math.} 165 (2007) 547--565.
+\bibitem[AF18]{AF18} B.~Adamczewski, C.~Faverjon, Méthode de Mahler, transcendance et relations linéaires: aspects effectifs, \emph{J.\ Théor.\ Nombres Bordeaux} 30 (2018) 557--573.
+\bibitem[AF23]{AF23} B.~Adamczewski, C.~Faverjon, A new proof of Nishioka's theorem in Mahler's method, \emph{C.\ R.\ Math.} 361 (2023) 1011--1028.
+\bibitem[AR18]{AR18} B.~Adamczewski, T.~Rivoal, Exceptional values of E-functions at algebraic points, \emph{Bull.\ London Math.\ Soc.} 50 (2018) 697--708.
+\bibitem[BT94]{BT94} P.-G.~Becker, T.~Töpfer, Transcendency results for sums of reciprocals of linear recurrences, \emph{Math.\ Nachr.} 168 (1994) 5--17.
+\bibitem[Beu06]{Beu06} F.~Beukers, A refined version of the Siegel--Shidlovskii theorem, \emph{Ann.\ of Math.} 163 (2006) 369--379.
+\bibitem[Bor92]{Bor92} P.~Borwein, On the irrationality of certain series, \emph{Math.\ Proc.\ Cambridge Philos.\ Soc.} 112 (1992) 141--146.
+\bibitem[BP87]{BP87} P.~Bundschuh, A.~Pethő, Zur Transzendenz gewisser Reihen, \emph{Monatsh.\ Math.} 104 (1987) 199--223.
+\bibitem[CDT24]{CDT24} F.~Calegari, V.~Dimitrov, Y.~Tang, The linear independence of $1$, $\zeta(2)$, and $L(2,\chi_{-3})$, arXiv:2408.15403 (2024).
+\bibitem[DKT02]{DKT02} D.~Duverney, T.~Kanoko, T.~Tanaka, Transcendence of certain reciprocal sums of linear recurrences, \emph{Monatsh.\ Math.} 137 (2002) 115--128.
+\bibitem[DN03]{DN03} D.~Duverney, K.~Nishioka, An inductive method for proving the transcendence of certain series, \emph{Acta Arith.} 110 (2003) 305--330.
+\bibitem[EG80]{EG80} P.~Erdős, R.~L.~Graham, \emph{Old and New Problems and Results in Combinatorial Number Theory}, Monogr.\ Enseign.\ Math.\ 28, 1980.
+\bibitem[Erd48]{Erd48} P.~Erdős, On arithmetical properties of Lambert series, \emph{J.\ Indian Math.\ Soc.} 12 (1948) 63--66.
+\bibitem[Fal14]{Fal14} K.~Falconer, \emph{Fractal Geometry: Mathematical Foundations and Applications}, 3rd ed., Wiley, 2014.
+\bibitem[Fau26]{Fau26} A.~Fauzan, $\zeta(5)$ is irrational, preprint (17 Sep 2026), doi:10.5281/zenodo.22826419.
+\bibitem[FC267]{FC267} Google DeepMind, Formal Conjectures: Erdős Problem 267 (formal proof by AlphaProof), \url{https://google-deepmind.github.io/formal-conjectures/}.
+\bibitem[FLSZ26]{FLSZ26} S.~Fischler, L.~Lai, J.~Sprang, W.~Zudilin, Many more odd zeta values are irrational, arXiv:2611.16156 (2026).
+\bibitem[Ku77]{Ku77} K.~K.~Kubota, On the algebraic independence of holomorphic solutions of certain functional equations and their values, \emph{Math.\ Ann.} 227 (1977) 9--50.
+\bibitem[Lan1899]{Lan1899} E.~Landau, Sur la série des inverses des nombres de Fibonacci, \emph{Bull.\ Soc.\ Math.\ France} 27 (1899) 298--300.
+\bibitem[mo26]{mo26} mo271, Zeta5 (Lean formalization), \url{https://github.com/mo271/Zeta5} (2026).
+\bibitem[Nes96]{Nes96} Yu.~V.~Nesterenko, Modular functions and transcendence questions, \emph{Sb.\ Math.} 187 (1996) 1319--1348.
+\bibitem[Ng22]{Ng22} K.~D.~Nguyen, Transcendental series of reciprocals of Fibonacci and Lucas numbers, \emph{Algebra Number Theory} 16 (2022) 1627--1654.
+\bibitem[Ni90]{Ni90} Ku.~Nishioka, New approach in Mahler's method, \emph{J.\ Reine Angew.\ Math.} 407 (1990) 202--219.
+\bibitem[Ni96]{Ni96} Ku.~Nishioka, \emph{Mahler Functions and Transcendence}, Lecture Notes in Math.\ 1631, Springer, 1996.
+\bibitem[OAI26]{OAI26} OpenAI, \emph{math} repository (``Catalan's constant is irrational''; ``The irrationality exponent of $\pi$ is 2''; 24 Sep 2026), \url{https://github.com/openai/math}.
+\bibitem[Rib96]{Rib96} P.~Ribenboim, \emph{The New Book of Prime Number Records}, Springer, 1996 (Ch.~2, Lucas sequences).
+\bibitem[Rom26]{Rom26} D.~Romik, $\zeta(5)$ is irrational: a Lean 4 formalization of A.~Fauzan's proof, \url{https://github.com/danromik/zeta5-irrationality} (2026).
+\bibitem[Roth55]{Roth55} K.~F.~Roth, Rational approximations to algebraic numbers, \emph{Mathematika} 2 (1955) 1--20.
+\bibitem[Vaa15]{Vaa15} K.~Väänänen, Algebraic independence of certain Mahler numbers, arXiv:1507.02510 (2015).
+\bibitem[Vaj89]{Vaj89} S.~Vajda, \emph{Fibonacci and Lucas Numbers, and the Golden Section}, Ellis Horwood, 1989.
+\bibitem[Wal04]{Wal04} M.~Waldschmidt, Open Diophantine problems, \emph{Moscow Math.\ J.} 4 (2004) 245--305.
+\end{thebibliography}
+
+%======================================================================
+\appendix
+\section{Verification script}\label{app:script}
+Run with \texttt{python3 verify\_all\_en.py}; the output is written to \texttt{verify\_output.txt}.
+\begin{lstlisting}
+#!/usr/bin/env python3
+"""Reproducible checks for 'Breaking the ratio-two barrier' (Python 3, mpmath)."""
+import sys, random
+from fractions import Fraction as Fr
+from itertools import combinations_with_replacement
+from mpmath import mp, mpf, sqrt, log, nstr, pslq, findpoly
+sys.set_int_max_str_digits(0)
+out = []
+def rep(*a):
+    s = " ".join(str(x) for x in a); print(s); out.append(s)
+
+def lucas_U(n, P, Q):
+    a, b = 0, 1
+    for _ in range(n): a, b = b, P * b - Q * a
+    return a
+
+# ---------- 1. identities ----------
+rep("== 1. Coboundary identities (exact)")
+for (P, Q) in [(1, -1), (2, -1), (3, -1), (3, 1), (4, 1)]:
+    U = [lucas_U(i, P, Q) for i in range(130)]
+    doc = all(U[m] * U[n + 1] - U[m + 1] * U[n] == Q ** n * U[m - n] for m in range(1, 60) for n in range(m))
+    cob = all(Fr(1, U[2 * M]) == Q ** (M - 1) * (Fr(U[2 * M - 1], U[2 * M]) - Fr(U[M - 1], U[M])) for M in range(1, 64))
+    div = all(U[2 * m] % U[m] == 0 for m in range(1, 64))
+    rep(f"  (P,Q)=({P},{Q}): d'Ocagne {doc}; 1/U_2M = Q^(M-1)(u(2M)-u(M)) {cob}; U_m | U_2m {div}")
+
+# ---------- 2. Theorem R ----------
+mp.dps = 3200
+def analyse(name, digits, tau, P=1, Q=-1, n0=5):
+    K = len(digits); n = [n0]
+    for d in digits: n.append(2 * n[-1] + d)
+    U = {m: lucas_U(m, P, Q) for m in set(n) | {m - 1 for m in n}}
+    rho = (P + sqrt(P * P - 4 * Q)) / 2
+    u = lambda m: Fr(U[m - 1], U[m])
+    D = [None] + [Fr(1, U[n[k]]) - tau * (u(n[k - 1]) - u(n[k])) for k in range(1, K + 1)]
+    pred_inactive = [k for k in range(1, K + 1) if digits[k - 1] == 0 and -Q ** (n[k - 1] - 1) == tau]
+    inactive = [k for k in range(1, K + 1) if D[k] == 0]
+    assert inactive == pred_inactive, (name, inactive, pred_inactive)
+    xi = sum(mpf(1) / U[m] for m in n[1:])
+    xit = xi - tau * (mpf(u(n0).numerator) / u(n0).denominator - 1 / rho)
+    active = [k for k in range(1, K + 1) if D[k] != 0]
+    rows = []
+    for i, J in enumerate(active[:-1]):
+        p = active[i + 1]
+        if p >= K - 1 or p - J < 2: continue
+        sJ = sum(D[1:J + 1], Fr(0))
+        err = abs(xit - mpf(sJ.numerator) / sJ.denominator)
+        w = float(-log(err) / log(mpf(sJ.denominator)))
+        xJ = sum(digits[J - i2] * 2.0 ** (-i2) for i2 in range(1, J + 1))      # x_J = sum_i d_{J+1-i} 2^-i
+        pred = 2 ** (p - J) / (1 + xJ)
+        rows.append((J, p - J - 1, round(pred, 3), round(w, 3)))
+    rep(f"  {name:34s} tau={tau:+d} (P,Q)=({P},{Q}) d={''.join(map(str, digits))}  rows(J,gap,w_pred,w_obs)={rows}")
+    return rows
+
+def fibword(K):
+    a, b = "0", "01"
+    while len(b) < K + 5: a, b = b, b + a
+    return [int(c) for c in b[:K]]
+TM = lambda K: [bin(i).count("1") % 2 for i in range(1, K + 1)]
+CH = lambda K: [int(c) for c in "".join(bin(i)[2:] for i in range(1, 99))[:K]]
+GM = lambda K: [1 - d for d in fibword(K)]
+random.seed(20261129); RND = [random.randint(0, 1) for _ in range(12)]
+EINF = ([1, 0] + [1, 1, 0] + [1, 1, 1, 0] + [1, 1, 1, 1, 0])[:14]
+SPARSE = [1 if j in (1, 4, 9) else 0 for j in range(1, 13)]
+rep("== 2. Theorem R: structural zeros of Delta_k exactly as predicted; observed exponents vs w_J = 2^(p-J)/(1+x_J)")
+K = 12
+for nm, dg in [("Thue-Morse", TM(K)), ("binary Champernowne", CH(K)), ("random (seed 20261129)", RND), ("Fibonacci word (has 00)", fibword(K))]:
+    analyse(nm, dg, +1)
+for nm, dg in [("golden-mean (no 00, 1-blocks<=2)", GM(K)), ("E_inf-type 1 0 11 0 111 0 ...", EINF)]:
+    analyse(nm, dg, -1)
+analyse("sparse (1 at squares): long 0-runs", SPARSE, +1)
+analyse("Thue-Morse, Pell", TM(K), +1, P=2, Q=-1)
+analyse("golden-mean, Pell", GM(K), -1, P=2, Q=-1)
+analyse("Thue-Morse, U(3,1)=F_2n", TM(K), -1, P=3, Q=1)
+analyse("golden-mean, U(3,1)=F_2n", GM(K), -1, P=3, Q=1)
+
+# ---------- 3. corridor values ----------
+mp.dps = 120
+rep("== 3. Corridor sums xi(theta) = sum_{k>=k0} 1/F_floor(theta 2^k), theta = 0.d1d2d3... (binary)")
+def corridor(digits, P=1, Q=-1):
+    n, tot, s = 0, mpf(0), []
+    for d in digits:
+        n = 2 * n + d
+        if n >= 1: tot += mpf(1) / lucas_U(n, P, Q)
+    return tot
+KK = 13
+for nm, dg, crit in [("Thue-Morse theta", TM(KK), "R(i): 100 i.o."), ("Champernowne theta", CH(KK), "R(i)"),
+                     ("golden-mean theta", GM(KK), "R(ii): 1-blocks <= 2"), ("Fibonacci-word theta", fibword(KK), "R(i)"),
+                     ("theta = 2/3 = 0.1010...", [1, 0] * 7, "R(ii) (and Thm B)"), ("theta = 3/8 (dyadic)", [0, 1, 1] + [0] * 11, "algebraic")]:
+    rep(f"  {nm:26s} xi = {nstr(corridor(dg), 30)}   [{crit}]")
+phi = (1 + sqrt(5)) / 2
+x38 = corridor([0, 1, 1] + [0] * 11)       # n: 0,1,3,6,...,3*2^11; omitted tail < phi^(-3*2^12) (negligible)
+rep(f"  check dyadic closed form: xi(3/8) - (1 + 1/2 + sqrt5/(phi^6-1)) = {nstr(x38 - (1 + mpf(1) / 2 + sqrt(5) / (phi ** 6 - 1)), 3)}")
+
+# ---------- 4. Theorem B / A / C (Mahler side, condensed) ----------
+mp.dps = 460
+s5 = sqrt(5)
+def F(n): return lucas_U(n, 1, -1)
+def L(n): return 2 * F(n - 1) + F(n) if n > 0 else 2
+rep("== 4. Mahler side")
+for (P, Q, nm) in [(1, -1, "Fibonacci"), (2, -1, "Pell"), (3, 1, "U(3,1)")]:
+    rho = (P + sqrt(P * P - 4 * Q)) / 2; sD = sqrt(P * P - 4 * Q)
+    for tn, td, K0 in [(1, 1, 1), (3, 1, 1), (5, 4, 3)]:
+        lhs = sum(mpf(1) / lucas_U(tn * 2 ** k // td, P, Q) for k in range(K0, 13))
+        al = rho ** (-mpf(tn) / td)
+        rep(f"  Thm B closed form {nm:9s} theta={tn}/{td}: residual {nstr(lhs - sD * al ** (2 ** K0) / (1 - al ** (2 ** K0)), 3)}")
+def thmA(a, b, c, N=13):
+    n0 = next(n for n in range(1, 50) if all(2 ** m - a * m - c >= 0 and F(2 ** m) + b != 0 for m in range(n, n + 6)))
+    t = lambda n: a * n + c
+    direct = sum(mpf(F(2 ** n - t(n))) / (F(2 ** n) + b) for n in range(n0, N + 1)) + phi ** (-t(N + 1)) / (1 - phi ** (-a))
+    T = phi ** (-t(n0)) / (1 - phi ** (-a))
+    E = lambda n, y: -s5 * b * phi ** (-t(n)) * y - (-1) ** t(n) * s5 * F(t(n)) * y ** 2
+    dec = T + sum(E(n, phi ** (-2 ** n)) / (1 + s5 * b * phi ** (-2 ** n) - phi ** (-2 ** (n + 1))) for n in range(n0, N + 1))
+    return direct, abs(direct - dec)
+for abc in [(1, 1, 0), (1, 0, 0), (2, 1, 0), (1, -2, 3), (3, 5, -1)]:
+    v, r = thmA(*abc)
+    rep(f"  Thm A (a,b,c)={abc}: S={nstr(v, 25)} |S-(T+Phi(alpha))|={nstr(r, 3)}")
+xs = [sum(mpf(1) / F(2 ** k + 1) for k in range(1, 14)), sum(mpf(1) / F(2 ** k + 2) for k in range(1, 14)),
+      sum(mpf(1) / L(2 ** k) for k in range(1, 14))]
+mons = [mpf(1)]
+for deg in (1, 2, 3):
+    for combo in combinations_with_replacement(range(3), deg):
+        v = mpf(1)
+        for i in combo: v *= xs[i]
+        mons.append(v)
+rep(f"  Thm C: integer relation among 20 monomials (deg<=3), tol 1e-440, |coeff|<=1e12: {pslq(mons, tol=mpf(10) ** (-440), maxcoeff=10 ** 12, maxsteps=10 ** 7)}")
+
+# ---------- 5. irrationality identity and the Q=+1 refinement ----------
+def s2(n): return bin(n).count("1")
+rep("== 5. Irrationality: G_J = n_{J+1} - sum_{c in E_J, c>=1} n_c equals the Legendre expression and grows")
+blk = []
+for a in range(1, 6): blk += [1] * a + [0]
+for nm, dg in [("E_inf-type", blk[:16]), ("golden-mean", [1 - int(c) for c in "0100101001001010"]),
+               ("all ones", [1] * 14), ("dyadic tail", [1, 1, 0, 1] + [0] * 10), ("Thue-Morse", TM(14))]:
+    n0 = 5; n = [n0]
+    for x in dg: n.append(2 * n[-1] + x)
+    G = []
+    for J in range(1, len(dg)):
+        GJ = n[J + 1] - sum(n[c] for c in [J] + [c for c in range(1, J) if dg[c] == 1])
+        leg = dg[J] + s2(n[J]) + 2 * n0 - s2(n0) + sum(n[c] for c in range(1, J) if dg[c] == 0)
+        assert GJ == leg
+        G.append(GJ)
+    rep(f"  {nm:12s} G_J = {G}")
+rep("== 6. Q=+1 (P=3), tau=-1, block ends: log_rho den(s_J)/n_J <= 3/2 x_J + 1/2 beta_J and exponent > 8/3-ish")
+for P in (3, 4):
+    U3 = [lucas_U(i, P, 1) for i in range(90)]
+    rep(f"  P={P}: U_(2M+1)=(U_(M+1)-U_M)(U_(M+1)+U_M): {all(U3[2*M+1] == (U3[M+1]-U3[M])*(U3[M+1]+U3[M]) for M in range(1, 44))};"
+        f" 1-U_2M=(U_(M+1)-U_M)(U_(M+1)-(P+1)U_M): {all(1-U3[2*M] == (U3[M+1]-U3[M])*(U3[M+1]-(P+1)*U3[M]) for M in range(1, 44))}")
+mp.dps = 12000
+for nm, dg in [("E_inf-type", blk[:13]), ("golden-mean", [1 - int(c) for c in "0100101001001"]), ("Thue-Morse", TM(13))]:
+    P, n0 = 3, 2; rho = (P + sqrt(P * P - 4)) / 2
+    n = [n0]
+    for x in dg: n.append(2 * n[-1] + x)
+    K = len(dg)
+    U = {m: lucas_U(m, P, 1) for m in set(n) | {m - 1 for m in n}}
+    u = lambda m: Fr(U[m - 1], U[m])
+    Dl = [None] + [Fr(1, U[n[k]]) + (u(n[k - 1]) - u(n[k])) for k in range(1, K + 1)]
+    xit = sum(mpf(1) / U[m] for m in n[1:]) + (mpf(u(n0).numerator) / u(n0).denominator - 1 / rho)
+    rows, s = [], Fr(0)
+    for J in range(1, K - 2):
+        s += Dl[J]
+        if dg[J - 1] == 1 and dg[J] == 0:
+            xJ = sum(dg[k - 1] * 2.0 ** (k - 1 - J) for k in range(1, J + 1))
+            bJ = sum(2.0 ** (k - 1 - J) for k in range(1, J + 1) if dg[k - 1] == 1 and (k == 1 or dg[k - 2] == 0))
+            err = abs(xit - mpf(s.numerator) / s.denominator)
+            rows.append((J, round(float(log(mpf(s.denominator)) / log(rho)) / n[J], 3), round(1.5 * xJ + 0.5 * bJ, 3),
+                         round(float(-log(err) / log(mpf(s.denominator))), 3)))
+    rep(f"  {nm:12s} (J, log_rho den/n_J, bound 3/2x+1/2beta, exponent) = {rows}")
+open("verify_output.txt", "w").write("\n".join(out) + "\n")
+\end{lstlisting}
+
+\end{document}
