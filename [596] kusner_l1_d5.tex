@@ -1,0 +1,364 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{pdftitle={Kusner’s conjecture in ℓ₁⁵: an independent proof by two-coordinate cut-cone linear programming}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\CUT}{\mathrm{CUT}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cP}{\mathcal{P}}
+\allowdisplaybreaks
+
+\begin{document}
+
+\title[Kusner's conjecture in $\ell_1^5$]{Kusner's conjecture in $\ell_1^5$:\\ an independent proof by two-coordinate cut-cone linear programming}
+\author{Research manuscript prepared for Keio}
+\date{December 5, 2026}
+
+\begin{abstract}
+Kusner asked whether every equilateral set in $\ell_1^d$ has at most $2d$ points. This was known for $d\le 4$ (Bandelt--Chepoi--Laurent for $d\le3$, Koolen--Laurent--Schrijver for $d=4$). Very recently Gallinger announced proofs for $d=5$ and $d=6$ by an analytic argument based on terminal clipping and reciprocally weighted coordinate energies. We give an independent, computer-assisted proof of $e(\ell_1^5)=10$ by a different method. Summing all coordinate distances shows that the coordinate \emph{traces} $\tr_k=\frac1N\sum_{i<j}|x_i^{(k)}-x_j^{(k)}|$ of an $N$-point unit equilateral set add up to $(N-1)/2$. A single coordinate is controlled by a linear program over the cut cone whose value $\tau(N)$ satisfies $\tau(5)=\frac45$, $\tau(7)=\frac67$, $\tau(9)=\frac{26}{27}$; small rational dual certificates for these values give a half-page proof of $e(\ell_1^d)=2d$ for $d\le4$, but $\tau(11)=\frac{261}{253}>1$. For $d=5$ we bound the traces of \emph{pairs} of coordinates by a cut-cone linear program $T_2(\sigma)$ that depends only on the relative order $\sigma\in S_{11}$ of the two coordinates, and combine it with a counting argument on the positions of coordinate extremes. It suffices that $T_2(\sigma)\le 2.0185$ for all $\sigma$, that $T_2(\sigma)\le 1.83$ when the two coordinates share an extreme point, and that $T_2(\sigma)\le 1.9565$ when an extreme point of one coordinate is second or second-to-last in the other. We establish these bounds by a branch-and-bound search over partial orders in which every pruning step is justified by a dual vector verified in exact integer arithmetic, so that the correctness of the proof does not depend on the linear-programming solver. All $105\,784$ certificates are stored and are re-checked in about fifteen seconds by a short program that uses integer arithmetic only, and the search was repeated by an independent program without any symmetry reduction. Exact primal solutions show that the three maxima lie in $[\frac{111}{55},2.0185]$, $[\frac{28403}{16225},1.83]$ and $[\frac{43}{22},1.9565]$; in particular the maximum of $T_2$ exceeds $2$, so the case distinction cannot be avoided.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+A set $X$ in a normed space is \emph{equilateral} if all distances between distinct points of $X$ are equal. For $d\ge1$ let $\ell_1^d$ be $\R^d$ with the norm $\|x\|_1=\sum_{k=1}^d|x^{(k)}|$, and let $e(\ell_1^d)$ be the largest size of an equilateral set in $\ell_1^d$. The $2d$ points $\pm\frac12 e_k$ ($1\le k\le d$) are pairwise at distance $1$, so $e(\ell_1^d)\ge 2d$.
+
+\medskip
+\noindent\textbf{Kusner's conjecture} (recorded by Guy \cite{Guy}). \emph{For every $d\ge1$, $e(\ell_1^d)=2d$.}
+\medskip
+
+Bandelt, Chepoi and Laurent \cite{BCL} proved the conjecture for $d\le3$, and Koolen, Laurent and Schrijver \cite{KLS} proved it for $d=4$, by reformulating it in terms of nested families of cuts and carrying out a careful combinatorial case analysis. For general $d$ the best upper bound is $e(\ell_1^d)=O(d\log d)$, due to Alon and Pudl\'ak \cite{AP}. The analogous conjecture $e(\ell_p^d)=d+1$ for $1<p<\infty$ is false for $1<p<2$ (Swanepoel \cite{Sw}) and for $p>4$ (Chalmers \cite{Ch}, Xiong \cite{Xi}), and was proved for $2\le p\le4$ by Ge, Xu and Zhou \cite{GXZ}.
+
+In September 2026 Gallinger \cite{Ga} posted a proof of $e(\ell_1^5)=10$ and $e(\ell_1^6)=12$. His argument clips the two extreme values of every coordinate, which turns a $(2d+1)$-point unit equilateral set into a ``star metric'' $\|y_i-y_k\|_1=r_i+r_k$, weights the points by $1/r_i$, and bounds the resulting coordinate energies by Dirichlet-type test-function estimates; it reduces the problem to the exclusion of a two-parameter scalar region and is reported to be formalized in Lean. We learned of \cite{Ga} only after the method described here had been developed and the main computation had been completed. The purpose of this paper is to give an \emph{independent} proof of the case $d=5$ by an entirely different method, so that this case no longer rests on a single argument.
+
+\begin{theorem}\label{thm:main}
+$e(\ell_1^5)=10$.
+\end{theorem}
+
+\subsection*{Method}
+Let $x_0,\dots,x_{N-1}\in\R^d$ be a unit equilateral set. Each coordinate $k$ is a line metric, and ordering the points along coordinate $k$ writes it as a nonnegative combination of nested cut semimetrics. The total distance $\binom N2$ is shared among the coordinates, which gives the \emph{trace identity} (Lemma~\ref{lem:trace})
+\[ \sum_{k=1}^d \tr_k=\frac{N-1}{2},\qquad \tr_k:=\frac1N\sum_{i<j}\bigl|x_i^{(k)}-x_j^{(k)}\bigr|. \]
+\begin{itemize}[leftmargin=2em]
+\item \emph{One coordinate.} The metric of all other coordinates lies in the cut cone, so $\tr_k$ is at most the value $\tau(N)$ of a linear program (Section~\ref{sec:one}). Explicit rational dual certificates show $\tau(5)\le\frac45$, $\tau(7)\le\frac67$ and $\tau(9)\le\frac{26}{27}$ (these are the exact values), and $N-1\le 2d\,\tau(N)$ yields a short new proof of Kusner's conjecture for $d\le4$ (Theorem~\ref{thm:small}). For $N=11$, however, $\tau(11)=\frac{261}{253}>1$.
+\item \emph{Two coordinates.} For two coordinates $k,l$ the sum $\tr_k+\tr_l$ is at most the value $T_2(\sigma)$ of a cut-cone linear program that depends only on the relative order $\sigma$ of the points in the two coordinates (Section~\ref{sec:two}). The maximum of $T_2$ over $S_{11}$ is at least $\frac{111}{55}>2$ (Remark~\ref{rem:true}), so averaging over the $10$ pairs is not enough. However, if $11$ points existed in $\ell_1^5$, then either two coordinates share an extreme point, or at least three pairs of coordinates have an extreme point of one coordinate in the second or second-to-last position of the other (Proposition~\ref{prop:counting}). Both situations force a smaller value of $T_2$.
+\item \emph{Certified computation.} The three required bounds are proved by a branch-and-bound over partial orders. A node is closed only by a dual vector that is checked in exact integer arithmetic (Section~\ref{sec:comp}); the LP solver serves only to find candidate dual vectors. The certificates are stored, and a separate program that uses no LP solver re-checks the whole search tree.
+\end{itemize}
+
+The two proofs of Theorem~\ref{thm:main} have little in common: \cite{Ga} uses clipping, non-uniform weights and analytic test functions for single coordinates, whereas we use no clipping, uniform weights, the full cut cone and the interaction between \emph{two} coordinates. Our single-coordinate bound alone fails for $d=5$; conversely the clipping of \cite{Ga} is what makes single-coordinate estimates sufficient there. Section~\ref{sec:remarks} contains further comparisons and some limitations.
+
+\section{Preliminaries}\label{sec:prelim}
+
+Fix $N\ge3$ and let $V=\{0,1,\dots,N-1\}$ and $E=\{\{i,j\}:i\ne j\in V\}$. Vectors in $\R^E$ are written $y=(y_{ij})$. For $S\subseteq V$ let $\delta_S\in\R^E$ be the \emph{cut semimetric}: $\delta_S(ij)=1$ if $|S\cap\{i,j\}|=1$ and $0$ otherwise. Note $\delta_S=\delta_{V\setminus S}$. A \emph{cut} is a set $S$ with $\emptyset\ne S\subsetneq V$; there are $2^{N-1}-1$ distinct cut semimetrics. The \emph{cut cone} (see \cite{DL}) is
+\[ \CUT_N=\Bigl\{\sum_S\lambda_S\delta_S:\lambda_S\ge0\Bigr\}. \]
+Let $\one\in\R^E$ be the all-ones vector, $\ip yz=\sum_{ij}y_{ij}z_{ij}$, and
+\[ c(s)=\frac{s(N-s)}{N}\qquad(0\le s\le N),\qquad\text{so that}\qquad \ip{\delta_S}{\one}=|S|(N-|S|)=N\,c(|S|). \]
+
+An \emph{order} of $V$ is a sequence $\sigma=(\sigma_0,\dots,\sigma_{N-1})$ listing every element of $V$ once; we identify orders with permutations, $\sigma(t)=\sigma_t$. Its \emph{prefix sets} are $P_t(\sigma)=\{\sigma_0,\dots,\sigma_{t-1}\}$ for $1\le t\le N-1$. For the identity order $\iota$ we write $[t]=P_t(\iota)=\{0,\dots,t-1\}$.
+
+\begin{lemma}[line metrics]\label{lem:line}
+Let $f:V\to\R$ and let $\sigma$ be an order with $f(\sigma_0)\le f(\sigma_1)\le\dots\le f(\sigma_{N-1})$. Put $g_t=f(\sigma_t)-f(\sigma_{t-1})\ge0$ for $1\le t\le N-1$. Then $|f(i)-f(j)|=\sum_{t=1}^{N-1}g_t\,\delta_{P_t(\sigma)}(ij)$ for all $i,j\in V$, and
+\[ \frac1N\sum_{i<j}|f(i)-f(j)|=\sum_{t=1}^{N-1}c(t)\,g_t . \]
+\end{lemma}
+
+\begin{proof}
+If $i=\sigma_a$ and $j=\sigma_b$ with $a<b$, then $|f(i)-f(j)|=\sum_{a<t\le b}g_t$, and $P_t(\sigma)$ separates $i$ and $j$ exactly when $a<t\le b$. Summing over pairs, gap $g_t$ is counted $|P_t(\sigma)|\,(N-|P_t(\sigma)|)=t(N-t)$ times.
+\end{proof}
+
+\subsection*{Setting}
+Throughout, $x_0,\dots,x_{N-1}\in\R^d$ is a \emph{unit equilateral set}: $\|x_i-x_j\|_1=1$ for $i\ne j$. (Any equilateral set can be scaled to this.) For every coordinate $k\in\{1,\dots,d\}$ fix an order $\pi_k$ of $V$ with $x^{(k)}_{\pi_k(0)}\le\dots\le x^{(k)}_{\pi_k(N-1)}$ (ties broken arbitrarily), and let $g_{k,t}=x^{(k)}_{\pi_k(t)}-x^{(k)}_{\pi_k(t-1)}\ge0$. By Lemma~\ref{lem:line},
+\begin{equation}\label{eq:decomp}
+\one=\sum_{k=1}^d m_k,\qquad m_k:=\sum_{t=1}^{N-1}g_{k,t}\,\delta_{P_t(\pi_k)},
+\end{equation}
+where $m_k(ij)=|x_i^{(k)}-x_j^{(k)}|$. The points $\pi_k(0)$ and $\pi_k(N-1)$ are the \emph{extreme points} of coordinate $k$, and $\pi_k(t)$ is the point in \emph{position} $t$ of coordinate $k$. The \emph{trace} of coordinate $k$ is
+\[ \tr_k=\frac1N\sum_{i<j}m_k(ij)=\sum_{t=1}^{N-1}c(t)\,g_{k,t}. \]
+
+\begin{lemma}[trace identity]\label{lem:trace}
+$\displaystyle\sum_{k=1}^d\tr_k=\frac{N-1}{2}$.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:decomp}, $\sum_k\sum_{i<j}m_k(ij)=\sum_{i<j}1=\binom N2$. Divide by $N$.
+\end{proof}
+
+\begin{remark}
+Lemma~\ref{lem:trace} is the trace of an operator identity: with $\Pi$ the projection onto $\one^\perp\subset\R^V$ and $w_{k,t}=\Pi\one_{P_t(\pi_k)}$, \eqref{eq:decomp} is equivalent to $\sum_k\sum_t g_{k,t}\,w_{k,t}w_{k,t}^{\!\top}=\frac12\Pi$, a tight-frame decomposition, and $\tr_k$ is the trace of the $k$-th summand. The weighted energy identity of \cite[Prop.~3.2]{Ga} is the analogous statement for the clipped star metric. We only use the scalar identity together with the cut cone.
+\end{remark}
+
+\section{One coordinate: a short proof for \texorpdfstring{$d\le4$}{d <= 4}}\label{sec:one}
+
+\begin{definition}
+$\tau(N)=\sup\Bigl\{\sum_{t=1}^{N-1}c(t)g_t:\ g\in\R_{\ge0}^{N-1},\ \one-\sum_{t=1}^{N-1}g_t\delta_{[t]}\in\CUT_N\Bigr\}$.
+\end{definition}
+
+\begin{lemma}\label{lem:one}
+In the setting of Section~\ref{sec:prelim}, $\tr_k\le\tau(N)$ for every $k$. Consequently, if a unit equilateral set of $N$ points exists in $\ell_1^d$, then $N-1\le 2d\,\tau(N)$.
+\end{lemma}
+
+\begin{proof}
+Relabel the points so that $\pi_k=\iota$. By \eqref{eq:decomp}, $\one-\sum_tg_{k,t}\delta_{[t]}=\sum_{l\ne k}m_l$, and each $m_l$ is a nonnegative combination of cut semimetrics. Hence $(g_{k,t})_t$ is feasible and $\tr_k=\sum_tc(t)g_{k,t}\le\tau(N)$. Now sum over $k$ and use Lemma~\ref{lem:trace}.
+\end{proof}
+
+\begin{lemma}[dual certificates]\label{lem:dual1}
+Let $y\in\R^E$ satisfy $\ip{\delta_S}{y}\ge0$ for every cut $S$ and $\ip{\delta_{[t]}}{y}\ge c(t)$ for $1\le t\le N-1$. Then $\tau(N)\le\ip{\one}{y}$.
+\end{lemma}
+
+\begin{proof}
+If $g\ge0$ and $\one-\sum_tg_t\delta_{[t]}=\sum_S\lambda_S\delta_S$ with $\lambda\ge0$, then
+\[ \ip{\one}{y}=\sum_tg_t\ip{\delta_{[t]}}{y}+\sum_S\lambda_S\ip{\delta_S}{y}\ge\sum_tc(t)g_t. \qedhere \]
+\end{proof}
+
+\begin{proposition}\label{prop:tau}
+$\tau(5)\le\frac45$, $\tau(7)\le\frac67$ and $\tau(9)\le\frac{26}{27}$. In all three cases equality holds.
+\end{proposition}
+
+\begin{proof}
+For $N=5,7,9$ let $y_{ij}=Y_{ij}/D$ with the symmetric integer matrices $Y$ and denominators $D=5,7,27$ below (rows and columns indexed by $0,\dots,N-1$):
+\[
+\tfrac{1}{5}\!\begin{pmatrix}
+0&-1&0&2&3\\ -1&0&-1&0&2\\ 0&-1&0&0&1\\ 2&0&0&0&-2\\ 3&2&1&-2&0
+\end{pmatrix}\!,\quad
+\tfrac{1}{7}\!\begin{pmatrix}
+0&-2&0&0&1&3&4\\ -2&0&-1&0&0&0&3\\ 0&-1&0&0&0&0&1\\ 0&0&0&0&0&0&0\\ 1&0&0&0&0&-1&0\\ 3&0&0&0&-1&0&-2\\ 4&3&1&0&0&-2&0
+\end{pmatrix}\!,
+\]
+\[
+\tfrac{1}{27}\begin{pmatrix}
+0&-9&-4&-1&0&2&4&11&21\\ -9&0&-1&-1&0&0&1&0&10\\ -4&-1&0&-1&0&1&2&1&4\\ -1&-1&-1&0&0&0&1&0&2\\ 0&0&0&0&0&0&0&0&0\\ 2&0&1&0&0&0&-1&-1&-1\\ 4&1&2&1&0&-1&0&-2&-3\\ 11&0&1&0&0&-1&-2&0&-9\\ 21&10&4&2&0&-1&-3&-9&0
+\end{pmatrix}.
+\]
+The sums of the entries above the diagonal are $\frac45$, $\frac67$ and $\frac{26}{27}$. One checks that $\ip{\delta_S}{y}\ge0$ for all $15$, $63$ and $255$ cuts respectively, and that $\ip{\delta_{[t]}}{y}\ge c(t)$ for all $t$. (For instance, for $N=7$ and $t=1$: $\ip{\delta_{\{0\}}}{y}=\frac17(-2+0+0+1+3+4)=\frac67=c(1)$.) For $N=5$ these checks are easily done by hand; for $N=7$ and $N=9$ ($63$ and $255$ cuts) they are performed in exact arithmetic by the script \texttt{single\_chain\_certificates.py}. Lemma~\ref{lem:dual1} gives the upper bounds. For the equalities, which are not needed below, the script \texttt{exact\_lower\_bounds.py} computes an optimal basic solution $(g,\lambda)$ of the linear program numerically, recomputes it in exact rational arithmetic from its support, and checks exactly that it is nonnegative and feasible; its objective value is $\frac45$, $\frac67$ and $\frac{26}{27}$, respectively.
+\end{proof}
+
+\begin{theorem}\label{thm:small}
+$e(\ell_1^d)=2d$ for $d=2,3,4$.
+\end{theorem}
+
+\begin{proof}
+If $e(\ell_1^d)>2d$, there is a unit equilateral set of $N=2d+1$ points, and Lemma~\ref{lem:one} gives $2d=N-1\le2d\,\tau(N)$, that is $\tau(2d+1)\ge1$. This contradicts Proposition~\ref{prop:tau}.
+\end{proof}
+
+\begin{remark}\label{rem:tau11}
+The linear program defining $\tau(N)$ has $\binom N2$ equality constraints and $2^{N-1}+N-2$ variables. Solving it numerically and rounding the dual gives an exactly verified certificate showing $\tau(11)\le\frac{261}{253}$, and an exactly verified primal solution, obtained as in the proof of Proposition~\ref{prop:tau}, shows $\tau(11)\ge\frac{261}{253}$. Thus $\tau(11)=\frac{261}{253}=1.0316\ldots$, and since this exceeds $1$, Lemma~\ref{lem:one} alone does not exclude $11$ points in $\ell_1^5$. Numerically $\tau(13)\approx1.0858$ and $\tau(15)\approx1.1326$; the slow growth of $\tau(N)$ is consistent with the $O(d\log d)$ bound of \cite{AP}.
+\end{remark}
+
+\section{Two coordinates}\label{sec:two}
+
+\begin{definition}
+For an order $\sigma$ of $V$ let
+\[ T_2(\sigma)=\sup\Bigl\{\sum_{t=1}^{N-1}c(t)(g_t+h_t):\ g,h\in\R_{\ge0}^{N-1},\ \one-\sum_tg_t\delta_{[t]}-\sum_th_t\delta_{P_t(\sigma)}\in\CUT_N\Bigr\}. \]
+\end{definition}
+
+For two coordinates $k\ne l$ of the setting of Section~\ref{sec:prelim}, relabel the points by their positions in coordinate $k$, so that $\pi_k=\iota$; the \emph{relative order} of $(k,l)$ is then $\sigma_{kl}:=\pi_l$. In other words, $(\sigma_{kl})_t$ is the position in coordinate $k$ of the point in position $t$ of coordinate $l$.
+
+\begin{lemma}\label{lem:two}
+$\tr_k+\tr_l\le T_2(\sigma_{kl})$ for all $k\ne l$.
+\end{lemma}
+
+\begin{proof}
+After the relabelling, $\one-\sum_tg_{k,t}\delta_{[t]}-\sum_tg_{l,t}\delta_{P_t(\sigma_{kl})}=\sum_{j\ne k,l}m_j\in\CUT_N$.
+\end{proof}
+
+\begin{lemma}[certificates for families of orders]\label{lem:dual2}
+Let $\cP$ be a set of cuts and let $y\in\R^E$ satisfy
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+\item $\ip{\delta_S}{y}\ge0$ for every cut $S$;
+\item $\ip{\delta_{[t]}}{y}\ge c(t)$ for $1\le t\le N-1$;
+\item $\ip{\delta_S}{y}\ge c(|S|)$ for every $S\in\cP$.
+\end{enumerate}
+Then $T_2(\sigma)\le\ip{\one}{y}$ for every order $\sigma$ with $P_t(\sigma)\in\cP$ for all $1\le t\le N-1$.
+\end{lemma}
+
+\begin{proof}
+Let $g,h\ge0$ and $\lambda\ge0$ with $\one=\sum_tg_t\delta_{[t]}+\sum_th_t\delta_{P_t(\sigma)}+\sum_S\lambda_S\delta_S$. Pairing with $y$ and using (a), (b) and (c) (note $|P_t(\sigma)|=t$) gives $\ip{\one}{y}\ge\sum_tc(t)g_t+\sum_tc(t)h_t$.
+\end{proof}
+
+\begin{lemma}[symmetries]\label{lem:sym}
+For an order $\sigma$ define the orders $\bar\sigma$, $\sigma^*$ and $\sigma^{-1}$ by $\bar\sigma_t=\sigma_{N-1-t}$, $\sigma^*_t=N-1-\sigma_t$, and $\sigma^{-1}$ the inverse permutation. Then $T_2(\sigma)=T_2(\bar\sigma)=T_2(\sigma^*)=T_2(\sigma^{-1})$.
+\end{lemma}
+
+\begin{proof}
+(i) $P_t(\bar\sigma)=V\setminus P_{N-t}(\sigma)$, so $\delta_{P_t(\bar\sigma)}=\delta_{P_{N-t}(\sigma)}$; since $c(t)=c(N-t)$, the substitution $h_t\leftrightarrow h_{N-t}$ maps the feasible sets onto each other and preserves the objective.
+(ii) Let $\varphi(i)=N-1-i$, acting on $\R^E$ by permuting coordinates. It fixes $\one$ and $\CUT_N$, maps $\delta_{[t]}$ to $\delta_{V\setminus[N-t]}=\delta_{[N-t]}$, and maps $\delta_{P_t(\sigma)}$ to $\delta_{P_t(\sigma^*)}$. Hence $(g_t,h_t)\mapsto(g_{N-t},h_t)$ maps feasible points for $\sigma$ to feasible points for $\sigma^*$ with the same objective.
+(iii) Relabel every point $\sigma_t$ as $t$. This maps $\delta_{P_t(\sigma)}$ to $\delta_{[t]}$ and $\delta_{[t]}$ to $\delta_{P_t(\sigma^{-1})}$, and the substitution $(g,h)\mapsto(h,g)$ finishes the argument.
+\end{proof}
+
+Since $\sigma_{kl}=\pi_k^{-1}\circ\pi_l$ in the original labelling, $\sigma_{lk}=\sigma_{kl}^{-1}$, and Lemma~\ref{lem:sym}(iii) says that $T_2(\sigma_{kl})=T_2(\sigma_{lk})$. So $T_2(\sigma_{kl})$ is a function of the unordered pair $\{k,l\}$.
+
+\section{The case \texorpdfstring{$d=5$}{d = 5}: reduction to three bounds}\label{sec:counting}
+
+From now on $N=11$, so $V=\{0,\dots,10\}$. Define the classes of orders
+\begin{align*}
+\cA&=\bigl\{\sigma:\ \{\sigma_0,\sigma_{10}\}\cap\{0,10\}\ne\emptyset\bigr\},\\
+\cB&=\bigl\{\sigma:\ \{\sigma_1,\sigma_9\}\cap\{0,10\}\ne\emptyset\ \text{ or }\ \{\sigma_0,\sigma_{10}\}\cap\{1,9\}\ne\emptyset\bigr\},
+\end{align*}
+and the maxima
+\[ M=\max_{\sigma}T_2(\sigma),\qquad M_\cA=\max_{\sigma\in\cA}T_2(\sigma),\qquad M_\cB=\max_{\sigma\in\cB}T_2(\sigma), \]
+taken over finitely many linear programs, each with a finite optimum. (If $(g,h)$ is feasible for $T_2(\sigma)$, then $g$ is feasible for $\tau(11)$, because $\one-\sum_tg_t\delta_{[t]}$ is the sum of $\sum_th_t\delta_{P_t(\sigma)}$ and an element of $\CUT_{11}$; likewise $h$ is feasible for $\tau(11)$ after relabelling every point $\sigma_t$ as $t$. Hence $T_2(\sigma)\le2\tau(11)$.) In words, $\sigma_{kl}\in\cA$ means that some point is an extreme point of both coordinates $k$ and $l$. Also $\sigma_{kl}\in\cB$ means that an extreme point of one of the two coordinates occupies position $1$ or $9$ of the other. Both classes are closed under the three symmetries of Lemma~\ref{lem:sym}.
+
+\begin{proposition}\label{prop:counting}
+If $M_\cA+9M<20$ and $3M_\cB+7M<20$, then there is no unit equilateral set of $11$ points in $\ell_1^5$.
+\end{proposition}
+
+\begin{proof}
+Suppose $x_0,\dots,x_{10}$ is one, with orders $\pi_1,\dots,\pi_5$ as in Section~\ref{sec:prelim}. By Lemma~\ref{lem:trace}, $\sum_k\tr_k=5$. Every coordinate lies in exactly $4$ of the $10$ pairs $\{k,l\}$, so
+\begin{equation}\label{eq:pairsum}
+\sum_{\{k,l\}}\bigl(\tr_k+\tr_l\bigr)=4\cdot5=20,
+\end{equation}
+and by Lemma~\ref{lem:two} each summand is at most $T_2(\sigma_{kl})\le M$.
+
+\emph{Case A: some point $p$ is an extreme point of two coordinates $k\ne l$.} In the labelling by positions in coordinate $k$, the label of $p$ is $0$ or $10$, and $p$ occupies position $0$ or $10$ of coordinate $l$. Hence $\sigma_{kl}\in\cA$, and \eqref{eq:pairsum} gives $20\le M_\cA+9M$, a contradiction.
+
+\emph{Case B: no point is an extreme point of two coordinates.} The $5$ coordinates have $10$ extreme points, which are then pairwise distinct, so exactly one point $z$ is an extreme point of no coordinate. Fix a coordinate $k$. The points in positions $1$ and $9$ of coordinate $k$ are distinct, and neither is an extreme point of coordinate $k$. At most one of them is $z$, so the other is an extreme point of some coordinate $l\ne k$. In the labelling by positions in coordinate $k$, this point has label $1$ or $9$ and occupies position $0$ or $10$ of coordinate $l$, so $\sigma_{kl}\in\cB$. Call such a pair $\{k,l\}$ \emph{special}. Every coordinate lies in at least one special pair, and covering $5$ vertices by edges needs at least $3$ edges, so there are $s\ge3$ special pairs. Since $M_\cB\le M$, \eqref{eq:pairsum} gives
+\[ 20\le s\,M_\cB+(10-s)M\le 3M_\cB+7M, \]
+a contradiction.
+\end{proof}
+
+\begin{theorem}[certified computation]\label{thm:comp}
+\[ M\le\frac{4037}{2000}=2.0185,\qquad M_\cA\le\frac{183}{100}=1.83,\qquad M_\cB\le\frac{3913}{2000}=1.9565. \]
+\end{theorem}
+
+The proof is the computation described in Section~\ref{sec:comp}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By Theorem~\ref{thm:comp},
+\[ M_\cA+9M\le\frac{3660+36333}{2000}=\frac{39993}{2000}<20,\qquad 3M_\cB+7M\le\frac{11739+28259}{2000}=\frac{39998}{2000}<20. \]
+By Proposition~\ref{prop:counting} there is no unit equilateral set of $11$ points in $\ell_1^5$. Every equilateral set with more than $10$ points contains one with exactly $11$ points, which can be scaled to unit distance, so $e(\ell_1^5)\le10$. The points $\pm\frac12e_k$ give $e(\ell_1^5)\ge10$.
+\end{proof}
+
+\begin{remark}\label{rem:true}
+The bounds of Theorem~\ref{thm:comp} are close to the truth. Exact rational feasible solutions of the linear programs, computed as in the proof of Proposition~\ref{prop:tau}, show
+\begin{align*}
+\sigma^{(1)}&=(4,9,1,6,10,7,3,0,2,8,5), & T_2(\sigma^{(1)})&\ge\tfrac{111}{55}=2.01818\ldots,\\
+\sigma^{(2)}&=(0,7,9,5,8,3,10,1,4,2,6)\in\cA, & T_2(\sigma^{(2)})&\ge\tfrac{28403}{16225}=1.75057\ldots,\\
+\sigma^{(3)}&=(6,0,9,7,8,4,2,10,3,1,5)\in\cB, & T_2(\sigma^{(3)})&\ge\tfrac{43}{22}=1.95454\ldots.
+\end{align*}
+Hence
+\[ \tfrac{111}{55}\le M\le\tfrac{4037}{2000},\qquad \tfrac{28403}{16225}\le M_\cA\le\tfrac{183}{100},\qquad \tfrac{43}{22}\le M_\cB\le\tfrac{3913}{2000}. \]
+In particular $M>2$, so the averaging argument \eqref{eq:pairsum} fails without the case distinction. The sanity runs of Section~\ref{sec:sanity} indicate that the three lower bounds are the true maxima. If so, then $M_\cA+9M=\frac{323108}{16225}\approx19.914$ and $3M_\cB+7M=\frac{2199}{110}\approx19.991$, so Case~B is tight to within $0.05$ percent.
+\end{remark}
+
+\section{The certified computation}\label{sec:comp}
+
+\subsection{Partial orders and their certificates}\label{sec:nodes}
+A \emph{node} is a pair $\nu=(F,R)$ of disjoint sequences $F=(f_0,\dots,f_{a-1})$ and $R=(r_0,\dots,r_{b-1})$ of elements of $V$ with $a+b\le N-1$. Its \emph{completions} are the orders $\sigma$ with $\sigma_t=f_t$ for $t<a$ and $\sigma_{N-1-t}=r_t$ for $t<b$. Let $U=V\setminus(F\cup R)$, write $F_{<t}=\{f_0,\dots,f_{t-1}\}$ and $R_{<t}=\{r_0,\dots,r_{t-1}\}$, and put
+\[ \cP(\nu)=\{F_{<t}:1\le t\le a\}\cup\{V\setminus R_{<t}:1\le t\le b\}\cup\{F_{<a}\cup W:\ \emptyset\ne W\subsetneq U\}, \]
+with the empty set and $V$ discarded. Every prefix set of every completion lies in $\cP(\nu)$: the prefix sets of size at most $a$ are the $F_{<t}$, those of size at least $N-b$ are the $V\setminus R_{<t}$, and the others have the form $F_{<a}\cup W$ with $\emptyset\ne W\subsetneq U$. By Lemma~\ref{lem:dual2}, a vector $y$ satisfying (a), (b) and (c) for $\cP=\cP(\nu)$ bounds $T_2$ on all completions of $\nu$. When $a+b=N-1$ the node has a single completion $\sigma$, and $\cP(\nu)$ is exactly the set of prefix sets of $\sigma$.
+
+\subsection{Exact verification}\label{sec:exact}
+Candidate vectors $y$ are dual optimal solutions of the linear program obtained from $T_2$ by giving every cut in $\cP(\nu)$ the objective coefficient $c(|S|)$; its optimal value is the best bound that Lemma~\ref{lem:dual2} can give for the family $\cP(\nu)$. These are computed in floating point with the HiGHS solver \cite{HiGHS}. A candidate is accepted only after the following exact test. Candidates with an entry of absolute value above $2^9$ are rejected. For a scale $k\in\{10,13,16,20,24,28,34,40\}$ let $Y=\lceil 2^{k}y\rceil+\one\in\Z^E$, the ceiling taken entrywise, and check the integer inequalities
+\begin{align*}
+11\ip{\delta_S}{Y}&\ge|S|(11-|S|)\,2^{k} &&\text{for } S\in\cP(\nu)\cup\{[1],\dots,[10]\},\\
+\ip{\delta_S}{Y}&\ge0 &&\text{for all $1023$ cuts } S,\\
+q\ip{\one}{Y}&\le p\,2^{k},
+\end{align*}
+where $p/q$ is the target value. They state precisely that $2^{-k}Y$ satisfies (a), (b) and (c) of Lemma~\ref{lem:dual2} and has $\ip{\one}{2^{-k}Y}\le p/q$. The first scale that passes is used; most certificates need only $k=10$ or $k=13$, and the largest scale that occurred is $k=28$. All integers that occur are below $2^{60}$ in absolute value, so the $64$-bit integer arithmetic is exact (the last inequality is evaluated with unbounded integers). Thus the floating-point solver only proposes certificates. A wrong or inaccurate LP solution can make a certificate fail, which only causes further branching. It cannot produce a false bound.
+
+\subsection{The search}
+Starting from a list of root nodes, a depth-first search processes each node $\nu$. If the floating-point value of the linear program of $\nu$ is at least $10^{-7}$ below the target and the resulting candidate passes the exact test, the node is closed. Otherwise, if $a+b<N-1$, the node is split according to the next element of $F$ (if $a\le b$) or of $R$ (if $a>b$); the completions of the children partition those of $\nu$. If $a+b=N-1$, the node is a single order that could not be certified, and it is reported as a \emph{violation}. (A violation need not have value above the target; it only means that no certificate was found.) Every order of the class is equivalent under the symmetries of Lemma~\ref{lem:sym} to a completion of some root, as explained next, and is therefore either covered by a closed node or reported.
+
+\emph{Roots.} For $M$ we use the three nontrivial symmetries $\sigma\mapsto\bar\sigma,\sigma^*,\bar\sigma^*$ of Lemma~\ref{lem:sym}, which act on the pair $(\sigma_0,\sigma_{10})$ by $(x,y)\mapsto(y,x),(10-x,10-y),(10-y,10-x)$. Every order is equivalent to one whose pair $(\sigma_0,\sigma_{10})$ is the lexicographically smallest element of its orbit; there are $30$ such canonical pairs, and every order with a canonical pair is a completion of exactly one of the $2160$ roots $F=(x,u)$, $R=(y,v)$ with $(x,y)$ canonical. For $M_\cA$, every $\sigma\in\cA$ is equivalent under $\bar{\ }$ and ${}^*$ to an order with $\sigma_0=0$, and every such order is a completion of exactly one of the $720$ roots $F=(0,u)$, $R=(y,v)$. For $M_\cB$, every $\sigma\in\cB$ is equivalent under $\bar{\ }$, ${}^*$ and ${}^{-1}$ to an order with $\sigma_1=0$. Indeed, $\sigma_1=10$, $\sigma_9=0$ and $\sigma_9=10$ are handled by ${}^*$ and $\bar{\ }$. If $\sigma_0=1$, then $\sigma^{-1}$ has $0$ in position $1$. If $\sigma_0=9$, then $\sigma^{-1}$ has $0$ in position $9$. The cases $\sigma_{10}\in\{1,9\}$ reduce to these by $\bar{\ }$. Every order with $\sigma_1=0$ is a completion of exactly one of the $720$ roots $F=(x,0)$, $R=(y,v)$. In the programs the classes $\cA$ and $\cB$ are called \texttt{B0} and \texttt{B1}.
+
+\subsection{Results}
+Table~\ref{tab:runs} lists the runs. No violation occurred, which proves Theorem~\ref{thm:comp}.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}clrrrrr@{}}
+\toprule
+program & class (target) & roots & nodes & certificates & violations & time (s)\\
+\midrule
+I & $M$ ($4037/2000$) & 2160 & 63\,624 & 52\,498 & 0 & 94\\
+ & $\cA$ ($183/100$) & 720 & 22\,551 & 18\,789 & 0 & 40\\
+ & $\cB$ ($3913/2000$) & 720 & 42\,965 & 34\,497 & 0 & 59\\
+\midrule
+II & $M$ ($4037/2000$) & 990 & 230\,748 & 189\,832 & 0 & 599\\
+ & $\cA$ ($183/100$) & 40 & 91\,957 & 76\,280 & 0 & 303\\
+ & $\cB$ ($3913/2000$) & 400 & 241\,400 & 195\,994 & 0 & 562\\
+\bottomrule
+\end{tabular}
+\medskip
+\caption{Certified branch-and-bound runs on 4 cores (wall-clock times). Program I is \texttt{certify\_pairs.py}, program II is \texttt{verify\_pairs\_independent.py}. Program II uses no symmetry reduction: for $M$ its roots are all $990$ nodes $F=(x,u)$, $R=(y)$; for $\cA$ and $\cB$ it enumerates all $4$, respectively $8$, defining conditions of the class explicitly. The certificates of the program~I runs listed here are the stored ones of Section~\ref{sec:stored}. Repeated runs can give slightly different node counts, because the solver is warm-started and the candidate vectors depend on the order in which the worker processes receive their tasks.}
+\label{tab:runs}
+\end{table}
+
+\subsection{Stored certificates and a solver-free check}\label{sec:stored}
+Program~I writes the scale $k$ and the integer vector $Y$ of every closed node to a compressed file, in depth-first pre-order and together with one byte for every split node ($6.2$\,MB for the three classes, $105\,784$ certificates in total). The script \texttt{check\_certificates.py} verifies Theorem~\ref{thm:comp} from these files alone. It uses neither a linear-programming solver nor floating-point arithmetic. It regenerates the roots from the definitions of the classes and compares them with the file; it rebuilds the search tree from the split records, using the branching rule above, and checks that every leaf is closed by a certificate and that no single order is split; it checks every certificate by the integer inequalities of Section~\ref{sec:exact}, with $\cP(\nu)$ computed from the formula of Section~\ref{sec:nodes}; and finally it checks the two inequalities of Proposition~\ref{prop:counting} in rational arithmetic. Before that it compares the formula for $\cP(\nu)$ with the set of prefix sets of all completions of $\nu$, computed by brute force, on $300$ random nodes. The whole check takes about $15$ seconds. As a test of the checker itself, \texttt{test\_checker\_mutations.py} produces six corrupted copies of the certificate file for $\cA$: one certificate replaced by the zero vector, one certificate replaced by a violation record, the target lowered to $\frac74<\frac{28403}{16225}\le M_\cA$, a root missing, a truncated record stream, and an extra record. The checker rejects all six and accepts the original.
+
+\subsection{Independent re-verification}
+The second program, \texttt{verify\_pairs\_independent.py}, was written separately. It builds its own constraint matrix. It solves the \emph{dual} linear program directly, with variables $y\in\R^E$ and one constraint per column, so the candidate vector comes from a different LP. It branches on the suffix first. It uses no symmetry at all, so it also checks Lemma~\ref{lem:sym} and the root reductions above. Its exact test is the one of Section~\ref{sec:exact} with the single scale $k=40$ and $Y=\lceil2^{40}(y+10^{-9}\one)\rceil$, and a node is closed exactly when its candidate passes this test. Both programs use HiGHS and compute $\cP(\nu)$ from the same formula, which is tested against brute force in the certificate checker. The results of the two programs agree (Table~\ref{tab:runs}).
+
+\subsection{Sanity checks and the true maxima}\label{sec:sanity}
+To make sure that the search is not vacuous, we ran program~I with targets slightly \emph{below} the lower bounds of Remark~\ref{rem:true}. With target $1009/500=2.018$ on the completions of the $2160$ canonical roots, it reports $2112$ violations, all with floating-point LP value within $10^{-9}$ of $\frac{111}{55}$. With target $1.74$ on $\cA$ (in the form $\sigma_0=0$) it reports $176$ violations, with values between $1.74005$ and $1.7505701\ldots$, and with target $1.94$ on $\cB$ (in the form $\sigma_1=0$) it reports $769$ violations, with values between $1.940001$ and $1.9545454\ldots$; the largest values agree with $\frac{28403}{16225}$ and $\frac{43}{22}$ to the displayed digits. In these runs every candidate that was tested passed the exact test, so every violation is an order whose floating-point value exceeds the target. Since every order whose value exceeds the target must be reported, the maxima $M$, $M_\cA$ and $M_\cB$ agree with the lower bounds of Remark~\ref{rem:true} up to the accuracy of the floating-point solver; this is not used in the proof. The targets of Theorem~\ref{thm:comp} exceed these lower bounds by about $3.2\cdot10^{-4}$, $0.08$ and $2.0\cdot10^{-3}$, respectively.
+
+\subsection{Reproduction}\label{sec:repro}
+The following scripts accompany the paper.
+\begin{itemize}[leftmargin=2em]
+\item \texttt{single\_chain\_certificates.py}: the exact checks of Proposition~\ref{prop:tau}, which use only the standard library, and the certificate for $\tau(11)\le\frac{261}{253}$.
+\item \texttt{exact\_lower\_bounds.py}: the exact primal solutions used in Proposition~\ref{prop:tau}, Remark~\ref{rem:tau11} and Remark~\ref{rem:true}.
+\item \texttt{certify\_pairs.py}: program~I, which also writes the certificate files.
+\item \texttt{verify\_pairs\_independent.py}: program~II.
+\item \texttt{check\_certificates.py} and \texttt{test\_checker\_mutations.py}: the solver-free check of Section~\ref{sec:stored} and its test; they need only \texttt{numpy}.
+\end{itemize}
+The other scripts require Python~3 with \texttt{numpy}, \texttt{scipy} and \texttt{highspy}. The stored certificates and the complete logs of all runs reported here are included. The certified searches of Table~\ref{tab:runs} take about half an hour on four cores; the solver-free check takes about $15$ seconds.
+
+\section{Remarks}\label{sec:remarks}
+
+\begin{remark}[comparison with \cite{Ga}]
+Gallinger's proof is analytic and short, and covers $d=6$ as well; ours is computer-assisted, but every step is either elementary (Sections~\ref{sec:prelim}--\ref{sec:counting}) or a finite list of exactly checked linear inequalities (Section~\ref{sec:comp}). Neither proof uses the other. Both start from the nested-cut representation \eqref{eq:decomp} of \cite{KLS} and from an exact ``energy'' identity: ours is the unweighted trace identity of the unclipped configuration, his the weighted identity of the clipped one. The decisive extra information is different: clipping and the endpoint and span estimates in \cite{Ga}, and the full cut cone together with the interaction between two coordinates and the positions of extreme points here.
+\end{remark}
+
+\begin{remark}[larger $d$]
+For $d=6$ the same strategy would need the analogues of $M$, $M_\cA$ and $M_\cB$ for $N=13$. Then the pair sum \eqref{eq:pairsum} equals $30$ over $15$ pairs, the linear programs have $78$ rows and $4095$ cut columns, and there are $13!$ relative orders. We have not attempted this, and the case is covered by \cite{Ga} anyway. The first case open after \cite{Ga} is $d=7$. There the scalar reduction of \cite{Ga} admits surviving parameters \cite[Prop.~7.1]{Ga}, and our single-coordinate bound $\tau(15)\approx1.133$ is far from $1$. We also experimented with sharper per-coordinate versions of the estimates of \cite{Ga}, replacing the averaged scalar inequalities by per-coordinate accounting and using a combined span--endpoint test function. In symmetric test configurations these leave a margin of well under one percent, and we were not able to turn them into a proof for $d=7$. This suggests that $d=7$ will need information that couples different coordinates, for instance weighted versions of the two-coordinate programs used here.
+\end{remark}
+
+\begin{remark}[what the computation does not show]
+Theorem~\ref{thm:comp} concerns the linear relaxations $T_2$, which allow the remaining three coordinates to be replaced by an arbitrary element of the cut cone. The near-extremal orders of Remark~\ref{rem:true} are therefore not claimed to come from actual point configurations. The bounds of Theorem~\ref{thm:comp} are all that the proof of Theorem~\ref{thm:main} needs.
+\end{remark}
+
+\begin{thebibliography}{99}
+
+\bibitem{AP} N.~Alon and P.~Pudl\'ak, Equilateral sets in $l_p^n$, \emph{Geom. Funct. Anal.} \textbf{13} (2003), 467--482.
+
+\bibitem{BCL} H.-J.~Bandelt, V.~Chepoi and M.~Laurent, Embedding into rectilinear spaces, \emph{Discrete Comput. Geom.} \textbf{19} (1998), 595--604.
+
+\bibitem{Ch} L.~R.~Chalmers, Kusner's conjecture on equilateral sets is false, preprint, arXiv:2608.14013 (2026).
+
+\bibitem{DL} M.~M.~Deza and M.~Laurent, \emph{Geometry of Cuts and Metrics}, Algorithms and Combinatorics~15, Springer, 1997.
+
+\bibitem{Ga} D.~Gallinger, Kusner's conjecture in $\ell_1^5$ and $\ell_1^6$, preprint, Zenodo, September 2026, doi:10.5281/zenodo.22984024.
+
+\bibitem{GXZ} H.-J.~Ge, Z.~Xu and Y.~Zhou, Kusner's conjecture: exact values and linear bounds, preprint, arXiv:2606.03987 (2026).
+
+\bibitem{Guy} R.~K.~Guy, An olla-podrida of open problems, often oddly posed, \emph{Amer. Math. Monthly} \textbf{90} (1983), 196--200.
+
+\bibitem{HiGHS} Q.~Huangfu and J.~A.~J.~Hall, Parallelizing the dual revised simplex method, \emph{Math. Program. Comput.} \textbf{10} (2018), 119--142.
+
+\bibitem{KLS} J.~Koolen, M.~Laurent and A.~Schrijver, Equilateral dimension of the rectilinear space, \emph{Des. Codes Cryptogr.} \textbf{21} (2000), 149--164.
+
+\bibitem{Sw} K.~J.~Swanepoel, A problem of Kusner on equilateral sets, \emph{Arch. Math. (Basel)} \textbf{83} (2004), 164--170.
+
+\bibitem{Xi} N.~Xiong, Kusner's conjecture is false for $p>4$, preprint, arXiv:2609.14794 (2026).
+
+\end{thebibliography}
+
+\end{document}

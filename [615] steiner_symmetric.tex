@@ -1,0 +1,574 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,url}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\IQ}{\mathrm{IQ}}
+\newcommand{\Fix}{\mathrm{Fix}}
+\newcommand{\Ih}{I_h}
+
+\title{Steiner's isoperimetric problem for symmetric icosahedra:\\ a certified proof in all symmetry classes of dimension at most three}
+\author{}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Steiner (1842) conjectured that each Platonic solid has the largest isoperimetric quotient
+$\IQ=36\pi V^2/S^3$ among the convex polyhedra with its face lattice. The icosahedral case is open, and
+this paper does not settle it. We prove it in every symmetry class of small dimension. Let $\Ih$ act on
+labelled vertex configurations of the icosahedron, and for $H\le \Ih$ let $X_H$ be the configurations
+fixed by $H$. Of the $22$ conjugacy classes of subgroups $H$, eight have fixed spaces with at most three
+parameters modulo similarity. For each of them, every convex icosahedron in $X_H$ has
+$\IQ\le\IQ(\text{regular})$, with equality only for the regular icosahedron. It suffices to treat the
+groups $T$, $D_5$, $S_{10}=C_5\times\{\pm1\}$ and $D_{3d}$. Equivalently, the inequality holds for every
+convex icosahedron whose isometry group contains a subgroup acting on its face lattice like one of these
+four groups. The proof reduces each class to a family with two or three parameters. Analytic estimates
+remove the degenerate (needle-like and flat) part of the parameter space. The remaining compact region is
+covered by an interval-arithmetic branch and bound. It uses second-order Taylor bounds with rigorous
+third-order remainders in coordinates adapted to the Hessian at the regular icosahedron, together with a
+strict-concavity certificate on a small box around it. In eight larger symmetry classes, with fixed spaces
+of dimension up to $18$, multistart optimisation finds no configuration better than the regular
+icosahedron. These numerical results are not part of any proof. The general problem has $29$ parameters
+modulo similarity. It remains open, and so do all classes with four or more parameters.
+\end{abstract}
+
+\section{Introduction}
+
+For a convex body $K\subset\R^3$ with volume $V(K)$ and surface area $S(K)$, the isoperimetric quotient
+is $\IQ(K)=36\pi V(K)^2/S(K)^3\le 1$. Steiner~\cite{Steiner} conjectured in 1842 that each Platonic solid
+maximises $\IQ$ among the polyhedra with the same face lattice; see \cite[Section~5]{Musin} for this
+formulation. The tetrahedral case is elementary, the octahedral case is due to Hadwiger~\cite{Hadwiger}
+(see \cite[Proposition~1.3]{BK19}), and the cube and the dodecahedron follow from Fejes T\'oth's
+inequality for polyhedra with $f$ faces~\cite{FT48}. The icosahedral case is open
+\cite[Section~5]{Musin}, \cite[Section~1]{BK19}, \cite{BMP}. Fejes T\'oth's face-number method cannot
+work here: Lengyel, G\'asp\'ar and Tarnai~\cite{LGT} found a polyhedron with $20$ faces, tetrahedral
+symmetry and $\IQ=0.830222\ldots$, larger than $\IQ(I)=0.8287977\ldots$ of the regular icosahedron $I$.
+That polyhedron has a different face lattice. Bezdek~\cite{Bezdek} proved the inequality for
+g-deltahedra, a discrete family. A companion note~\cite{Local} shows that $I$ is a strict local maximiser,
+with an explicit neighbourhood of radius $7.5\cdot10^{-4}$ in a normalised sup-norm.
+
+This paper proves Steiner's inequality on all \emph{symmetry classes} of icosahedra with at most three
+parameters. The classes are infinite families that contain icosahedra far from the regular one.
+
+\begin{theorem}\label{thm:main}
+Let $H$ be a subgroup of the full icosahedral group $\Ih$ such that $X_H$ (Definition~\ref{def:XH}) has
+at most three parameters modulo similarity. Equivalently (Proposition~\ref{prop:classes}), $H$ contains a
+conjugate of $T$, $D_5$, $S_{10}$ or $D_{3d}$. Let $x\in X_H$ be a convex labelled icosahedron. Then
+\[
+\IQ(x)\le\IQ(I)=\frac{\bigl(\tfrac{5}{12}(3+\sqrt5)\bigr)^2\,36\pi}{(5\sqrt3)^3}=0.82879771925\ldots,
+\]
+with equality if and only if $x$ is a regular icosahedron.
+\end{theorem}
+
+The classes covered are those of $T$, $T_h$, $D_5$, $D_{5d}$, $S_{10}$, $D_{3d}$, $I$ and $\Ih$. The next
+classes, $S_6$ and $C_{5v}$, have four parameters (Table~\ref{tab:classes}). Corollary~\ref{cor:geometric}
+restates the theorem for polyhedra with a given group of isometries. It does not need labels.
+
+\paragraph{What is proved and what is not.} Theorem~\ref{thm:main} is unconditional, but
+computer-assisted. Its proof combines short analytic lemmas with a finite list of inequalities verified in
+outward-rounded interval arithmetic (Section~\ref{sec:method}). It says nothing about icosahedra outside
+these classes. The space of all icosahedra has dimension $29$ modulo similarity, and our classes have
+dimension at most $3$. Section~\ref{sec:limits} records how the cost of the same method grows with the
+dimension; this is why we stop at dimension three for the proof.
+In Section~\ref{sec:numerics} we report multistart optimisation in eight larger classes ($C_5$, $D_3$,
+$C_3$, $S_6$, $C_{3v}$, $D_{2h}$, $C_2$, $C_i$). It finds nothing better than $I$. These experiments
+are evidence only.
+
+\paragraph{Method.} The proof has four ingredients. None of them is new on its own.
+\begin{enumerate}
+\item \emph{Symmetry reduction.} Fixed-point subspaces of the $\Ih$-action, normalised by similarities,
+give families with two or three parameters (Section~\ref{sec:families}).
+\item \emph{Analytic compactness.} Elementary volume and projection bounds exclude needle-like and flat
+configurations (Lemma~\ref{lem:compact}).
+\item \emph{Adapted Taylor bounds.} Near the optimum, plain interval bounds for $V^2/S^3$ are useless,
+because the target inequality is tight there. We use coordinates in which the Hessian of
+$\log(V^2/S^3)$ at $I$ is $-\mathrm{Id}$. In them we bound the function on a box by its second-order
+Taylor polynomial at the centre plus a third-order remainder. The remainder is bounded by interval
+enclosures of all third derivatives over the box (Lemma~\ref{lem:taylor}).
+\item \emph{Local concavity.} On a box of radius $0.002$ around $I$ in adapted coordinates, the Hessian
+is certified negative definite by a Gershgorin argument (Lemma~\ref{lem:local}).
+\end{enumerate}
+We have not found Theorem~\ref{thm:main} in the literature. Our search was limited, and the absence of a
+reference does not prove that the result is new.
+
+\section{Labelled icosahedra and symmetry classes}\label{sec:setting}
+
+Let $x^0=(x^0_1,\dots,x^0_{12})$ be the vertices of the regular icosahedron, namely $(0,\pm1,\pm\varphi)$
+and their cyclic permutations, where $\varphi=(1+\sqrt5)/2$. Let $F$ be its $20$ faces, written as
+ordered triples $(i,j,k)$ with $(x^0_j-x^0_i)\times(x^0_k-x^0_i)$ pointing outward. A \emph{labelled
+configuration} is $x=(x_1,\dots,x_{12})\in(\R^3)^{12}=\R^{36}$. For a face $(i,j,k)\in F$ and an index
+$m\notin\{i,j,k\}$ put
+\[
+\delta_{ijk,m}(x)=\det\bigl(x_j-x_i,\;x_k-x_i,\;x_m-x_i\bigr).
+\]
+
+\begin{definition}\label{def:convex}
+The configuration $x$ is an \emph{outward convex icosahedron} if all $180$ numbers $\delta_{ijk,m}(x)$
+are negative, and an \emph{inward} one if all are positive. A \emph{convex labelled icosahedron} is one of
+the two.
+\end{definition}
+
+If $x$ is a convex labelled icosahedron, each labelled triangle spans a supporting plane of
+$P=\mathrm{conv}(x)$ that misses the other nine points. So $P$ is a convex polyhedron with $12$ vertices,
+and its facets are exactly the $20$ labelled triangles. Conversely, label the vertices of a convex
+polyhedron with the face lattice of the icosahedron through a lattice isomorphism. The result is a convex
+labelled icosahedron, because a coherent orientation of the boundary of a convex polytope is outward on
+all facets or inward on all. For a convex labelled icosahedron,
+\[
+V(x)=\frac16\Bigl|\sum_{(i,j,k)\in F}\det(x_i,x_j,x_k)\Bigr|,\qquad
+S(x)=\frac12\sum_{(i,j,k)\in F}\bigl|(x_j-x_i)\times(x_k-x_i)\bigr|
+\]
+are the volume and the surface area of $P$. We write $\phi=V^2/S^3$, so that $\IQ=36\pi\phi$, and
+$\phi(I)=\phi_{\mathrm{reg}}=\bigl(\tfrac5{12}(3+\sqrt5)\bigr)^2/(5\sqrt3)^3$.
+
+\paragraph{The $\Ih$-action.} Each $g\in\Ih$ permutes the vertices of $x^0$: $g x^0_i=x^0_{\pi_g(i)}$.
+It acts on $\R^{36}$ by
+\[
+(g\cdot x)_{\pi_g(i)}=g\,x_i .
+\]
+This action maps outward convex icosahedra to outward convex icosahedra. Indeed, $\pi_g$ maps $F$ to
+itself, and it reverses the orientation of the triangles exactly when $\det g=-1$, which is when $g$
+reverses the orientation of $\R^3$. The action preserves $V$ and $S$. So do the maps $x\mapsto Qx$ for
+$Q\in O(3)$ (applied to every point), $x\mapsto\lambda x$ for $\lambda>0$, and translations. The map
+$x\mapsto -x$ exchanges outward and inward icosahedra.
+
+\begin{definition}\label{def:XH}
+For $H\le\Ih$ let $X_H=\{x\in\R^{36}: h\cdot x=x\text{ for all }h\in H\}$. This is the linear subspace of
+configurations with $x_{\pi_h(i)}=h\,x_i$ for all $h\in H$ and all $i$.
+\end{definition}
+
+The space $X_H$ is invariant under $x\mapsto-x$, under positive scaling, and under the $\Ih$-action of
+the normaliser of $H$. Hence it suffices to prove Theorem~\ref{thm:main} for outward convex icosahedra.
+Moreover $X_{gHg^{-1}}=g\cdot X_H$, and $X_{H'}\subset X_H$ when $H\subset H'$.
+
+The similarities that preserve $X_H$ form a group whose identity component is generated by positive
+scalings, by the translations by vectors fixed by $H$, and by the rotations whose axial vectors $\omega$
+satisfy $\det(h)\,h\,\omega=\omega$ for all $h\in H$. We call
+\[
+\mathrm{par}(H)=\dim X_H-1-\dim\Fix_{\R^3}(H)-\dim\{\omega:\det(h)h\omega=\omega\ \forall h\in H\}
+\]
+the \emph{number of parameters of $X_H$ modulo similarity}. Here $\dim X_H=|H|^{-1}\sum_{h\in H}
+\#\{i:\pi_h(i)=i\}\operatorname{tr}h$.
+
+\begin{proposition}\label{prop:classes}
+The group $\Ih$ has $164$ subgroups in $22$ conjugacy classes, with the parameter counts in
+Table~\ref{tab:classes}. A subgroup $H$ has $\mathrm{par}(H)\le3$ if and only if it contains a conjugate
+of $T$, $D_5$, $S_{10}$ or $D_{3d}$.
+\end{proposition}
+
+\begin{proof}
+The script \texttt{subgroups.py} enumerates all subgroups of $\Ih$ by closing $\{1\}$ under adjoining
+elements, computes $\mathrm{par}(H)$ for each from the formulas above, and checks both directions of the
+equivalence. The ``if'' direction also follows from $\mathrm{par}=2,3,2,3$ for the four groups and the
+inclusions $X_{H'}\subset X_H$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{cl}
+\toprule
+$\mathrm{par}(H)$ & conjugacy classes of $H$\\
+\midrule
+$0$ & $I$, $\Ih$\\
+$1$ & $T_h$\\
+$2$ & $T$, $D_{5d}$, $S_{10}$\\
+$3$ & $D_5$, $D_{3d}$\\
+$4$ & $S_6$, $C_{5v}$\\
+$5$ & $C_5$, $D_3$, $D_{2h}$\\
+$6$ & $C_{3v}$\\
+$8$, $9$ & $D_2$, $C_{2h}$; $C_3$, $C_{2v}$\\
+$14$, $15$, $16$, $29$ & $C_i$, $C_2$, $C_s$, $C_1$\\
+\bottomrule
+\end{tabular}
+\caption{Number of parameters modulo similarity of the fixed spaces $X_H$ (from \texttt{classes.py} and
+\texttt{subgroups.py}).}
+\label{tab:classes}
+\end{table}
+
+\begin{lemma}\label{lem:characters}
+Let $P$ be a convex polyhedron with the face lattice of the icosahedron, and let $\Gamma$ be a group of
+isometries of $P$. Suppose that, for some lattice isomorphism between $P$ and $x^0$, the induced action
+of $\Gamma$ on the labels is the action of a subgroup $H\le\Ih$ conjugate to $T$, $D_5$, $S_{10}$ or $D_{3d}$.
+Then some configuration congruent to the labelled vertex configuration of $P$ lies in $X_H$.
+\end{lemma}
+
+\begin{proof}
+Translate $P$ so that the centroid of its vertices is the origin; then $\Gamma\subset O(3)$. Let
+$\rho:H\to\Gamma$ be the isomorphism given by the hypothesis, so that $x_{\pi_h(i)}=\rho(h)x_i$. We show
+that $\operatorname{tr}\rho(h)=\operatorname{tr}h$ for every $h\in H$. Then $\rho$ and the inclusion
+$H\hookrightarrow O(3)$ are equivalent real representations. Equivalent orthogonal representations of a
+finite group are conjugate in $O(3)$, so $\rho(h)=QhQ^{-1}$ for some $Q\in O(3)$, and $Q^{-1}x\in X_H$.
+
+An isometry of $P$ preserves the orientation of $\partial P$ exactly when it is proper. So $\det\rho(h)$
+equals the orientation character of $\pi_h$ on the face lattice, which is $\det h$.
+
+\emph{Proper elements of order $2$ or $3$.} A rotation of order $2$ has trace $-1$, and a rotation of
+order $3$ has trace $0$. So the traces agree.
+
+\emph{Rotations of order $5$} (in $D_5$ and $S_{10}$). Here $h$ fixes a label $v$ and shifts the five neighbours of $v$
+by $s$ steps of their cyclic order around $v$. The axis of $\rho(h)$ passes through $x_v$ and the
+centroid. The tangent cone of $P$ at $x_v$ contains the direction towards the centroid in its interior,
+so a section of the cone orthogonal to the axis is a convex pentagon. Its vertices are the five edge
+directions in their cyclic order around $v$. The rotation $\rho(h)$ maps the pentagon to itself and moves
+each vertex $s$ steps. Hence its angle is $\pm2\pi s/5$, which is also the angle of $h$.
+
+\emph{Improper elements} (in $D_{3d}$ and $S_{10}$). The antipodal element $-1$ fixes no vertex, edge or face
+of the icosahedron. Suppose $\rho(-1)$ were a reflection in a plane $\Pi$. The plane $\Pi$ passes
+through the centroid, which is interior to $P$, so $\Pi$ meets $\partial P$. If $\Pi$ contains an interior
+point of a face, $\rho(-1)$ maps that face to itself. Otherwise $\Pi\cap\partial P$ consists of edges and
+vertices, and these are fixed. Either way $-1$ would fix a face, an edge or a vertex. So $\rho(-1)=-1$,
+with trace $-3$. A reflection $h\in D_{3d}$ fixes the four vertex labels in its mirror plane (each mirror
+plane of the icosahedron contains four vertices). Then $\rho(h)$ fixes $x_v\neq0$, so it is a reflection, with trace $1=\operatorname{tr}h$.
+The remaining elements $h$ of order $6$ satisfy $h^3=-1$. Then $\rho(h)$ is an improper element of order
+$6$ with $\rho(h)^3=-1$, which forces a rotatory reflection by $\pm\pi/3$, with trace $0=\operatorname{tr}h$.
+The elements $h\in S_{10}$ of order $10$ satisfy $h^5=-1$. Write $h$ and $\rho(h)$ as rotatory reflections
+by angles $\beta$ and $\alpha$. Then $\rho(h)^5=-1$ gives $5\alpha\equiv5\beta\equiv\pi\pmod{2\pi}$, and the
+order-$5$ case applied to $h^2$ gives $2\alpha\equiv\pm2\beta$. So $\alpha\equiv\pm\beta$ or
+$\alpha\equiv\pm\beta+\pi$, and the second option contradicts $5\alpha\equiv5\beta\equiv\pi$. Hence
+$\operatorname{tr}\rho(h)=2\cos\alpha-1=\operatorname{tr}h$.
+\end{proof}
+
+\begin{corollary}\label{cor:geometric}
+Let $P$ be a convex polyhedron with the face lattice of the icosahedron. Suppose that its isometry group
+contains a subgroup acting on the face lattice as $T$, $D_5$, $S_{10}$ or $D_{3d}$ acts on the regular
+icosahedron.
+Then $\IQ(P)\le\IQ(I)$, with equality only if $P$ is regular.
+\end{corollary}
+
+\begin{proof}
+This follows from Lemma~\ref{lem:characters} and Theorem~\ref{thm:main}, because congruences preserve $\IQ$.
+\end{proof}
+
+\section{The four families}\label{sec:families}
+
+All four families have the form $x=m_0+M\theta$. Here $\theta$ has two or three components, and the
+entries of $m_0$ and $M$ are exact algebraic numbers. The scripts enclose them in floating-point
+intervals.
+
+\subsection{The class of $T$}
+Let $T\le\Ih$ be generated by the half-turns about the coordinate axes and the rotation
+$(x,y,z)\mapsto(z,x,y)$. It acts freely and transitively on the $12$ vertices, so we may identify the
+label of $g x^0_1$ with $g\in T$, where $x^0_1=(0,1,\varphi)$. Then
+\[
+X_T=\{x(v):x(v)_g=g\,v,\;v\in\R^3\},\qquad \dim X_T=3 .
+\]
+Every outward convex $x\in X_T$ is a positive multiple of some $x(v)$ with $v$ on the boundary of the cube
+$[-1,1]^3$. We cover that boundary by six charts: $v=(\pm1,\theta_1,\theta_2)$, $(\theta_1,\pm1,\theta_2)$
+and $(\theta_1,\theta_2,\pm1)$, each with $\theta\in[-1,1]^2$. The regular icosahedron is
+$v=(0,\varphi-1,1)$, in the chart $z=+1$.
+
+\subsection{The class of $D_5$}
+Rotate $x^0$ so that a vertex $N$ is on the positive $z$-axis and a two-fold axis orthogonal to it is the
+$x$-axis. Then $D_5=\langle R_5,C_2\rangle$, where $R_5$ is the rotation by $2\pi/5$ about the $z$-axis and
+$C_2$ is the half-turn about the $x$-axis. The opposite vertex $S=C_2N$ is on the negative $z$-axis. The
+other ten vertices form one free $D_5$-orbit; we label them $g\,u_0$, $g\in D_5$, where $u_0$ is a fixed
+neighbour of $N$. Hence $X_{D_5}$ consists of the configurations
+\[
+x_N=(0,0,n),\quad x_S=(0,0,-n),\quad x_{g u_0}=g\,u\quad (g\in D_5),
+\]
+with $n\in\R$ and $u=(p,q,h)\in\R^3$; so $\dim X_{D_5}=4$. The neighbours of $N$ are
+$U_k=R_5^k u$, and since $x_N$ is on the $z$-axis, the $z$-component of $(U_0-x_N)\times(U_1-x_N)$ is
+$r^2\sin(2\pi/5)>0$ for every $x\in X_{D_5}$ with $r^2=p^2+q^2>0$. For $x^0$ the vertex $N$ is the highest
+point, so the outward normal of the face $\{N,U_0,U_1\}$ has positive $z$-component; hence $F$ orients this
+face as $(N,U_0,U_1)$ up to cyclic order. Now let $x\in X_{D_5}$ be outward convex. Then the outward normals
+of the five faces at $x_N$ are $R_5^k\nu$ with $\nu\cdot e_z>0$. Their sum is a positive multiple of $e_z$,
+and it lies in the interior of the normal cone of $P$ at $x_N$, which these five normals span. So $x_N$ is
+the unique highest point of $P$. Hence $n>0$,
+and we normalise $n=1$. The ring vertices then satisfy $|h|<1$, since $C_2u$ has height $-h$. Finally, the
+rotation $R_\pi$ by $\pi$ about the $z$-axis commutes with $D_5$, and $x(-p,-q,h)=R_\pi x(p,q,h)$.
+So we may assume $(p,q)\cdot(p_0,q_0)\ge0$, where $(p_0,q_0,h_0)$ is the regular point
+\[
+u_0=\Bigl(-\tfrac{2}{\sqrt5}\sin\tfrac\pi5,\ \tfrac{2}{\sqrt5}\cos\tfrac\pi5,\ \tfrac1{\sqrt5}\Bigr)
+=(-0.52573\ldots,\ 0.72360\ldots,\ 0.44721\ldots).
+\]
+
+\subsection{The class of $S_{10}$}
+Use the frame of the previous subsection, and let $S_{10}=\langle R_5\rangle\times\{\pm1\}$. Again
+$x_N=(0,0,n)$, $x_S=-x_N$, and the other ten vertices form one free orbit, $x_{gu_0}=g\,u$ for
+$g\in S_{10}$; so $\dim X_{S_{10}}=4$. The argument for $D_5$ applies verbatim and gives $n>0$; we normalise
+$n=1$, and then $|h|<1$. Rotations about the $z$-axis commute with $S_{10}$, so we may rotate $u$ to
+$(r,0,h)$ with $r\ge0$. The family has the two parameters $(r,h)$, and the regular icosahedron is
+$(r,h)=(2/\sqrt5,1/\sqrt5)$. In the coordinates of the five-parameter family of $C_5$-invariant
+icosahedra used in the scripts, it is the subfamily $(r,h,r\cos\frac\pi5,r\sin\frac\pi5,-h)$.
+
+\subsection{The class of $D_{3d}$}
+Rotate $x^0$ so that the centre of a face is on the positive $z$-axis and a two-fold axis orthogonal to
+it is the $x$-axis. Let $D_3=\langle R_3,C_2\rangle$, where $R_3$ is the rotation by $2\pi/3$ about the
+$z$-axis, and let $D_{3d}=D_3\times\{\pm1\}$. The vertices form two $D_3$-orbits $A$ and $B$ of size six. In a
+$D_{3d}$-invariant configuration each vertex lies in a mirror plane of $D_{3d}$. Hence the orbit
+representatives are $a=(\tfrac{\sqrt3}2\rho_1,\tfrac12\rho_1,c)$ and $b=(0,\rho_2,z_2)$, where $a$ is a
+vertex of the face on the $z$-axis, and $\dim X_{D_{3d}}=4$. The face of the orbit $A$ that is centred on
+the axis is $R_3$-invariant, so its normal is parallel to $e_z$. With the orientation from $F$, its normal is
+a positive multiple of $e_z$ for every $x$ with $\rho_1\neq0$, because this holds for $x^0$ and the
+$z$-component is a positive multiple of $\rho_1^2$. For an outward convex $x$ this normal is outward, so
+the face spans the supporting plane from above, and the other nine vertices lie strictly below it. So $c>0$, and we normalise
+$c=1$; then $|z_2|<1$. The rotation $R_\pi$ commutes with $D_{3d}$ and maps $(\rho_1,\rho_2,z_2)$ to
+$(-\rho_1,-\rho_2,z_2)$, so we may assume $\rho_1\ge0$. The regular icosahedron is
+\[
+(\rho_1,\rho_2,z_2)=(3-\sqrt5,\ \sqrt5-1,\ \sqrt5-2).
+\]
+
+\subsection{Compactness}
+
+\begin{lemma}\label{lem:compact}
+Let $x$ be an outward convex icosahedron with $\IQ(x)\ge\IQ(I)$.
+\begin{enumerate}
+\item[(a)] If $x$ is in the normalised $D_5$ or $S_{10}$ family, then $0.0376\le r\le7.08$.
+\item[(b)] If $x$ is in the normalised $D_{3d}$ family, then $0.005\le R\le17.53$, where $R=\max(|\rho_1|,|\rho_2|)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) In both families the ten ring vertices have distance $r$ from the $z$-axis. All vertices lie in the
+cylinder $\{x^2+y^2\le r^2,\ |z|\le1\}$, so $V\le2\pi r^2$. The polyhedron
+contains the bipyramid over the pentagon $U_0\cdots U_4$ with apices $N$ and $S$. Surface area is monotone
+on convex bodies, so $S$ is at least the area of the bipyramid. Each edge $U_kU_{k+1}$ is horizontal and
+has length $2r\sin(\pi/5)$. Its distances to $N$ and to $S$ are at least $1-h$ and $1+h$. So the two faces
+of the bipyramid on this edge have total area at least $2r\sin(\pi/5)$, and $S\ge10r\sin(\pi/5)$. This
+gives
+\[
+\IQ\le\frac{36\pi(2\pi r^2)^2}{(10r\sin\frac\pi5)^3}=21.9864\ldots\,r .
+\]
+A convex body has surface area at least twice the area of any of its projections. The projection to the
+$xy$-plane contains the pentagon $U_0\cdots U_4$, of area $\frac52r^2\sin\frac{2\pi}5$. So
+$S\ge5r^2\sin\frac{2\pi}5$ and
+\[
+\IQ\le\frac{36\pi(2\pi r^2)^2}{(5r^2\sin\frac{2\pi}5)^3}=\frac{41.5224\ldots}{r^2}.
+\]
+For $r<0.0376$ and for $r>7.08$ these bounds are below $\IQ(I)$.
+
+(b) All vertices lie in the cylinder of radius $R$ and height $2$, so $V\le2\pi R^2$. The projection to
+the $xy$-plane contains an equilateral triangle of circumradius $R$: either the top face, or three points
+$R_3^k b$. So $S\ge\frac{3\sqrt3}2R^2$, and
+\[
+\IQ\le 254.598\ldots/R^2 .
+\]
+Project to the $xz$-plane instead. The top and the bottom face project to segments of length at least
+$\frac32|\rho_1|$ at heights $\pm1$, so the projection has area at least $3|\rho_1|$. The points $R_3^kb$
+project to a segment of length at least $\frac32|\rho_2|$ at height $z_2$, and this segment meets the
+$z$-axis. Together with the projected centres $(0,\pm1)$ of the top and bottom faces it spans a
+quadrilateral of area at least $\frac32|\rho_2|$. Hence $S\ge3R$ and
+\[
+\IQ\le\frac{36\pi(2\pi R^2)^2}{(3R)^3}=165.366\ldots\,R .
+\]
+For $R<0.005$ and for $R>17.53$ these bounds are below $\IQ(I)$.
+\end{proof}
+
+The script \texttt{constants.py} evaluates the constants in Lemma~\ref{lem:compact} to $50$ digits and
+checks the four threshold inequalities. After the lemma, the parameter domains are the boxes
+\begin{itemize}
+\item $T$: six copies of $[-1,1]^2$;
+\item $D_5$: $(p,q,h)\in[-7.08,7.08]^2\times[-1,1]$;
+\item $S_{10}$: $(r,h)\in[0.0376,7.08]\times[-1,1]$;
+\item $D_{3d}$: $(\rho_1,\rho_2,z_2)\in[0,17.53]\times[-17.53,17.53]\times[-1,1]$.
+\end{itemize}
+Inside these boxes we may also discard any sub-box that lies entirely in the excluded parts. These parts
+are given by $r<0.0376$, $r>7.08$, $|h|\ge1$ and $(p,q)\cdot(p_0,q_0)<0$ for $D_5$, by $|h|\ge1$ for
+$S_{10}$, and by $R<0.005$, $R>17.53$, $|z_2|\ge1$ and $\rho_1<0$ for $D_{3d}$.
+
+\section{The certified branch and bound}\label{sec:method}
+
+Write $G(\theta)=\log\phi(x(\theta))=2\log V-3\log S$; it is real-analytic wherever $V>0$ and all face
+areas are positive. Let $\theta_0$ be a floating-point approximation of the regular point and let
+$L=(-\nabla^2G(\theta_0))^{-1/2}$, rounded to floating point. We use the coordinates $\zeta$ with
+$\theta=\theta_0+L\zeta$; the map is affine with floating-point coefficients, so the family is again of
+the form $x=m_0'+M'\zeta$ with interval-enclosed $m_0',M'$. All arithmetic below is IEEE double
+precision with every elementary result ($+,-,\times,/,\sqrt{\ }$) widened outward by one unit in the last
+place, which encloses the exact result.
+
+\paragraph{Tests on a box.} For a box $B=c+\prod_j[-w_j,w_j]$ we evaluate, in interval arithmetic over
+$B$, the following, and discard $B$ as soon as one test succeeds.
+\begin{enumerate}
+\item[(E)] $B$ lies in a discarded part of the domain (Section~\ref{sec:families}).
+\item[(C)] Some $\delta_{ijk,m}$ is positive on all of $B$. Then $B$ contains no outward convex icosahedron.
+\item[(N)] The interval enclosure of $V^2/S^3$ over $B$ lies below $\phi_{\mathrm{reg}}$.
+\item[(T)] The Taylor bound of Lemma~\ref{lem:taylor} lies below $\phi_{\mathrm{reg}}$.
+\item[(L)] $B$ is contained in the local box $|\zeta|_\infty\le\rho$ of Lemma~\ref{lem:local}.
+\end{enumerate}
+Otherwise $B$ is bisected along its longest side. The derivatives of $V$ and of $S$ are computed from
+closed formulas. $V$ is a cubic polynomial in $\zeta$. For a face with normal $n$ and $q=|n|^2$ we use
+$s=\sqrt q$ and
+\[
+s_j=\frac{q_j}{2s},\quad s_{jk}=\frac{q_{jk}}{2s}-\frac{q_jq_k}{4s^3},\quad
+s_{jkl}=\frac{q_{jkl}}{2s}-\frac{q_{jk}q_l+q_{jl}q_k+q_{kl}q_j}{4s^3}+\frac{3q_jq_kq_l}{8s^5},
+\]
+where $q$ is a quartic polynomial. The derivatives of $\log V$ and $\log S$ follow from the chain rule.
+
+\begin{lemma}\label{lem:taylor}
+Let $B$ be a box with centre $c$ and half-widths $w_j$. Suppose that $V>0$, $S>0$ and every face area is
+positive on $B$. Let $g_j$, $H_{jk}$ be enclosures of the derivatives of $G$ at $c$, and $T_{jkl}$
+enclosures of the third derivatives over $B$. Put
+\[
+\Delta=\sum_j\max_{|d|\le w_j}\Bigl(|g_j|\,|d|+\tfrac12\overline{H_{jj}}\,d^2\Bigr)
++\sum_{j<k}|H_{jk}|\,w_jw_k+\tfrac16\sum_{j,k,l}|T_{jkl}|\,w_jw_kw_l ,
+\]
+where $\overline{H_{jj}}$ is the upper end of the enclosure. Then $G\le G(c)+\Delta$ on $B$, and
+$\phi\le\phi(c)(1+\Delta+\Delta^2)$ on $B$ if $\Delta\le1$.
+\end{lemma}
+
+\begin{proof}
+By Taylor's theorem with Lagrange remainder along the segment from $c$ to $c+d$, which lies in $B$,
+\[
+G(c+d)=G(c)+\sum_jg_jd_j+\tfrac12\sum_{j,k}H_{jk}d_jd_k+\tfrac16\sum_{j,k,l}G_{jkl}(\xi)d_jd_kd_l .
+\]
+Bound the diagonal terms coordinatewise, the off-diagonal terms by $|H_{jk}|w_jw_k$, and the cubic term by
+the enclosures. Finally $e^\Delta\le1+\Delta+\Delta^2$ for $\Delta\le1$.
+\end{proof}
+
+The maximum in $\Delta$ is $g^2/(2a)$ if $|g|\le aw$ and $|g|w-\frac12aw^2$ otherwise, where
+$a=-\overline{H_{jj}}>0$. It is $|g|w+\frac12|H_{jj}|w^2$ if $\overline{H_{jj}}\ge0$.
+
+\begin{lemma}\label{lem:local}
+For each family, $-\nabla^2_\zeta G$ is positive definite on the box $|\zeta|_\infty\le\rho=0.002$, and the
+regular point lies inside this box. Hence the regular point is the unique maximiser of $G$ on the box.
+\end{lemma}
+
+\begin{proof}
+Let $H(0)$ be an enclosure of the Hessian at $\zeta=0$, and $T$ an enclosure of the third derivatives over
+the box. For $|\zeta|_\infty\le\rho$ we have $|H_{jk}(\zeta)-H_{jk}(0)|\le\rho\sum_l|T_{jkl}|$. The
+Gershgorin margin
+\[
+\min_j\Bigl(-\overline{H_{jj}(0)}-\rho\sum_l|T_{jjl}|-\sum_{k\ne j}\bigl(|H_{jk}(0)|+\rho\sum_l|T_{jkl}|\bigr)\Bigr)
+\]
+is positive in all four cases: it is $0.981$ for $T$, $0.898$ for $D_5$, $0.955$ for $S_{10}$ and
+$0.884$ for $D_{3d}$. So $G$
+is strictly concave on the box. The regular point lies at $|\zeta|_\infty<10^{-15}$. It is a critical point
+of $G$, because $G$ is $\Ih$-invariant and scale-invariant on $\R^{36}$: its gradient at $x^0$ is fixed by
+$\Ih$, hence a multiple of $x^0$, and it is orthogonal to $x^0$. A critical point of a strictly concave
+function is its unique maximiser.
+\end{proof}
+
+\section{Results and proof of Theorem~\ref{thm:main}}\label{sec:results}
+
+Table~\ref{tab:runs} lists the computation. Every box of every domain was discarded by one of the tests
+(E), (C), (N), (T), (L). No box remained unresolved.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrrrrrrrr}
+\toprule
+family & boxes & (E) & (C) & (N) & (T) & (L) & unresolved & time (s)\\
+\midrule
+$T$, chart $z=+1$ & 779 & 0 & 54 & 62 & 272 & 2 & 0 & 31\\
+$T$, chart $z=-1$ & 23 & 0 & 12 & 0 & 0 & 0 & 0 & 0\\
+$T$, chart $x=+1$ & 45 & 0 & 21 & 2 & 0 & 0 & 0 & 8\\
+$T$, chart $x=-1$ & 45 & 0 & 21 & 2 & 0 & 0 & 0 & 8\\
+$T$, chart $y=+1$ & 259 & 0 & 84 & 18 & 28 & 0 & 0 & 14\\
+$T$, chart $y=-1$ & 23 & 0 & 12 & 0 & 0 & 0 & 0 & 0\\
+$D_5$ & 97{,}129 & 3{,}298 & 16{,}140 & 13{,}370 & 15{,}756 & 1 & 0 & 354\\
+$S_{10}$ & 2{,}149 & 78 & 144 & 326 & 526 & 1 & 0 & 38\\
+$D_{3d}$ & 297{,}591 & 19{,}746 & 21{,}213 & 79{,}547 & 28{,}288 & 2 & 0 & 1094\\
+\bottomrule
+\end{tabular}
+\caption{Branch-and-bound statistics. ``Boxes'' counts all boxes examined; the remaining boxes were
+bisected. Charts of $T$ other than $z=+1$ use the coordinates $\theta$ themselves, without a local box.}
+\label{tab:runs}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By Proposition~\ref{prop:classes} and $X_{gHg^{-1}}=g\cdot X_H$, we may assume that $H$ is one of $T$,
+$D_5$, $S_{10}$, $D_{3d}$. Let $x\in X_H$ be a convex labelled icosahedron with $\IQ(x)\ge\IQ(I)$. Replacing $x$ by $-x$ if
+necessary, $x$ is outward. By Section~\ref{sec:families}, after a similarity and one of the symmetries
+used there, $x=x(\theta)$ with $\theta$ in the normalised domain and outside the symmetry-excluded parts;
+by Lemma~\ref{lem:compact}, $\theta$ is also outside the other excluded parts. The boxes of the computation
+cover the domain; take one that contains $\theta$. It was not discarded by (E), because it contains
+$\theta$. It was not discarded by (C), (N) or (T), because each of these holds on the whole box and would
+give non-convexity or $\IQ(x)<\IQ(I)$. So it was discarded by (L), and $\theta$ lies in the local box. By
+Lemma~\ref{lem:local}, $\theta$ is the regular point.
+\end{proof}
+
+\section{Numerical observations in larger classes}\label{sec:numerics}
+
+For the groups in Table~\ref{tab:scan} we ran BFGS on $\log\IQ$ restricted to $X_H$, from $100$ random
+convex starting points at each of two perturbation sizes, and kept the runs that end at convex
+configurations. Every such run ended within $10^{-9}$ of $\IQ(I)$. These are local searches with finitely
+many starts. They prove nothing, but they make an exceptional competitor in these classes unlikely.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lccc}
+\toprule
+$H$ & $\dim X_H$ & $\mathrm{par}(H)$ & runs ending at $I$\\
+\midrule
+$C_5$ & 8 & 5 & 200/200\\
+$D_3$ & 6 & 5 & 200/200\\
+$D_{2h}$ & 6 & 5 & 200/200\\
+$S_6$ & 6 & 4 & 200/200\\
+$C_{3v}$ & 8 & 6 & 200/200\\
+$C_3$ & 12 & 9 & 200/200\\
+$C_i$ & 18 & 14 & 200/200\\
+$C_2$ & 18 & 15 & 200/200\\
+\bottomrule
+\end{tabular}
+\caption{Multistart optimisation in larger symmetry classes (not part of any proof).}
+\label{tab:scan}
+\end{table}
+
+\section{Limits of the method}\label{sec:limits}
+
+The cost of the computation is dominated by the boxes near the regular point. In adapted coordinates,
+test (T) succeeds on a box of half-width $w$ at sup-distance $d$ from the regular point only when
+$w\lesssim c\,d$. In test runs on the five-parameter family of $C_5$-invariant icosahedra we found
+$c\approx0.2$ for $d\le0.05$, $c\approx0.12$ for $d\approx0.1$, and $c\approx0.07$ for
+$d\approx0.2$--$0.3$. The main reason is the overestimation of third derivatives by interval
+arithmetic. For that family, on the box of radius $0.05$ around the regular point, the computed
+enclosure of the largest third derivative is about $250$, while its value at the centre is about $1.7$
+(\texttt{logs/third\_selftest.log}). A shell $d\le|\zeta|_\infty\le2d$ then needs about $7c^{-3}$ boxes
+with three parameters but about $31c^{-5}$ with five. So a five-parameter class needs of the order of
+$10^7$ boxes. We started the $C_5$ computation and stopped it after about $20$ minutes on four cores. By
+then the subdomain containing the regular point alone had been split into about $4\cdot10^5$ boxes and
+was not finished (\texttt{logs/run\_C5.log}). The two four-parameter classes, $S_6$ and $C_{5v}$, may be
+within reach of the same code with more computing time; we did not run them.
+
+For the full problem, with $29$ parameters, the method in its present form is hopeless. It would need,
+at least, much sharper enclosures of derivatives (for example Taylor models), a much larger certified
+neighbourhood of $I$ (compare the radius $7.5\cdot10^{-4}$ of~\cite{Local}), and analytic lemmas that
+make the $29$-dimensional domain compact. Steiner's conjecture for the icosahedron remains open.
+
+\section{Reproducibility}
+
+The directory \texttt{symmetric/} contains the code. \texttt{ia.py} implements interval arithmetic;
+\texttt{families.py}, \texttt{families3.py} and \texttt{lowdim.py} define the families;
+\texttt{third.py} encloses $G$ and its derivatives up to order three; \texttt{bnb2.py} contains the tests
+and the branch and bound; \texttt{domains.py} contains the domains and the local certificate;
+\texttt{constants.py} checks Lemma~\ref{lem:compact}; \texttt{scan\_groups.py} produces
+Table~\ref{tab:scan}; \texttt{classes.py} and \texttt{subgroups.py} prove Proposition~\ref{prop:classes};
+\texttt{check\_families.py} checks the families in floating point. The command
+\texttt{python3 lowdim.py H 0.002}, with \texttt{H} one of \texttt{T}, \texttt{D5}, \texttt{S10},
+\texttt{D3d}, reproduces Table~\ref{tab:runs}. The logs and the result files
+are in \texttt{symmetric/logs/}.
+
+\begin{thebibliography}{99}
+\bibitem{Bezdek} D.~Bezdek, A proof of an extension of the icosahedral conjecture of Steiner for
+generalized deltahedra, \emph{Contrib.\ Discrete Math.} 2 (2007), no.~1, 86--92.
+\bibitem{BK19} K.~J.~B\"or\"oczky, \'A.~Kov\'acs, The isoperimetric problem for $3$-polytopes with six
+vertices, arXiv:1901.02160v1 (2019).
+\bibitem{BMP} P.~Brass, W.~Moser, J.~Pach, \emph{Research Problems in Discrete Geometry}, Springer,
+New York, 2005.
+\bibitem{FT48} L.~Fejes T\'oth, The isepiphan problem for $n$-hedra, \emph{Amer.\ J.\ Math.} 70
+(1948), 174--180.
+\bibitem{Hadwiger} H.~Hadwiger, \emph{Vorlesungen \"uber Inhalt, Oberfl\"ache und Isoperimetrie},
+Springer, Berlin, 1957.
+\bibitem{LGT} A.~Lengyel, Z.~G\'asp\'ar, T.~Tarnai, The roundest polyhedra with symmetry constraints,
+\emph{Symmetry} 9 (2017), 41.
+\bibitem{Local} Strict local optimality of the regular icosahedron in Steiner's isoperimetric problem,
+manuscript (2026), file \texttt{steiner\_icosahedron\_local.tex} in the same repository.
+\bibitem{Musin} O.~R.~Musin, Five essays on the geometry of L\'aszl\'o Fejes T\'oth,
+arXiv:1604.02776v6 (2017).
+\bibitem{Steiner} J.~Steiner, \"Uber Maximum und Minimum bei den Figuren in der Ebene, auf der
+Kugelfl\"ache und im Raume \"uberhaupt, \emph{J.\ Math.\ Pures Appl.} 6 (1842), 105--170;
+\emph{Gesammelte Werke} II, Reimer, Berlin, 1882, 254--308 (cited after~\cite{Musin}).
+\end{thebibliography}
+
+\end{document}

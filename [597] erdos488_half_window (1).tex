@@ -1,0 +1,867 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdftitle={A half-window principle for sets of multiples and Erdos Problem 488 for at most four generators},
+  pdfauthor={Keio}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem*{theoremA}{Theorem A}
+\newtheorem*{theoremB}{Theorem B}
+\newtheorem*{theoremC}{Theorem C}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\HW}{\mathrm{HW}}
+\newcommand{\PI}{\mathrm{PI}}
+\newcommand{\fl}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\cl}[1]{\left\lceil #1\right\rceil}
+\newcommand{\script}[1]{\texttt{#1}}
+
+\title{A half-window principle for sets of multiples\\ and Erd\H{o}s Problem 488 for at most four generators}
+\author{Keio}
+\date{5 December 2026\\[2pt]\small Research note with machine-checkable computations. Prepared with AI assistance; not peer reviewed.}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $A$ be a finite set of positive integers and let $U_A$ be the set of positive integers divisible by at
+least one element of $A$.  Erd\H{o}s asked (Problem~488 in Bloom's database; open) whether
+$|U_A\cap[1,m]|/m<2\,|U_A\cap[1,n]|/n$ for all $m>n\ge\max A$.
+\emph{We do not solve this problem.}
+We show that it follows from a local statement, the \emph{half-window inequality}: every block of
+$\fl{n/2}+1$ consecutive integers contains at most $|U_A\cap[1,n]|$ elements of $U_A$.  The block length is
+best possible, and the inequality yields the sharper bound
+$|U_A\cap[1,m]|/m\le 2\,|U_A\cap[1,n]|/(n+1)$, which is attained.
+We then introduce a \emph{peeling} method, which removes one generator at a time and compares a sieve count in
+a window with the same count in an initial segment, and we prove the half-window inequality, hence
+Erd\H{o}s's inequality, in the following cases:
+(i) $A$ has at most four elements that are minimal with respect to divisibility
+(the case of two elements was recorded before; for four elements one lemma depends on a finite computation);
+(ii) $n\le 4\min A-1$; (iii) any two elements of $A$ not exceeding $n/4$ have least common multiple
+larger than $n/2$; (iv) a ``sparse sharing'' condition which holds, for example, for pairwise coprime $A$ with
+$\sum_{a\ne\min A}1/a\le\frac12$.  We also reduce the half-window inequality for $(A,n)$ to the elements of
+$A$ not exceeding $n/4$.
+For five or more generators the method is incomplete.  We state three conjectures, each of which would imply
+Erd\H{o}s's conjecture, report exhaustive and randomised computations in support of them (no counterexample
+among $6.2\cdot10^{9}$ half-windows tested exhaustively and $10^{8}$ random instances), and list natural
+strengthenings that are false.
+All computations are reproducible with the accompanying scripts.
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{The problem}
+Throughout, $\N=\{1,2,3,\dots\}$, intervals such as $[1,n]$ and $(x,y]$ denote sets of integers, and $A$ is a
+finite non-empty subset of $\N$.  We write
+\[
+U_A=\{u\in\N:\ a\mid u\ \text{for some }a\in A\},\qquad b_A(x)=|U_A\cap[1,x]|
+\]
+for the \emph{set of multiples} of $A$ (denoted $B$ by Erd\H{o}s) and its counting function.
+
+\medskip\noindent\textbf{Erd\H{o}s Problem 488} (\cite[p.~236]{Er61}, \cite[p.~150]{Er66}, \cite[p.~112]{Er80};
+see \cite{Bl} and Problem~E5 of \cite{Gu04}).
+\emph{Is it true that for every finite $A$ and all integers $m>n\ge\max A$}
+\begin{equation}\label{eq:erdos}
+\frac{b_A(m)}{m}<2\,\frac{b_A(n)}{n}\ ?
+\end{equation}
+
+The constant $2$ cannot be improved: for $A=\{a\}$, $n=2a-1$, $m=2a$ the two sides are $1/a$ and
+$2/(2a-1)$.  The database entry \cite{Bl} lists the problem as open (page last edited 8 April 2026, consulted
+5 December 2026).  As explained there, in \cite{Er61} and \cite{Er80} the set $B$ is described, by an evident
+slip, as the set of \emph{non}-multiples, for which the statement is false; the entry was corrected to the
+present form on 1 December 2025.  For background on sets of multiples see \cite{Ha96}.
+
+\subsection{Public record}\label{ss:record}
+The following is what we found in the discussion thread attached to \cite{Bl}; we quote dates as displayed
+there.
+\begin{itemize}[leftmargin=2em,itemsep=1pt]
+\item A comment signed Adenwalla (27 November 2025) derives \eqref{eq:erdos} from an auxiliary
+inclusion--exclusion estimate; a reply signed StijnC (29 November 2025) shows that this estimate fails and adds
+that the problem ``is not an easy problem in general (for $|A|$ small it indeed is)''.
+\item P.~Chojecki (20 March 2026) announces a note containing special cases, obtained with a language model
+and partly formalised in Lean with an automated prover; later comments (29--31 March 2026, user MalekZ)
+discuss a ``pair--tail'' reduction, show that one reduction step of that note fails, prove the case
+$2\in A$, and report numerical checks.  We have not seen the note itself.
+\item T.~Tao (30 March 2026) observes that for $A$ the set of primes in $(n^{1/3},n^{1/2}]$ and $m\to\infty$
+the ratio of the two densities is about $1.0311$, and (6 April 2026) that the problem remains non-trivial
+even after several simplifications ($m\to\infty$; $\max A=o(n)$; an unspecified constant instead of $2$;
+$A$ consisting of primes), of which he can treat the first, third and fourth simultaneously.
+\item MalekZ (30 April 2026) treats the family $A=\{2u,3v,uv\}$ under coprimality conditions.
+\item W.~Blair (6 June 2026) proves \eqref{eq:erdos} for $|A|=2$ and writes that this ``leaves the first
+genuinely nontrivial case at primitive sets of size at least $3$''.
+\item A comment signed thebrockchain (27 August 2026) reports that \cite{Er66} also records that no inequality
+in the opposite direction holds with a positive constant.
+\end{itemize}
+We found no proof of the three- or four-generator case, of the reduction in Theorem~A, or of the criteria in
+Theorem~C in this record.  \emph{This is not a claim of priority}: several comments and three items marked
+as ``proof claims'' on the page were not visible in the copy available to us, the first quotation above
+suggests that small cases were considered accessible, and a search can only fail to find things.  The purpose of this note is to record complete proofs together with reproducible computations.
+
+\subsection{Results}
+For $n\in\N$ put
+\[
+h(n)=\fl{n/2}+1 ,\qquad\text{so that}\qquad 2h(n)-2\le n\le 2h(n)-1 .
+\]
+A \emph{half-window for $n$} is a set $I=(x,x+h(n)]$ of $h(n)$ consecutive positive integers ($x\ge0$).
+
+\begin{definition}\label{def:HW}
+$\HW(A,n)$ is the statement: $|U_A\cap I|\le b_A(n)$ for every half-window $I$ for $n$.
+\end{definition}
+
+In statements about $\HW$ the empty family is admitted as well: $U_{\emptyset}=\emptyset$,
+$b_{\emptyset}=0$, and $\HW(\emptyset,n)$ holds trivially.
+
+\begin{theoremA}[half-window principle]
+Let $n\ge\min A$ and suppose that $\HW(A,n)$ holds.  Then for every integer $m>n$
+\[
+\frac{b_A(m)}{m}\ \le\ \frac{2\,b_A(n)}{n+1}\ <\ \frac{2\,b_A(n)}{n}.
+\]
+Equality holds in the first inequality for $A=\{a\}$, $n=2a-1$, $m=2a$.  Moreover the length $h(n)$ is
+best possible: for every $n\ge2$ there is a one-element set $A$ with $\max A\le n$ and a block of $h(n)+1$
+consecutive integers containing more than $b_A(n)$ elements of $U_A$.
+\end{theoremA}
+
+An element of $A$ is a \emph{generator} if no other element of $A$ divides it; $A^{\circ}$ denotes the set
+of generators, so $U_A=U_{A^{\circ}}$ and $\max A^{\circ}\le\max A$.  The set $A$ is \emph{primitive} if
+$A=A^{\circ}$.
+
+\begin{theoremB}[at most four generators]
+If $|A^{\circ}|\le4$, then $\HW(A,n)$ holds for every $n\ge\max A^{\circ}$.  Consequently
+$b_A(m)/m\le 2b_A(n)/(n+1)<2b_A(n)/n$ for all $m>n\ge\max A$, i.e.\ Erd\H{o}s's inequality \eqref{eq:erdos}
+holds for such $A$.
+\end{theoremB}
+
+For $|A^{\circ}|\le3$ the proof is entirely by hand.  For $|A^{\circ}|=4$ it uses Lemma~\ref{lem:three}, whose
+proof includes a finite verification ($24$ explicit systems of three moduli, $4417$ cases in all) carried out
+by the script \script{check\_three\_moduli.py}.
+
+\begin{theoremC}[structured families]
+Let $A$ be primitive and $n\ge\max A$.  Then $\HW(A,n)$, and therefore \eqref{eq:erdos} for this $n$ and all
+$m>n$, holds in each of the following cases.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em,itemsep=1pt]
+\item $n\le 4\min A-1$.
+\item $\lcm(a,a')>n/2$ for all distinct $a,a'\in A$ with $a,a'\le n/4$.
+\item The elements of $A$ can be ordered $a_1,\dots,a_k$ so that
+$\sum_{i>j}\gcd(a_i,a_j)/a_i\le\frac12$ for every $j$.  For instance: $A$ is pairwise coprime, $1\notin A$, and
+$\sum_{a\in A\setminus\{\min A\}}1/a\le\frac12$.
+\end{enumerate}
+Moreover, for arbitrary primitive $A$ and $n\ge \max A$,
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em,itemsep=1pt,start=4]
+\item $\HW(A\cap[1,n/4],\,n)$ implies $\HW(A,n)$.
+\end{enumerate}
+\end{theoremC}
+
+Condition (iii) does not involve $n$; it covers, for example, the set of primes in $(N^{1/3},N^{1/2}]$ from
+Tao's remark for all large $N$ (Example~\ref{ex:tao}).  By (iv), the half-window inequality needs to be proved
+only when $\max A\le n/4$.
+
+\medskip
+What is \emph{not} proved here: $\HW(A,n)$ for general $A$ with five or more generators.  We isolate three
+conjectures---the Half-Window Conjecture~\ref{conj:HW}, the Peeling Conjecture~\ref{conj:PC} and the
+Staircase Conjecture~\ref{conj:S}---with
+\begin{gather*}
+\text{Conjecture~\ref{conj:S}}\ \Longrightarrow\ \text{Conjecture~\ref{conj:HW}}\ \Longleftarrow\
+\text{Conjecture~\ref{conj:PC}},\\
+\text{Conjecture~\ref{conj:HW}}\ \Longrightarrow\ \text{Erd\H{o}s's inequality \eqref{eq:erdos} for every $A$},
+\end{gather*}
+describe the computations supporting them (Section~\ref{sec:comp}) and record several plausible stronger
+statements that turn out to be false (Section~\ref{sec:false}).  A summary of what is proved, what is
+verified only numerically and what is open is given in Section~\ref{sec:status}.
+
+\section{The half-window principle}\label{sec:hw}
+
+\begin{proof}[Proof of Theorem A]
+Write $h=h(n)$ and $b=b_A(n)$; $b\ge1$ because $n\ge\min A$.  Let $m>n$ and $k=\cl{(m-n)/h}\ge1$.  The $k$
+half-windows $I_j=(n+(j-1)h,\,n+jh]$, $1\le j\le k$, cover $(n,m]$, so by $\HW(A,n)$
+\[
+b_A(m)\le b+\sum_{j=1}^{k}|U_A\cap I_j|\le (k+1)\,b .
+\]
+By the choice of $k$ we have $m-n\ge(k-1)h+1$, and $2h\ge n+1$.  Hence
+\[
+2m\ \ge\ 2n+(k-1)\cdot 2h+2\ \ge\ 2(n+1)+(k-1)(n+1)=(k+1)(n+1),
+\]
+and therefore $b_A(m)/m\le (k+1)b/m\le 2b/(n+1)$.
+
+For $A=\{a\}$, $n=2a-1$, $m=2a$ we get $b_A(m)/m=1/a=2b_A(n)/(n+1)$.
+
+For the last assertion let $n\ge2$ and $a=h(n)$, $A=\{a\}$.  Then $a\le n<2a$, so $b_A(n)=1$, while the block
+$[a,2a]$ of $a+1=h(n)+1$ consecutive integers contains the two multiples $a$ and $2a$.
+\end{proof}
+
+\begin{conjecture}[Half-Window Conjecture]\label{conj:HW}
+$\HW(A,n)$ holds for every finite $A\subset\N$ and every $n\ge\max A$.
+\end{conjecture}
+
+By Theorem~A, Conjecture~\ref{conj:HW} implies Erd\H{o}s's inequality in the sharp form
+$b_A(m)/m\le 2b_A(n)/(n+1)$.  We do not know whether, conversely, \eqref{eq:erdos} for all $m>n$ implies
+$\HW(A,n)$ when $n\ge\max A$.  (For $\min A\le n<\max A$ it does not: if $A=\{2,5\}$ and $n=4$, then
+$b_A(4)=2$ and \eqref{eq:erdos} holds for all $m>4$, but the half-window $\{4,5,6\}$ lies in $U_A$.)
+
+\begin{remark}[easy cases]\label{rem:easy}
+(1) Since $U_A=U_{A^{\circ}}$, it suffices to consider primitive $A$; if $1\in A$ everything is trivial.
+
+(2) \emph{Trivial regime.}  If $b_A(n)\ge h(n)$, then $\HW(A,n)$ holds for the trivial reason that a
+half-window has only $h(n)$ elements.  We call the pair $(A,n)$ \emph{non-trivial} if $b_A(n)<h(n)$.  For
+example, if $A$ is primitive, $2\in A$, $A\ne\{2\}$ and $n\ge\max A$, then $U_A\cap[1,n]$ contains the
+$\fl{n/2}$ even numbers and an odd element of $A$, so $(A,n)$ is in the trivial regime; this recovers the
+case $2\in A$ mentioned in \S\ref{ss:record} (the set $\{2\}$ is covered by Corollary~\ref{cor:three}).
+
+(3) \emph{Scaling.}  For $s\in\N$ and $n\ge s$ we have $\HW(A,\fl{n/s})\Rightarrow\HW(sA,n)$, where
+$sA=\{sa:\ a\in A\}$.  Indeed, if $I$ is a
+half-window for $n$ and $J=\{t:\ st\in I\}$, then $|U_{sA}\cap I|=|U_A\cap J|$, $b_{sA}(n)=b_A(\fl{n/s})$, and
+$J$ consists of $|J|$ consecutive integers with $(|J|-1)s\le h(n)-1\le n/2$, so
+$|J|-1\le\fl{n/(2s)}=\fl{\fl{n/s}/2}$, i.e.\ $J$ is contained in a half-window for $\fl{n/s}$; hence
+$|U_A\cap J|\le b_A(\fl{n/s})$.
+\end{remark}
+
+\section{Peeling and quotient systems}\label{sec:peel}
+
+Let $A$ be primitive.  For $a\in A$ and a finite set $S\subset\N$ let
+\[
+e_{a,A}(S)=\#\{u\in S:\ a\mid u\ \text{and}\ g\nmid u\ \text{for all } g\in A\setminus\{a\}\}
+\]
+be the number of elements of $S$ whose only divisor in $A$ is $a$.  Since $U_A$ is the disjoint union of
+$U_{A\setminus\{a\}}$ and $\{u:\ a\mid u,\ u\notin U_{A\setminus\{a\}}\}$,
+\begin{equation}\label{eq:peel}
+|U_A\cap S|=|U_{A\setminus\{a\}}\cap S|+e_{a,A}(S).
+\end{equation}
+
+\begin{definition}
+Let $n\ge\max A$ and let $I$ be a half-window for $n$.  The generator $a\in A$ is \emph{peelable for
+$(A,n,I)$} if $e_{a,A}(I)\le e_{a,A}([1,n])$.
+\end{definition}
+
+\begin{lemma}[peeling step]\label{lem:step}
+If $a$ is peelable for $(A,n,I)$ and $|U_{A\setminus\{a\}}\cap I|\le b_{A\setminus\{a\}}(n)$, then
+$|U_A\cap I|\le b_A(n)$.
+\end{lemma}
+\begin{proof}
+Apply \eqref{eq:peel} with $S=I$ and with $S=[1,n]$.
+\end{proof}
+
+Thus $\HW(A,n)$ can be proved by removing generators one at a time, provided that at each stage a peelable
+generator can be found.  Peelability is a statement about a sieve.
+
+\begin{definition}
+For a finite set $Q$ of integers $\ge2$ and a finite $T\subset\N$ let
+$F_Q(T)=\#\{t\in T:\ q\nmid t\ \text{for all }q\in Q\}$.
+The \emph{quotient system} of $a\in A$ is
+\[
+Q_{a,A}=\Bigl\{\frac{g}{\gcd(g,a)}:\ g\in A\setminus\{a\}\Bigr\}=\Bigl\{\frac{\lcm(g,a)}{a}:\ g\in A\setminus\{a\}\Bigr\}.
+\]
+\end{definition}
+Since $A$ is primitive, all elements of $Q_{a,A}$ are $\ge2$.  For $t\in\N$ and $g\in A\setminus\{a\}$ we have
+$g\mid at$ if and only if $g/\gcd(g,a)$ divides $t$.  Hence, for every finite $S$,
+\begin{equation}\label{eq:quot}
+e_{a,A}(S)=F_{Q_{a,A}}\bigl(\{t:\ at\in S\}\bigr).
+\end{equation}
+Note that $F_Q$ depends only on the set $Q^{*}$ of elements of $Q$ that are minimal with respect to
+divisibility, that $Q_{a,A}$ is invariant under $A\mapsto sA$, and that $F_Q([1,N])$ is non-decreasing in $N$.
+
+\begin{lemma}[sizes]\label{lem:size}
+Let $A$ be primitive, $a\in A$, $n\ge\max A$, $h=h(n)$, and let $I$ be a half-window for $n$.  Then
+$J=\{t:\ at\in I\}$ is a set of $\ell$ consecutive positive integers with $\ell\in\{\fl{h/a},\cl{h/a}\}$, and
+$N=\fl{n/a}$ satisfies $N\ge1$ and $N\ge\max(\ell,2\ell-2)$.
+\end{lemma}
+\begin{proof}
+If $I=(x,x+h]$, then $J=(\fl{x/a},\fl{(x+h)/a}]$, and $\ell=\fl{(x+h)/a}-\fl{x/a}$ is $\fl{h/a}$ or $\cl{h/a}$.
+$N\ge1$ since $n\ge a$.  If $\ell\ge2$, the $\ell$ multiples of $a$ in $I$ span $(\ell-1)a\le h-1=\fl{n/2}$,
+so $2\ell-2\le n/a$, i.e.\ $2\ell-2\le N$; and $2\ell-2\ge\ell$.  If $\ell\le1$ the claim is $N\ge\ell$.
+\end{proof}
+
+\begin{definition}\label{def:PI}
+For $\ell\ge1$ put $N_0(\ell)=\max(\ell,2\ell-2)$.  For a finite set $Q$ of integers $\ge2$, $\PI(Q,\ell)$ is
+the statement
+\[
+F_Q(J)\le F_Q([1,N_0(\ell)])\qquad\text{for every set $J$ of $\ell$ consecutive positive integers.}
+\]
+\end{definition}
+
+\begin{corollary}\label{cor:PIpeel}
+In the situation of Lemma~\ref{lem:size}, if $\ell=0$ or $\PI(Q_{a,A},\ell)$ holds, then $a$ is peelable for
+$(A,n,I)$.
+\end{corollary}
+\begin{proof}
+By \eqref{eq:quot}, $e_{a,A}(I)=F_Q(J)$ and $e_{a,A}([1,n])=F_Q([1,N])\ge F_Q([1,N_0(\ell)])$ with $Q=Q_{a,A}$.
+\end{proof}
+
+$\PI(Q,\ell)$ is false in general (for instance for $Q=\{2,3\}$, $\ell=3$, $J=\{5,6,7\}$; see
+Section~\ref{sec:false}), which is why the order of removal matters.  The next lemma makes $\PI(Q,\cdot)$ a
+finite problem for each fixed $Q$.
+
+\begin{lemma}[periodicity]\label{lem:period}
+Let $L=\lcm(Q)$.  If $\PI(Q,\ell)$ holds, then $\PI(Q,\ell+L)$ holds.  In particular, if $\PI(Q,\ell)$ holds
+for $1\le\ell\le L$, then it holds for all $\ell\ge1$.
+\end{lemma}
+\begin{proof}
+Let $P=F_Q([1,L])\ge1$ (the integer $1$ is counted) and let $M(\ell)$ be the maximum of $F_Q(J)$ over all sets
+$J$ of $\ell$ consecutive positive integers.  A block of length $\ell+L$ is a block of length $L$, which
+contains exactly $P$ integers counted by $F_Q$, followed by a block of length $\ell$; hence
+$M(\ell+L)=P+M(\ell)$.  Likewise $F_Q([1,N+2L])=F_Q([1,N])+2P$.  If $\ell\ge2$, then
+$N_0(\ell+L)=N_0(\ell)+2L$ and
+$M(\ell+L)=P+M(\ell)\le P+F_Q([1,N_0(\ell)])\le F_Q([1,N_0(\ell+L)])$.  If $\ell=1$, then $N_0(1+L)=2L$ and
+$M(1+L)\le P+1\le 2P=F_Q([1,2L])$.
+\end{proof}
+
+\section{Peeling criteria and first consequences}\label{sec:crit}
+
+\begin{lemma}[peeling criteria]\label{lem:crit}
+Let $Q$ be a finite set of integers $\ge2$, let $Q^{*}$ be its set of minimal elements with respect to
+divisibility, and let $\ell\ge1$.  Then $\PI(Q,\ell)$ holds in each of the following cases.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em,itemsep=1pt]
+\item $\ell\le2$.
+\item $|Q^{*}|\le1$.
+\item $\min Q\ge\ell$ \textup{(}with $\min\emptyset=\infty$\textup{)}.
+\item $\sum_{q\in Q^{*}}1/q\le\frac12$.
+\item $Q^{*}=\{q_1\}\cup Q'$ with $q_1\ge3$, $q_1\notin Q'$ and $\sum_{q\in Q'}1/q\le\frac14$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+We may assume $Q=Q^{*}$.  Let $J$ be a set of $\ell$ consecutive positive integers, $N_0=N_0(\ell)$, and
+write $F=F_Q$.
+
+(a) If $\ell=1$, then $F(J)\le1=F([1,1])$.  Let $\ell=2$, so $N_0=2$.  If $F(J)\le1$ we are done since
+$F([1,2])\ge1$.  If $F(J)=2$, then the even element of $J$ is not divisible by any $q\in Q$, so $2\notin Q$,
+every $q\in Q$ is $\ge3$, and $F([1,2])=2$.
+
+(b) If $Q=\emptyset$, then $F(J)=\ell\le N_0=F([1,N_0])$.  If $Q=\{q\}$, then $F(J)\le\ell-\fl{\ell/q}$,
+because $J$ contains at least $\fl{\ell/q}$ multiples of $q$; the function $t\mapsto t-\fl{t/q}$ is
+non-decreasing and $N_0\ge\ell$, so $F(J)\le N_0-\fl{N_0/q}=F([1,N_0])$.
+
+(c) If every $q\in Q$ exceeds $\ell$, then $F([1,N_0])\ge F([1,\ell])=\ell\ge F(J)$.  Otherwise $\min Q=\ell$;
+then $1,\dots,\ell-1$ are counted, so $F([1,N_0])\ge\ell-1$, while $J$ contains a multiple of $\ell\in Q$, so
+$F(J)\le\ell-1$.
+
+(d) By (a), (b) and (c) we may assume $\ell\ge3$ and that some $q\in Q$ is smaller than $\ell$.  Then $J$ contains a
+multiple of $q$, so $F(J)\le\ell-1$.  On the other hand $N_0=2\ell-2$ and
+\[
+F([1,N_0])\ \ge\ N_0-\sum_{q\in Q}\fl{N_0/q}\ \ge\ N_0\Bigl(1-\sum_{q\in Q}\frac1q\Bigr)\ \ge\ \frac{N_0}{2}=\ell-1 .
+\]
+
+(e) By (a) we may assume $\ell\ge3$; put $k=\ell-2\ge1$, so $N_0=2\ell-2=\ell+k$.  Since $J$ contains at least
+$\fl{\ell/q_1}$ multiples of $q_1$, we have $F(J)\le\ell-\fl{\ell/q_1}$.  Further
+$F([1,N_0])=N_0-\fl{N_0/q_1}-T_2$, where $T_2$ is the number of $t\le N_0$ that are divisible by some
+$q\in Q'$ but not by $q_1$.  Hence
+\[
+F([1,N_0])-F(J)\ \ge\ k-T_1-T_2,\qquad T_1=\fl{N_0/q_1}-\fl{\ell/q_1},
+\]
+and $T_1$ is the number of multiples of $q_1$ among the $k$ consecutive integers $\ell+1,\dots,2\ell-2$, so
+$T_1\le\cl{k/q_1}\le\cl{k/3}$.  Moreover
+$T_2\le\sum_{q\in Q'}\fl{N_0/q}\le N_0/4$, so $T_2\le\fl{(2\ell-2)/4}=\fl{(k+1)/2}$.
+
+If $k\ge2$, then $\cl{k/3}+\fl{(k+1)/2}\le k$: for $k=2,\dots,6$ the left-hand side equals $2,3,4,5,5$, and
+for $k\ge7$ it is at most $(k+2)/3+(k+1)/2=(5k+7)/6\le k$.
+
+If $k=1$, then $\ell=3$ and $N_0=4$.  Here $T_1=1$ only if $q_1=4$.  Every $q\in Q'$ is $\ge4$, so $T_2\le1$,
+and $T_2=1$ only if $4\in Q'$ and $q_1\nmid4$.  As $q_1\notin Q'$, the two cannot happen together, and
+$T_1+T_2\le1=k$.
+\end{proof}
+
+\begin{theorem}[Peeling Theorem]\label{thm:peel}
+Let $A$ be primitive, $n\ge\max A$ and $h=h(n)$.  Let $a_1,\dots,a_r$ be distinct elements of $A$
+\textup{(}$0\le r\le|A|$\textup{)}, put $C_j=A\setminus\{a_1,\dots,a_{j-1}\}$, and assume:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=1pt]
+\item $C_{r+1}=\emptyset$ or $b_{C_{r+1}}(n)\ge h$;
+\item for every $j\le r$, $\PI(Q_{a_j,C_j},\ell)$ holds for each $\ell\in\{\fl{h/a_j},\cl{h/a_j}\}$ with
+$\ell\ge1$.
+\end{enumerate}
+Then $\HW(A,n)$ holds.  Condition \textup{(2)} is satisfied for the index $j$ as soon as one of the following
+holds, where $Q=Q_{a_j,C_j}$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em,itemsep=1pt]
+\item $a_j\ge(n+1)/4$;
+\item $|Q^{*}|\le1$;
+\item $\lcm(a_j,g)\ge h$ for every $g\in C_j\setminus\{a_j\}$;
+\item $\sum_{q\in Q^{*}}1/q\le\frac12$;
+\item $Q^{*}=\{q_1\}\cup Q'$ with $q_1\ge3$, $q_1\notin Q'$ and $\sum_{q\in Q'}1/q\le\frac14$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+$\HW(C_{r+1},n)$ holds by (1) (Remark~\ref{rem:easy}(2)).  Suppose $\HW(C_{j+1},n)$ holds for some
+$j\le r$, and let $I$ be a half-window for $n$.  The set $C_j$ is primitive and $n\ge\max C_j$, so by
+Lemma~\ref{lem:size}, (2) and Corollary~\ref{cor:PIpeel} the generator $a_j$ is peelable for $(C_j,n,I)$, and
+Lemma~\ref{lem:step} gives $|U_{C_j}\cap I|\le b_{C_j}(n)$.  Hence $\HW(C_j,n)$, and by induction
+$\HW(C_1,n)=\HW(A,n)$.
+
+The five sufficient conditions are those of Lemma~\ref{lem:crit}: $\cl{h/a_j}\le2$ is equivalent to
+$\fl{n/2}+1\le2a_j$, i.e.\ to $n\le4a_j-1$; and since $\lcm(a_j,g)/a_j$ is an integer,
+$\min Q\ge\cl{h/a_j}$ is equivalent to $\lcm(a_j,g)\ge h$ for all $g$.
+\end{proof}
+
+We call a sequence $a_1,\dots,a_r$ as in Theorem~\ref{thm:peel}, together with the criterion that guarantees
+condition (2) at each step, a \emph{certificate} for $(A,n)$; besides (a)--(e) we shall also use the
+criterion (f) introduced in Remark~\ref{rem:exc}.  Criteria (b), (d), (e) do not involve $n$; a certificate with
+$r=|A|$ using only these is valid for every $n\ge\max A$.  The script \script{peeling\_certificate.py} searches for
+certificates.
+
+\begin{lemma}\label{lem:least}
+If $C$ is primitive and $a=\min C$, then every element of $Q_{a,C}$ is at least $3$.
+\end{lemma}
+\begin{proof}
+Let $g\in C\setminus\{a\}$ and $d=\gcd(g,a)$.  Then $d\mid a$ and $d\ne a$ because $a\nmid g$; so $d\le a/2$ and
+$g/d\ge 2g/a>2$.
+\end{proof}
+
+\begin{corollary}[three generators]\label{cor:three}
+If $|A^{\circ}|\le3$, then $\HW(A,n)$ holds for every $n\ge\max A^{\circ}$.  In fact, removing the generators
+in increasing order is a certificate using only criteria \textup{(b)} and \textup{(e)}.
+\end{corollary}
+\begin{proof}
+Let $A=A^{\circ}=\{a_1<\dots<a_k\}$, $k\le3$.  The quotient systems of $a_k$ in $\{a_k\}$ and of $a_{k-1}$
+in $\{a_{k-1},a_k\}$ have at most one element, so (b) applies.  If $k=3$, the quotient system $Q$ of $a_1$ in
+$A$ has at most two elements, all $\ge3$ by Lemma~\ref{lem:least}.  If $|Q^{*}|\le1$ use (b); otherwise
+$Q^{*}=\{q_1<q_2\}$ with $q_1\ge3$, hence $q_2\ge4$ and $1/q_2\le\frac14$, and (e) applies.
+\end{proof}
+
+\begin{proof}[Proof of Theorem C]
+(iv) Every $a\in A$ with $a>n/4$ satisfies $a\ge(n+1)/4$, so these elements can be removed first, in any
+order, by criterion (a); what remains is $A\cap[1,n/4]$, and the induction in the proof of
+Theorem~\ref{thm:peel} shows $\HW(A\cap[1,n/4],n)\Rightarrow\HW(A,n)$.
+
+(i) If $n\le4\min A-1$, then $A\cap[1,n/4]=\emptyset$ and (iv) applies.
+
+(ii) Remove the elements larger than $n/4$ first, by (a); then remove the remaining ones in any order, by (c):
+their pairwise least common multiples are integers $>n/2$, hence $\ge h(n)$.
+
+(iii) Remove $a_1,a_2,\dots$ in this order.  The quotient system of $a_j$ in $C_j=\{a_j,\dots,a_k\}$ is
+$\{a_i/\gcd(a_i,a_j):\ i>j\}$, so $\sum_{q\in Q^{*}}1/q\le\sum_{i>j}\gcd(a_i,a_j)/a_i\le\frac12$ and (d)
+applies.  If $A$ is pairwise coprime and ordered increasingly, then
+$\sum_{i>j}\gcd(a_i,a_j)/a_i=\sum_{i>j}1/a_i\le\sum_{i\ge2}1/a_i$.
+\end{proof}
+
+\begin{remark}\label{rem:coprime}
+Using (e) instead of (d) one obtains in the same way: if $A=\{a_1<\dots<a_k\}$ is pairwise coprime, $a_1\ge2$
+and $\sum_{i\ge3}1/a_i\le\frac14$, then $\HW(A,n)$ holds for all $n\ge\max A$.
+\end{remark}
+
+\begin{example}[primes in $(N^{1/3},N^{1/2}{]}$]\label{ex:tao}
+Let $A_N$ be the set of primes in $(N^{1/3},N^{1/2}]$.  By Mertens' theorem
+$\sum_{p\in A_N}1/p\to\log\frac32=0.405\ldots$ as $N\to\infty$, so Theorem~C(iii) applies for all large $N$;
+for $N=10^{4},10^{5},10^{6},10^{7},10^{8}$ the sum over all but the least element of $A_N$ equals
+$0.3039$, $0.3609$, $0.3854$, $0.3910$, $0.3945$ (\script{peeling\_certificate.py}).  Hence, for these $N$,
+$b_{A_N}(m)/m<2b_{A_N}(n)/n$ for \emph{all} $m>n\ge\max A_N$.  This is the family for which Tao observed that
+the ratio of the two sides of \eqref{eq:erdos}, without the factor $2$, can exceed $1$.
+\end{example}
+
+\section{Three moduli and four generators}\label{sec:four}
+
+\begin{lemma}[Three-Moduli Lemma; computer-assisted]\label{lem:three}
+Let $Q=\{q_1<q_2<q_3\}$ be a set of integers $\ge3$, none of which divides another, and suppose that
+$Q\ne\{3,4,5\}$ and $Q\ne\{3,4,7\}$.  Then $\PI(Q,\ell)$ holds for every $\ell\ge1$.
+\end{lemma}
+\begin{proof}
+\emph{Step 1.}  If $1/q_2+1/q_3\le\frac14$, criterion (e) of Lemma~\ref{lem:crit} applies, and if
+$1/q_1+1/q_2+1/q_3\le\frac12$, criterion (d) applies.  Assume from now on that
+\begin{equation}\label{eq:unc}
+\frac1{q_2}+\frac1{q_3}>\frac14\qquad\text{and}\qquad\frac1{q_1}+\frac1{q_2}+\frac1{q_3}>\frac12 .
+\end{equation}
+
+\emph{Step 2: classification.}  The first inequality in \eqref{eq:unc} forces $q_2\le7$ (if $q_2\ge8$ the sum
+is at most $\frac18+\frac19$), and then: $q_3\le19$ if $q_2=5$; $q_3\le11$ if $q_2=6$; $q_3\le9$ if $q_2=7$.
+If $q_2=4$, then $q_1=3$ and $Q=\{3,4,q\}$ with $q\ge5$, $3\nmid q$, $4\nmid q$.  Going through the finitely
+many remaining possibilities and discarding those violating the second inequality in \eqref{eq:unc} or the
+divisibility condition, one finds exactly the $24$ sets
+\begin{equation}\label{eq:24}
+\begin{aligned}
+&\{3,5,q\},\ q\in\{7,8,11,13,14,16,17,19\};\qquad \{3,7,8\};\qquad \{4,7,9\};\qquad \{5,6,7\};\\
+&\{4,5,q\},\ q\in\{6,7,9,11,13,14,17,18,19\};\qquad \{4,6,q\},\ q\in\{7,9,10,11\}.
+\end{aligned}
+\end{equation}
+(For instance $\{5,6,q\}$ satisfies the second inequality only for $q\le7$, and the sets
+$\{5,7,8\}$, $\{5,7,9\}$, $\{6,7,8\}$, $\{6,7,9\}$ have the reciprocal sums
+$\frac{131}{280}$, $\frac{143}{315}$, $\frac{73}{168}$, $\frac{53}{126}$, all smaller than $\frac12$.)
+
+\emph{Step 3: the $24$ sets.}  By Lemma~\ref{lem:period} it suffices to verify $\PI(Q,\ell)$ for
+$1\le\ell\le\lcm(Q)$.  For the sets in \eqref{eq:24} this is a finite computation ($4417$ pairs $(Q,\ell)$,
+$\lcm(Q)\le380$), which was carried out by the script \script{check\_three\_moduli.py}: $\PI(Q,\ell)$ holds
+in all cases.
+
+\emph{Step 4: the family $\{3,4,q\}$.}  The cases $q=5,7$ are excluded by hypothesis, and $q\in\{6,8,9\}$
+violates the divisibility condition, so $q\ge10$.  By Lemma~\ref{lem:crit}(a) let $\ell\ge3$, so
+$N_0(\ell)=2\ell-2$.  Let $G(N)$ be the number of $t\le N$ divisible by neither $3$ nor $4$ (these are the
+$t\equiv1,2,5,7,10,11\pmod{12}$), and let $M(\ell)$ be the largest number of such integers in a block of
+length $\ell$.  For every block $J$ of length $\ell$,
+\[
+F_Q(J)\le M(\ell),\qquad F_Q([1,2\ell-2])\ \ge\ G(2\ell-2)-\fl{\frac{2\ell-2}{q}}\ \ge\ G(2\ell-2)-\fl{\frac{2\ell-2}{10}},
+\]
+so it suffices to show
+\begin{equation}\label{eq:MG}
+M(\ell)+\fl{\frac{2\ell-2}{10}}\le G(2\ell-2)\qquad(\ell\ge3).
+\end{equation}
+For $3\le\ell\le14$ this is read off from the table
+\begin{center}\small
+\begin{tabular}{l|cccccccccccc}
+$\ell$ & 3&4&5&6&7&8&9&10&11&12&13&14\\\hline
+$M(\ell)$ & 2&3&4&4&4&5&5&6&6&6&7&8\\
+$\fl{(2\ell-2)/10}$ & 0&0&0&1&1&1&1&1&2&2&2&2\\
+$G(2\ell-2)$ & 2&3&4&5&6&8&8&9&10&11&12&14
+\end{tabular}
+\end{center}
+and it propagates from $\ell$ to $\ell+12$, because $M(\ell+12)=M(\ell)+6$, $G(N+24)=G(N)+12$ and
+$\fl{(N+24)/10}\le\fl{N/10}+3$.
+\end{proof}
+
+\begin{remark}\label{rem:exc}
+For the two excluded systems the conclusion fails.  The same script tests them for
+$1\le\ell\le2\lcm(Q)$: in this range $\PI(\{3,4,5\},\ell)$ fails exactly for $\ell\in\{4,5,6\}$ and
+$\PI(\{3,4,7\},\ell)$ fails exactly for $\ell=5$, and by Lemma~\ref{lem:period} (applied to
+$\lcm(Q)<\ell\le2\lcm(Q)$) the same is true for all $\ell\ge1$.  For example, $J=\{59,\dots,62\}$ contains three integers not divisible by $3$, $4$ or $5$, whereas
+$[1,6]$ contains two.  We refer to Lemma~\ref{lem:three}, together with these two systems for the values of
+$\ell$ at which $\PI$ holds, as criterion (f).
+\end{remark}
+
+\begin{proof}[Proof of Theorem B]
+We may assume that $A$ is primitive.  For $|A|\le3$ the statement is Corollary~\ref{cor:three}; let $|A|=4$,
+$n\ge\max A$, $a=\min A$ and $Q=Q_{a,A}$.  By Lemma~\ref{lem:least} all elements of $Q$ are $\ge3$.  It
+suffices to find one generator $g_0\in A$ such that $\PI(Q_{g_0,A},\ell)$ holds for all $\ell\ge1$: then
+$g_0$ followed by the certificate of Corollary~\ref{cor:three} for $A\setminus\{g_0\}$ satisfies the
+hypotheses of Theorem~\ref{thm:peel}.
+
+\emph{Case 1: $|Q^{*}|\le2$.}  Take $g_0=a$; (b) or (e) applies as in the proof of Corollary~\ref{cor:three}.
+
+\emph{Case 2: $|Q^{*}|=3$ and $Q^{*}\notin\{\{3,4,5\},\{3,4,7\}\}$.}  Take $g_0=a$ and use
+Lemma~\ref{lem:three}.
+
+\emph{Case 3: $Q^{*}=\{3,4,5\}$ or $\{3,4,7\}$.}  Then $g\mapsto g/\gcd(g,a)$ is a bijection from
+$A\setminus\{a\}$ onto $Q^{*}$.  Let $g\in A\setminus\{a\}$ have quotient $q$ and put $c=a/\gcd(g,a)$, so that
+$g=qa/c$ with $\gcd(q,c)=1$; here $c\ge2$ because $a\nmid g$, and $c<q$ because $g>a$.  Thus $c=2$ for $q=3$;
+$c=3$ for $q=4$; $c\in\{2,3,4\}$ for $q=5$; $c\in\{2,\dots,6\}$ for $q=7$.  Since each $c$ divides $a$, we
+obtain $A=sA_0$ for some $s\in\N$ and one of the eight sets $A_0$ in Table~\ref{tab:shapes}.  Quotient
+systems are invariant under scaling, and the table exhibits in each case a generator $g_0=s\gamma_0$ whose
+quotient system satisfies (b), (d) or (e) of Lemma~\ref{lem:crit}.
+\end{proof}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{llclll}
+\toprule
+$Q_{a,A}$ & $A_0$ & $\gamma_0$ & $Q_{\gamma_0,A_0}$ & minimal elements & criterion\\
+\midrule
+$\{3,4,5\}$ & $\{6,8,9,15\}$ & $8$ & $\{3,9,15\}$ & $\{3\}$ & (b)\\
+$\{3,4,5\}$ & $\{6,8,9,10\}$ & $8$ & $\{3,5,9\}$ & $\{3,5\}$ & (e)\\
+$\{3,4,5\}$ & $\{12,15,16,18\}$ & $15$ & $\{4,6,16\}$ & $\{4,6\}$ & (e) [also (d)]\\
+$\{3,4,7\}$ & $\{6,8,9,21\}$ & $8$ & $\{3,9,21\}$ & $\{3\}$ & (b)\\
+$\{3,4,7\}$ & $\{6,8,9,14\}$ & $8$ & $\{3,7,9\}$ & $\{3,7\}$ & (e)\\
+$\{3,4,7\}$ & $\{12,16,18,21\}$ & $16$ & $\{3,9,21\}$ & $\{3\}$ & (b)\\
+$\{3,4,7\}$ & $\{30,40,42,45\}$ & $40$ & $\{3,9,21\}$ & $\{3\}$ & (b)\\
+$\{3,4,7\}$ & $\{6,7,8,9\}$ & $7$ & $\{6,8,9\}$ & $\{6,8,9\}$ & (d) [$\tfrac16+\tfrac18+\tfrac19=\tfrac{29}{72}$]\\
+\bottomrule
+\end{tabular}
+\caption{The eight primitive four-element sets $A_0$ (up to scaling) whose least element has quotient system
+$\{3,4,5\}$ or $\{3,4,7\}$, with a generator $\gamma_0$ that can be removed first.}\label{tab:shapes}
+\end{table}
+
+\begin{remark}
+The proof shows that every primitive $A$ with $|A|\le4$ has a certificate valid for all $n\ge\max A$.  In the
+eight exceptional shapes the least generator is really not peelable for some half-windows (for example
+$A=\{6,8,9,10\}$, $n=36$, $I=(65,84]$: $e_{6,A}(I)=3>2=e_{6,A}([1,36])$), so the generators cannot always be
+removed in increasing order.
+
+Table~\ref{tab:shapes} is recomputed by the script \script{check\_four\_generators.py}.  As an independent
+check, the same script verifies $\HW(A_0,N)$ directly for the eight shapes and all $N$ with
+$\max A_0\le N<14\min A_0$.  This gives a second proof of Case~3: if $n\ge14\min A-2$, every half-window
+contains at least seven multiples of $\min A$, so by Remark~\ref{rem:exc} the least generator can be removed
+first; and the remaining values of $n$ are reduced to the verified range by Remark~\ref{rem:easy}(3).
+\end{remark}
+
+\section{Limits of the method, and three conjectures}\label{sec:conj}
+
+\subsection{Five generators}
+For $|A|\ge5$ certificates need not exist.  The smallest example we found is
+\[
+A=\{4,6,7,10,11\}.
+\]
+The quotient systems of $4,6,7,10,11$ in $A$ have the minimal elements
+$\{3,5,7,11\}$, $\{2,5,7,11\}$, $\{4,6,10,11\}$, $\{2,3,7,11\}$, $\{4,6,7,10\}$, so none of the criteria (b),
+(d), (e), (f) applies to any generator, whatever $n$ is.  Criterion (a) applies to some generator only
+if $n\le43$, and criterion (c) only if $h(n)\le44$, i.e.\ $n\le87$, because $\lcm(4,11)=44$ is the largest of the
+numbers $\min_{g\ne a}\lcm(a,g)$, $a\in A$.  On the other hand the pair $(A,n)$ is non-trivial for exactly $127$
+values of $n\ge88$, the least being $n=88$ ($b_A(88)=43<45=h(88)$) and the largest $n=398$.  For these $127$
+values of $n$ no generator satisfies any of the criteria (a)--(f), and $(A,n)$ has no certificate.
+
+Nevertheless $\HW(A,n)$ holds for every $n\ge11$: the density of $U_A$ is $\frac{39}{77}>\frac12$, and in fact
+$b_A(n)\ge\frac{39}{77}n-\frac{230}{77}$ for all $n$, so $(A,n)$ is in the trivial regime for all $n\ge614$,
+while for $11\le n\le700$ the inequality was verified directly.  Moreover, there are $140$ non-trivial pairs
+$(A,n)$ in all ($13$ of them with $n\le87$), and in every half-window of each of them \emph{some} generator is
+peelable (\script{check\_five\_generators\_example.py}).  Thus what fails for this $A$ is not peeling but our
+criteria for it.
+
+In the exhaustive computations of Section~\ref{sec:comp}, certificates exist for $99.5\%$ of the non-trivial
+pairs with $|A|=5$ and for $96.7\%$ of those with $|A|=6$, and for all pairs with $|A|\le4$ (as proved above).
+
+\subsection{The Peeling Conjecture}
+\begin{conjecture}[Peeling Conjecture]\label{conj:PC}
+Let $A$ be primitive and $n\ge\max A$ with $b_A(n)<h(n)$.  Then for every half-window $I$ for $n$ some
+$a\in A$ is peelable for $(A,n,I)$.
+\end{conjecture}
+
+\begin{proposition}\label{prop:PC}
+Conjecture~\ref{conj:PC} implies Conjecture~\ref{conj:HW}.
+\end{proposition}
+\begin{proof}
+Induction on $|A|$ for primitive $A$; the case $A=\emptyset$ is trivial.  If $b_A(n)\ge h(n)$ there is nothing
+to prove.  Otherwise let $I$ be a half-window and $a$ a peelable generator for $(A,n,I)$; the set
+$A\setminus\{a\}$ is primitive with $n\ge\max(A\setminus\{a\})$, so $\HW(A\setminus\{a\},n)$ holds by
+induction, and Lemma~\ref{lem:step} gives $|U_A\cap I|\le b_A(n)$.
+\end{proof}
+
+In all our computations a stronger and completely explicit statement held: \emph{in the non-trivial regime,
+a generator $a$ maximising the proportion $e_{a,A}([1,n])/\fl{n/a}$ of its multiples up to $n$ that are
+divisible by no other generator is peelable for every half-window} (Section~\ref{sec:comp}).  We have no
+proof of this, and no heuristic that explains it beyond the remark that a large proportion makes the right-hand
+side of the peeling inequality large.
+
+\subsection{The Staircase Conjecture}
+The half-window inequality compares a window with $[1,n]$.  The following statement, which does not mention
+$n$, isolates what is used about $[1,n]$.
+
+\begin{conjecture}[Staircase Conjecture; Conjecture~S]\label{conj:S}
+Let $A$ be primitive, $x\ge0$ an integer, and $w:A\to\N$.  Let $X$ be the union over $g\in A$ of the sets
+consisting of the first $w_g$ multiples of $g$ exceeding $x$, and let
+\[
+D=\bigcup_{g\in A}\{g,2g,\dots,d(w_g)\,g\},\qquad d(w)=\max(1,2w-2).
+\]
+Then $|X|\le|D|$.
+\end{conjecture}
+
+\begin{proposition}\label{prop:S}
+Conjecture~\ref{conj:S} implies Conjecture~\ref{conj:HW}.
+\end{proposition}
+\begin{proof}
+Let $A$ be primitive, $n\ge\max A$, $I=(x,x+h(n)]$, let $A_I$ be the set of $g\in A$ having a multiple in
+$I$, and for $g\in A_I$ let $w_g$ be the number of multiples of $g$ in $I$.  Then $X=U_A\cap I$ for the
+primitive set $A_I$.  If $w_g=1$ then $d(w_g)g=g\le n$; if $w_g\ge2$ then $(w_g-1)g\le h(n)-1\le n/2$, so
+$d(w_g)g\le n$.  Thus $D\subset U_A\cap[1,n]$ and $|U_A\cap I|=|X|\le|D|\le b_A(n)$.
+\end{proof}
+
+\begin{proposition}[tie-free case]\label{prop:tie}
+Conjecture~\ref{conj:S} holds whenever
+\[
+\lcm(g,g')>\min\bigl(d(w_g)\,g,\ d(w_{g'})\,g'\bigr)\qquad\text{for all distinct }g,g'\in A;
+\]
+in particular it holds whenever $w_g\le2$ for all $g$.
+\end{proposition}
+\begin{proof}
+Induction on $\sum_g w_g$, the case $A=\emptyset$ being trivial.  Let $g^{*}$ maximise the \emph{top label}
+$T_g=d(w_g)g$.  If $T_g=T_{g'}$ for some
+$g\ne g'$, this common value would be a common multiple of $g$ and $g'$ not exceeding
+$\min(T_g,T_{g'})$, contrary to the hypothesis; so the maximiser is unique, and $T_{g^{*}}$ belongs to no
+other set $\{g,\dots,d(w_g)g\}$.  Decrease $w_{g^{*}}$ by one (deleting $g^{*}$ if $w_{g^{*}}=1$).  The
+hypothesis is preserved, $X$ loses at most one element (the last multiple of $g^{*}$), and $D$ loses at least
+the element $T_{g^{*}}$.  The inductive hypothesis $|X'|\le|D'|$ gives $|X|\le|X'|+1\le|D'|+1\le|D|$.
+Finally, if all $w_g\le2$, then $T_g\le2g$ for all $g$, and for distinct $g,g'\in A$ the least common multiple
+is a proper multiple of both (as $A$ is primitive), so
+$\lcm(g,g')\ge2\max(g,g')>2\min(g,g')\ge\min(T_g,T_{g'})$.
+\end{proof}
+
+Proposition~\ref{prop:tie} reproves Theorem~C(i).  The whole difficulty of Conjecture~\ref{conj:S} lies in
+\emph{ties} between top labels, i.e.\ in common multiples of generators inside the label set $D$.
+
+\begin{remark}[a heuristic on the difficulty]
+The inequality $\PI(Q,\ell)$ compares the number of sifted integers in an arbitrary block of length $\ell$ with
+the number in the initial segment of length $2\ell-2$.  If $Q$ is the set of primes up to $\sqrt{2\ell}$, the
+latter number is $\pi(2\ell-2)-\pi(\sqrt{2\ell})+1\sim 2\ell/\log\ell$, so $\PI(Q,\ell)$ becomes an upper bound of
+Brun--Titchmarsh type for a short interval in which the constant $2$ of Montgomery and Vaughan
+\cite{MV73} appears with no room in the leading term.  We do not use this, and such $Q$ need not occur as the
+quotient system of a generator that has to be peeled; but it indicates that inequalities of the form
+$\PI(Q,\ell)$ cannot be expected to follow from soft arguments, in line with the remarks quoted in
+\S\ref{ss:record}.
+\end{remark}
+
+\section{Computations}\label{sec:comp}
+
+All numbers in this section are produced by the scripts described in Appendix~\ref{app:scripts}; the log files
+are part of the accompanying material.  ``Half-window'' always refers to $h(n)=\fl{n/2}+1$, and for a given
+primitive $A$ all residues $x$ modulo $\lcm(A)$ are tested, which covers all half-windows.
+
+\subsection{Exhaustive verification}
+Table~\ref{tab:exh} summarises the output of \script{check\_hwl.c}.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+$|A|$ & 1 & 2 & 3 & 4 & 5 & 6\\
+\midrule
+elements of $A$ in & $[2,24]$ & $[2,24]$ & $[2,24]$ & $[2,24]$ & $[2,22]$ & $[2,16]$\\
+$\lcm(A)\le$ & $2\cdot10^{4}$ & $2\cdot10^{4}$ & $2\cdot10^{4}$ & $2\cdot10^{4}$ & $3\cdot10^{4}$ & $2\cdot10^{4}$\\
+$\max A\le n\le$ & 140 & 140 & 140 & 140 & 150 & 120\\
+\midrule
+sets $A$ & 23 & 216 & 1\,131 & 2\,953 & 2\,203 & 64\\
+pairs $(A,n)$ & 2\,944 & 26\,752 & 137\,716 & 357\,138 & 290\,019 & 6\,788\\
+\quad of which non-trivial & 2\,944 & 25\,333 & 129\,620 & 325\,163 & 249\,116 & 4\,964\\
+half-windows & 37\,260 & 3\,799\,198 & 202\,699\,346 & 2\,308\,808\,614 & 3\,623\,704\,186 & 69\,225\,540\\
+\quad violating $\HW$ & 0 & 0 & 0 & 0 & 0 & 0\\
+\quad with equality & 5\,198 & 179\,055 & 3\,375\,601 & 3\,933\,094 & 787\,584 & 2\,128\\
+\quad without peelable generator & 0 & 0 & 0 & 0 & 0 & 0\\
+\quad least generator not peelable & 0 & 0 & 0 & 2\,610 & 302\,057 & 24\,402\\
+\quad largest generator not peelable & 0 & 0 & 2\,220 & 189\,141 & 4\,574\,002 & 316\,034\\
+\midrule
+certified by (a)--(e) & all & all & all & 324\,647 & 243\,507 & 4\,287\\
+certified by (a)--(f) & all & all & all & all & 247\,976 & 4\,799\\
+\bottomrule
+\end{tabular}
+\caption{Exhaustive test of the half-window inequality and of peeling (\script{check\_hwl.c}; three runs, for
+$|A|\le4$, $|A|=5$ and $|A|=6$).  The rows on half-windows count all half-windows $(A,n,x)$, $0\le x<\lcm(A)$,
+including those of pairs in the trivial regime.  The last two rows give the number of non-trivial pairs
+$(A,n)$ that have a certificate using the criteria \textup{(a)--(e)}, respectively \textup{(a)--(f)}.}\label{tab:exh}
+\end{table}
+
+In addition: (1) whenever one of the criteria (a)--(f) applied to a generator in a window, the generator was
+indeed peelable there (no inconsistency in the $6.2\cdot10^{9}$ half-windows of Table~\ref{tab:exh}; this is
+an end-to-end test of Lemmas~\ref{lem:crit} and~\ref{lem:three}); (2) for $|A|=4$, all $2\,610$ windows in which
+the least generator is not peelable belong to the exceptional cases of Remark~\ref{rem:exc}; (3) in the
+non-trivial regime the
+generator maximising $e_{a,A}([1,n])/\fl{n/a}$ was peelable in every window (for every maximiser, in case of
+ties); (4) among the pairs with $4\max A\le n$ the largest observed value of $|U_A\cap I|/b_A(n)$ was
+$7/9$ (first attained by $A=\{4,5\}$, $n=24$, $I=(3,16]$), so that after the reduction of Theorem~C(iv) the
+inequality appears to hold with room to spare.
+
+The criteria themselves were also tested in isolation (\script{check\_peeling\_lemmas.c}): for all antichains
+$Q\subset[2,60]$ with $|Q|\le3$ and $\lcm(Q)\le2.5\cdot10^{5}$ and all $\ell\le60$ ($1\,628\,640$ pairs
+$(Q,\ell)$, all blocks $J$), and for $|Q|\le4$, $Q\subset[2,24]$, $\ell\le40$ and $|Q|\le5$, $Q\subset[2,16]$,
+$\ell\le30$, no instance satisfying one of (a)--(e) violates $\PI(Q,\ell)$.  Among the pairs to which no criterion applies,
+$\PI(Q,\ell)$ fails only rarely ($26$ of $26\,728$ in the first range).
+
+\subsection{Random tests on larger sets}
+\script{random\_tests.c} draws primitive sets from eight families (uniformly random sets of various sizes and
+ranges, sets of primes, smooth numbers, multiples of a common base, sets inside $(N/2,N]$ or $(N/3,N/2]$,
+primes mixed with products of two primes; up to $62$ generators in the runs reported here), a random
+$n\in[\max A,8\max A)$ and a random half-window $(x,x+h(n)]$ with $0\le x<10^{12}$.
+\begin{itemize}[leftmargin=2em,itemsep=1pt]
+\item Mode 0, $99\,814\,091$ instances ($70\,352\,375$ non-trivial): no violation of the half-window inequality
+($2\,006\,900$ instances with equality), none of the staircase inequality with $w_g$ the number of multiples of $g$ in the window, and
+none of the staircase inequality with randomly decreased weights and randomly deleted generators.
+\item Mode 1 (iterated peeling), $7\,985\,130$ instances: a peelable generator existed at each of the
+$50\,487\,986$ steps performed in the non-trivial regime, and the generator maximising the quotient
+$e_{a,A}([1,n])/\fl{n/a}$ was always peelable.
+\end{itemize}
+
+\subsection{The Staircase Conjecture and the original inequality}
+\script{check\_staircase.c} enumerates all primitive $A$ in a range, all residues $x$ modulo $\lcm(A)$ and all
+weight vectors with entries in $\{0,\dots,w_{\max}\}$ (weight $0$ meaning that the generator is omitted):
+for $A\subset[2,12]$, $|A|\le4$, $w_{\max}=6$ ($184\,563\,288$ configurations), for $A\subset[2,10]$,
+$|A|\le3$, $w_{\max}=12$ ($14\,104\,368$) and for $A\subset[2,14]$, $|A|\le5$, $w_{\max}=4$ ($615\,089\,152$),
+in each case with $\lcm(A)$ at most $3000$, $3000$, $5000$ respectively, there is no violation of
+$|X|\le|D|$; whenever all weights are at least $3$ the difference $|D|-|X|$ was at least $1$.
+
+Finally, \script{check\_erdos\_direct.c} verifies the original inequality \eqref{eq:erdos} itself, for
+\emph{all} $m>n$ (using periodicity of $U_A$ to reduce to $n<m\le n+\lcm(A)$ and the limit $m\to\infty$), for
+all primitive $A\subset[2,30]$ with $|A|\le4$, $\lcm(A)\le3\cdot10^{4}$ and $\max A\le n\le120$:
+$1\,073\,008$ pairs $(A,n)$, $8\,242\,026\,994$ triples $(A,n,m)$, no violation.  This is consistent with Theorem~B.  The largest values of
+$\sup_{m>n}\frac{b_A(m)/m}{b_A(n)/n}$ found were $1.9667$, $1.9316$, $1.8903$, $1.7241$ for $|A|=1,2,3,4$,
+attained at $A=\{30\}$, $\{29,30\}$, $\{27,28,29\}$, $\{25,26,27,30\}$ with $n=2\min A-1$.
+
+\section{Strengthenings that are false}\label{sec:false}
+
+Each of the following statements would simplify the problem considerably, and each is false.  The instances
+are verified by \script{counterexamples.py}.
+\begin{enumerate}[label=\textup{(R\arabic*)},leftmargin=2.8em,itemsep=2pt]
+\item \emph{$\PI(Q,\ell)$ for all $Q$.}  False for $Q=\{2,3\}$, $\ell=3$ ($J=\{5,6,7\}$: $2>1$);
+$Q=\{3,4,5\}$, $\ell=4$ ($J=\{59,\dots,62\}$: $3>2$); $Q=\{3,4,7\}$, $\ell=5$ ($J=\{22,\dots,26\}$: $4>3$).
+\item \emph{Every generator is peelable.}  For $A=\{12,14,15,16,18\}$, $n=73$, $I=(707,744]$ we have
+$e_{12,A}(I)=3>2=e_{12,A}([1,73])$ (and $b_A(73)=19<37=h(73)$); the other four generators are peelable.
+\item \emph{A fixed generator is always peelable.}  The largest generator fails for $A=\{4,6,10\}$, $n=40$,
+$I=(49,70]$; the least generator fails for $A=\{6,8,9,10\}$, $n=36$, $I=(65,84]$.
+\item \emph{Monotonicity of the elements with exactly one divisor in $A$.}  For $A=\{4,6,9,10\}$, $n=40$,
+$I=(169,190]$ the window contains $10$ integers divisible by exactly one element of $A$, but $[1,40]$
+contains only $9$.  Hence $\sum_a e_{a,A}(I)\le\sum_a e_{a,A}([1,n])$ fails, and the existence of a peelable
+generator cannot be proved by averaging over the generators.
+\item \emph{Replacing $[1,n]$ by an arbitrary block of length $n$.}  For $A=\{2,3\}$ and $n=3$ the half-window
+$\{2,3\}$ contains two elements of $U_A$, the block $\{5,6,7\}$ only one.  The initial segment is special.
+\item \emph{A generator with many exclusive multiples.}  For $A=\{4,6,7,9,10\}$, $n=71$ we have $b_A(n)=35<36$
+and $e_{a,A}([1,n])<\cl{h(n)/a}$ for every $a\in A$; so peelability cannot be deduced from the trivial bound
+$e_{a,A}(I)\le\cl{h(n)/a}$.
+\item \emph{Longer windows.}  $h(n)$ cannot be replaced by $h(n)+1$ (Theorem~A).
+\end{enumerate}
+During this work several further candidate statements were tested and discarded; we only mention that the
+analogue of Lemma~\ref{lem:three} for four moduli has infinitely many exceptions: $\PI(Q,4)$ fails for every
+antichain $Q=\{3,4,5,q\}$ with $q\ge7$.  (Indeed $[1,6]$ contains only two integers divisible by no element of
+$Q$, namely $1$ and $2$, whereas $60k-1$, $60k+1$, $60k+2$ are not divisible by $3$, $4$ or $5$; each of the
+conditions $q\mid60k-1$, $q\mid60k+1$, $q\mid60k+2$ confines $k$ to at most one residue class modulo
+$q/\gcd(q,60)\ge7$, so for a suitable $k$ the block $\{60k-1,\dots,60k+2\}$ contains three such integers.)  This is
+why the proof of Theorem~B does not extend directly to five generators.
+
+\section{Status}\label{sec:status}
+
+\begin{center}\small
+\begin{tabular}{p{0.60\textwidth}p{0.32\textwidth}}
+\toprule
+Statement & Status\\
+\midrule
+Erd\H{o}s Problem 488 in general & \textbf{open}\\
+Theorem A (half-window principle) & proved\\
+Theorem C, Corollary~\ref{cor:three} ($|A^{\circ}|\le3$), Propositions~\ref{prop:PC}--\ref{prop:tie} & proved\\
+Theorem B for $|A^{\circ}|=4$ & proved, using a finite computation (Lemma~\ref{lem:three}, Step~3)\\
+Conjectures~\ref{conj:HW}, \ref{conj:PC}, \ref{conj:S} & open; no counterexample found (Section~\ref{sec:comp})\\
+(R1)--(R7) & false\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Limitations.  (1) The general problem is not solved, and the peeling method as developed here does
+not reach five generators.  (2) Lemma~\ref{lem:three} depends on a computer verification of $4417$ small
+cases; the script is short and the cases can be checked independently.  (3) The description of earlier work in
+\S\ref{ss:record} is based on a copy of the discussion thread saved on 5 December 2026, in which some
+comments were not displayed; we make no claim of priority.  (4) The computations of Section~\ref{sec:comp}
+are evidence, not proof.  (5) This note was prepared with AI assistance and has not been peer reviewed.
+
+\appendix
+\section{Scripts}\label{app:scripts}
+
+The directory \script{scripts/} contains the following programs (C99 and Python~3, no external libraries);
+\script{run\_all.sh} compiles and runs all of them with the parameters used in this note and writes the logs
+to \script{results/} (about $10$ minutes on one core).
+\begin{center}\small
+\begin{tabular}{p{0.41\textwidth}p{0.53\textwidth}}
+\toprule
+\script{check\_three\_moduli.py} & the finite facts used in Lemma~\ref{lem:three}: classification
+\eqref{eq:24}, Step~3, the table in Step~4, Remark~\ref{rem:exc}\\
+\script{check\_peeling\_lemmas.c} & criteria (a)--(e) of Lemma~\ref{lem:crit} against brute force\\
+\script{check\_four\_generators.py} & derivation of the eight shapes, Table~\ref{tab:shapes}, and direct check
+of $\HW$ for the eight shapes\\
+\script{check\_hwl.c} & Table~\ref{tab:exh}\\
+\script{random\_tests.c} & random tests (half-window, staircase, iterated peeling)\\
+\script{check\_staircase.c} & exhaustive test of Conjecture~\ref{conj:S}\\
+\script{check\_erdos\_direct.c} & the inequality \eqref{eq:erdos} for all $m>n$ in a finite range of $(A,n)$\\
+\script{peeling\_certificate.py} & search for certificates (Theorem~\ref{thm:peel}); Example~\ref{ex:tao}\\
+\script{check\_five\_generators\_example.py} & the example $A=\{4,6,7,10,11\}$ of Section~\ref{sec:conj}\\
+\script{counterexamples.py} & the instances (R1)--(R7) and the four-moduli family of Section~\ref{sec:false}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{9}
+\bibitem{Bl} T.~F.~Bloom, \emph{Erd\H{o}s Problem \#488}, \url{https://www.erdosproblems.com/488}, accessed
+2026-12-05 (with the attached discussion thread).
+\bibitem{Er61} P.~Erd\H{o}s, Some unsolved problems, \emph{Magyar Tud. Akad. Mat. Kutat\'o Int. K\"ozl.}
+\textbf{6} (1961), 221--254.
+\bibitem{Er66} P.~Erd\H{o}s, Sz\'amelm\'eleti megjegyz\'esek V. Extrem\'alis probl\'em\'ak a sz\'amelm\'eletben, II
+[Remarks on number theory V. Extremal problems in number theory, II; in Hungarian], \emph{Mat. Lapok}
+\textbf{17} (1966), 135--155.  (Cited after \cite{Bl}; not consulted by us.)
+\bibitem{Er80} P.~Erd\H{o}s, A survey of problems in combinatorial number theory, \emph{Ann. Discrete Math.}
+\textbf{6} (1980), 89--115.
+\bibitem{Gu04} R.~K.~Guy, \emph{Unsolved Problems in Number Theory}, 3rd ed., Springer, 2004 (Problem~E5).
+\bibitem{Ha96} R.~R.~Hall, \emph{Sets of Multiples}, Cambridge Tracts in Mathematics 118, Cambridge University
+Press, 1996.
+\bibitem{MV73} H.~L.~Montgomery and R.~C.~Vaughan, The large sieve, \emph{Mathematika} \textbf{20} (1973),
+119--134.
+\end{thebibliography}
+
+\end{document}

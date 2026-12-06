@@ -1,0 +1,744 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,frame=single,
+  keepspaces=true,showstringspaces=false,upquote=true}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem*{conj}{Steiner's icosahedral conjecture}
+\newtheorem*{thmA}{Theorem A}
+\newtheorem*{thmB}{Theorem B}
+\newtheorem*{thmC}{Theorem C}
+
+\newcommand{\IQ}{\mathrm{IQ}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\Sh}{\widehat S}
+\newcommand{\Vh}{\widehat V}
+
+\title[Steiner's icosahedral problem]{Steiner's icosahedral problem (1841):\\ shadow averaging, fibre duality, and a computer-assisted proof\\ on a $13$-parameter family}
+\author{Verifiable Mathematical Reasoning Corpus project}
+\date{December 2026}
+
+\begin{document}
+
+\begin{abstract}
+In 1841 Steiner asked whether the regular icosahedron minimises the isoperimetric quotient $\IQ=S^3/V^2$ among all convex polyhedra combinatorially equivalent to the icosahedron. The question is still open, and this paper does \emph{not} settle it. We prove three rigorous partial results.
+\begin{enumerate}
+\item[(i)] \emph{Shadow averaging.} Fix the combinatorial type and move the vertices along a fixed direction. Then the volume is affine, the surface area is convex, the admissible set is convex, and $\IQ^{1/3}$ is strictly quasiconvex modulo vertical translations. Consequently, a rotational symmetry of a labelled shadow can be transferred to the polyhedron without increasing $\IQ$.
+\item[(ii)] \emph{Fibre duality.} An explicit dual formula gives certified lower bounds for the minimum of $\IQ$ over all vertical displacements of a given shadow.
+\item[(iii)] \emph{Computer-assisted cases.} Combining (i) and (ii) with interval arithmetic, we prove Steiner's conjecture for every convex icosahedron with a rotational symmetry of order five. By (i), it then also holds for every convex icosahedron that has a labelled shadow with a rotational symmetry of order five. These form a $13$-parameter family; the full problem has $29$ parameters.
+\end{enumerate}
+We also certify by interval arithmetic that the regular icosahedron is a nondegenerate strict local minimiser of $\IQ$. The full $29$-parameter conjecture remains open. All certified computations are reproduced in the appendix.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $\cI$ be the class of convex polyhedra in $\R^3$ that are combinatorially equivalent to the regular icosahedron: $12$ vertices of degree $5$ and $20$ triangular faces. For a convex body $P$ let $S(P)$ be its surface area, $V(P)$ its volume, and $\IQ(P)=S(P)^3/V(P)^2$. This quotient is invariant under similarities. For the regular icosahedron $I$ with edge $e$ we have $S=5\sqrt3\,e^2$ and $V=\tfrac5{12}(3+\sqrt5)e^3$, hence
+\[
+\IQ(I)=270\sqrt3\,(7-3\sqrt5)=136.45951587717040\ldots
+\]
+
+\begin{conj}[Steiner, 1841]
+Every $P\in\cI$ satisfies $\IQ(P)\ge\IQ(I)$, with equality only if $P$ is a regular icosahedron.
+\end{conj}
+
+Steiner asked the analogous question for each of the five Platonic solids \cite{Ste41,Ste42}.
+\begin{itemize}
+\item \emph{Tetrahedron, cube and dodecahedron.} These three cases follow from Fejes T\'oth's inequality for polyhedra with $n$ faces \cite{FT48}:
+\[
+\IQ(P)\ge f(n)=54(n-2)\tan\omega_n\,(4\sin^2\omega_n-1),\qquad \omega_n=\frac{\pi n}{6(n-2)}.
+\]
+This bound is sharp exactly for the regular polyhedra with trivalent vertices.
+\item \emph{Octahedron.} This case follows from the theorem of B\"or\"oczky and Kov\'acs on $3$-polytopes with six vertices \cite{BK19}.
+\item \emph{Icosahedron.} Here $f(20)=132.87\ldots<\IQ(I)$, so the face bound is not enough. The problem is listed as open in \cite{BMP05,Mus16,BK19}. D.~Bezdek proved it for the restricted class of generalized deltahedra \cite{Bez07}. Fejes T\'oth's conjectured bound in terms of the number of vertices would imply the icosahedral case, but that bound is itself open.
+\end{itemize}
+
+\subsection*{Results}
+
+\begin{thmA}[five-fold symmetric icosahedra]
+Let $P\in\cI$ be invariant under a rotation of order $5$. Then $\IQ(P)\ge \IQ(I)$, with equality if and only if $P$ is a regular icosahedron.
+\end{thmA}
+
+\begin{thmB}[icosahedra with a five-fold symmetric shadow]
+Let $P\in\cI$ have vertices $x_1,\dots,x_{12}$. Suppose the following data exist:
+\begin{itemize}
+\item a unit vector $u$, with $\pi_u$ the orthogonal projection onto $u^\perp$;
+\item a rotation $R$ of order $5$ of the plane $u^\perp$, about some centre;
+\item an orientation-preserving combinatorial automorphism $\sigma$ of $P$ with $\pi_u(x_{\sigma(i)})=R\,\pi_u(x_i)$ for all $i$.
+\end{itemize}
+Then $\IQ(P)\ge\IQ(I)$, with equality if and only if $P$ is regular. Modulo similarities these polyhedra form a $13$-parameter family; $\cI$ itself has $29$ parameters.
+\end{thmB}
+
+\begin{thmC}[nondegenerate local optimality]
+The regular icosahedron is a strict local minimiser of $\IQ$ on $\cI$ modulo similarities. Moreover, the Hessian of $\IQ$ with respect to the $36$ vertex coordinates is positive definite on the orthogonal complement of the $7$-dimensional tangent space of the similarity orbit.
+\end{thmC}
+
+Theorems~A and~C are computer-assisted, and Theorem~B follows from Theorem~A by the averaging principle.
+\begin{itemize}
+\item Every numerical inequality used in a proof is checked by interval arithmetic with outward rounding, using \texttt{mpmath.iv} \cite{mpmath,Moo66}.
+\item Floating-point optimisation is used only to choose dual multipliers. Any choice of multipliers gives a valid bound, so this choice does not affect correctness.
+\item The three verification scripts are listed in full in Appendix~\ref{app:code}.
+\end{itemize}
+
+\subsection*{Method}
+There are three ingredients.
+\begin{enumerate}
+\item \emph{Shadow systems of fixed combinatorial type} (Section~\ref{sec:shadow}). Vertical displacement of vertices goes back to Rogers and Shephard \cite{RS58} and Shephard \cite{She64}; see also Campi and Gronchi \cite{CG02}. Recently, Chen, Li, Xi and Xu \cite{CLXX26} used shadow systems that preserve the face lattice, along which the volume is affine. Our additions are the following:
+ \begin{itemize}
+ \item the strict quasiconvexity of $\IQ^{1/3}$ along fibres, with a complete analysis of the equality case (Lemma~\ref{lem:quasi});
+ \item the resulting principle that a symmetry of a labelled shadow lifts to the polyhedron without increasing $\IQ$ (Theorem~\ref{thm:lift}).
+ \end{itemize}
+\item \emph{Fibre duality} (Section~\ref{sec:duality}). This is a Cauchy--Schwarz/AM--GM certificate that bounds $\IQ$ from below over a whole fibre at once.
+\item \emph{Reduction of the five-fold problem} (Section~\ref{sec:c5}). The five-fold symmetric problem has $5$ parameters. We reduce it to a certified inequality in $2$ parameters, checked by $2796$ interval boxes plus a local argument at the regular point.
+\end{enumerate}
+
+\subsection*{What is not proved}
+The full conjecture is not proved. A generic icosahedron has no shadow with a five-fold symmetry. Section~\ref{sec:limits} explains what is missing and summarises which claims are rigorous and which are numerical.
+
+\section{Labelled icosahedra}\label{sec:prelim}
+
+Fix an abstract icosahedron: vertex set $\{1,\dots,12\}$ and an oriented face list $\cF$ of $20$ triples that forms a consistently oriented triangulation of the sphere. A configuration $X=(x_1,\dots,x_{12})\in(\R^3)^{12}$ is \emph{admissible} if
+\begin{equation}\label{eq:adm}
+\det(x_b-x_a,\;x_c-x_a,\;x_j-x_a)<0\qquad\text{for all }(a,b,c)\in\cF \text{ and } j\notin\{a,b,c\}.
+\end{equation}
+
+\begin{lemma}\label{lem:adm}
+If $X$ is admissible, then $P=\operatorname{conv}X$ belongs to $\cI$. Its facets are exactly the triangles of $\cF$, with outward normals $n_f=(x_b-x_a)\times(x_c-x_a)$. Conversely, every $P\in\cI$ arises in this way from some admissible labelling.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:adm}, the plane of each triangle supports $X$ and contains exactly three points of $X$, so each triangle is a facet of $\operatorname{conv}X$. The $20$ triangles form a closed surface contained in the sphere $\partial\operatorname{conv}X$, so they are all of it.
+
+Conversely, every facet of $P\in\cI$ is a triangle whose plane contains no other vertex. If a combinatorial isomorphism with the abstract icosahedron reverses orientation, compose it with the antipodal automorphism.
+\end{proof}
+
+For admissible $X$ we have
+\[
+S=\tfrac12\sum_{f\in\cF}|n_f|,\qquad V=\tfrac16\sum_{(a,b,c)\in\cF}\det(x_a,x_b,x_c).
+\]
+We write $\Sh,\Vh$ for these two expressions viewed as functions on all of $(\R^3)^{12}$. A standard telescoping computation over the link of a vertex gives
+\begin{equation}\label{eq:gradV}
+\nabla_{x_i}\Vh=\frac13\sum_{f\ni i}\frac{n_f}{2}.
+\end{equation}
+
+\section{Shadow systems of fixed combinatorial type}\label{sec:shadow}
+
+Fix a unit vector $u$. Write each configuration as $x_i=p_i+t_iu$ with $p_i\in u^\perp$. The tuple $p=(p_i)$ is the \emph{labelled shadow} and $t\in\R^{12}$ are the \emph{heights}. The \emph{fibre} of $p$ is $\{X^t=(p_i+t_iu)_i:\ t\in\R^{12}\}$.
+
+For a face $f=(a,b,c)$, let $\sigma_f$ be the signed area of the projected triangle $(p_a,p_b,p_c)$, oriented by $u$; thus $\sigma_f=\tfrac12\,u\cdot n_f$. Define the linear map
+\[
+W_ft=u\times\big((t_b-t_a)(p_c-p_a)-(t_c-t_a)(p_b-p_a)\big)\in u^\perp .
+\]
+
+\begin{lemma}\label{lem:affine}
+Fix $p$.
+\begin{enumerate}
+\item[(a)] The admissible set $T_p=\{t:X^t\text{ admissible}\}$ is an open convex polyhedral set, invariant under $t\mapsto t+c\one$.
+\item[(b)] $\Vh(X^t)=\kappa\cdot t$ is linear in $t$, with $\kappa_i=\frac13\sum_{f\ni i}\sigma_f$.
+\item[(c)] $\Sh(X^t)=\frac12\sum_f\sqrt{4\sigma_f^2+|W_ft|^2}$ is convex in $t$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+If $y_k=q_k+s_ku$ with $q_k\in u^\perp$, then $\det(y_1,y_2,y_3)$ is affine in $(s_1,s_2,s_3)$. Indeed, the determinant is multilinear and vanishes as soon as two arguments are parallel to $u$. Both \eqref{eq:adm} and $\Vh$ are sums of such determinants, which gives (a) and linearity in (b). The constant term of $\Vh$ is zero because $\Vh$ vanishes on the flat configuration $p$. The coefficients $\kappa_i$ come from \eqref{eq:gradV}.
+
+For (c), expand
+\[
+n_f(t)=\big(p_b-p_a+(t_b-t_a)u\big)\times\big(p_c-p_a+(t_c-t_a)u\big)=2\sigma_fu+W_ft,
+\]
+where $W_ft\perp u$. The norm of an affine map is convex.
+\end{proof}
+
+\begin{lemma}[strict quasiconvexity]\label{lem:quasi}
+On the open convex set $\Omega_p=\{t:\Vh(X^t)>0\}$ let $\Phi(t)=\Sh(X^t)/\Vh(X^t)^{2/3}=\IQ^{1/3}$.
+\begin{enumerate}
+\item[(a)] $\Phi\big((1-s)t_0+st_1\big)\le\max\{\Phi(t_0),\Phi(t_1)\}$ for $t_0,t_1\in\Omega_p$ and $s\in[0,1]$.
+\item[(b)] Let $m>0$ and $\psi_m=\Sh-m\Vh^{2/3}$. If $\psi_m\equiv0$ on a segment $[t_0,t_1]\subset T_p$, then $t_1-t_0\in\R\one$.
+\item[(c)] If $t_0,t_1\in T_p$ and $t_1-t_0\notin\R\one$, then strict inequality holds in (a) for every $s\in(0,1)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) The function $\Vh^{2/3}$ is concave on $\Omega_p$, because $\Vh$ is affine and positive there. Hence $\psi_m$ is convex. Take $m=\max\{\Phi(t_0),\Phi(t_1)\}$; then $\psi_m(t_0),\psi_m(t_1)\le0$, so $\psi_m\le 0$ on the segment.
+
+(b) \emph{Step 1: $\Vh$ is constant.} On the segment, $\Sh=m\Vh^{2/3}$ with $\Sh$ convex and $m\Vh^{2/3}$ concave, so both are affine. Since $\Vh$ is affine and $x\mapsto x^{2/3}$ is strictly concave, $\Vh$ is constant on the segment.
+
+\emph{Step 2: $\Delta$ is constant on each nonvertical face.} Put $\Delta=t_1-t_0$. Each face term $s\mapsto\frac12|n_f(t_0)+sW_f\Delta|$ is convex and their sum is affine, so each term is affine. A face is \emph{nonvertical} if $\sigma_f\ne0$. For such a face, $n_f(t_0)$ has a nonzero $u$-component while $W_f\Delta\perp u$. Since $s\mapsto|v+sw|$ is strictly convex unless $v,w$ are linearly dependent, we get $W_f\Delta=0$. Because $p_b-p_a$ and $p_c-p_a$ are independent when $\sigma_f\neq0$, this gives $\Delta_a=\Delta_b=\Delta_c$.
+
+\emph{Step 3: $\Delta$ takes at most two values.} Let $P=\operatorname{conv}X^{t_0}$. The upper faces ($\sigma_f>0$) project onto a subdivision of the convex polygon $\pi_u(P)$ by convex polygons. The edge-adjacency graph of such a subdivision is connected: otherwise $\pi_u(P)$ would be the union of two closed sets meeting in finitely many points, which is impossible. Hence $\Delta\equiv c^+$ on the vertices of upper faces. Likewise $\Delta\equiv c^-$ on the vertices of lower faces. Every vertex lies on a nonvertical face, since the facet normals at a vertex span $\R^3$.
+
+\emph{Step 4: the two values coincide.} By Lemma~\ref{lem:affine}(b),
+\[
+\frac{d}{ds}\Vh=\frac13\sum_f\sigma_f(\Delta_a+\Delta_b+\Delta_c)=c^+\!\!\sum_{\sigma_f>0}\!\sigma_f+c^-\!\!\sum_{\sigma_f<0}\!\sigma_f=(c^+-c^-)\operatorname{area}\pi_u(P).
+\]
+Since $\Vh$ is constant, $c^+=c^-$, that is, $\Delta\in\R\one$.
+
+(c) Suppose equality holds in (a) at some $s\in(0,1)$. Then $\psi_m$ is convex, $\le0$ at both ends, and $=0$ at an interior point, so $\psi_m\equiv0$ on the segment. The segment lies in $T_p$ by convexity, so (b) gives $t_1-t_0\in\R\one$, a contradiction.
+\end{proof}
+
+\begin{theorem}[lifting a symmetry of the shadow]\label{thm:lift}
+Let $X=X^t$ be admissible with shadow $p$. Let $\sigma$ be an orientation-preserving automorphism of $\cF$ of order $k$, and let $R$ be a rotation of $u^\perp$ about a point $c$ such that
+\[
+p_{\sigma(i)}-c=R(p_i-c)\qquad\text{for all }i.
+\]
+Let $(Tt)_i=t_{\sigma^{-1}(i)}$ and $\bar t=\frac1k\sum_{j<k}T^jt$, and let $\tilde R$ be the rotation of $\R^3$ that fixes $u$ and acts as $R$ on $u^\perp$. Then:
+\begin{itemize}
+\item $X^{\bar t}$ is admissible;
+\item $X^{\bar t}$ is invariant under $\tilde R$, in the sense that $\tilde R\,x^{\bar t}_i=x^{\bar t}_{\sigma(i)}$;
+\item $\IQ(X^{\bar t})\le\IQ(X)$, with equality if and only if $X$ itself is $\tilde R$-invariant.
+\end{itemize}
+\end{theorem}
+
+\begin{proof}
+\emph{$T$ preserves admissibility and $\IQ$.} We have
+\[
+\tilde Rx^t_i=c+R(p_i-c)+t_iu=p_{\sigma(i)}+(Tt)_{\sigma(i)}u=x^{Tt}_{\sigma(i)}.
+\]
+So $X^{Tt}$ is the image of $X^t$ under a proper rigid motion, relabelled by $\sigma$. Since $\sigma$ preserves oriented faces, $T$ maps $T_p$ onto itself and preserves $\Phi$. Hence $\bar t\in T_p$ by convexity. By repeated use of Lemma~\ref{lem:quasi}(a), $\Phi(\bar t)\le\max_j\Phi(T^jt)=\Phi(t)$. Moreover $T\bar t=\bar t$, which is the claimed invariance.
+
+\emph{Equality case.} Suppose $\Phi(\bar t)=\Phi(t)=:m$. If $k=1$ there is nothing to prove, so let $k\ge2$ and put $t''=\frac1{k-1}\sum_{1\le j<k}T^jt$.
+\begin{itemize}
+\item By convexity of $\psi_m$, we have $\psi_m(t'')\le0$.
+\item Since $\bar t=\frac1k t+(1-\frac1k)t''$ and $\psi_m(t)=0$, $0=\psi_m(\bar t)\le(1-\frac1k)\psi_m(t'')$. Hence $\psi_m(t'')=0$.
+\item So the convex function $\psi_m$ vanishes at both ends of $[t,t'']$ and at the interior point $\bar t$. Therefore $\psi_m\equiv0$ on $[t,t'']\subset T_p$.
+\item Lemma~\ref{lem:quasi}(b) gives $\bar t=t+c'\one$. Then $Tt=T\bar t-c'\one=t$, so $X$ is $\tilde R$-invariant.
+\end{itemize}
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:lift} needs no information about the heights. A single symmetry of the labelled shadow already forces the symmetric configuration in the same fibre to be at least as good. This is how the $5$-parameter Theorem~A becomes the $13$-parameter Theorem~B.
+\end{remark}
+
+\section{Fibre duality}\label{sec:duality}
+
+\begin{proposition}\label{prop:dual}
+Fix $p$ and $u$. Let $\mu>0$, and let $y_f\in u^\perp$ with $|y_f|\le1$ for each face $f$, such that
+\[
+\tfrac12\sum_f y_f\cdot W_ft=\mu\,\kappa\cdot t\qquad\text{for all }t.
+\]
+Then every $t$ with $\Vh(X^t)>0$ satisfies
+\[
+\IQ(X^t)\ \ge\ \frac{27}{4}\,\mu^2\,s_0,\qquad s_0=\sum_f|\sigma_f|\sqrt{1-|y_f|^2}.
+\]
+\end{proposition}
+
+\begin{proof}
+By the Cauchy--Schwarz inequality,
+\[
+\tfrac12\sqrt{4\sigma_f^2+|W_ft|^2}\ \ge\ |\sigma_f|\sqrt{1-|y_f|^2}+\tfrac12\,y_f\cdot W_ft.
+\]
+Summing over $f$ gives $\Sh\ge s_0+\mu\Vh$. Hence
+\[
+\Sh^3/\Vh^2\ \ge\ \min_{v>0}\,(s_0+\mu v)^3/v^2=\tfrac{27}4s_0\mu^2,
+\]
+the minimum being attained at $v=2s_0/\mu$.
+\end{proof}
+
+In every case we computed, the best bound of this form agreed with the directly computed fibre minimum to eight decimal places. We use only the inequality.
+
+\section{Five-fold symmetric icosahedra}\label{sec:c5}
+
+Throughout this section $\alpha=2\pi/5$, $s=\sin(\pi/5)$, and $\varphi_g=(1+\sqrt5)/2$.
+
+\begin{lemma}[normal form]\label{lem:normal}
+Let $P\in\cI$ be invariant under a rotation of order $5$. After a similarity and a relabelling, the vertices of $P$ are
+\[
+N=(0,0,z_N),\quad U_k=(\cos k\alpha,\sin k\alpha,z_U),\quad L_k=(\rho\cos(k\alpha+\phi),\rho\sin(k\alpha+\phi),z_L),\quad S=(0,0,z_S),
+\]
+for $k\in\mathbb Z/5$, with $\rho>0$ and $\phi\in\R/2\pi\mathbb Z$. The outward-oriented faces are
+\[
+(N,U_k,U_{k+1}),\quad (U_k,L_k,U_{k+1}),\quad (U_{k+1},L_k,L_{k+1}),\quad (S,L_{k+1},L_k).
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{The fixed vertices and the axis.} The rotation induces a combinatorial automorphism of order $5$. Every such automorphism of the icosahedron fixes two antipodal vertices $N,S$ and permutes each of their links cyclically. Hence $N,S$ lie on the axis. The normal cone of $P$ at $N$ is invariant under the rotation, so it contains in its interior a direction $u$ of the axis.
+
+\emph{The upper ring.} With $u$ pointing up, $N$ is the unique highest point. The star of $N$ projects to a fan around the axis, ordered as the combinatorial cycle of the link. Replace the rotation by a suitable power, so that it is the counterclockwise rotation by $2\pi/5$. It then maps each $U_k$ to its successor $U_{k+1}$.
+
+\emph{The lower ring.} Let $L_k$ be the common neighbour of $U_k,U_{k+1}$ other than $N$; then $L_k$ is the image of $L_0$ under the $k$-th power of the rotation. Normalise rotation and scale so that $U_0=(1,0,\cdot)$. Heights are constant on orbits.
+\end{proof}
+
+Put
+\[
+a=z_N-z_U,\quad b=z_U-z_L,\quad c=z_L-z_S,\quad \tau=\sin\phi+\sin(\alpha-\phi)=2s\cos(\phi-\tfrac\pi5),
+\]
+\[
+D_1=\rho\tau-\sin\alpha,\qquad D_2=\rho^2\sin\alpha-\rho\tau,\qquad \kappa=(1+\rho^2)\sin\alpha+\rho\tau .
+\]
+
+\begin{lemma}[exact formulas]\label{lem:formulas}
+In the normal form,
+\[
+S=\tfrac52\Sh,\qquad \Sh=\sqrt{\sin^2\!\alpha+4s^2a^2}+\sqrt{D_1^2+4s^2b^2}+\sqrt{D_2^2+4s^2\rho^2b^2}+\sqrt{\rho^4\sin^2\!\alpha+4s^2\rho^2c^2},
+\]
+\[
+V=\tfrac56\Vh,\qquad \Vh=a\sin\alpha+b\,\kappa+c\,\rho^2\sin\alpha .
+\]
+Hence $\IQ=\frac{45}{2}\,\Sh^3/\Vh^2$, and all data depend on $\phi$ only through $\tau\in[-2s,2s]$.
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:affine} with $u=e_3$. The signed projected areas of the four face types are
+\[
+\sigma=\tfrac12\sin\alpha,\quad\tfrac12D_1,\quad\tfrac12D_2,\quad-\tfrac12\rho^2\sin\alpha .
+\]
+The corresponding values of $|W_ft|$ are $2s|a|$, $2s|b|$, $2s\rho|b|$ and $2s\rho|c|$, since each face has a horizontal edge of length $2s$ or $2s\rho$. The coefficients of $\Vh$ follow from Lemma~\ref{lem:affine}(b). We also checked these formulas symbolically.
+\end{proof}
+
+For $\rho>0$ and $\tau\in[-2s,2s]$ define
+\[
+G(\rho,\tau)=\inf\Big\{\tfrac{45}2\Sh^3/\Vh^2:\ (a,b,c)\in\R^3,\ \Vh>0\Big\}.
+\]
+This infimum is taken over all heights, not only admissible ones, so $G(\rho,\tau)\le\IQ(P)$ for every five-fold symmetric $P$ with parameters $(\rho,\tau)$.
+
+\begin{lemma}[inversion symmetry]\label{lem:flip}
+$G(\rho,\tau)=G(1/\rho,\tau)$.
+\end{lemma}
+
+\begin{proof}
+Substitute $(\rho,a,b,c)\mapsto(1/\rho,\ c/\rho,\ b/\rho,\ a/\rho)$. Then $D_1\mapsto-D_2/\rho^2$ and $D_2\mapsto-D_1/\rho^2$. The four terms of $\Sh$ are permuted (first and fourth, second and third) and each is divided by $\rho^2$, while $\Vh$ is divided by $\rho^3$. Hence $\Sh^3/\Vh^2$ is unchanged, and the substitution is a bijection of $\{\Vh>0\}$.
+\end{proof}
+
+Geometrically, this is the reflection that exchanges $N$ and $S$ and the two rings, followed by a rescaling.
+
+\begin{lemma}[dual bound]\label{lem:L}
+Let $w(x)=\sqrt{1-x^2}$. For $\mu>0$ and $\lambda\in\R$, define
+\[
+L(\rho,\tau;\mu,\lambda)=\tfrac{1215}{8}\mu^2\Big[\sin\alpha\,w\big(\tfrac{\mu\sin\alpha}{2s}\big)+|D_1|\,w\big(\tfrac{\lambda\mu\kappa}{2s}\big)+|D_2|\,w\big(\tfrac{(1-\lambda)\mu\kappa}{2s\rho}\big)+\rho^2\sin\alpha\,w\big(\tfrac{\mu\rho\sin\alpha}{2s}\big)\Big].
+\]
+If all four arguments of $w$ lie in $(-1,1)$, then $G(\rho,\tau)\ge L(\rho,\tau;\mu,\lambda)$.
+\end{lemma}
+
+\begin{proof}
+For $P\ge0$, $Q>0$ and $|\beta|<Q$ we have $\min_{x\in\R}\big(\sqrt{P^2+Q^2x^2}-\beta x\big)=P\,w(\beta/Q)$. Apply this to the four terms of $\Sh$ with
+\[
+\beta=\mu\sin\alpha,\quad \lambda\mu\kappa,\quad (1-\lambda)\mu\kappa,\quad \mu\rho^2\sin\alpha .
+\]
+The two band terms share the variable $b$, and their multipliers add up to $\mu\kappa$. This gives $\Sh\ge\Sigma+\mu\Vh$, where $\Sigma$ is the bracket in the definition of $L$. Then conclude as in Proposition~\ref{prop:dual}; note that $\frac{45}2\cdot\frac{27}4=\frac{1215}8$.
+\end{proof}
+
+In the computations we write $1-\lambda=\theta\rho$. The third argument of $w$ then becomes $\theta\mu\kappa/(2s)$, which stays bounded as $\rho\to0$.
+
+\begin{theorem}\label{thm:reduced}
+For all $\rho\in(0,1]$ and $\tau\in[-2s,2s]$ we have $G(\rho,\tau)\ge\IQ(I)$, with equality only at $(\rho,\tau)=(1,2s)$.
+\end{theorem}
+
+The proof combines a local lemma near $(1,2s)$ with a global box covering.
+
+\begin{lemma}[local analysis]\label{lem:local}
+Let $\mu_0=\dfrac{8\sqrt3\,s^2}{3(\varphi_g\sin\alpha+s)}$, $c_0=-5461/16384$, and
+\[
+H(\ell,\tau)=L\big(e^\ell,\tau;\ \mu_0e^{-\ell/2},\ \tfrac12+c_0\ell\big).
+\]
+Let $B^*=[\ln0.95,0]\times[1.15,2s]$. Then:
+\begin{enumerate}
+\item[(i)] $H(0,2s)=\IQ(I)$;
+\item[(ii)] $H(-\ell,\tau)=H(\ell,\tau)$;
+\item[(iii)] $\partial_\ell^2H(\ell,2s)>1.43$ for $\ell\in[\ln0.95,0]$;
+\item[(iv)] $\partial_\tau H<-1.22$ on $B^*$, and all arguments of $w$ lie in $(-1,1)$ on $B^*$.
+\end{enumerate}
+Consequently, $G(\rho,\tau)\ge\IQ(I)$ on $[0.95,1]\times[1.15,2s]$, with equality only at $(1,2s)$.
+\end{lemma}
+
+\begin{proof}
+(i) In normal form the regular icosahedron has $\rho=1$, $\tau=2s$, $a=c=\varphi_g-1$ and $b=1$, and all its faces are equilateral with side $2s$. This gives $\Sh=8\sqrt3s^2$, $\Vh=2(\varphi_g\sin\alpha+s)$ and $\mu_0=2\Sh/(3\Vh)$.
+
+The regular icosahedron is a critical point of $\IQ$. Indeed, $\nabla_{x_v}\IQ$ is fixed by the stabiliser of $v$, so it is parallel to $x_v$. By transitivity it equals $\kappa' x_v$ for a single constant $\kappa'$. Euler's relation for the scale-invariant $\IQ$ then forces $\kappa'=0$.
+
+At a critical point, $\partial\Sh=\mu_0\,\partial\Vh$ in each of $a,b,c$. The two band terms coincide at $\rho=1$, because $|D_1|=|D_2|$ there, so $\lambda=\frac12$ splits the $b$-equation evenly. Hence each of the four one-dimensional minimisations in Lemma~\ref{lem:L} is attained at the regular heights. The bracket therefore equals $\Sh-\mu_0\Vh=\Sh/3$, and
+\[
+H(0,2s)=\tfrac{1215}8\,\mu_0^2\,\Sh/3=\tfrac{45}2\Sh^3/\Vh^2 .
+\]
+
+(ii) The substitution of Lemma~\ref{lem:flip} gives the identity $L(1/\rho,\tau;\rho\mu,1-\lambda)=L(\rho,\tau;\mu,\lambda)$. Our multipliers satisfy $\mu_0e^{\ell/2}=e^{\ell}\cdot\mu_0e^{-\ell/2}$ and $\frac12-c_0\ell=1-(\frac12+c_0\ell)$, which gives the evenness.
+
+(iii) and (iv) are interval computations (Appendix~\ref{app:local}). On $B^*$ we have $D_1>0>D_2$, so $H$ is smooth there.
+
+\emph{Consequence.} Write $h(\ell)=H(\ell,2s)$. By (ii) $h'(0)=0$, and by (iii) $h$ is strictly decreasing on $[\ln0.95,0]$. Together with (iv) and Lemma~\ref{lem:L}, for $(\rho,\tau)\in[0.95,1]\times[1.15,2s]$ we get
+\[
+G(\rho,\tau)\ \ge\ H(\ln\rho,\tau)\ \ge\ H(\ln\rho,2s)\ \ge\ H(0,2s)=\IQ(I).
+\]
+Equality forces $\tau=2s$ and then $\rho=1$.
+\end{proof}
+
+\begin{lemma}[global certificate]\label{lem:global}
+The rectangle $[0,1]\times[-2s,2s]$, minus the corner box $[0.95,1]\times[1.15,2s]$, is covered by 2796 closed boxes. On each box a single pair $(\mu,\theta)$ gives
+\[
+L(\rho,\tau;\mu,1-\theta\rho)>\IQ(I)
+\]
+throughout the box, with all arguments of $w$ in $(-1,1)$.
+\end{lemma}
+
+\begin{proof}
+This is an adaptive interval branch-and-bound (Appendix~\ref{app:bb}).
+\begin{itemize}
+\item Start from a $16\times32$ grid and bisect adaptively.
+\item On each box, choose $(\mu,\theta)$ by maximising the floating-point bound at the box centre. If an argument of $w$ approaches $\pm1$, back the multipliers off slightly.
+\item Evaluate $L$ over the whole box in interval arithmetic with $60$-bit precision. Accept the box if the lower end of the enclosure exceeds the upper end of an enclosure of $270\sqrt3(7-3\sqrt5)$.
+\end{itemize}
+The run screened 5118 boxes, accepted 2796, and had no failures. The smallest accepted lower bound was 136.45968. Wall time was a few seconds on four cores.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:reduced}]
+\emph{Inequality.} Lemma~\ref{lem:global} covers everything outside the corner box, since $G\ge L$ by Lemma~\ref{lem:L}. Lemma~\ref{lem:local} covers the corner box.
+
+\emph{Equality.} Outside the corner the inequality is strict, and inside it equality holds only at $(1,2s)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~A]
+\emph{Inequality.} Put $P$ in normal form (Lemma~\ref{lem:normal}). By Lemma~\ref{lem:flip} and Theorem~\ref{thm:reduced},
+\[
+\IQ(P)\ge G(\rho,\tau)=G(\min\{\rho,1/\rho\},\tau)\ge\IQ(I).
+\]
+
+\emph{Equality.} If equality holds, then $\rho=1$ and $\tau=2s$, that is, $\phi\equiv\pi/5$. So $P$ has the labelled shadow of the regular icosahedron $I_0$ in normal form, and $P$ and $I_0$ lie in the same fibre. Both height vectors are five-fold symmetric and admissible, and both attain the minimum $G(1,2s)=\IQ(I)$ over five-fold symmetric heights.
+
+Suppose their difference were not a multiple of $\one$. Then Lemma~\ref{lem:quasi}(c) would produce a five-fold symmetric point of the segment between them with $\IQ<\IQ(I)$, which is impossible. Hence $P$ is a vertical translate of $I_0$.
+\end{proof}
+
+\section{Proof of Theorem B and the parameter count}\label{sec:B}
+
+\begin{proof}[Proof of Theorem~B]
+Apply Theorem~\ref{thm:lift} to $P$, with the given $u$, $R$ and $\sigma$. It produces an admissible configuration that is invariant under the rotation $\tilde R$ of order $5$, with $\IQ$ not larger than that of $P$. Theorem~A then gives $\IQ(P)\ge\IQ(I)$.
+
+If equality holds, then both inequalities are equalities. By Theorem~\ref{thm:lift}, $P$ is itself $\tilde R$-invariant, and by Theorem~A it is regular.
+\end{proof}
+
+\emph{Parameter count.} The family of Theorem~B (with $\sigma$ the standard five-fold rotation) is parametrised as follows:
+\begin{itemize}
+\item the direction $u$ ($2$ parameters);
+\item the centre of the shadow ($2$);
+\item the radii and phases of the two projected pentagons ($4$);
+\item the twelve heights ($12$).
+\end{itemize}
+This gives $20$ parameters. The similarity group has dimension $7$ and acts on the family. At the regular icosahedron the Jacobian of this parametrisation has rank $20$, and its image contains the $7$ similarity directions; we checked this numerically. Hence the family has dimension $13$ modulo similarities, against $36-7=29$ for $\cI$. Within it, the five-fold symmetric icosahedra of Theorem~A form a $5$-parameter subfamily, given by $(\rho,\phi,a,b,c)$.
+
+\section{Local optimality: proof of Theorem C}\label{sec:local}
+
+Let $X_0$ be the regular icosahedron with vertices the cyclic permutations of $(0,\pm1,\pm\varphi_g)$, so that the edge length is $2$. Let $H_0$ be the Hessian of $\IQ$ at $X_0$ with respect to the $36$ coordinates. Let $G$ be the $36\times7$ matrix whose columns are the three translations, the three infinitesimal rotations $x\mapsto e_j\times x$, and the dilation $x\mapsto x$.
+
+\begin{lemma}
+$H_0G=0$.
+\end{lemma}
+
+\begin{proof}
+Critical points of a $\mathrm{Sim}(3)$-invariant function form unions of orbits. Differentiating $\nabla\IQ(gX_0)=0$ along one-parameter subgroups gives $H_0\xi=0$ for every tangent vector $\xi$ of the orbit.
+\end{proof}
+
+Because $H_0G=0$, the matrix $H_0+GG^{\mathsf T}$ is block diagonal with respect to $G^\perp\oplus\operatorname{im}G$. Hence $H_0+GG^{\mathsf T}$ is positive definite if and only if $H_0$ is positive definite on $G^\perp$.
+
+\begin{proof}[Proof of Theorem~C]
+\emph{The certificate.} We enclose $\Sh$, $\Vh$ and their exact first and second derivatives at $X_0$ in $120$-bit intervals, face by face. From these we form an interval enclosure of
+\[
+H_0=\IQ\cdot\Big[\nabla g\,\nabla g^{\mathsf T}+3\big(\tfrac{\nabla^2\Sh}{\Sh}-\tfrac{\nabla\Sh\nabla\Sh^{\mathsf T}}{\Sh^2}\big)-2\big(\tfrac{\nabla^2\Vh}{\Vh}-\tfrac{\nabla\Vh\nabla\Vh^{\mathsf T}}{\Vh^2}\big)\Big],\qquad g=\log\IQ .
+\]
+Interval Cholesky factorisation \cite{AM93} of $H_0+GG^{\mathsf T}$ succeeds: all $36$ pivots are positive, the smallest being $\ge8.37$ (Appendix~\ref{app:hess}). The true matrix lies in the enclosure, so it is positive definite.
+
+\emph{From the certificate to local minimality.} Take the slice $X_0+G^\perp$. Near $X_0$, every configuration is similar to a point of the slice, by the implicit function theorem. The restriction of $\IQ$ to the slice has a nondegenerate minimum at $X_0$.
+\end{proof}
+
+For orientation, Table~\ref{tab:spec} lists high-precision floating-point values of the spectrum. These values are not used in the proof.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+eigenvalue & $5.21228970$ & $8.22858611$ & $8.33357346$ & $11.03980674$ & $29.79306068$ & $39.61057643$\\
+multiplicity & 8 & 4 & 5 & 4 & 5 & 3\\
+\bottomrule
+\end{tabular}
+\caption{Nonzero spectrum of $H_0$ for edge length $2$, computed with 40-digit arithmetic. The zero eigenvalue has multiplicity $7$, and the multiplicities sum to $29$. PSLQ suggests $11.0398\ldots=27\sqrt{15}-54\sqrt3$ and $39.6105\ldots=135\sqrt{15}-279\sqrt3$; these forms are \emph{not} proved.}
+\label{tab:spec}
+\end{table}
+
+\section{Numerical evidence for the full conjecture}\label{sec:numerics}
+
+These experiments are \emph{not} proofs. They use floating point throughout.
+\begin{enumerate}
+\item \emph{Gradient descent from random starts.} We ran BFGS with an analytic gradient from $300$ random admissible starts. Each start was a Gaussian perturbation of the regular configuration (edge $2$) with amplitude between $0.2$ and $1.2$, rejected unless admissible. All $300$ runs converged to $\IQ=136.45951587717$.
+\item \emph{Random combinatorial icosahedra.} We sampled random $12$-point sets on spheres, ellipsoids and cubes, keeping those whose convex hull is a combinatorial icosahedron ($200$ hulls out of $153{,}350$ samples). Their starting values of $\IQ$ ranged from $158.1$ to $3716.2$. Optimising within each hull's own combinatorial type, all $200$ runs reached $136.459516$.
+\item \emph{Critical points.} A Levenberg--Marquardt search for zeros of $\nabla\log\IQ$, from $300$ random admissible starts (amplitudes $0.3$ to $1.6$) with gauge fixed, found $288$ converged critical points, all of them regular.
+\item \emph{The boundary stratum.} We minimised $\IQ$ under the constraint that two adjacent faces are coplanar. All $60$ runs gave $138.89326>\IQ(I)$.
+\item \emph{Convexity along segments.} After Kabsch alignment with scaling, $\IQ$ was convex along all tested segments: $400/400$ segments from the regular configuration and $1000/1000$ between random pairs, excluding $3$ segments that left $\cI$.
+\end{enumerate}
+
+\section{Scope, limitations and what remains}\label{sec:limits}
+
+\subsection*{Status of the claims}
+\begin{center}
+\begin{tabular}{@{}p{0.5\textwidth}p{0.42\textwidth}@{}}
+\toprule
+Claim & Status\\
+\midrule
+Lemmas \ref{lem:affine}, \ref{lem:quasi}, Theorem \ref{thm:lift}, Proposition \ref{prop:dual} & proved (pen and paper)\\
+Theorem A (five-fold symmetric icosahedra) & proved; computer-assisted with interval arithmetic\\
+Theorem B ($13$-parameter shadow family) & proved; follows from Theorem A and Theorem \ref{thm:lift}\\
+Theorem C (nondegenerate strict local minimum) & proved; computer-assisted with interval arithmetic\\
+$13$-parameter count & numerical rank computation\\
+Section \ref{sec:numerics} & numerical evidence only\\
+Steiner's icosahedral conjecture in full & \textbf{open}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{What is missing for the full conjecture}
+\begin{enumerate}
+\item \emph{Existence of a minimiser inside $\cI$.} A minimising sequence may degenerate. The danger is limits with $18$ or $19$ faces, where Fejes T\'oth's bound gives only $f(18)=135.46$ and $f(19)=134.08$, both below $\IQ(I)$. Polytopes with at most $17$ faces are harmless, since $f(17)=137.02$.
+\item \emph{A global argument in $29$ dimensions.} Our numerics suggest that the regular icosahedron is the only critical point in $\cI$, but we do not prove this.
+\item \emph{Generic shadows.} The shadow averaging of Theorem~\ref{thm:lift} needs a shadow with a symmetry, and a generic icosahedron has none.
+\end{enumerate}
+
+\subsection*{Possible extensions}
+\begin{itemize}
+\item \emph{Three-fold shadows.} The same pipeline applies to labelled shadows with a three-fold symmetry. These form a $17$-parameter family, which reduces to a $6$-parameter certified problem; the dual now has $10$ free multipliers. This is a natural next target.
+\item \emph{Two-fold shadows.} These lead to a $21$-parameter family. The reduced problem has $15$ parameters, too many for naive box covering.
+\end{itemize}
+
+\appendix
+\section{Verification code}\label{app:code}
+
+The computations ran with Python 3.13.18, mpmath 1.3.0, sympy 1.14.0 and scipy 1.18.1. All proof-relevant arithmetic is done in \texttt{mpmath.iv}, which rounds outward. \texttt{scipy} is used only to choose multipliers. Each script prints its own certificate.
+
+\subsection{Global box covering for Lemma~\ref{lem:global}}\label{app:bb}
+Output: \texttt{fails=0 certified boxes=2796 min certified lower bound=136.459681 (F\_reg=136.4595158771704) time=6s}
+\begin{lstlisting}[language=Python]
+# Faster certified B&B: float screen + mpmath.iv certificate on accepted boxes; parallel over a coarse grid.
+import numpy as np, time, sys
+from mpmath import iv
+from scipy.optimize import minimize
+from multiprocessing import Pool
+iv.prec=60
+al=2*np.pi/5; sa=np.sin(al); s=np.sin(np.pi/5); K=22.5*6.75
+ISA=iv.sin(2*iv.pi/5); IS=iv.sin(iv.pi/5); IK=iv.mpf(45)/2*iv.mpf(27)/4
+IFREG=(5*iv.sqrt(3))**3/(5*(3+iv.sqrt(5))/12)**2; FR=float(IFREG.b)
+def Lf(rho,tau,mu,th):
+    D1=rho*tau-sa; D2=rho*(rho*sa-tau); kb=sa*(1+rho*rho)+rho*tau
+    P=(sa,abs(D1),abs(D2),rho*rho*sa); T=(mu*sa/(2*s),(1-th*rho)*mu*kb/(2*s),th*mu*kb/(2*s),mu*rho*sa/(2*s))
+    tot=0.0
+    for p,t in zip(P,T):
+        if abs(t)>=1: return -1e9
+        tot+=p*np.sqrt(1-t*t)
+    return K*mu*mu*tot
+def imul(a,b):
+    p=(a[0]*b[0],a[0]*b[1],a[1]*b[0],a[1]*b[1]); return (min(p),max(p))
+def Lscreen(r0,r1,t0,t1,mu,th):  # float natural interval extension (screen only)
+    R=(r0,r1); T_=(t0,t1); RT=imul(R,T_); R2=(r0*r0,r1*r1)
+    D1=(RT[0]-sa,RT[1]-sa); D2=imul(R,(r0*sa-t1,r1*sa-t0)); kb=(sa*(1+R2[0])+RT[0],sa*(1+R2[1])+RT[1])
+    def ab(x): return (0.0 if x[0]<=0<=x[1] else min(abs(x[0]),abs(x[1])))
+    P=(sa,ab(D1),ab(D2),R2[0]*sa)
+    one_th=(1-th*r1,1-th*r0) if th>=0 else (1-th*r0,1-th*r1)
+    Tm=(abs(mu*sa/(2*s)), max(abs(v) for v in imul(one_th,kb))*mu/(2*s), abs(th)*mu*kb[1]/(2*s), mu*r1*sa/(2*s))
+    if max(Tm)>=1: return -1e9
+    return K*mu*mu*sum(p*np.sqrt(1-t*t) for p,t in zip(P,Tm))
+def Liv(r0,r1,t0,t1,mu,th):
+    rho=iv.mpf([r0,r1]); tau=iv.mpf([t0,t1]); mu=iv.mpf(mu); th=iv.mpf(th)
+    D1=rho*tau-ISA; D2=rho*(rho*ISA-tau); kb=ISA*(1+rho**2)+rho*tau
+    P=(ISA,abs(D1),abs(D2),rho**2*ISA)
+    T=(mu*ISA/(2*IS),(1-th*rho)*mu*kb/(2*IS),th*mu*kb/(2*IS),mu*rho*ISA/(2*IS))
+    tot=iv.mpf(0)
+    for p,t in zip(P,T):
+        t2=t**2
+        if not (t2.b<1): return None
+        tot+=p*iv.sqrt(1-t2)
+    return IK*mu**2*tot
+def bestdual(rho,tau,x0,many=False):
+    f=lambda y:-Lf(rho,tau,y[0],y[1])
+    cands=[x0]+([(0.75,0.5),(1.0,0.5),(1.1,0.2),(0.9,0.05),(1.15,0.9)] if many else [])
+    best=None
+    for c in cands:
+        r=minimize(f,c,method='Nelder-Mead',options={'xatol':1e-9,'fatol':1e-10,'maxiter':600})
+        if best is None or r.fun<best.fun: best=r
+    return best.x
+RC,TC=0.95,1.15
+def work(box):
+    r0,r1,a0,a1=box; x=bestdual((r0+r1)/2,(a0+a1)/2,np.array([0.9,0.3]),many=True)
+    stack=[(r0,r1,a0,a1,x,0)]; acc=0; worst=1e9; nscreen=0
+    while stack:
+        r0,r1,a0,a1,x0,d=stack.pop()
+        if r0>=RC and a0>=TC: continue
+        x=bestdual((r0+r1)/2,(a0+a1)/2,x0,many=(d%6==5))
+        nscreen+=1
+        best=-1e9; xb=x
+        for k1,k2 in ((1,1),(1,.995),(1,.98),(1,.95),(1,.9),(1,.8),(.99,1),(.97,.97),(.95,.9)):
+            y=(x[0]*k1,x[1]*k2); v=Lscreen(r0,r1,a0,a1,*y)
+            if v>best: best,xb=v,y
+            if best>FR*(1+1e-6): break
+        if best>FR*(1+1e-9):
+            L=Liv(r0,r1,a0,a1,xb[0],xb[1])
+            if L is not None and L.a>IFREG.b:
+                acc+=1; worst=min(worst,float(L.a)); continue
+        if r1-r0<1e-9: return ("FAIL",box,(r0,r1,a0,a1))
+        if (r1-r0)>=(a1-a0)/4: rm=(r0+r1)/2; stack+=[(r0,rm,a0,a1,x,d+1),(rm,r1,a0,a1,x,d+1)]
+        else: am=(a0+a1)/2; stack+=[(r0,r1,a0,am,x,d+1),(r0,r1,am,a1,x,d+1)]
+    open("c5_branch_and_bound.log","a").write(f"{box} {acc} {worst:.4f} {nscreen}\n")
+    return ("OK",acc,worst,nscreen)
+if __name__=="__main__":
+    TS=float((2*IS).b); nr,nt=16,32
+    rs=np.linspace(0,1,nr+1); ts=np.linspace(-TS,TS,nt+1)
+    boxes=[(rs[i],rs[i+1],ts[j],ts[j+1]) for i in range(nr) for j in range(nt)]
+    t0=time.time()
+    with Pool(int(sys.argv[1]) if len(sys.argv)>1 else 4) as p: res=p.map(work,boxes,chunksize=1)
+    fails=[r for r in res if r[0]!="OK"]
+    acc=sum(r[1] for r in res if r[0]=="OK"); worst=min(r[2] for r in res if r[0]=="OK")
+    print(f"fails={len(fails)} certified boxes={acc} min certified lower bound={worst:.6f} (F_reg={FR:.13f}) time={time.time()-t0:.0f}s")
+    if fails: print(fails[:3])
+    print("top-edge check: last tau grid value",ts[-1],">= 2s upper",TS)
+\end{lstlisting}
+
+\subsection{Local analysis for Lemma~\ref{lem:local}}\label{app:local}
+Output:
+\begin{lstlisting}
+H(0,2s) = [136.4595158771704077716625289, 136.4595158771704077716748109] 
+F_reg  = [136.4595158771704077716640112, 136.4595158771704077716705757]
+(ii) d2H/dl2 > 0 on [ln .95,0] at tau=2s; min lower bound 1.433329743838576
+(i) dH/dtau < 0 on [ln .95,0]x[1.15,2s]: 136 boxes, max upper bound -1.2287232925828202
+\end{lstlisting}
+\begin{lstlisting}[language=Python]
+# Local certificate near the regular point (rho,tau)=(1,2s) for the C5 dual bound H.
+# H(l,tau)=L(e^l,tau; mu0*e^{-l/2}, 1/2+c*l).  Checks: (i) dH/dtau<0 on [ln .95,0]x[1.15,2s];
+# (ii) d^2H/dl^2>0 on [ln .95,0] at tau=2s.  Together with H(0,2s)=F_reg (exact KKT) and the
+# evenness of l->H(l,2s), this gives G>=H>=F_reg on the corner box.
+import sympy as sp
+from mpmath import iv
+iv.prec=80
+l,tau,sa,s,mu0,c,K=sp.symbols('l tau sa s mu0 c K',real=True)
+rho=sp.exp(l)
+D1=rho*tau-sa; D2n=rho*(tau-rho*sa); kb=sa*(1+rho**2)+rho*tau
+mu=mu0*sp.exp(-l/2); lam=sp.Rational(1,2)+c*l
+t0=mu*sa/(2*s); t1=lam*mu*kb/(2*s); t2=(1-lam)*mu*kb/(2*s*rho); t3=mu*rho*sa/(2*s)
+H=K*mu**2*(sa*sp.sqrt(1-t0**2)+D1*sp.sqrt(1-t1**2)+D2n*sp.sqrt(1-t2**2)+rho**2*sa*sp.sqrt(1-t3**2))
+mods=[{'exp':iv.exp,'sqrt':iv.sqrt,'mpf':iv.mpf},'mpmath']
+fH  =sp.lambdify((l,tau,sa,s,mu0,c,K),H,modules=mods)
+fHt =sp.lambdify((l,tau,sa,s,mu0,c,K),sp.diff(H,tau),modules=mods)
+fHll=sp.lambdify((l,tau,sa,s,mu0,c,K),sp.diff(H,l,2),modules=mods)
+ISA=iv.sin(2*iv.pi/5); IS=iv.sin(iv.pi/5); IK=iv.mpf(1215)/8
+IMU0=8*iv.sqrt(3)*IS**2/(3*(ISA*(1+iv.sqrt(5))/2+IS))
+IFREG=270*iv.sqrt(3)*(7-3*iv.sqrt(5))
+C=iv.mpf(-5461)/16384                      # dyadic slope of the band multiplier
+P=(ISA,IS,IMU0,C,IK)
+print("H(0,2s) =",fH(iv.mpf(0),2*IS,*P),"\nF_reg  =",IFREG)
+lc=iv.log(iv.mpf('0.95')).a                # left end (rounded down) of the l-range
+N=200; mn=None
+for i in range(N):
+    a=lc*(1-i/N); b=lc*(1-(i+1)/N)
+    v=fHll(iv.mpf([a,b]),2*IS,*P); assert v.a>0, (a,b,v)
+    mn=v.a if mn is None else min(mn,v.a)
+print("(ii) d2H/dl2 > 0 on [ln .95,0] at tau=2s; min lower bound",float(mn))
+def chk(l0,l1,a0,a1,d=0):
+    try:
+        v=fHt(iv.mpf([l0,l1]),iv.mpf([a0,a1]),*P); good=v.b<0
+    except Exception: good=False
+    if good: return 1,v.b
+    assert d<16
+    lm=(l0+l1)/2; am=(a0+a1)/2; n=0; w=None
+    for q in ((l0,lm,a0,am),(lm,l1,a0,am),(l0,lm,am,a1),(lm,l1,am,a1)):
+        k,u=chk(*q,d=d+1); n+=k; w=u if w is None else max(w,u)
+    return n,w
+n,w=chk(lc,0,1.15,(2*IS).b)
+print("(i) dH/dtau < 0 on [ln .95,0]x[1.15,2s]:",n,"boxes, max upper bound",float(w))
+\end{lstlisting}
+
+\subsection{Hessian certificate for Theorem~C}\label{app:hess}
+Output:
+\begin{lstlisting}
+F = [136.4595158771704077716686116223550814565, 136.4595158771704077716686116223550955158] 
+max|grad log F| <= [7.899322037525772053549909530133490954941e-36, 7.899322037525772053549909530133490954941e-36]
+interval Cholesky of H+GG^T: all 36 pivots positive; min pivot >= 8.372780513948047
+\end{lstlisting}
+\begin{lstlisting}[language=Python]
+# Interval certificate: at the regular icosahedron X0=(0,+-1,+-phi) (cyclic), the Hessian H of
+# F=S^3/V^2 satisfies: H + G G^T is positive definite (interval Cholesky), where the 7 columns of G
+# span the tangent space of the similarity orbit. Since H G = 0 at a critical point, this proves
+# that H is positive definite on G^perp, i.e. X0 is a nondegenerate strict local minimiser mod similarity.
+import itertools, sympy as sp
+from mpmath import iv
+iv.prec=120
+PH=(1+iv.sqrt(5))/2
+V12=[]   # vertices and an outward-oriented face list of the icosahedron
+for s1 in (1,-1):
+    for s2 in (1,-1):
+        V12+=[(0,s1,s2),(s1,s2,0),(s2,0,s1)]       # symbolic: entry +-2 means +-phi
+def num(t): return [iv.mpf(0) if v==0 else (iv.mpf(v) if abs(v)==1 else None) for v in t]
+pts=[]
+for s1 in (1,-1):
+    for s2 in (1,-1):
+        pts+=[(0,s1,s2*2),(s1,s2*2,0),(s2*2,0,s1)]
+X=[[iv.mpf(0) if v==0 else (iv.mpf(v) if abs(v)==1 else (v//2)*PH) for v in p] for p in pts]
+Xf=[[float(c.mid) for c in x] for x in X]
+def sub(a,b): return [a[i]-b[i] for i in range(3)]
+def cr(a,b): return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+def dot(a,b): return sum(a[i]*b[i] for i in range(3))
+FACES=[]
+for a,b,c in itertools.combinations(range(12),3):   # faces = triples of mutually adjacent vertices (edge^2=4)
+    d=lambda i,j: sum((Xf[i][k]-Xf[j][k])**2 for k in range(3))
+    if all(abs(d(i,j)-4)<1e-9 for i,j in ((a,b),(b,c),(a,c))):
+        n=cr(sub(Xf[b],Xf[a]),sub(Xf[c],Xf[a]))
+        FACES.append((a,b,c) if dot(n,Xf[a])>0 else (a,c,b))
+assert len(FACES)==20
+y=sp.symbols('y0:9',real=True); A=sp.Matrix(y[0:3]);B=sp.Matrix(y[3:6]);C=sp.Matrix(y[6:9])
+nv=(B-A).cross(C-A); area=sp.sqrt(nv.dot(nv))/2; vol=A.dot(B.cross(C))/6
+md=[{'sqrt':iv.sqrt,'mpf':iv.mpf},'mpmath']
+fa=sp.lambdify(y,area,modules=md); fv=sp.lambdify(y,vol,modules=md)
+ga=[sp.lambdify(y,sp.diff(area,v),modules=md) for v in y]; gv=[sp.lambdify(y,sp.diff(vol,v),modules=md) for v in y]
+ha=[[sp.lambdify(y,sp.diff(area,u,v),modules=md) for v in y] for u in y]
+hv=[[sp.lambdify(y,sp.diff(vol,u,v),modules=md) for v in y] for u in y]
+n=36; Z=lambda: [[iv.mpf(0)]*n for _ in range(n)]
+S=V=iv.mpf(0); gS=[iv.mpf(0)]*n; gV=[iv.mpf(0)]*n; HS=Z(); HV=Z()
+for f in FACES:
+    idx=[3*f[k]+j for k in range(3) for j in range(3)]; arg=[X[f[k]][j] for k in range(3) for j in range(3)]
+    S+=fa(*arg); V+=fv(*arg)
+    for p in range(9):
+        gS[idx[p]]+=ga[p](*arg); gV[idx[p]]+=gv[p](*arg)
+        for q in range(9):
+            HS[idx[p]][idx[q]]+=ha[p][q](*arg); HV[idx[p]][idx[q]]+=iv.mpf(hv[p][q](*arg))
+F=S**3/V**2
+gl=[3*gS[i]/S-2*gV[i]/V for i in range(n)]          # gradient of log F (encloses 0)
+H=[[F*(gl[i]*gl[j]+3*(HS[i][j]/S-gS[i]*gS[j]/S**2)-2*(HV[i][j]/V-gV[i]*gV[j]/V**2)) for j in range(n)] for i in range(n)]
+G=[[iv.mpf(1) if i%3==j else iv.mpf(0) for i in range(n)] for j in range(3)]       # translations
+for w in range(3):                                                                  # rotations
+    e=[iv.mpf(0)]*3; e[w]=iv.mpf(1); G.append([c for x in X for c in cr(e,x)])
+G.append([c for x in X for c in x])                                                 # dilation
+M=[[H[i][j]+sum(g[i]*g[j] for g in G) for j in range(n)] for i in range(n)]
+L=Z(); piv=[]
+for j in range(n):                                   # interval Cholesky
+    d=M[j][j]-sum(L[j][k]**2 for k in range(j)); assert d.a>0, ("pivot",j,d); piv.append(d)
+    L[j][j]=iv.sqrt(d)
+    for i in range(j+1,n): L[i][j]=(M[i][j]-sum(L[i][k]*L[j][k] for k in range(j)))/L[j][j]
+print("F =",F,"\nmax|grad log F| <=",max(abs(g).b for g in gl))
+print("interval Cholesky of H+GG^T: all 36 pivots positive; min pivot >=",float(min(p.a for p in piv)))
+\end{lstlisting}
+
+\begin{thebibliography}{99}
+\bibitem{AM93} G.~Alefeld and G.~Mayer, The Cholesky method for interval data, \emph{Linear Algebra Appl.} \textbf{194} (1993), 161--182.
+\bibitem{Bez07} D.~Bezdek, A proof of an extension of the icosahedral conjecture of Steiner for generalized deltahedra, \emph{Contrib. Discrete Math.} \textbf{2} (2007).
+\bibitem{BK19} K.~J.~B\"or\"oczky and \'A.~Kov\'acs, The isoperimetric problem for $3$-polytopes with six vertices, preprint, arXiv:1901.02160 (2019).
+\bibitem{BMP05} P.~Brass, W.~Moser and J.~Pach, \emph{Research Problems in Discrete Geometry}, Springer, New York, 2005.
+\bibitem{CG02} S.~Campi and P.~Gronchi, The $L^p$-Busemann--Petty centroid inequality, \emph{Adv. Math.} \textbf{167} (2002), 128--141.
+\bibitem{CLXX26} S.~Chen, Y.~Li, D.~Xi and Z.-F.~Xu, The Mahler conjecture in three dimensions, preprint, arXiv:2605.09334 (2026).
+\bibitem{FT48} L.~Fejes T\'oth, The isepiphan problem for $n$-hedra, \emph{Amer. J. Math.} \textbf{70} (1948), 174--180.
+\bibitem{mpmath} F.~Johansson et al., \emph{mpmath: a Python library for arbitrary-precision floating-point arithmetic}, \url{https://mpmath.org}.
+\bibitem{Moo66} R.~E.~Moore, \emph{Interval Analysis}, Prentice-Hall, 1966.
+\bibitem{Mus16} O.~R.~Musin, Five essays on the geometry of L\'aszl\'o Fejes T\'oth, preprint, arXiv:1604.02776 (2016).
+\bibitem{RS58} C.~A.~Rogers and G.~C.~Shephard, Some extremal problems for convex bodies, \emph{Mathematika} \textbf{5} (1958), 93--102.
+\bibitem{She64} G.~C.~Shephard, Shadow systems of convex sets, \emph{Israel J. Math.} \textbf{2} (1964), 229--236.
+\bibitem{Ste41} J.~Steiner, Sur le maximum et le minimum des figures dans le plan, sur la sph\`ere et dans l'espace en g\'en\'eral, \emph{C. R. Acad. Sci. Paris} \textbf{12} (1841).
+\bibitem{Ste42} J.~Steiner, Sur le maximum et le minimum des figures dans le plan, sur la sph\`ere et dans l'espace en g\'en\'eral, \emph{J. Reine Angew. Math.} \textbf{24} (1842), 93--152 and 189--250.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,845 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=2.45cm]{geometry}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{mainthm}{Theorem}
+\renewcommand{\themainthm}{\Alph{mainthm}}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\RP}{\mathbb{RP}}
+\newcommand{\D}{\mathbb{D}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Tin}{T^{\circ}}
+\newcommand{\wind}{\operatorname{wind}}
+\newcommand{\Hess}{\operatorname{Hess}}
+\newcommand{\zh}{\hat z}
+\DeclareMathOperator{\sgn}{sgn}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+
+% ---- certificate numbers (from logs/) ----
+\newcommand{\nBoxD}{1\,027\,072}
+\newcommand{\nBoxC}{30\,742\,856}
+\newcommand{\nBoxCfour}{9\,362\,956}
+\newcommand{\nBoxDfour}{333\,911}
+\newcommand{\depthC}{8}
+
+\title{Maxwell's conjecture for three point charges of the same sign}
+\author{}
+\date{5 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In 1873 Maxwell asserted that $n$ point charges in $\R^3$ have at most $(n-1)^2$ equilibria.
+Gabrielov, Novikov and Shapiro made this precise for non-degenerate equilibria. The conjecture is now
+known to fail for five charges, and for three charges it is open. For three charges of one sign the
+best bound so far was six (Gabrielov, Novikov, Novikov and Shapiro, 2026). Maxwell's bound four was
+known only for three equal charges (Tsai, 2015). We prove Maxwell's bound for three charges of one
+sign, with arbitrary magnitudes and positions: \emph{if every equilibrium of the Coulomb potential
+$\sum_{j=1}^3q_j|x-a_j|^{-1}$, $q_1,q_2,q_3>0$, is non-degenerate, then there are exactly two or four
+equilibria}. The proof has three parts. \textbf{(A)} The map
+$Z(p)=\sum_j\lambda_j(p)\,(p-a_j)/\overline{(p-a_j)}$, where the $\lambda_j$ are barycentric
+coordinates, is a diffeomorphism of the open triangle onto the unit disk. This follows from an exact
+factorisation $\det DZ=-16\Delta^2\lambda_1\lambda_2\lambda_3\,B(\lambda)/(r_1r_2r_3)^4$ with an
+explicit sextic form $B$, together with an exact positivity certificate for $B$. Hence the planar
+local extrema of all same-sign potentials with the given positions lie in one disk $C=\{|Z|<1/3\}$.
+\textbf{(B)} By a degree argument, the number of extrema is the winding number of the
+\emph{caustic}, the image of $\partial C$ under the Lami map $p\mapsto[\lambda_j(p)|p-a_j|^3]_j$. We
+show that the caustic is a projective hedgehog with three cusps, and so has winding number at most one,
+whenever two explicit inequalities hold along $\partial C$. The first, $\tau'<1/2$, bounds the turning
+of $\partial C$ against the soft direction of the Hessian and yields exactly three cusps. The second
+is the positivity of a closed-form expression for the curvature of the dual curve and excludes
+inflections. \textbf{(C)} We verify both inequalities for all triangle shapes. The verification is a
+branch-and-bound computation with outward-rounded interval arithmetic in two charts of the
+two-dimensional shape space, using mean-value forms in one chart and first-order Taylor models in the
+other; it closes with no undecided box. The proof is therefore computer-assisted. The case of charges
+of mixed signs remains open.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}\label{sec:intro}
+
+Let $a_1,\dots,a_n\in\R^3$ be distinct points carrying non-zero charges $q_1,\dots,q_n$. An
+\emph{equilibrium} is a critical point of the Coulomb potential
+\begin{equation}\label{eq:V}
+V_q(x)=\sum_{j=1}^n\frac{q_j}{|x-a_j|},\qquad x\in\R^3\setminus\{a_1,\dots,a_n\}.
+\end{equation}
+In \S113 of his \emph{Treatise} \cite{Maxwell}, Maxwell asserted that there are at most $(n-1)^2$
+equilibria. Gabrielov, Novikov and Shapiro \cite{GNS} formulated this as a conjecture: \emph{if all
+equilibria are non-degenerate, there are at most $(n-1)^2$ of them.} They proved finiteness bounds,
+and for three positive charges the bound $12$. Gabrielov, Novikov, Novikov and Shapiro \cite{GNNS}
+recently improved this to $6$, for every Riesz exponent. Tsai \cite{Tsai} proved Maxwell's bound for
+three charges of equal magnitude. Arathoon, Ball and Kvalheim \cite{ABK} disproved the conjecture for
+$n=5$. The three-charge case is listed as open in \cite{FC}; see also
+\cite{EFO,EPS} for related bounds and finiteness results.
+
+\begin{conjecture}[Maxwell's conjecture for three charges]\label{conj:maxwell3}
+Let $a_1,a_2,a_3\in\R^3$ be distinct and $q\in(\R\setminus\{0\})^3$. If every equilibrium of $V_q$ is
+non-degenerate, then $V_q$ has at most four equilibria.
+\end{conjecture}
+
+Our main result settles the case of charges of one sign.
+
+\begin{theorem}[main theorem]\label{thm:main}
+Let $a_1,a_2,a_3\in\R^3$ be distinct, and let $q_1,q_2,q_3$ be non-zero and of the same sign. If every
+equilibrium of $V_q$ is non-degenerate, then $V_q$ has exactly two or exactly four equilibria. In
+particular Conjecture~\ref{conj:maxwell3} holds for charges of one sign.
+\end{theorem}
+
+If the charges are collinear, there are exactly two equilibria (Proposition~\ref{prop:collinear}).
+Assume from now on that the charges are not collinear and, after changing the sign of $q$, that they
+are positive. All equilibria then lie in the open triangle $\Tin$ spanned by the charges, and their
+number is $N=2E+2$, where $E$ is the number of equilibria that are local minima of $V_q$ restricted to
+the plane of the charges (\S\ref{sec:recap}). The theorem is therefore equivalent to $E\le1$. Our
+proof of $E\le1$ has three parts.
+
+\begin{mainthm}[\S\ref{sec:diffeo}]\label{thmA}
+For every non-degenerate triangle, the map
+\[
+Z(p)=\sum_{j=1}^3\lambda_j(p)\,\frac{p-a_j}{\overline{p-a_j}}\qquad(p\in\C\cong\text{plane of the charges})
+\]
+is an orientation-reversing diffeomorphism of the open triangle $\Tin$ onto the open unit disk $\D$.
+\end{mainthm}
+
+By the second-variation formula (Theorem~\ref{thm:hessian}), an equilibrium $p$ is a planar local
+minimum exactly when $|Z(p)|<1/3$. By Theorem~\ref{thmA}, the \emph{elliptic set}
+$C=\{p\in\Tin:|Z(p)|<1/3\}$ is a single disk bounded by the smooth \emph{parabolic curve}
+$\Gamma=Z^{-1}(\{|w|=1/3\})$. We parametrise it by $p(\beta)=Z^{-1}(e^{i\beta}/3)$, $\beta\in\R/2\pi\Z$.
+
+\begin{mainthm}[\S\ref{sec:verify}]\label{thmB}
+For every non-degenerate triangle and every $\beta$:
+\begin{enumerate}[label=(\roman*),nosep]
+\item[(G)] $\tau'(\beta)<\tfrac12$, where $\tau(\beta)=\arg p'(\beta)$;
+\item[(I)] $\kappa(\beta)>0$, where $\kappa$ is the explicit rational function of
+Definition~\ref{def:kappa}. Up to a positive factor it is the curvature of the dual curve of the
+caustic.
+\end{enumerate}
+\end{mainthm}
+
+\begin{mainthm}[\S\ref{sec:hedgehog}]\label{thmC}
+If (G) and (I) hold along $\Gamma$, then the caustic $\Phi(\Gamma)$, where $\Phi$ is the Lami map
+\eqref{eq:Phi}, is a projective hedgehog with exactly three cusps. Consequently $E\le1$ for every
+positive $q$ whose equilibria are all non-degenerate.
+\end{mainthm}
+
+Theorems~\ref{thmA} and~\ref{thmC} are proved by hand, except for two finite exact computations in
+Theorem~\ref{thmA}: the polynomial identity for $\det DZ$ and a positivity certificate. Both are
+checked in exact rational arithmetic. Theorem~\ref{thmB} is proved by a rigorous computer-assisted
+verification over the two-dimensional space of triangle shapes (\S\ref{sec:verify}). All floating-point
+operations use outward rounding, and the computation ends with every box decided. The scripts and logs
+are in the accompanying directory.
+
+\paragraph{Relation to earlier work.} The facts recalled in \S\ref{sec:recap} are classical for
+positive charges \cite{GNS,GNNS}, except the closed forms of the Hessian discriminant and of $Z$. The
+approach of \cite{GNS,GNNS} counts all equilibria, using Khovanskii--Rolle theory and the
+Bernstein--Kushnirenko theorem. Here we isolate the local minima and count them by a winding number. To
+our knowledge the following are new: the parametrisation of equilibria by the Lami map, the
+diffeomorphism property of $Z$ with the Jacobian identity, the reduction to the two inequalities (G)
+and (I), and the closed form for the curvature of the dual curve. We could not establish priority by an
+exhaustive search, and we make no stronger claim.
+
+\section{Equilibria of three charges}\label{sec:recap}
+
+Throughout, $a_1,a_2,a_3$ are distinct, $s=1$ is the Coulomb exponent, and $\{j,k,l\}=\{1,2,3\}$. If
+the points are not collinear, $\Pi$ is their plane, identified with $\C$. We write
+$\zeta_j=p-a_j$, $r_j=|\zeta_j|$, and $\lambda_j(p)$ for the barycentric coordinates, the affine
+functions with $\sum_j\lambda_j=1$ and $\sum_j\lambda_ja_j=p$. Let $\Delta$ be the area of the triangle
+and $\Tin=\{\lambda_1,\lambda_2,\lambda_3>0\}$ the open triangle.
+
+\subsection{Collinear charges}
+
+\begin{proposition}\label{prop:collinear}
+If $a_1,a_2,a_3$ are collinear and $q_1,q_2,q_3>0$, then $V_q$ has exactly two equilibria, and both
+are non-degenerate.
+\end{proposition}
+
+\begin{proof}
+Let the charges lie on the $x_1$-axis at $\alpha_1<\alpha_2<\alpha_3$. Let $\rho>0$ be the distance
+from the axis. Off the axis, $\partial_\rho V_q=-\sum_jq_j\rho|x-a_j|^{-3}<0$, so all equilibria lie on
+the axis. On the axis, $f(x_1)=V_q(x_1,0,0)$ satisfies $f''=2\sum_jq_j|x_1-\alpha_j|^{-3}>0$. Outside
+$[\alpha_1,\alpha_3]$, $f$ is strictly monotone. On each of $(\alpha_1,\alpha_2)$ and
+$(\alpha_2,\alpha_3)$, $f$ is strictly convex and tends to $+\infty$ at both ends, so it has exactly
+one critical point there. At an axial critical point the Hessian of $V_q$ is
+$\operatorname{diag}(f'',-f''/2,-f''/2)$, which is non-degenerate.
+\end{proof}
+
+\subsection{Planarity and the Lami map}
+
+\begin{lemma}\label{lem:lami}
+Let $a_1,a_2,a_3$ be non-collinear and $q_1,q_2,q_3>0$. Every equilibrium of $V_q$ lies in $\Tin$. A
+point $p\in\Tin$ is an equilibrium of $V_q$ if and only if $q_j=\sigma\lambda_j(p)r_j(p)^3$ for
+$j=1,2,3$ and some $\sigma>0$; necessarily $\sigma=\sum_jq_jr_j^{-3}$.
+\end{lemma}
+
+\begin{proof}
+We have $\nabla V_q(x)=\sum_jq_j|x-a_j|^{-3}(a_j-x)$. Write $x=(p,z)$ with $p\in\Pi$. If $z\ne0$,
+the normal component of $\nabla V_q(x)=0$ gives $\sum_jq_j|x-a_j|^{-3}=0$, which is impossible for
+positive charges. So $x=p\in\Pi$, and $\sum_jq_jr_j^{-3}(a_j-p)=0$. The linear relations
+$\sum_jc_j(a_j-p)=0$ form the line $\R\lambda(p)$: indeed $\lambda(p)$ is one, and the vectors
+$a_j-p$ span $\Pi$. Hence $q_jr_j^{-3}=\sigma\lambda_j(p)$ with
+$\sigma=\sum_jq_jr_j^{-3}>0$, so $\lambda_j(p)>0$ for all $j$. The converse is immediate.
+\end{proof}
+
+Accordingly, the equilibria of $V_q$ are the points of the fibre over $[q]$ of the \emph{Lami map}
+\begin{equation}\label{eq:Phi}
+\Phi\colon\Tin\to\RP^2,\qquad \Phi(p)=[\mathbf q(p)],\qquad \mathbf q(p)=\bigl(\lambda_j(p)\,r_j(p)^3\bigr)_{j=1,2,3}.
+\end{equation}
+Its image lies in the affine chart $A=\{[x]:x_1+x_2+x_3\neq0\}$, which we identify with the plane
+$\{x\in\R^3:\langle\eps,x\rangle=1\}$, $\eps=(1,1,1)$. Let $\mathsf B(p)$ be the $2\times3$ matrix
+with columns $\zeta_j/r_j^3$ (as vectors of $\R^2$), so that $\mathsf B(p)q=-\nabla(V_q|_\Pi)(p)$.
+By the proof of Lemma~\ref{lem:lami}, $\mathsf B(p)$ has rank $2$ and kernel $\R\,\mathbf q(p)$. Its
+rows are vectors $X,Y\in\R^3$, and $X\times Y$ is a non-zero multiple of $\mathbf q(p)$.
+
+\subsection{The second variation}
+
+\begin{theorem}\label{thm:hessian}
+Let $p\in\Tin$ be an equilibrium of $V_q$, $q>0$, and $\sigma=\sum_jq_jr_j^{-3}$. In an orthonormal
+frame adapted to $\Pi\times\R$,
+\[
+\Hess V_q(p)=\sigma\begin{pmatrix}H_\Pi&0\\0&-1\end{pmatrix},\qquad
+H_\Pi=\tfrac12\bigl(I+3R_Z\bigr),\qquad R_Z=\begin{pmatrix}\Re Z&\Im Z\\ \Im Z&-\Re Z\end{pmatrix},
+\]
+with $Z=Z(p)$ as in Theorem~\ref{thmA}. The eigenvalues of $H_\Pi$ are $(1\pm3|Z|)/2$. Hence $p$ is
+non-degenerate if and only if $|Z(p)|\neq1/3$, and it is a local minimum of $V_q|_\Pi$ if and only if
+$|Z(p)|<1/3$. If $|Z(p)|=1/3$ and $Z(p)=e^{i\beta}/3$, the kernel of $H_\Pi$ is spanned by
+$k=ie^{i\beta/2}$.
+\end{theorem}
+
+\begin{proof}
+For $f=|x-a|^{-1}$ we have $\Hess f=|x-a|^{-3}(3\nu\nu^{\mathsf T}-I_3)$, $\nu=(x-a)/|x-a|$. At
+$x=p$, summing with the weights $q_jr_j^{-3}=\sigma\lambda_j$ gives the block form with
+$H_\Pi=3M-I$, $M=\sum_j\lambda_jn_jn_j^{\mathsf T}$ and $n_j=\zeta_j/r_j$. Writing
+$n_j=e^{i\theta_j}$ we have $n_jn_j^{\mathsf T}=\frac12(I+R(e^{2i\theta_j}))$, where $R(w)$ is the
+matrix $R_Z$ with $Z$ replaced by $w$. Since $e^{2i\theta_j}=\zeta_j/\overline{\zeta_j}$, this gives
+$M=\frac12(I+R_Z)$. In complex notation $R_Zv=Z\bar v$. The eigenvalues of $R_Z$ are $\pm|Z|$, and
+$Z\bar k=-|Z|k$ for $k=ie^{i\beta/2}$ and $Z=|Z|e^{i\beta}$.
+\end{proof}
+
+\begin{theorem}[counting]\label{thm:index}
+Let $a_1,a_2,a_3$ be non-collinear, let $q>0$, and suppose that all equilibria of $V_q$ are
+non-degenerate. Then there are finitely many, and $N=2E+2$, where $N$ is their number and $E$ the
+number of local minima of $V_q|_\Pi$ among them.
+\end{theorem}
+
+\begin{proof}
+This is the classical relation $N=2m_0+2$ of \cite{GNS,GNNS}; we recall the argument. By
+Lemma~\ref{lem:lami} and Theorem~\ref{thm:hessian}, every equilibrium is a non-degenerate zero of the
+planar field $\nabla(V_q|_\Pi)$. Its index is $+1$ at a planar minimum and $-1$ at a planar saddle
+(there are no planar maxima, since $\operatorname{tr}H_\Pi=1>0$). Near each $a_j$ the field is
+$-q_jr_j^{-3}\zeta_j(1+o(1))$, of index $+1$. Near infinity it is
+$-(\sum_jq_j)|p|^{-3}p\,(1+o(1))$, of degree $1$ on large circles. All zeros lie in the compact set
+$\overline{\Tin}$ and avoid the vertices, so they are finite in number. Additivity of the degree gives
+$1=3+E-S$, where $S$ is the number of saddles. So $S=E+2$ and $N=E+S=2E+2$.
+\end{proof}
+
+\subsection{The discriminant}
+
+\begin{proposition}[discriminant identity]\label{prop:disc}
+For $p\in\Pi\setminus\{a_1,a_2,a_3\}$,
+\[
+1-|Z(p)|^2=\frac{16\,\Delta^2\,\lambda_1\lambda_2\lambda_3\,\sum_j\lambda_jr_j^2}{r_1^2r_2^2r_3^2},
+\qquad \sum_j\lambda_jr_j^2=R^2-|p-O|^2,
+\]
+where $O$ and $R$ are the circumcentre and circumradius. In particular $|Z|<1$ on $\Tin$, and
+$|Z(p)|\to1$ as $p\to\partial T$.
+\end{proposition}
+
+\begin{proof}
+With $M$ as above, $1-|Z|^2=4\det M$. By the Cauchy--Binet formula and
+$|\det(\zeta_j,\zeta_k)|=2\Delta|\lambda_l|$,
+\[
+\det M=\sum_{j<k}\lambda_j\lambda_k\det(n_j,n_k)^2
+=\frac{4\Delta^2\lambda_1\lambda_2\lambda_3}{(r_1r_2r_3)^{2}}\sum_l\lambda_lr_l^2 .
+\]
+With the origin at $O$,
+\[
+\textstyle\sum_l\lambda_lr_l^2=|p|^2-2\langle p,\sum_l\lambda_la_l\rangle+\sum_l\lambda_lR^2=R^2-|p|^2 .
+\]
+On $\Tin$ all factors are positive. As $p$ tends to a point of an open edge, one $\lambda_j$ tends to
+$0$ and the other factors stay bounded. As $p\to a_j$, $\lambda_k\lambda_l=O(r_j^2)$ and
+$R^2-|p-O|^2=O(r_j)$, while $r_k,r_l$ stay bounded below, so $1-|Z|^2=O(r_j)$.
+\end{proof}
+
+\section{\texorpdfstring{$Z$}{Z} is a diffeomorphism onto the disk}\label{sec:diffeo}
+
+\subsection{The Jacobian identity}
+
+For $i\in\{1,2,3\}$ put
+\[
+e_i=\langle a_j-a_i,\,a_k-a_i\rangle,\qquad L_i=|a_j-a_k|^2=e_j+e_k .
+\]
+The triangle has an angle $\ge\pi/2$ at $a_i$ exactly when $e_i\le0$, and
+$e_1e_2+e_2e_3+e_3e_1=4\Delta^2$. Define the sextic form
+\[
+B(\lambda)=\sum_{|m|=6}\binom{6}{m}\,b_m\,\lambda_1^{m_1}\lambda_2^{m_2}\lambda_3^{m_3},
+\qquad \binom{6}{m}=\frac{6!}{m_1!\,m_2!\,m_3!},
+\]
+whose Bernstein coefficients $b_m$ are listed in Table~\ref{tab:B}.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+monomial ($\{i,j,k\}=\{1,2,3\}$) & coefficient $b_m$ & remark\\
+\midrule
+$\lambda_i^6$ & $0$ & vertices\\
+$\lambda_j\lambda_k^5$ & $\tfrac16L_i^2L_j$ & \\
+$\lambda_j^2\lambda_k^4$ & $\tfrac{2}{15}L_i^2L_j$ & \\
+$\lambda_j^3\lambda_k^3$ & $\tfrac1{10}e_iL_i^2$ & \\
+$\lambda_i\lambda_j\lambda_k^4$ & $\tfrac1{30}L_iL_j(5e_i+5e_j+4e_k)$ & \\
+$\lambda_i\lambda_j^2\lambda_k^3$ & $\tfrac1{30}L_iL_j(5e_i+4e_j)$ & \\
+$\lambda_1^2\lambda_2^2\lambda_3^2$ & $\tfrac2{15}L_1L_2L_3$ & centre\\
+\bottomrule
+\end{tabular}
+\caption{Bernstein coefficients of the form $B$. In each row the indices $i,j,k$ are the ones displayed
+in the monomial; for example $\lambda_2\lambda_3^5$ has coefficient $\frac16L_1^2L_2$.}\label{tab:B}
+\end{table}
+
+\begin{proposition}[Jacobian identity]\label{prop:jac}
+For every non-degenerate triangle and every $p\in\Pi\setminus\{a_1,a_2,a_3\}$, the Jacobian
+determinant of $Z\colon\Pi\to\C$ is
+\[
+\det DZ(p)=|\partial_pZ|^2-|\partial_{\bar p}Z|^2
+=-\frac{16\,\Delta^2\,\lambda_1\lambda_2\lambda_3\,B(\lambda(p))}{(r_1r_2r_3)^4}.
+\]
+\end{proposition}
+
+\begin{proof}
+Both sides are invariant under translations and rotations. Under the scaling $p\mapsto cp$ both sides
+acquire the factor $c^{-2}$: $B$ has degree $3$ in the $L_i,e_i$, hence weight $c^6$, and $\Delta^2$
+has weight $c^4$. Under a reflection, $Z$ is replaced by $\bar Z$ and both sides keep their value. We
+may therefore assume $a_1=0$, $a_2=1$, $a_3=u+iw$ with $w>0$. After multiplying by
+$w^9(r_1r_2r_3)^4$, both sides become polynomials in $\Q[x,y,u,w]$, where $p=x+iy$ and
+$w\lambda_j\in\Q[x,y,u,w]$. The script \texttt{jacobian\_identity.py} expands both sides and checks
+that they coincide, in exact rational arithmetic.
+\end{proof}
+
+\subsection{Positivity of \texorpdfstring{$B$}{B}}
+
+\begin{proposition}\label{prop:Bpos}
+For every non-degenerate triangle, $B(\lambda)>0$ for all $\lambda$ in the open simplex.
+\end{proposition}
+
+\begin{proof}
+\emph{Triangles without an obtuse angle} ($e_1,e_2,e_3\ge0$). Each Bernstein coefficient in
+Table~\ref{tab:B} is then a product of non-negative numbers, and the central coefficient is positive.
+Hence $B>0$ on the open simplex.
+
+\emph{Obtuse triangles.} Label the vertices so that the obtuse angle is at $a_3$. Put $e_1=a>0$,
+$e_2=b>0$. The relation $e_3(e_1+e_2)+e_1e_2=4\Delta^2>0$ shows that $e_3=-s\,ab/(a+b)$ with
+$0<s<1$. Substituting, $(a+b)^3B$ becomes a polynomial of degree $3$ in $s$. Write it in the Bernstein
+basis,
+\[
+(a+b)^3B=\sum_{k=0}^3\binom3k s^k(1-s)^{3-k}\,\beta_k(\lambda;a,b).
+\]
+We show that $\beta_k\ge0$ on the simplex for all $a,b>0$, and that $\beta_0>0$ on the open
+simplex; then $(a+b)^3B\ge(1-s)^3\beta_0>0$. The certificate is as follows; every claim is an exact
+polynomial computation in \texttt{bernstein\_certificate.py}.
+\begin{enumerate}[label=(\alph*),nosep]
+\item $\beta_0$ is a polynomial in $\lambda_1,\lambda_2,\lambda_3,a,b$ with non-negative coefficients,
+and its coefficient of $\lambda_1^2\lambda_2^2\lambda_3^2$ is positive.
+\item For $k=1,2$ write
+$\beta_k=\rho_k+\lambda_1^2\lambda_2^2(A_k\lambda_1^2+C_k\lambda_1\lambda_2+D_k\lambda_2^2)$. Here
+$A_k,C_k,D_k$ are the coefficients of $\beta_k$ at $\lambda_1^4\lambda_2^2$,
+$\lambda_1^3\lambda_2^3$, $\lambda_1^2\lambda_2^4$. Then $\rho_k$, $A_k$, $D_k$ and $4A_kD_k-C_k^2$
+have non-negative coefficients as polynomials in $\lambda,a,b$. So the quadratic form is
+positive semidefinite.
+\item $\beta_3=\rho_3+S_1+S_2+S_3$, where $\rho_3$ has non-negative coefficients and
+\begin{align*}
+S_1&=(a+b)^4\lambda_1^2\lambda_2^2(a\lambda_1-b\lambda_2)^2,\\
+S_2&=\lambda_1^2\lambda_2^2\bigl(a^2(a+b)^4\lambda_1^2-2a^3b(a+b)^2\lambda_1\lambda_3+6a^2b^2(a+b)^2\lambda_3^2\bigr),\\
+S_3&=\lambda_1^2\lambda_2^2\bigl(b^2(a+b)^4\lambda_2^2-2ab^3(a+b)^2\lambda_2\lambda_3+6a^2b^2(a+b)^2\lambda_3^2\bigr).
+\end{align*}
+The quadratic forms in $S_2$ and $S_3$ have non-negative discriminants, $4a^4b^2(a+b)^4\bigl(6(a+b)^2-a^2\bigr)\ge0$
+and $4a^2b^4(a+b)^4\bigl(6(a+b)^2-b^2\bigr)\ge0$, so $S_2,S_3\ge0$.\qedhere
+\end{enumerate}
+\end{proof}
+
+\subsection{The diffeomorphism}
+
+\begin{proof}[Proof of Theorem~\ref{thmA}]
+By Proposition~\ref{prop:disc}, $Z$ maps $\Tin$ into $\D$. By Propositions~\ref{prop:jac}
+and~\ref{prop:Bpos}, $\det DZ<0$ on $\Tin$, so $Z$ is an orientation-reversing local
+diffeomorphism. It is proper: if $K\subset\D$ is compact, then $|Z|\le\rho<1$ on $Z^{-1}(K)$, and by
+Proposition~\ref{prop:disc} the set $Z^{-1}(K)$ stays away from $\partial T$, so it is compact. A proper
+local diffeomorphism between connected manifolds is a finite covering. Since $\D$ is simply connected
+and $\Tin$ is connected, $Z$ is a diffeomorphism.
+\end{proof}
+
+\begin{corollary}\label{cor:disk}
+$C=Z^{-1}(\{|w|<1/3\})$ is an open disk with $\overline C\subset\Tin$. Its boundary $\Gamma$ is a
+smooth simple closed curve, parametrised by $p(\beta)=Z^{-1}(e^{i\beta}/3)$ with $p'(\beta)\ne0$.
+As $\beta$ increases, $p(\beta)$ runs once around $\Gamma$ clockwise, so $\arg p'$ decreases by $2\pi$
+over a period. For $q>0$ with non-degenerate equilibria, the planar minima are exactly the points of
+$\Phi^{-1}([q])\cap C$.
+\end{corollary}
+
+\begin{proof}
+Everything follows from Theorem~\ref{thmA} and Theorem~\ref{thm:hessian}. The orientation of $\Gamma$
+is reversed because $Z$ reverses orientation; the rotation index of a simple closed curve traversed
+clockwise is $-1$.
+\end{proof}
+
+\section{The caustic is a three-cusped hedgehog}\label{sec:hedgehog}
+
+\subsection{Degree formula and hedgehog lemma}
+
+\begin{proposition}[degree formula]\label{prop:degree}
+$\Phi$ is a local diffeomorphism on $C$, of constant orientation. For every $[q]\in A$ not on the
+\emph{caustic} $\gamma=\Phi\circ p$,
+\[
+\#\bigl(\Phi^{-1}([q])\cap C\bigr)=\bigl|\wind(\gamma,[q])\bigr|.
+\]
+\end{proposition}
+
+\begin{proof}
+Differentiating $\mathsf B(p)\mathbf q(p)\equiv0$ gives $\mathsf B(p)\,D\mathbf q(p)=H(p)$, where
+$H(p)$ is the Hessian of $V_{\mathbf q(p)}|_\Pi$ at $p$; it equals $\sigma H_\Pi$ with $\sigma>0$
+(Theorem~\ref{thm:hessian}). Since $\mathsf B(p)$ induces an isomorphism
+$\R^3/\R\mathbf q(p)\cong T_{\Phi(p)}\RP^2\to\R^2$, the differential $D\Phi(p)$ is invertible
+exactly when $H_\Pi$ is, that is, off $\Gamma$. Its sign is constant on the connected set $C$. The
+degree of $\Phi|_{\overline C}$ at $[q]\notin\gamma$ equals the winding number of $\gamma$ about $[q]$
+and also the signed number of preimages in $C$, all of which have the same sign.
+\end{proof}
+
+A \emph{projective hedgehog} in $\R^2$ is a closed curve $\theta\mapsto h(\theta)e(\theta)+h'(\theta)e'(\theta)$
+with $e(\theta)=(\cos\theta,\sin\theta)$ and $h\in C^2(\R)$, $h(\theta+\pi)=-h(\theta)$. Its tangent
+line at parameter $\theta$ is orthogonal to $e(\theta)$, so it turns monotonically through $\pi$ in one
+period. Its \emph{cusps} are the zeros of $h+h''$ in a period.
+
+\begin{lemma}[hedgehog lemma]\label{lem:hedgehog}
+If a projective hedgehog $\gamma$ has exactly $k$ cusps in a period, then $|\wind(\gamma,y)|\le(k-1)/2$
+for all $y\notin\gamma$.
+\end{lemma}
+
+\begin{proof}
+Put $g(\theta)=h(\theta)-\langle y,e(\theta)\rangle$ and $\varrho=h+h''=g+g''$. In complex notation
+$\gamma(\theta)-y=e^{i\theta}(g+ig')(\theta)$, and $g+ig'$ has no zero because $y\notin\gamma$. So
+the zeros of $g$ are simple, and since $g(\theta+\pi)=-g(\theta)$ their number $Z_g$ in a period is
+odd. Let $\phi=\arg(g+ig')$. At a zero of $g$ we have $\phi'=(gg''-g'^2)/(g^2+g'^2)=-1$, so $\phi$
+crosses the lines $\phi\equiv\pi/2\pmod\pi$ only downwards, once at each zero of $g$. Over a period
+starting at a non-zero of $g$, the increment of $\phi$ lies in $(-Z_g\pi-\pi,-Z_g\pi+\pi)$. It is an
+odd multiple of $\pi$, since $(g+ig')(\theta+\pi)=-(g+ig')(\theta)$, and $Z_g$ is odd, so the
+increment is $-Z_g\pi$. Hence $\wind(\gamma,y)=(1-Z_g)/2$.
+
+It remains to show $Z_g\le k$. Let $\theta_0$ be a zero of $g$, $I=(\theta_0-\pi,\theta_0)$ and
+$y_0(\theta)=\sin(\theta_0-\theta)>0$ on $I$. The function $W=g'y_0-gy_0'=y_0^2(g/y_0)'$ satisfies
+$W'=y_0\varrho$ and vanishes at both ends of $I$. If $g$ has $m$ zeros in $I$, Rolle's theorem gives
+$m-1$ zeros of $W$ in $I$, hence $m+1$ in $\overline I$, hence $m$ zeros of $W'=y_0\varrho$ in $I$.
+So $m\le k$ and $Z_g=m+1\le k+1$. As $Z_g$ is odd and $k+1$ is even, $Z_g\le k$.
+\end{proof}
+
+\subsection{The caustic as a front}
+
+For $\beta\in\R$ let $p=p(\beta)\in\Gamma$, let $k(\beta)=ie^{i\beta/2}$ be the kernel direction of
+$H_\Pi$ at $p$ (Theorem~\ref{thm:hessian}), and put
+\[
+\mathbf a(\beta)=\mathsf B(p(\beta))^{\mathsf T}k(\beta)\in\R^3,
+\qquad\text{so}\qquad \mathbf a_j=\frac{\langle\zeta_j,k\rangle}{r_j^3}.
+\]
+Here $\langle u,v\rangle=\Re(u\bar v)$ and $u\wedge v=\Im(\bar uv)$ for $u,v\in\C$.
+
+\begin{lemma}\label{lem:front}
+$\mathbf a(\beta)\neq0$, $\mathbf a(\beta+2\pi)=-\mathbf a(\beta)$, and $\mathbf a(\beta)$ is
+orthogonal to $\mathbf q(p(\beta))$ and to $\frac{d}{d\beta}\mathbf q(p(\beta))$. Consequently the
+plane $\mathbf a(\beta)^\perp$ projectivises to the tangent line of $\gamma$ at $\gamma(\beta)$
+whenever $\gamma'(\beta)\neq0$. Moreover $\gamma'(\beta)=0$ exactly when $p'(\beta)\in\R k(\beta)$.
+\end{lemma}
+
+\begin{proof}
+$\mathsf B^{\mathsf T}$ is injective, $k(\beta+2\pi)=-k(\beta)$, and
+$\langle\mathbf a,\mathbf q\rangle=\langle k,\mathsf B\mathbf q\rangle=0$. Further
+$\langle\mathbf a,D\mathbf q\,v\rangle=\langle k,\mathsf BD\mathbf q\,v\rangle=\langle k,Hv\rangle
+=\langle Hk,v\rangle=0$ for every $v$, because $H$ is symmetric and $Hk=0$. The point
+$\gamma=\mathbf q/\langle\eps,\mathbf q\rangle$ has derivative $0$ exactly when
+$\mathbf q'\in\R\mathbf q$, that is, when $D\Phi(p)\,p'=0$, that is, when $p'\in\ker H=\R k$.
+\end{proof}
+
+In the affine chart $A$, the tangent line of the front $\gamma$ is $\{x:\langle\mathbf a,x\rangle=0,
+\langle\eps,x\rangle=1\}$. Its direction is $\mathbf d=\mathbf a\times\eps$, a vector in the plane
+$\eps^\perp$, which we orient by $\eps$. Since $\langle\mathbf a,\mathbf q\rangle=0$,
+$\langle\mathbf a',\mathbf q\rangle=0$ and $\langle\eps,\mathbf q\rangle>0$, we have
+$\mathbf d\neq0$ and
+\begin{equation}\label{eq:aa}
+\mathbf a\times\mathbf a'=\varkappa\,\mathbf q,\qquad
+\mathbf d\times\mathbf d'=\det(\mathbf a,\mathbf a',\eps)\,\eps=\varkappa\,\langle\mathbf q,\eps\rangle\,\eps
+\end{equation}
+for a smooth function $\varkappa(\beta)$. Thus the tangent line turns strictly monotonically as long as
+$\varkappa\neq0$.
+
+\begin{lemma}[total turning]\label{lem:turning}
+As $\beta$ runs over $[0,2\pi]$, the direction $\mathbf d(\beta)$ turns through the total angle $\pm\pi$.
+\end{lemma}
+
+\begin{proof}
+For $0\le r\le1/3$ let $p_r(\beta)=Z^{-1}(re^{i\beta})$; this is continuous in $(r,\beta)$ by
+Theorem~\ref{thmA}, and $p_0\equiv Z^{-1}(0)$. Put
+$\mathbf d_r(\beta)=(\mathsf B(p_r(\beta))^{\mathsf T}k(\beta))\times\eps$. As above,
+$\mathbf d_r(\beta)\neq0$, because $\mathsf B(p_r)^{\mathsf T}k\perp\mathbf q(p_r)$ and
+$\langle\eps,\mathbf q(p_r)\rangle>0$. Also $\mathbf d_r(\beta+2\pi)=-\mathbf d_r(\beta)$. So the
+total turning of $\mathbf d_r$ over $[0,2\pi]$ is an odd multiple of $\pi$, depending continuously on
+$r$; hence it is constant. For $r=0$, $\mathbf d_0(\beta)=\mathcal L(k(\beta))$, where
+$\mathcal L(k)=(\mathsf B(p_0)^{\mathsf T}k)\times\eps$ is a linear isomorphism
+$\R^2\to\eps^\perp$, by the same argument. Since $k(\beta)$ turns through $\pi$, the total turning of
+$\mathbf d_0$ is $\pm\pi$.
+\end{proof}
+
+\subsection{Cusps}
+
+\begin{lemma}\label{lem:cusps}
+If $\tau'<1/2$ on $\Gamma$, where $\tau=\arg p'$, then $\gamma'$ has exactly three zeros in a period.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:front}, $\gamma'(\beta)=0$ exactly when $\psi-\tau\in\pi\Z$, where
+$\psi=\arg k=\beta/2+\pi/2$. Now $(\psi-\tau)'=1/2-\tau'>0$. Over a period, $\psi$ increases by
+$\pi$ and $\tau$ decreases by $2\pi$ (Corollary~\ref{cor:disk}). So $\psi-\tau$ increases strictly
+by $3\pi$ and meets $\pi\Z$ exactly three times.
+\end{proof}
+
+\subsection{Inflections: a closed form}
+
+\begin{proposition}\label{prop:kappa}
+Let $G=\mathsf B\mathsf B^{\mathsf T}=\sum_j\zeta_j\zeta_j^{\mathsf T}/r_j^6$, and for the tangent
+vector $p'=p'(\beta)$ put
+\[
+c_j=\langle p',k\rangle-\frac{3\,\langle\zeta_j,p'\rangle\langle\zeta_j,k\rangle}{r_j^2},\qquad
+\mathsf Mk=\sum_j\frac{c_j\,\zeta_j}{r_j^6}.
+\]
+Then
+\[
+\langle\mathbf a\times\mathbf a',\,X\times Y\rangle=\tfrac12\det G+(Gk)\wedge(\mathsf Mk)
+=\sum_{i<j}\frac{(\zeta_i\wedge\zeta_j)\,T_{ij}}{r_i^6r_j^6},\qquad
+T_{ij}=\tfrac12\,\zeta_i\wedge\zeta_j+\langle\zeta_i,k\rangle c_j-\langle\zeta_j,k\rangle c_i,
+\]
+and $\det G=\sum_{i<j}(\zeta_i\wedge\zeta_j)^2/(r_i^6r_j^6)>0$.
+\end{proposition}
+
+\begin{proof}
+By the Binet--Cauchy identity,
+$\langle\mathbf a\times\mathbf a',X\times Y\rangle=\langle\mathbf a,X\rangle\langle\mathbf a',Y\rangle
+-\langle\mathbf a,Y\rangle\langle\mathbf a',X\rangle=(\mathsf B\mathbf a)\wedge(\mathsf B\mathbf a')$,
+where we regard $\mathsf B\mathbf a=(\langle\mathbf a,X\rangle,\langle\mathbf a,Y\rangle)$ as a complex
+number. Now $\mathsf B\mathbf a=Gk$ and
+$\mathsf B\mathbf a'=Gk'+\mathsf B\,(\mathsf B')^{\mathsf T}k$, where $k'=\frac i2k$. First,
+$(Gk)\wedge(Gk')=\det G\,(k\wedge k')=\frac12\det G$. Second, the $j$-th column of $\mathsf B'$ is
+$(\zeta_j/r_j^3)'=p'/r_j^3-3\zeta_j\langle\zeta_j,p'\rangle/r_j^5$. Hence
+$\mathsf B(\mathsf B')^{\mathsf T}k=\sum_j(\zeta_j/r_j^3)\langle(\zeta_j/r_j^3)',k\rangle=\mathsf Mk$. The
+pair forms follow by expanding $G$ and $\mathsf M$ over the charges: the diagonal terms vanish because
+$\zeta_j\wedge\zeta_j=0$. For $\det G$ this is the Cauchy--Binet formula, and $\det G>0$ because
+$\mathsf B$ has rank $2$.
+\end{proof}
+
+\begin{definition}\label{def:kappa}
+$\kappa(\beta)=\langle\mathbf a\times\mathbf a',X\times Y\rangle/\det G$, evaluated at
+$p=p(\beta)$, $k=ie^{i\beta/2}$. By \eqref{eq:aa}, $\kappa=\varkappa\,\langle\mathbf q,X\times
+Y\rangle/\det G$, and $X\times Y$ is a non-zero multiple of $\mathbf q$ that depends continuously on
+$p$. So $\kappa$ vanishes exactly where $\varkappa$ does.
+\end{definition}
+
+\begin{remark}\label{rem:k2}
+$\kappa$ depends on $k$ only through the products $\langle u,k\rangle\langle v,k\rangle$, and on $\Gamma$
+\[
+\langle u,k\rangle\langle v,k\rangle=\tfrac12\bigl(\langle u,v\rangle+\Re\bigl(uv\,\overline{k^2}\bigr)\bigr),
+\qquad k^2=-e^{i\beta}=-3Z(p).
+\]
+Thus $\kappa$ is a rational function of $p$, $\bar p$ and the tangent vector $p'$. All quantities are
+homogeneous: if the whole configuration is scaled, $\tau'$ is unchanged and $\kappa$ is multiplied by
+a positive constant.
+\end{remark}
+
+\subsection{The criterion}
+
+\begin{proof}[Proof of Theorem~\ref{thmC}]
+Assume (G) and (I). By (I) and Definition~\ref{def:kappa}, $\varkappa\neq0$, so by \eqref{eq:aa} the
+tangent line of $\gamma$ turns strictly monotonically. By Lemma~\ref{lem:turning} it turns through the
+total angle $\pi$ as $\beta$ runs over a period. After a reflection of the chart if necessary, let
+$\theta(\beta)$ be the angle of a unit normal of the tangent line; it is a diffeomorphism
+$\R\to\R$ with $\theta(\beta+2\pi)=\theta(\beta)+\pi$. Reparametrise $\gamma$ by $\theta$ and put
+$h(\theta)=\langle\gamma,e(\theta)\rangle$. Then $h(\theta+\pi)=-h(\theta)$. Since $\gamma'$ is
+orthogonal to $e$, we get $h'=\langle\gamma,e'\rangle$ and $\gamma=he+h'e'$, so $\gamma$ is a
+projective hedgehog. Its cusps are the zeros of $\gamma'$, and by (G) and Lemma~\ref{lem:cusps} there
+are exactly three. Now let $q>0$ have only non-degenerate equilibria. Then $[q]\notin\gamma$, since
+every point of $\Gamma$ is a degenerate equilibrium of its own charges $\mathbf q(p)$. By
+Corollary~\ref{cor:disk}, Proposition~\ref{prop:degree} and Lemma~\ref{lem:hedgehog},
+$E=|\wind(\gamma,[q])|\le1$.
+\end{proof}
+
+\section{Verification of (G) and (I) for all triangles}\label{sec:verify}
+
+\subsection{Normalisation and two charts}
+
+Every non-degenerate triangle is similar to one with $a_1=0$, $a_2=1$, $a_3=u+iv$, where $a_1a_2$ is
+a longest side, $0<u\le1/2$ and $v>0$; for this, relabel $a_1\leftrightarrow a_2$ and reflect if
+necessary. All assertions of Theorem~\ref{thmB} are invariant under similarities and relabellings,
+and the final conclusion $E\le1$ is invariant under reflections. The angle
+$\theta=\arg a_3$ at $a_1$ is then the middle angle, so $0<\theta<\pi/2$. Put
+$d=|a_3|$. The constraints $|a_3-a_2|\le1$ and $u\le1/2$ read
+$d\le d_{\max}(\theta)=\min\{2\cos\theta,\,1/(2\cos\theta)\}$. We use two charts.
+
+\paragraph{Chart D (small middle angle).} Parameters $u\in[0,\frac12]$ and $t=\tan\theta\in[0,\frac38]$, so
+$a_3=u(1+it)$. Put $w=ut$ and $p=a_3+w\xi$, $\xi=X+iY$, with window $X\in[-1,1]$, $Y\in[-1,0]$.
+
+\paragraph{Chart C (middle angle bounded below).} Parameters $\tau=\tan(\theta/2)\in[\frac18,1]$ and
+$d\in[0,d_{\max}(\theta)]$. After scaling by $1/d$, the triangle is $a_1=0$, $a_3=e^{i\theta}$,
+$a_2=1/d$, and $p=\xi$, with window $X\in[0,2]$, $Y\in[0,1]$. We use
+$\cos\theta=(1-\tau^2)/(1+\tau^2)$ and $\sin\theta=2\tau/(1+\tau^2)$.
+
+\medskip\noindent Chart D covers $\theta\le\arctan\frac38\approx0.3588$ and chart C covers
+$\theta\ge2\arctan\frac18\approx0.2487$, so together they cover all triangles. The parameter ranges
+include degenerate limits ($u=0$, $t=0$, $d=0$). This is harmless, because all formulas below remain
+regular there and the verification covers these values as well.
+
+In both charts we write $\zeta_j=\zh_j/s_j$ (up to a common positive factor), with $\zh_j$ affine in
+$\xi$, $\partial\zh_j/\partial\xi=s_j$, as in Table~\ref{tab:charts}. The rescaling makes every
+quantity regular in the degenerate limits. We also record the barycentric coordinates and their
+Wirtinger derivatives $g_j=\partial\lambda_j/\partial\xi$, which are constant.
+
+\begin{table}[ht]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & chart D & chart C\\
+\midrule
+$\zh_1,\ s_1$ & $1+t(X+i(1+Y)),\ t$ & $\xi,\ 1$\\
+$\zh_2,\ s_2$ & $u-1+ut(X+i(1+Y)),\ ut$ & $d\xi-1,\ d$\\
+$\zh_3,\ s_3$ & $\xi,\ 1$ & $\xi-e^{i\theta},\ 1$\\
+$\lambda_2$ & $u(tX-Y)$ & $d(X-Y\cot\theta)$\\
+$\lambda_3$ & $1+Y$ & $Y/\sin\theta$\\
+$\lambda_1$ & $1-\lambda_2-\lambda_3=-Y-\lambda_2$ & $1-\lambda_2-\lambda_3$\\
+$\omega_{12},\ \omega_{13},\ \omega_{23}$ & $u^4t^4,\ 1,\ u^4$ & $d^4,\ 1,\ d^4$\\
+\bottomrule
+\end{tabular}
+\caption{The two charts. The pair weights are $\omega_{ij}=s_i^4s_j^4$ up to a common positive factor.
+The Wirtinger derivatives $g_j=\partial\lambda_j/\partial\xi=\frac12(\partial_X-i\partial_Y)\lambda_j$
+are constants; for example $g_3=-\frac i2$ in chart D and $g_3=-\frac{i}{2\sin\theta}$ in chart C.}\label{tab:charts}
+\end{table}
+
+\subsection{The four test functions}
+
+In a chart, $\omega_j=\zh_j/\overline{\zh_j}=\zeta_j/\overline{\zeta_j}$, and the derivatives of $Z$
+with respect to $\xi$ are
+\begin{gather*}
+Z=\sum_j\lambda_j\omega_j,\quad
+Z_\xi=\sum_j\Bigl(g_j\omega_j+\frac{\lambda_js_j}{\overline{\zh_j}}\Bigr),\quad
+Z_{\bar\xi}=\sum_j\Bigl(\bar g_j\omega_j-\frac{\lambda_js_j\zh_j}{\overline{\zh_j}^{\,2}}\Bigr),\quad
+Z_{\xi\xi}=\sum_j\frac{2g_js_j}{\overline{\zh_j}},\\
+Z_{\xi\bar\xi}=\sum_j\Bigl(-\frac{g_js_j\zh_j}{\overline{\zh_j}^{\,2}}+\frac{\bar g_js_j}{\overline{\zh_j}}-\frac{\lambda_js_j^2}{\overline{\zh_j}^{\,2}}\Bigr),\quad
+Z_{\bar\xi\bar\xi}=\sum_j\Bigl(-\frac{2\bar g_js_j\zh_j}{\overline{\zh_j}^{\,2}}+\frac{2\lambda_js_j^2\zh_j}{\overline{\zh_j}^{\,3}}\Bigr).
+\end{gather*}
+Let $\delta=|Z_\xi|^2-|Z_{\bar\xi}|^2$ and $n=\overline{Z_\xi}Z+Z_{\bar\xi}\overline Z$. Along
+$\Gamma$, differentiating $Z(\xi(\beta))=e^{i\beta}/3$ gives $\xi'=in/\delta$. Put $F=in$ and
+\begin{gather*}
+\dot Z=Z_\xi F+Z_{\bar\xi}\bar F,\quad \dot Z_\xi=Z_{\xi\xi}F+Z_{\xi\bar\xi}\bar F,\quad
+\dot Z_{\bar\xi}=Z_{\xi\bar\xi}F+Z_{\bar\xi\bar\xi}\bar F,\\
+\dot n=\overline{\dot Z_\xi}\,Z+\overline{Z_\xi}\,\dot Z+\dot Z_{\bar\xi}\,\overline Z+Z_{\bar\xi}\,\overline{\dot Z},
+\end{gather*}
+so that $\delta\,n'=\dot n$ along $\Gamma$. Since $\tau=\arg\xi'=\arg n+\text{const}$, we get
+$\tau'=(n\wedge\dot n)/(|n|^2\delta)$. For the inflection test, let
+$Q(u,v)=\frac12\bigl(\langle u,v\rangle+\Re(uv\,\overline{K})\bigr)$ with $K=-3Z$, which equals
+$\langle u,k\rangle\langle v,k\rangle$ on $\Gamma$ (Remark~\ref{rem:k2}), and put
+\begin{gather*}
+\mathcal T_{ij}=\tfrac12(\zh_i\wedge\zh_j)\,\delta+s_j\Bigl(Q(\zh_i,F)-\frac{3\langle\zh_j,F\rangle Q(\zh_i,\zh_j)}{|\zh_j|^2}\Bigr)
+-s_i\Bigl(Q(\zh_j,F)-\frac{3\langle\zh_i,F\rangle Q(\zh_i,\zh_j)}{|\zh_i|^2}\Bigr),\\
+\mathcal N=\sum_{i<j}\frac{\omega_{ij}\,(\zh_i\wedge\zh_j)\,\mathcal T_{ij}}{|\zh_i|^6|\zh_j|^6},\qquad
+\mathcal D=\sum_{i<j}\frac{\omega_{ij}\,(\zh_i\wedge\zh_j)^2}{|\zh_i|^6|\zh_j|^6}.
+\end{gather*}
+By Proposition~\ref{prop:kappa}, with $\zeta_j=\zh_j/s_j$ and $p'$ replaced by
+$F=\delta\,\xi'$, we have $\kappa=\mathcal N/(\delta\,\mathcal D)$ on $\Gamma$. The four test functions are
+\[
+f_0=9|Z|^2-1,\qquad f_1=\delta,\qquad f_2=n\wedge\dot n-\tfrac12|n|^2\delta,\qquad f_3=\mathcal N .
+\]
+They are rational functions of $(X,Y)$ and the two shape parameters. On $\Gamma$ we have $f_0=0$. If
+$f_1<0$ there, then $f_2>0\iff\tau'<\frac12$, and $f_3<0\iff\kappa>0$. In chart C we also use the
+closed form of $f_0$ given by Proposition~\ref{prop:disc}. With $m=X\sin\theta-Y\cos\theta$,
+$\Lambda_1=1-(dm+Y)/\sin\theta$, $\nu_1=|\xi|^2$, $\nu_2=|d\xi-1|^2$ and $\nu_3=|\xi-e^{i\theta}|^2$,
+it reads
+\[
+1-|Z|^2=\frac{4\Lambda_1\,m\,Y\,\bigl(d\Lambda_1\nu_1+(m\nu_2+dY\nu_3)/\sin\theta\bigr)}{\nu_1\nu_2\nu_3}.
+\]
+
+\subsection{Localisation in the window}
+
+\begin{lemma}\label{lem:window}
+For every parameter value of chart D (respectively C), $\overline C$ lies in the open window.
+\end{lemma}
+
+\begin{proof}
+In chart D, $\lambda_3=1+Y$, and the line $\lambda_3=1$ is parallel to $a_1a_2$ through $a_3$. So
+$\Tin\subset\{-1<Y<0\}$. In chart C, $\lambda_3=Y/\sin\theta$ and $\lambda_2=d(X-Y\cot\theta)$, so
+$\Tin\subset\{X>0,\ 0<Y<1\}$. It remains to exclude the faces $X=\pm1$ (chart D) and $X=2$
+(chart C). This was checked by interval arithmetic. The faces were covered by boxes in the parameters
+and $Y$, and on each box either some $\lambda_j<0$ throughout, or some $\lambda_j>2/3$ throughout, or
+$f_0>0$ throughout. (If $\lambda_j>2/3$ on $\Tin$, then $|Z|\ge2\lambda_j-1>1/3$.) The checks used
+$2\times640$ boxes in chart D and $2484$ boxes in chart C. Moreover, for every parameter box we found a
+point $\xi_*$ in $\Tin$ with $f_0(\xi_*)<0$ for all parameters in the box, by Newton's method followed
+by a mean-value enclosure. This used $80$ parameter boxes in chart D and $2234$ in chart C. Since
+$\overline C$ is connected, contains $\xi_*$ and misses the faces, it lies inside the window.
+\end{proof}
+
+\subsection{Branch and bound}
+
+Each chart's domain, window $\times$ parameter range, is a box in $\R^4$. We cover it by finitely many
+boxes $b$ and give each a status:
+\begin{enumerate}[label=(\arabic*),start=0,nosep]
+\item some $\lambda_j<0$ on $b$ ($b$ misses $\Tin$);
+\item some $\lambda_j>2/3$ on $b$ (then $|Z|>1/3$);
+\item $f_0>0$ on $b$;
+\item $f_0<0$ on $b$;
+\item $f_1<0$, $f_2>0$ and $f_3<0$ on $b$.
+\end{enumerate}
+A box with none of these statuses is bisected and its children are tested. If every box receives
+status 0--4, then every point $(\xi,\text{parameters})$ with $\xi\in\Gamma$ lies in a box of status
+4, because $\Gamma\subset\Tin\cap\{|Z|=1/3\}$. Hence (G) and (I) hold.
+
+\paragraph{Enclosures.} All computations use interval arithmetic in IEEE double precision with
+outward rounding. Chart D uses vectorised intervals in which each result is widened by one unit in
+the last place. Chart C uses upward rounding with lower bounds computed as negated upper bounds. Both
+sets of interval primitives were tested against exact rational arithmetic, with no violation
+($2000$ random interval pairs for chart D, each at five rational points; $30\,000$ random interval
+pairs for chart C, including extreme exponents, compared endpoint by endpoint). Naive interval evaluation of $f_1,f_2,f_3$ overestimates badly, so we use two tighter
+enclosures.
+\begin{itemize}[nosep]
+\item \emph{Mean-value forms} (chart D): $f(b)\subset f(m)+\sum_{i=1}^4\partial_if(b)\,(b_i-m_i)$,
+with the gradient enclosed by forward-mode automatic differentiation over intervals, $m$ the
+centre of $b$, and $b_i-m_i$ enclosed with outward rounding. The result is intersected with the naive
+enclosure.
+\item \emph{First-order Taylor models} (chart C): every intermediate quantity is represented as
+$c+\sum_{i=1}^4\alpha_ih_i+\rho$ with interval coefficients $c$, $\alpha_i$ and an interval remainder
+$\rho$, valid for all $h\in[-1,1]^4$, where $x_i=m_i+r_ih_i$. Products bound the quadratic terms by
+$(\sum|\alpha_i|+|\rho|)(\sum|\alpha_i'|+|\rho'|)$. Reciprocals use
+$1/x=1/c-(x-c)/c^2+(x-c)^2/\eta^3$, where $\eta$ lies between $c$ and $x$ and hence in the range of
+the model: every remainder interval contains $0$, so the range contains $c$. A reciprocal is formed only
+when the range excludes $0$. The result is intersected with the naive enclosure. For $f_0$ we intersect the enclosures of the direct formula and of the closed form.
+\end{itemize}
+Bisection splits every coordinate whose estimated contribution to the width is at least half the
+largest one. In chart C it also splits every coordinate whose width, relative to the initial grid, is at
+least four times the smallest relative width of the box; this keeps the boxes from becoming too
+elongated. The choice of bisection rule affects only efficiency, not validity.
+
+\paragraph{Results.} Chart D: $80$ parameter boxes and an $8\times4$ initial grid in $\xi$;
+\nBoxD\ boxes in total, of which \nBoxDfour\ have status 4. Maximal depth $8$, no undecided box.
+Chart C: $186$ parameter boxes and an $8\times4$ initial grid; \nBoxC\ boxes, of which
+\nBoxCfour\ have status 4. Maximal depth \depthC, no undecided box. In both charts the initial boxes
+cover the whole window and parameter range; this was checked in exact rational arithmetic.
+
+The C$^{++}$ code for chart C evaluates the formulas of the Python code through a single template,
+which serves its point, mean-value and Taylor-model evaluations. We tested it in three ways. On
+$3000$ random points its values agree with the Python values to within $4\cdot10^{-8}$ relative
+error. On $4000$ random boxes its mean-value evaluation assigns the same statuses as the Python
+evaluation. On $6000$ further boxes, $4000$ of them near $\Gamma$, no Taylor-model range is disjoint
+from the point enclosure at any of $64$ points of the box, or from the mean-value enclosure.
+
+\begin{proof}[Proof of Theorem~\ref{thmB}]
+By the normalisation, the triangle belongs to chart D or chart C. By Lemma~\ref{lem:window}, $\Gamma$
+lies in the window. By the branch-and-bound computation, every point of $\Gamma$ lies in a box of
+status 4, where $\delta<0$, $f_2>0$ and $f_3<0$, hence $\tau'<\frac12$ and $\kappa>0$.
+\end{proof}
+
+\subsection{Independent checks (not part of the proof)}
+
+Floating-point computations agree with the theorems. We traced $\Gamma$ in both charts on a grid of
+$207$ shapes, including the degenerate limits $u=0$, $t=0$, $d=0$ (\texttt{chartscan.py}). Over all of
+them $\max_\Gamma\tau'=-0.3125$ and $\min_\Gamma\kappa=0.125$, both at the sampled limit
+$\theta=\pi/2$, $d=0$ of chart C. So the margins are comfortable, and $\Gamma$ is in fact convex
+(since $\tau'<0$). On every traced shape, $\psi-\tau$ increases by $3\pi$ over a period (to six
+digits), as Lemma~\ref{lem:cusps} predicts. The closed form of Proposition~\ref{prop:kappa} agrees
+with a finite-difference evaluation of $\langle\mathbf a\times\mathbf a',X\times Y\rangle$ to within
+$2\cdot10^{-7}$ relative error on three triangles.
+
+\section{Proof of the main theorem}\label{sec:proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Replacing $q$ by $-q$ does not change the equilibria, so let $q>0$. If the charges are collinear,
+Proposition~\ref{prop:collinear} gives exactly two equilibria. Otherwise, Theorems~\ref{thmB}
+and~\ref{thmC} give $E\le1$, and Theorem~\ref{thm:index} gives $N=2E+2\in\{2,4\}$.
+\end{proof}
+
+Both values occur. Three equal charges at the vertices of an equilateral triangle have four
+equilibria \cite{Tsai}. If one charge is much smaller than the other two, there are two.
+
+\section{Scope and limitations}\label{sec:scope}
+
+\begin{itemize}[nosep]
+\item \textbf{Signs.} Only charges of one sign are covered. For mixed signs the planar extrema lie
+in an edge region, outside the circumcircle, and the analogue of Theorem~\ref{thmA} would be needed
+for $Z$ on the elliptic part of that region. Conjecture~\ref{conj:maxwell3} for mixed signs remains
+open.
+\item \textbf{Exponent.} We treat the Coulomb case $s=1$, as in Maxwell's problem. Theorem~\ref{thmA}
+does not involve $s$. For a Riesz exponent $s$ the threshold $1/3$ becomes $s/(s+2)$, and (G), (I)
+would have to be verified again.
+\item \textbf{Computer assistance.} Theorem~\ref{thmB} rests on a finite interval computation. It
+is reproducible with the accompanying scripts in about ten minutes on a four-core machine: about
+four minutes for chart D (Python, one core) and about five minutes for chart C (C$^{++}$, four
+cores). The exact identities of \S\ref{sec:diffeo} are checked in rational arithmetic.
+\end{itemize}
+
+\paragraph{Audit against the success criteria for a named open problem.}
+\begin{center}\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{11.2cm}@{}}
+\toprule
+Criterion & Status\\
+\midrule
+G1 named prior problem & Met. Maxwell's bound \cite{Maxwell}, formulated precisely in \cite{GNS}; for
+three positive charges the bounds 12 \cite{GNS} and 6 \cite{GNNS} were the best known.\\
+G2 statement unchanged & Met for the case proved. The original statement, non-degenerate equilibria
+and at most $(n-1)^2=4$, is proved for all same-sign charges and all positions, with $s=1$. No
+surrogate quantity is substituted.\\
+G3 actually open & Met for the same-sign case as of the sources cited (December 2026): \cite{GNNS}
+proves $6$, and \cite{FC} lists the three-charge conjecture as open.\\
+G4 unconditional complete proof & Met for same-sign charges, as a computer-assisted proof
+(Theorem~\ref{thmB}). \textbf{Not met} for Conjecture~\ref{conj:maxwell3} with mixed signs.\\
+G5 more than a re-expression & Met. New estimates do the work: the Jacobian factorisation with the
+positivity certificate (Theorem~\ref{thmA}), the hedgehog reduction (Theorem~\ref{thmC}), and the
+certified inequalities (Theorem~\ref{thmB}).\\
+G6 no prior identical solution & No prior proof of the same-sign three-charge bound $4$ was found;
+\cite{GNNS} (July 2026) states the bound $6$. Absence from our search does not establish priority.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+{\raggedright
+\begin{thebibliography}{99}
+\bibitem{ABK} P. Arathoon, G. Ball, M. D. Kvalheim, \emph{The Maxwell conjecture is false},
+arXiv:2607.27197 (2026).
+\bibitem{EFO} H. Edelsbrunner, A. Fillmore, G. Oliveira, \emph{Counting equilibria of the
+electrostatic potential}, arXiv:2501.05315 (2025).
+\bibitem{EPS} A. Enciso, D. Peralta-Salas, \emph{The finiteness conjecture for equilibria of electric
+fields generated by point charges of one sign}, arXiv:2609.03965 (2026).
+\bibitem{FC} Formal Conjectures, \texttt{FormalConjectures/Arxiv/2607.27197/MaxwellConjecture.lean},
+theorem \texttt{maxwell\_conjecture.variants.three\_charges} (category: research open),
+\url{https://github.com/google-deepmind/formal-conjectures}.
+\bibitem{GNS} A. Gabrielov, D. Novikov, B. Shapiro, \emph{Mystery of point charges}, Proc. London
+Math. Soc. \textbf{95} (2007), 443--472.
+\bibitem{GNNS} A. Gabrielov, Dm. Novikov, T. Novikov, B. Shapiro, \emph{From 12 to 6: sharpening the
+three-charge bound in Maxwell's problem}, arXiv:2607.28785 (2026).
+\bibitem{Maxwell} J. C. Maxwell, \emph{A Treatise on Electricity and Magnetism}, vol.~1, Clarendon
+Press, Oxford, 1873, \S113.
+\bibitem{Tsai} Y.-L. Tsai, \emph{Maxwell's conjecture on three point charges with equal magnitudes},
+Phys. D \textbf{309} (2015), 86--98.
+\end{thebibliography}
+}
+
+\end{document}
