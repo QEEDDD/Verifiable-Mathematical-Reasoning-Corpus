@@ -1,0 +1,938 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdftitle={Eulerian numbers as B-spline values: a one-point-per-cell principle and a Casoratian route to Brenti's total positivity conjecture}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Cas}{\mathrm{Cas}}
+\newcommand{\eul}[2]{\genfrac{\langle}{\rangle}{0pt}{}{#1}{#2}}
+\DeclareMathOperator{\des}{des}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,upquote=true}
+
+\title{Eulerian numbers as B-spline values:\\ a one-point-per-cell principle and a Casoratian route\\ to Brenti's total positivity conjecture}
+\author{Working paper\thanks{AI-assisted working paper. All proofs are written out in full; all computational
+statements are reproducible with the script printed in Appendix~A (its output is in Appendix~B).
+\textbf{This paper does not prove Brenti's conjecture}; see Section~\ref{s:status} for an exact account of what is and is not established. No priority is claimed.}}
+\date{5 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Brenti conjectured in 1996 that the Eulerian triangle is totally positive. The conjecture is open; total positivity of order~3 was proved by Mao in 2026, and Chen, Deb, Dyachenko, Gilmore and Sokal embedded it in a four-parameter coefficientwise conjecture. We do not prove it. Instead we embed it in a problem about a single real-variable kernel and isolate two new sufficient principles. For $\tau\in(0,1]$ the $\tau$-Eulerian triangle $E^\tau$, which is the specialisation $(a,c,d,e)=(1,1-\tau,1,\tau)$ of the Chen--Deb--Dyachenko--Gilmore--Sokal recurrence and contains the Eulerian ($\tau=1$) and type-B Eulerian ($\tau=\tfrac12$) triangles, has entries $d!\,M_{d+1}(b+\tau)$, where $M_n$ is the cardinal B-spline of order $n$. We prove that the kernel $(n,x)\mapsto M_n(x)$ is totally positive of order~2 on $\N\times\R$, strictly in the natural support range, but is not totally positive of order~3; our exact rational counterexamples all place two points in one unit cell $[c,c+1)$. This leads to the \emph{one-point-per-cell conjecture}: $\det(M_{n_i}(x_j))>0$ whenever $n_1<\dots<n_k$, the points $x_1<\dots<x_k$ lie in pairwise distinct unit cells, and $0<x_i<n_i$. It implies total positivity of every $E^\tau$, hence Brenti's conjecture and its type-B analogue. We also prove that total positivity of all $E^\tau$ is \emph{equivalent} to the nonnegativity of the contiguous Casoratians $\Cas_k(p;\gamma)=\det(M_{p+a}(\gamma+b))_{a,b<k}$ for all real $\gamma$; we reduce it, by a $\tau$-homotopy, to the nonvanishing on $(0,1]$ of explicit univariate polynomials; and we show by Desnanot--Jacobi condensation that it follows from a ``higher log-concavity'' conjecture, namely that $\gamma\mapsto\Cas_k(p+1;\gamma)/\Cas_k(p;\gamma)$ is strictly increasing. The case $k=1$ of that conjecture is our order-2 theorem. Exact and certified computations support both conjectures: there are no counterexamples among $14\,601$ random and $987$ adversarially optimised configurations, and the leading $200\times200$ blocks for $\tau=1$ and $\tau=\tfrac12$ are certified totally positive.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+
+\subsection{The problem}
+A finite or infinite real matrix is \emph{totally positive} (TP) if all its minors are nonnegative. It is TP$_r$ if all its minors of order at most~$r$ are nonnegative. This follows the convention of~\cite{CDDGS}; many authors say ``totally nonnegative'' instead. Let $\eul{n}{k}$ denote the number of permutations of $[n]$ with $k$ descents. The \emph{clean Eulerian triangle} of~\cite{CDDGS} is
+\[
+A=\bigl(\eul{n+1}{k}\bigr)_{n,k\ge0}=\begin{pmatrix}1&&&\\ 1&1&&\\ 1&4&1&\\ 1&11&11&1\\ \vdots&&&&\ddots\end{pmatrix}.
+\]
+
+\begin{conjecture}[Brenti {\cite[Conj.~6.10]{Br96}}; see {\cite[Conj.~1.1]{CDDGS}}]\label{c:brenti}
+The Eulerian triangle $A$ is totally positive.
+\end{conjecture}
+
+Chen, Deb, Dyachenko, Gilmore and Sokal~\cite{CDDGS} introduced the lower-triangular matrices $T=(T(n,k))_{n,k\ge0}$ defined by
+\begin{equation}\label{eq:cddgs}
+T(n,k)=[a(n-k)+c]\,T(n-1,k-1)+(dk+e)\,T(n-1,k)\qquad(n\ge1),\qquad T(0,k)=\delta_{k0}.
+\end{equation}
+They conjectured that $T$ is coefficientwise TP in the indeterminates $a,c,d,e$ \cite[Conj.~1.3]{CDDGS}. Conjecture~\ref{c:brenti} is the specialisation $(a,c,d,e)=(1,1,1,1)$. They proved the case $d=0$ and verified a six-parameter extension up to $13\times13$. Mao~\cite{Mao26} proved that the Eulerian triangle is TP$_3$. As far as we know, as of the date above, Conjecture~\ref{c:brenti} is open.
+
+Many techniques prove total positivity of combinatorial triangles: production matrices and recursive matrices~\cite{CLW16,Zhu20}, planar networks~\cite{CFR25}, and continued fractions~\cite{DS25}. Together they cover the Stirling, Lah and many other classical triangles. As far as we know, none of them has been made to work for the Eulerian triangle.
+
+\subsection{What this paper does}
+We take a different route. Eulerian numbers are lattice values of a single analytic kernel, the family of cardinal B-splines $M_n$; this is classical, see Remark~\ref{r:classical}. So we ask which \emph{real-variable} configurations of that kernel are totally positive, and which lattice configurations are forced by them. Concretely:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+\item For every $\tau\in(0,1]$ the $\tau$-Eulerian triangle $E^\tau$ satisfies $e^\tau(d,b)=d!\,M_{d+1}(b+\tau)$, and $E^\tau$ is the specialisation $(a,c,d,e)=(1,1-\tau,1,\tau)$ of~\eqref{eq:cddgs}. Its entries are pinned-descent probabilities with explicit nonnegative Bernstein coefficients (Section~\ref{s:spline}; mostly classical).
+\item The kernel $(n,x)\mapsto M_n(x)$ is TP$_2$ on $\N\times\R$, strictly exactly where expected (Theorem~\ref{t:tp2}). It is \emph{not} TP$_3$; we give exact rational counterexamples (Proposition~\ref{p:cex}).
+\item Every counterexample puts two points in one unit cell. This leads to the \emph{one-point-per-cell conjecture} (Conjecture~\ref{c:oppc}), which implies total positivity of every $E^\tau$, including Brenti's conjecture (Theorem~\ref{t:oppc-implies}).
+\item Total positivity of all $E^\tau$ is equivalent to nonnegativity of contiguous Casoratians in a real variable (Theorem~\ref{t:equiv}). It reduces to the nonvanishing of explicit univariate polynomials on $(0,1]$ (Proposition~\ref{p:homotopy}). It also follows from a higher log-concavity conjecture whose first case is Theorem~\ref{t:tp2} (Conjecture~\ref{c:ratio}, Theorem~\ref{t:condense}).
+\item We report exact and certified computations supporting both conjectures (Section~\ref{s:comp}).
+\end{enumerate}
+We stress what is \emph{not} done. We prove neither Conjecture~\ref{c:brenti} nor the general case of Conjecture~\ref{c:oppc} or Conjecture~\ref{c:ratio}. Our literature search does not establish that the new statements are new.
+
+\section{Preliminaries}
+
+\subsection{Total positivity of triangular matrices}
+For a matrix $L$ and index sets $I,J$ we write $L[I\mid J]$ for the submatrix with rows $I$ and columns $J$. Rows and columns are indexed from~$0$.
+
+\begin{lemma}[Gasca--Pe\~na criterion, triangular form]\label{l:gp}
+Let $L$ be an $N\times N$ lower-triangular matrix with positive diagonal. For $0\le i$, $1\le k$ and $i+k\le N$ put
+\[
+D_L(i,k)=\det L[i,i+1,\dots,i+k-1\mid 0,1,\dots,k-1].
+\]
+These are the \emph{column-initial minors with consecutive rows}; set $D_L(i,0)=1$. Then $L$ is TP if and only if $D_L(i,k)\ge0$ for all admissible $i,k$. Moreover, if every $D_L(i,k)$ is positive, Neville elimination of $L$ runs without row exchanges. Here Neville elimination clears column $k$ from the bottom upwards by subtracting multiples of the row immediately above. Its pivots are $p_{i,k}=D_L(i-k,k+1)/D_L(i-k,k)$ for $0\le k\le i\le N-1$. Conversely, if all $p_{i,k}$ are positive then so are all $D_L(i,k)$.
+\end{lemma}
+
+\begin{proof}
+Gasca and Pe\~na~\cite{GP92} (see also~\cite{FJ11,Pin10}) proved the following. A nonsingular matrix is TP if and only if three conditions hold: its leading principal minors are positive; its column-initial minors with consecutive rows are nonnegative; and its row-initial minors with consecutive columns are nonnegative. For our $L$ the leading principal minors are products of diagonal entries, so they are positive. A row-initial minor $L[0,\dots,k-1\mid j,\dots,j+k-1]$ with $j\ge1$ has the zero first row $(L(0,c))_{c\ge1}$, and for $j=0$ it is a leading principal minor. This proves the equivalence.
+
+The pivot formula is the standard description of Neville elimination~\cite{GP92}. Iterating it gives the product formula $D_L(i-k,k+1)=\prod_{j=0}^{k}p_{i-k+j,\,j}$, which proves the converse by induction on~$k$.
+\end{proof}
+
+An infinite lower-triangular matrix is TP if and only if all its leading $N\times N$ blocks are TP, because every minor lies in such a block.
+
+\subsection{Cardinal B-splines}
+Let $M_1=\mathbf 1_{[0,1)}$ and $M_{n+1}(x)=\int_0^1 M_n(x-t)\,dt$. We use the following standard facts~\cite{CS66,Sch73,dB78}.
+
+\begin{lemma}\label{l:spline}
+Let $n\ge1$.
+\begin{enumerate}[label=(\alph*)]
+\item $M_n$ is the density of $U_1+\dots+U_n$, where the $U_i$ are independent and uniform on $[0,1)$.
+\item For $n\ge2$, $M_n(x)=\frac{1}{(n-1)!}\sum_{j=0}^{n}(-1)^j\binom{n}{j}(x-j)_+^{n-1}$. The function $M_n$ is continuous, vanishes outside $(0,n)$ and is positive on $(0,n)$. On each cell $[c,c+1)$ with $0\le c\le n-1$ it is a polynomial of exact degree $n-1$, and $M_n(x)=x^{n-1}/(n-1)!$ on $[0,1]$.
+\item $M_n(x)=M_n(n-x)$ for $n\ge2$.
+\item $(n-1)M_n(x)=xM_{n-1}(x)+(n-x)M_{n-1}(x-1)$ for $n\ge2$ and all $x\in\R$.
+\item $M_n$ is log-concave: $\log M_n\colon\R\to[-\infty,\infty)$ is concave.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Parts (a)--(d) are standard~\cite{CS66,dB78}. For the exact degree in (b): the leading coefficient on $[c,c+1)$ is $\frac{1}{(n-1)!}\sum_{j\le c}(-1)^j\binom nj=\frac{(-1)^c}{(n-1)!}\binom{n-1}{c}\ne0$. For (e): $\mathbf 1_{[0,1)}$ is log-concave, and convolution preserves log-concavity. Equivalently, PF$_2$ densities are closed under convolution, by the basic composition formula~\cite[Ch.~3]{Kar68}.
+\end{proof}
+
+\section{Eulerian triangles as lattice values of B-splines}\label{s:spline}
+
+\begin{definition}
+For $\tau\in(0,1]$ let $e^\tau(0,b)=\delta_{b0}$ and, for $d\ge0$,
+\begin{equation}\label{eq:taurec}
+e^\tau(d+1,b)=(b+\tau)\,e^\tau(d,b)+(d+2-b-\tau)\,e^\tau(d,b-1),\qquad e^\tau(d,-1)=0 .
+\end{equation}
+Let $E^\tau=(e^\tau(d,b))_{d,b\ge0}$ be the \emph{$\tau$-Eulerian triangle}.
+\end{definition}
+
+\begin{theorem}\label{t:ident}
+Let $\tau\in(0,1]$.
+\begin{enumerate}[label=(\alph*)]
+\item $\sum_{b}e^\tau(d,b)z^b=(1-z)^{d+1}\sum_{m\ge0}(m+\tau)^d z^m$.
+\item $e^\tau(d,b)=d!\,M_{d+1}(b+\tau)$ for all $d,b\ge0$, except for $(d,\tau)=(0,1)$.
+\item $E^\tau$ is the matrix $T$ of~\eqref{eq:cddgs} at $(a,c,d,e)=(1,1-\tau,1,\tau)$.
+\item $e^1(d,b)=\eul{d}{b}$. Hence $E^1$ is the clean triangle $A$ with the row $(1,0,0,\dots)$ added on top, and $E^1$ is TP if and only if $A$ is TP. Also $2^d e^{1/2}(d,b)=B(d,b)$, the type-B Eulerian numbers, defined by $\sum_b B(d,b)z^b=(1-z)^{d+1}\sum_{m\ge0}(2m+1)^dz^m$~\cite{Br94}.
+\item For $\tau\in(0,1)$, $E^\tau$ is lower triangular with diagonal entries $e^\tau(d,d)=(1-\tau)^d>0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(b) We use induction on $d$, starting from $d=0$ if $\tau<1$ (where $0!\,M_1(b+\tau)=\delta_{b0}$) and from $d=1$ if $\tau=1$ (where $M_2(b+1)=\delta_{b0}$ and~\eqref{eq:taurec} gives $e^1(1,b)=\delta_{b0}$). For the induction step, apply Lemma~\ref{l:spline}(d) with $n=d+2$ and $x=b+\tau$, then multiply by $d!$. This gives exactly~\eqref{eq:taurec} with $e^\tau(d,b)=d!M_{d+1}(b+\tau)$.
+
+(a) By Lemma~\ref{l:spline}(b), $d!\,M_{d+1}(b+\tau)=\sum_{j=0}^{b}(-1)^j\binom{d+1}{j}(b-j+\tau)^d$. The terms with $j>b$ vanish, including $j=b+1$ when $\tau=1$ and $d\ge1$. The sum is the coefficient of $z^b$ on the right-hand side of (a). For $(d,\tau)=(0,1)$ both sides of (a) equal~$1$.
+
+(c) Put $n=d+1$ and $k=b$ in~\eqref{eq:cddgs}. Then $a(n-k)+c=(d+1-b)+1-\tau$ and $dk+e=b+\tau$, which is~\eqref{eq:taurec}, and the initial rows agree.
+
+(d) For $\tau=1$, \eqref{eq:taurec} is the Eulerian recurrence $\eul{n}{k}=(k+1)\eul{n-1}{k}+(n-k)\eul{n-1}{k-1}$ with the same initial row. A minor of $E^1$ that uses row~$0$ vanishes unless it uses column~$0$. In that case, expanding along row~$0$ gives a minor of $A$. The type-B statement follows from (a) by multiplying by $2^d$.
+
+(e) If $b\ge d+1$ then $b+\tau\ge d+1$, so the entry vanishes by Lemma~\ref{l:spline}(b). Also $d!M_{d+1}(d+\tau)=d!M_{d+1}(1-\tau)=(1-\tau)^d$ by Lemma~\ref{l:spline}(b,c).
+\end{proof}
+
+For $n\ge1$, $c\ge0$ and $0\le l\le n-1$ let
+\[
+A(n,c,l)=\#\{\pi\in S_n:\ \des\pi=c,\ \pi(n)=l+1\}
+\]
+be the Eulerian numbers refined by the last letter.
+
+\begin{proposition}[pinned descents]\label{p:pinned}
+Let $U_1,\dots,U_{n-1}$ be independent and uniform on $[0,1)$, let $c\in\Z$ and $\tau\in[0,1)$. Then
+\begin{equation}\label{eq:bern}
+M_n(c+\tau)=\Prob\bigl[\des(U_1,\dots,U_{n-1},\tau)=c\bigr]=\frac{1}{(n-1)!}\sum_{l=0}^{n-1}A(n,c,l)\binom{n-1}{l}\tau^l(1-\tau)^{n-1-l}.
+\end{equation}
+In particular, for $\tau\in(0,1)$ each entry $e^\tau(d,b)=\sum_l A(d+1,b,l)\binom dl\tau^l(1-\tau)^{d-l}$ is a Bernstein polynomial with nonnegative integer coefficients. The coefficients satisfy $A(n,b,l)=\sum_{m<l}A(n-1,b,m)+\sum_{m\ge l}A(n-1,b-1,m)$.
+\end{proposition}
+
+\begin{proof}
+\emph{Second equality.} Condition on the number $l$ of indices with $U_i<\tau$; this has probability $\binom{n-1}{l}\tau^l(1-\tau)^{n-1-l}$. Given $l$, the relative order of $(U_1,\dots,U_{n-1},\tau)$ is, by exchangeability, uniformly distributed over the $(n-1)!$ permutations of $[n]$ whose last letter is $l+1$. Ties have probability zero.
+
+\emph{First equality.} We use Stanley's map~\cite{Sta77}. Let $V_1,\dots,V_n$ be independent and uniform on $[0,1)$, let $S_i=V_1+\dots+V_i$ and let $F_i=S_i-\lfloor S_i\rfloor$. The map $(V_i)\mapsto(F_i)$ preserves Lebesgue measure on $[0,1)^n$, since $V_1=F_1$ and $V_i\equiv F_i-F_{i-1}\pmod1$. Moreover $\lfloor S_n\rfloor=\des(F_1,\dots,F_n)$, because the integer part increases by one exactly when the fractional part decreases. By Lemma~\ref{l:spline}(a), the joint density of $(\lfloor S_n\rfloor,F_n)$ at $(c,\tau)$ is $M_n(c+\tau)$. Since $F_1,\dots,F_n$ are independent and uniform, the same density equals $\Prob[\des(U_1,\dots,U_{n-1},\tau)=c]$. The two sides therefore agree for almost every $\tau$. Both are continuous in $\tau\in[0,1)$: the right-hand side is a polynomial, and $M_n$ is continuous for $n\ge2$; the case $n=1$ is trivial. Hence they agree for all $\tau$.
+
+\emph{Recurrence.} Delete the last letter of $\pi$ and standardise. If $\pi(n-1)<\pi(n)$ the descent number is unchanged, and the new last letter is $m+1$ with $m<l$. Otherwise one descent is lost, and the new last letter is $m+1$ with $m\ge l$.
+\end{proof}
+
+\begin{remark}[what is classical]\label{r:classical}
+The identity $\eul{n}{k}=n!\,M_{n+1}(k+1)$ goes back to Laplace's computation of the volumes of slices of the cube, and was given a combinatorial explanation by Stanley~\cite{Sta77}. It is standard in spline theory through the Euler--Frobenius polynomials~\cite{Sch73}; see also~\cite{WXX08,He12}. Wang, Xu and Xu~\cite{WXX08} express refined Eulerian numbers through B-splines, and the first-letter refinement was studied by Conger~\cite{Con05}. Proposition~\ref{p:pinned} is therefore at most a reformulation of known material. We include it because the pinned-descent picture explains the role of the unit cells below. The identification in Theorem~\ref{t:ident}(c) with the specialisation of~\eqref{eq:cddgs} is immediate, but we did not find it stated.
+\end{remark}
+
+\section{The real-variable kernel: TP\texorpdfstring{$_2$}{2} but not TP\texorpdfstring{$_3$}{3}}\label{s:real}
+
+\begin{theorem}\label{t:tp2}
+\begin{enumerate}[label=(\alph*)]
+\item For $n\ge1$ the ratio $\rho_n=M_{n+1}/M_n$ is strictly increasing on $I_n=\{M_n>0\}$, where $I_1=[0,1)$ and $I_n=(0,n)$ for $n\ge2$.
+\item Let $1\le n<m$ and $x<y$ be real. Then $M_n(x)M_m(y)-M_n(y)M_m(x)\ge0$, with strict inequality if and only if $M_n(x)>0$ and $M_m(y)>0$.
+\end{enumerate}
+In particular the kernel $(n,x)\mapsto M_n(x)$ is TP$_2$ on $\N\times\R$.
+\end{theorem}
+
+\begin{proof}
+(a) For $n=1$, $\rho_1(x)=x$ on $[0,1)$. Let $n\ge2$ and $\varphi=\log M_n$, which is concave by Lemma~\ref{l:spline}(e). By definition $\rho_n(x)=\int_0^1q_t(x)\,dt$ with $q_t(x)=M_n(x-t)/M_n(x)$.
+
+\emph{Each $q_t$ is nondecreasing.} Let $x<x'$ be in $I_n$ and $t\in[0,1]$. The points $x-t\le\min(x,x'-t)\le\max(x,x'-t)\le x'$ satisfy $(x-t)+x'=x+(x'-t)$. Concavity therefore gives $\varphi(x-t)+\varphi(x')\le\varphi(x)+\varphi(x'-t)$, which holds trivially if $\varphi(x-t)=-\infty$. This says $q_t(x)\le q_t(x')$, and so $\rho_n(x)\le\rho_n(x')$.
+
+\emph{Strictness.} Suppose $\rho_n(x)=\rho_n(x')$. Then $q_t(x)=q_t(x')$ for almost every $t\in[0,1]$.
+\begin{itemize}[leftmargin=1.5em]
+\item If $x<1$: for $t\in(x,\min(1,x'))$ we have $M_n(x-t)=0<M_n(x'-t)$, a contradiction.
+\item If $x\ge1$: the function $g(s)=\varphi(s+\Delta)-\varphi(s)$, with $\Delta=x'-x$, is nonincreasing and continuous on $(x-1,x]$, and it is almost everywhere constant there. Hence it is constant. Writing $g(s)=\int_s^{s+\Delta}\varphi'$, with $\varphi'$ the nonincreasing right derivative, gives $\varphi'(u)=\varphi'(u+\Delta)$ for almost every $u\in(x-1,x]$. Monotonicity of $\varphi'$ then makes $\varphi'$ constant on $(x-1,x']$. So $M_n=e^{\alpha s+\beta}$ on an interval of length greater than~$1$ inside $(0,n)$. That interval contains a nondegenerate subinterval of a cell, where $M_n$ is a polynomial of exact degree $n-1\ge1$. This is impossible.
+\end{itemize}
+
+(b) Suppose first that $M_n(x)M_m(y)=0$.
+\begin{itemize}[leftmargin=1.5em]
+\item If $M_n(x)=0$ and $x\ge n$, then $M_n(y)=0$ and the determinant vanishes.
+\item If $M_n(x)=0$ and $x<0$, or $x\le0$ with $n\ge2$, then $M_m(x)=0$ and the determinant vanishes.
+\item If $M_n(x)>0$ and $M_m(y)=0$, then $y\ge m>n$, so $M_n(y)=0$ and the determinant vanishes.
+\end{itemize}
+Now let $M_n(x),M_m(y)>0$. If $M_n(y)=0$ the determinant equals $M_n(x)M_m(y)>0$. Otherwise $x,y\in I_n$. If $n=1$ and $x=0$, then $M_m(x)=0$ and the determinant is again $M_n(x)M_m(y)>0$. In the remaining case $M_m/M_n=\prod_{j=n}^{m-1}\rho_j$ on $I_n\setminus\{0\}$. This is a product of positive nondecreasing functions, and by (a) the factor $\rho_n$ is strictly increasing. Hence the determinant $M_n(x)M_n(y)\bigl[(M_m/M_n)(y)-(M_m/M_n)(x)\bigr]$ is positive.
+\end{proof}
+
+\begin{proposition}\label{p:cex}
+The kernel $(n,x)\mapsto M_n(x)$ is not TP$_3$ on $\N\times\R$. With orders $(2,3,4)$ and points $\bigl(\tfrac{13}{20},\tfrac{19}{20},\tfrac{21}{20}\bigr)$,
+\[
+\det\begin{pmatrix}
+\dfrac{13}{20}&\dfrac{19}{20}&\dfrac{19}{20}\\[4pt]
+\dfrac{169}{800}&\dfrac{361}{800}&\dfrac{219}{400}\\[4pt]
+\dfrac{2197}{48000}&\dfrac{6859}{48000}&\dfrac{9257}{48000}
+\end{pmatrix}=-\frac{8151}{64000000}<0 .
+\]
+With the same orders and points $\bigl(\tfrac12,1,\tfrac{21}{20}\bigr)$ the determinant is $-\tfrac{83}{384000}<0$. In the first example two points lie in the cell $[0,1)$; in the second, two lie in $[1,2)$.
+\end{proposition}
+
+\begin{proof}
+The entries come from Lemma~\ref{l:spline}(b): $M_2=x$, $M_3=x^2/2$ and $M_4=x^3/6$ on $[0,1]$, and $M_2=2-x$, $M_3=(-2x^2+6x-3)/2$ and $M_4=(-3x^3+12x^2-12x+4)/6$ on $[1,2]$. The determinants are exact rational computations; Section~S4 of the script repeats them.
+\end{proof}
+
+\begin{remark}\label{r:onecell}
+The failure needs points in \emph{different} cells. If $0\le x_1<\dots<x_k<1$, then $\det(M_{n_i}(x_j))=\prod_i\frac{1}{(n_i-1)!}\det(x_j^{n_i-1})$, which is a positive generalized Vandermonde determinant. The script checks one instance.
+\end{remark}
+
+\section{The one-point-per-cell principle}\label{s:oppc}
+
+\begin{conjecture}[one point per cell]\label{c:oppc}
+Let $k\ge1$, let $1\le n_1<\dots<n_k$ be integers and let $x_1<\dots<x_k$ be reals with $\lfloor x_1\rfloor<\lfloor x_2\rfloor<\dots<\lfloor x_k\rfloor$. Then
+\[
+\det\bigl(M_{n_i}(x_j)\bigr)_{i,j=1}^{k}\ \ge\ 0,
+\]
+with strict inequality if and only if $M_{n_i}(x_i)>0$ for every $i$. For $n_i\ge2$ this condition means $0<x_i<n_i$.
+\end{conjecture}
+
+\begin{proposition}\label{p:oppc-partial}
+\begin{enumerate}[label=(\alph*)]
+\item The ``only if'' part of the strictness statement holds unconditionally.
+\item Conjecture~\ref{c:oppc} holds for $k\le2$; for $k=2$ it holds even without the cell hypothesis.
+\item For $k=3$ the cell hypothesis cannot be dropped.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Suppose $M_{n_i}(x_i)=0$.
+\begin{itemize}[leftmargin=1.5em]
+\item If $x_i\ge n_i$, then $M_{n_r}(x_j)=0$ for $r\le i\le j$. The matrix then has an $i\times(k-i+1)$ zero block, so its determinant vanishes by the Frobenius--K\"onig theorem.
+\item Otherwise $x_i<0$, or $x_i\le0$ with $n_i\ge2$. Then $M_{n_r}(x_j)=0$ for $j\le i\le r$, which again gives a $(k-i+1)\times i$ zero block.
+\end{itemize}
+(b) The case $k=1$ is trivial, and $k=2$ is Theorem~\ref{t:tp2}(b). (c) is Proposition~\ref{p:cex}.
+\end{proof}
+
+\begin{theorem}\label{t:oppc-implies}
+Conjecture~\ref{c:oppc} implies that $E^\tau$ is totally positive for every $\tau\in(0,1]$. In particular it implies Brenti's Conjecture~\ref{c:brenti} ($\tau=1$) and total positivity of the type-B Eulerian triangle ($\tau=\frac12$). Both are specialisations of~\cite[Conj.~1.3]{CDDGS}.
+\end{theorem}
+
+\begin{proof}
+Let $\tau<1$. By Theorem~\ref{t:ident}(b), the minor of $E^\tau$ with rows $d_1<\dots<d_k$ and columns $b_1<\dots<b_k$ equals $\prod_i d_i!\cdot\det(M_{d_i+1}(b_j+\tau))$. The points $b_j+\tau$ lie in the distinct cells $[b_j,b_j+1)$. For $\tau=1$, Theorem~\ref{t:ident}(d) reduces the claim to $A$, whose entries are $(n+1)!\,M_{n+2}(k+1)$; its points $b_j+1$ lie in the distinct cells $[b_j+1,b_j+2)$.
+\end{proof}
+
+\begin{remark}[how much stronger, and why cells]\label{r:why}
+In Theorem~\ref{t:oppc-implies} all points share one offset $\tau$. Conjecture~\ref{c:oppc} allows an independent offset in each cell, so it is a priori much stronger than the lattice statements it implies. It is sharp in the sense of Proposition~\ref{p:oppc-partial}(c). Proposition~\ref{p:pinned} gives a heuristic reason why cells matter. The cell index $\lfloor S_n\rfloor$ of the random walk $S_n=V_1+\dots+V_n$ is a descent count, and it increases by at most one per step. Skip-free structure of this kind is what Lindstr\"om--Gessel--Viennot and Karlin--McGregor coincidence arguments~\cite{KM59} exploit. However, two walks can exchange their fractional parts without ever meeting in a cell. We checked that the natural sign-reversing switching is not an involution for $k\ge3$, so the naive argument fails. Conjecture~\ref{c:oppc} asserts that a cell-level coincidence principle survives nonetheless.
+\end{remark}
+
+\section{Contiguous Casoratians: an equivalence, a homotopy and a condensation route}\label{s:cas}
+
+\begin{definition}
+For integers $p\ge1$, $k\ge0$ and real $\gamma$ let
+\[
+\Cas_k(p;\gamma)=\det\bigl(M_{p+a}(\gamma+b)\bigr)_{a,b=0}^{k-1},\qquad \Cas_0=1 .
+\]
+For $\gamma\ge p$ the first row vanishes. For $\gamma<0$, or $\gamma\le0$ with $p\ge2$, the first column vanishes.
+\end{definition}
+
+\begin{theorem}\label{t:equiv}
+The following are equivalent:
+\begin{enumerate}[label=(\roman*)]
+\item $E^\tau$ is TP for every $\tau\in(0,1)$;
+\item $E^\tau$ is TP for every $\tau\in(0,1]$;
+\item $\Cas_k(p;\gamma)\ge0$ for all integers $p,k\ge1$ and all real $\gamma$;
+\item $\Cas_k(p;\tau)\ge0$ for all integers $p,k\ge1$ and all $\tau\in(0,1)$.
+\end{enumerate}
+Brenti's conjecture alone is equivalent to $\Cas_k(p;1)\ge0$ for all $p\ge2$ and $k\ge1$.
+\end{theorem}
+
+\begin{proof}
+(i)$\Rightarrow$(ii): The entries of $E^\tau$ are polynomials in $\tau$, and the TP property is closed.
+
+(ii)$\Rightarrow$(iii): If $\gamma\ge p$, or $\gamma<0$, or $\gamma=0$ and $p\ge2$, the determinant vanishes because a row or column vanishes. The case $p=1$, $\gamma=0$ gives a lower-triangular matrix with positive diagonal $M_{a+1}(a)>0$, since $M_1(0)=1$ and $M_{a+1}(a)=M_{a+1}(1)=1/a!$ for $a\ge1$. For $\gamma>0$ write $\gamma=\tau+j$ with $\tau\in(0,1]$ and $j\in\Z_{\ge0}$. Then $\prod_{a<k}(p-1+a)!\cdot\Cas_k(p;\gamma)$ is the minor of $E^\tau$ with rows $p-1,\dots,p+k-2$ and columns $j,\dots,j+k-1$, by Theorem~\ref{t:ident}(b). When $\tau=1$ and $p=1$, $\Cas_k(1;1+j)=0$ trivially.
+
+(iii)$\Rightarrow$(iv) is trivial.
+
+(iv)$\Rightarrow$(i): For $\tau\in(0,1)$ each leading block of $E^\tau$ is lower triangular with positive diagonal (Theorem~\ref{t:ident}(e)). Its column-initial minors with consecutive rows are $D(i,k)=\prod_{a<k}(i+a)!\cdot\Cas_k(i+1;\tau)$. Apply Lemma~\ref{l:gp}.
+
+The last sentence follows in the same way, applying Lemma~\ref{l:gp} to $A$, whose column-initial minors are $\prod_{a<k}(i+1+a)!\cdot\Cas_k(i+2;1)$.
+\end{proof}
+
+\begin{lemma}[behaviour at $\tau\to0^+$]\label{l:lead}
+Let $p\ge2$ and $k\ge1$, and set $\Delta_{p,k}(\tau)=\Cas_k(p;\tau)$. Then $\Delta_{p,k}$ is a polynomial on $[0,1]$, and
+\[
+\Delta_{p,k}(\tau)=\frac{\tau^{p-1}}{(p-1)!}\,\Cas_{k-1}(p+1;1)+O(\tau^{p})\qquad(\tau\to0^+).
+\]
+\end{lemma}
+
+\begin{proof}
+For $\tau\in[0,1)$ the point $\tau+b$ lies in the cell $[b,b+1)$, where each $M_{p+a}$ is a polynomial. All orders are at least~2, so the functions are continuous and the identity extends to $\tau=1$. In column $b=0$ the entries are $M_{p+a}(\tau)=\tau^{p+a-1}/(p+a-1)!$. Factoring out $\tau^{p-1}$ leaves the column $\bigl(1/(p-1)!,\,O(\tau),\dots,O(\tau)\bigr)$. Every other entry equals $M_{p+a}(b)+O(\tau)$. Expanding along the first column gives the leading term $\tau^{p-1}\frac{1}{(p-1)!}\det(M_{p+a}(b))_{a,b=1}^{k-1}$. After the shift $a\mapsto a+1$, $b\mapsto b+1$ this is $\Cas_{k-1}(p+1;1)$.
+\end{proof}
+
+\begin{proposition}[$\tau$-homotopy reduction]\label{p:homotopy}
+Suppose that for every $p\ge2$ and $k\ge1$ the polynomial $\Delta_{p,k}$ has no zero in $(0,1]$. Then $\Delta_{p,k}>0$ on $(0,1]$ for all such $p,k$, and $E^\tau$ is TP for every $\tau\in(0,1]$; in particular Conjecture~\ref{c:brenti} holds. Conversely, if Conjecture~\ref{c:oppc} holds, or if all $\Cas_k(p;\gamma)$ with $0<\gamma<p$ are positive, then the hypothesis holds.
+\end{proposition}
+
+\begin{proof}
+We use induction on $k$. For $k=1$, $\Delta_{p,1}(\tau)=M_p(\tau)>0$ on $(0,1]$ because $p\ge2$. For $k\ge2$ the leading coefficient in Lemma~\ref{l:lead} is $\Delta_{p+1,k-1}(1)/(p-1)!$, which is positive by the induction hypothesis. So $\Delta_{p,k}>0$ on some interval $(0,\epsilon)$. Since it has no zero in $(0,1]$, it is positive on all of $(0,1]$.
+
+For $p=1$, $\Cas_k(1;\tau)$ is the determinant of a lower-triangular matrix with diagonal $(1-\tau)^a/a!$, hence positive for $\tau\in(0,1)$. Now Theorem~\ref{t:equiv}(iv)$\Rightarrow$(ii) applies. The converse is immediate. For Conjecture~\ref{c:oppc}, note that the points $\tau+b$ lie in distinct cells and satisfy $0<\tau+b<p+b$.
+\end{proof}
+
+The hypothesis of Proposition~\ref{p:homotopy} is a countable family of nonvanishing statements for explicit univariate polynomials. Each one can be certified by writing $\Delta_{p,k}(\tau)=\tau^{p-1}\cdot(\text{polynomial})$ in the Bernstein basis of $[0,1]$. We did this for $2\le p\le10$ and $1\le k\le 9$ (Section~\ref{s:comp}).
+
+\begin{lemma}[condensation]\label{l:dj}
+For $p,k\ge1$ and $\gamma\in\R$,
+\[
+\Cas_{k+1}(p;\gamma)\,\Cas_{k-1}(p+1;\gamma+1)=\Cas_k(p;\gamma)\,\Cas_k(p+1;\gamma+1)-\Cas_k(p+1;\gamma)\,\Cas_k(p;\gamma+1).
+\]
+\end{lemma}
+
+\begin{proof}
+This is the Desnanot--Jacobi identity~\cite{Dod66} for the matrix $X=(M_{p+a}(\gamma+b))_{a,b=0}^{k}$. Deleting the first and last rows and columns gives $\Cas_{k-1}(p+1;\gamma+1)$. The four corner minors are $\Cas_k(p;\gamma)$ and $\Cas_k(p+1;\gamma+1)$ (main corners) and $\Cas_k(p+1;\gamma)$ and $\Cas_k(p;\gamma+1)$ (off corners).
+\end{proof}
+
+\begin{conjecture}[higher log-concavity]\label{c:ratio}
+For all integers $k\ge1$ and $p\ge2$, and all reals $0<\gamma<\gamma'<p$,
+\[
+\Cas_k(p;\gamma)\,\Cas_k(p+1;\gamma')-\Cas_k(p+1;\gamma)\,\Cas_k(p;\gamma')>0 .
+\]
+Equivalently, wherever $\Cas_k(p;\cdot)>0$, the ratio $\gamma\mapsto\Cas_k(p+1;\gamma)/\Cas_k(p;\gamma)$ is strictly increasing on $(0,p)$.
+\end{conjecture}
+
+\begin{theorem}\label{t:condense}
+\begin{enumerate}[label=(\alph*)]
+\item Conjecture~\ref{c:ratio} holds for $k=1$.
+\item Let $K\ge1$. If Conjecture~\ref{c:ratio} holds for all $k\le K$, then $\Cas_k(p;\gamma)>0$ for all $k\le K+1$, all $p\ge1$ and all $\gamma\in(0,p)$.
+\item In particular $\Cas_2(p;\gamma)>0$ for all $p\ge1$ and $\gamma\in(0,p)$, unconditionally.
+\item If Conjecture~\ref{c:ratio} holds for all $k$, then $E^\tau$ is TP for every $\tau\in(0,1]$, and Brenti's conjecture holds.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) For $k=1$ the expression is $M_p(\gamma)M_{p+1}(\gamma')-M_{p+1}(\gamma)M_p(\gamma')$, which is positive by Theorem~\ref{t:tp2}(b) because $M_p(\gamma)>0$ and $M_{p+1}(\gamma')>0$.
+
+(b) Let $P(k)$ be the statement ``$\Cas_k(p;\gamma)>0$ for all $p\ge1$ and $\gamma\in(0,p)$''. $P(0)$ is trivial and $P(1)$ holds by Lemma~\ref{l:spline}(b). Assume $P(k-1)$, $P(k)$ and Conjecture~\ref{c:ratio} for $k$, and fix $p\ge1$ and $\gamma\in(0,p)$. In Lemma~\ref{l:dj} the factor $\Cas_{k-1}(p+1;\gamma+1)$ is positive by $P(k-1)$, since $\gamma+1\in(0,p+1)$. We show the right-hand side is positive.
+\begin{itemize}[leftmargin=1.5em]
+\item If $\gamma+1<p$, then $p\ge2$. The right-hand side is the expression of Conjecture~\ref{c:ratio} with $\gamma'=\gamma+1$, so it is positive.
+\item If $\gamma+1\ge p$, then $\Cas_k(p;\gamma+1)=0$. The right-hand side equals $\Cas_k(p;\gamma)\Cas_k(p+1;\gamma+1)$, which is positive by $P(k)$.
+\end{itemize}
+Hence $P(k+1)$ holds.
+
+(c) follows from (a) and (b) with $K=1$. (d) follows from (b), together with Theorem~\ref{t:equiv}(iv)$\Rightarrow$(ii) and Theorem~\ref{t:ident}(d).
+\end{proof}
+
+\begin{remark}\label{r:compound}
+Conjecture~\ref{c:ratio} says that the $k$-th compound of the kernel $(n,x)\mapsto M_n(x)$ is TP$_2$ along the unit-spaced configurations $p+\{0,\dots,k-1\}$ and $\gamma+\{0,\dots,k-1\}$. The kernel is not TP$_3$ (Proposition~\ref{p:cex}), so for $k\ge2$ Conjecture~\ref{c:ratio} cannot simply be deduced from general facts about totally positive kernels and compound kernels~\cite{Kar68}; it must use the special structure of the B-splines. Even for totally positive matrices, compounds are in general not totally positive~\cite{FGJ24}. It is not a consequence of Conjecture~\ref{c:oppc} either, as far as we can see: the union of the two configurations can put two points in one cell. We therefore regard Conjectures~\ref{c:oppc} and~\ref{c:ratio} as two different sufficient principles. One is combinatorial and one-point-per-cell; the other is analytic and of log-concavity type. Both are designed to explain the lattice phenomenon of Conjecture~\ref{c:brenti}.
+\end{remark}
+
+\section{Computational evidence}\label{s:comp}
+All computations are done by the script of Appendix~A, and its outputs are reproduced in Appendix~B. Everything is exact rational arithmetic (python-flint and Python fractions) except one item, which uses certified ball arithmetic (Arb via python-flint). There a quantity counts as positive only if its entire enclosing ball is positive.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.29\textwidth}p{0.36\textwidth}p{0.27\textwidth}@{}}
+\toprule
+Statement & Range tested & Outcome \\
+\midrule
+Thm.~\ref{t:ident} & $d\le16$; $\tau\in\{1,\frac12,\frac13,\frac25,\frac79,\frac1{1000}\}$ & identities hold\\
+Prop.~\ref{p:pinned} & $n\le12$ (polynomial identity); recurrence vs.\ brute force $n\le7$ & holds\\
+Prop.~\ref{p:cex} & orders $(2,3,4)$ & $-\frac{8151}{64000000}$, $-\frac{83}{384000}$\\
+Conj.~\ref{c:oppc}, random & $4\times6000$ draws; $14\,601$ admissible configurations, $k\le6$, orders $\le14$, offsets biased to cell ends & all determinants $>0$\\
+Conj.~\ref{c:oppc}, adversarial & $987$ configurations ($k\le7$, orders $\le14$), each locally minimised in 60-digit arithmetic, then rechecked exactly & all determinants $>0$\\
+Lattice TP, exact & leading $60\times60$ blocks of $E^\tau$, $\tau\in\{1,\frac12,\frac13,\frac23\}$ (for $\tau=1$ the clean triangle $A$) & all $1830$ Neville pivots $>0$\\
+Lattice TP, certified & $200\times200$ blocks for $\tau=1$ (Brenti) and $\tau=\frac12$ (type B); $120\times120$ for $\tau=\frac13$ & all $20\,100$ (resp.\ $7260$) pivots certified $>0$\\
+Lemma~\ref{l:lead}, Prop.~\ref{p:homotopy} & $\Delta_{p,k}$ for $2\le p\le10$, $1\le k\le9$ (81 polynomials) & leading term confirmed; all Bernstein coefficients of index $\ge p-1$ positive\\
+Lemma~\ref{l:dj} & 200 random $(k,p,\gamma)$ & identity holds\\
+Conj.~\ref{c:ratio}, grids & $k\le6$, $p\le10$, $\gamma\in\frac1{12}\Z\cap(0,p)$; $k\le3$, $p\le6$, $\gamma\in\frac1{60}\Z\cap(0,p)$ & $\Cas_k>0$; ratio strictly increasing on the grid\\
+Conj.~\ref{c:ratio}, random & $2999$ random pairs $0<\gamma<\gamma'<p$, $2\le k\le6$, $2\le p\le12$, biased to cell ends & product inequality holds strictly\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Some remarks on the table.
+\begin{itemize}[leftmargin=1.5em]
+\item By Lemma~\ref{l:gp}, the lattice rows show that every minor of the Eulerian triangle using only its first $200$ rows is nonnegative. The same holds for the type-B Eulerian triangle. As a negative control, the script also shows that the same procedure rejects a block in which a single entry has been perturbed.
+\item The coefficientwise $13\times13$ verification of~\cite{CDDGS} implies total positivity of the leading $13\times13$ blocks of all $E^\tau$ simultaneously. Our certified blocks are much larger but concern only individual values of~$\tau$.
+\item The Bernstein certificates prove $\Delta_{p,k}>0$ on $(0,1]$ in the stated range. These include minors with rows up to $d=17$, beyond the range of~\cite{CDDGS}, but they do not form a complete block.
+\item The grid and random tests of Conjecture~\ref{c:ratio} are evidence only. They say nothing rigorous about points between the tested values.
+\end{itemize}
+
+\section{Status, novelty and limitations}\label{s:status}
+
+\paragraph{Proved here.} Theorem~\ref{t:ident} and Proposition~\ref{p:pinned} (essentially classical; Remark~\ref{r:classical}); Theorem~\ref{t:tp2} (strict TP$_2$ of the real kernel); Proposition~\ref{p:cex} (failure of TP$_3$); Proposition~\ref{p:oppc-partial}; Theorem~\ref{t:oppc-implies} (Conjecture~\ref{c:oppc} implies Brenti); Theorem~\ref{t:equiv} (equivalence with real-variable Casoratian nonnegativity); Lemma~\ref{l:lead} and Proposition~\ref{p:homotopy} ($\tau$-homotopy); Lemma~\ref{l:dj} and Theorem~\ref{t:condense} (Conjecture~\ref{c:ratio} implies Brenti; its case $k=1$ holds; $\Cas_2>0$ unconditionally).
+
+\paragraph{Not proved.} Brenti's Conjecture~\ref{c:brenti}; the coefficientwise Conjecture~1.3 of~\cite{CDDGS}; Conjecture~\ref{c:oppc} for $k\ge3$; Conjecture~\ref{c:ratio} for $k\ge2$. The computations of Section~\ref{s:comp} are evidence only; the lattice computations are certificates only for the finite blocks stated.
+
+\paragraph{Novelty.} We searched the literature available to us as of the date above. We did not find Conjecture~\ref{c:oppc}, Theorem~\ref{t:equiv}, Proposition~\ref{p:homotopy} or Conjecture~\ref{c:ratio}. Absence from a search does not establish novelty, and we claim none. Theorem~\ref{t:tp2} is a routine consequence of log-concavity and may well be known.
+
+\paragraph{What would finish the programme.} A proof of Conjecture~\ref{c:ratio} for $k=2$ would give $\Cas_3(p;\gamma)>0$ for all real $\gamma\in(0,p)$, a continuous-parameter statement about all $3\times3$ contiguous minors of every $E^\tau$. A proof for all $k$ would settle Brenti's conjecture together with its type-B analogue. Alternatively, by Proposition~\ref{p:homotopy}, it would suffice to show that the polynomials $\Delta_{p,k}$ have no zeros in $(0,1]$. Their vanishing order $p-1$ at $\tau=0$ and their Bernstein positivity in the computed range suggest looking for a combinatorial interpretation of the Bernstein coefficients of $\tau^{1-p}\Delta_{p,k}(\tau)$.
+
+\begin{thebibliography}{99}\small
+\bibitem{Br94} F.~Brenti, $q$-Eulerian polynomials arising from Coxeter groups, \emph{European J. Combin.} 15 (1994) 417--441.
+\bibitem{Br96} F.~Brenti, The applications of total positivity to combinatorics, and conversely, in: M.~Gasca, C.~A.~Micchelli (eds.), \emph{Total Positivity and Its Applications}, Kluwer, Dordrecht, 1996, pp.~451--473.
+\bibitem{CDDGS} X.~Chen, B.~Deb, A.~Dyachenko, T.~Gilmore, A.~D.~Sokal, Coefficientwise total positivity of some matrices defined by linear recurrences, \emph{S\'em. Lothar. Combin.} 85B (2021), Art.~30 (FPSAC 2021); arXiv:2012.03629.
+\bibitem{CFR25} X.~Chen, L.~Fu, J.~Ruan, A unified planar network approach to total positivity of combinatorial matrices and real-rootedness of polynomials, arXiv:2512.08369 (2025).
+\bibitem{CLW16} X.~Chen, H.~Liang, Y.~Wang, Total positivity of recursive matrices, arXiv:1601.05645 (2016).
+\bibitem{Con05} M.~Conger, A refinement of the Eulerian numbers, and the joint distribution of $\pi(1)$ and $\mathrm{Des}(\pi)$ in $S_n$, arXiv:math/0508112 (2005).
+\bibitem{CS66} H.~B.~Curry, I.~J.~Schoenberg, On P\'olya frequency functions IV: the fundamental spline functions and their limits, \emph{J. Analyse Math.} 17 (1966) 71--107.
+\bibitem{dB78} C.~de~Boor, \emph{A Practical Guide to Splines}, Springer, New York, 1978.
+\bibitem{DS25} B.~Deb, A.~D.~Sokal, Higher-order Stirling cycle and subset triangles: total positivity, continued fractions and real-rootedness, arXiv:2507.18959 (2025).
+\bibitem{Dod66} C.~L.~Dodgson, Condensation of determinants, \emph{Proc. R. Soc. London} 15 (1866) 150--155.
+\bibitem{FGJ24} S.~Fallat, H.~Gupta, C.~R.~Johnson, Sufficient conditions for total positivity, compounds, and Dodgson condensation, arXiv:2405.06069 (2024).
+\bibitem{FJ11} S.~M.~Fallat, C.~R.~Johnson, \emph{Totally Nonnegative Matrices}, Princeton University Press, 2011.
+\bibitem{GP92} M.~Gasca, J.~M.~Pe\~na, Total positivity and Neville elimination, \emph{Linear Algebra Appl.} 165 (1992) 25--44.
+\bibitem{He12} T.-X.~He, Eulerian polynomials and B-splines, \emph{J. Comput. Appl. Math.} (2012).
+\bibitem{Kar68} S.~Karlin, \emph{Total Positivity}, Vol.~I, Stanford University Press, 1968.
+\bibitem{KM59} S.~Karlin, J.~McGregor, Coincidence probabilities, \emph{Pacific J. Math.} 9 (1959) 1141--1164.
+\bibitem{Mao26} J.~Mao, Eulerian triangle is totally positive of order 3, arXiv:2608.29224 (2026).
+\bibitem{Pin10} A.~Pinkus, \emph{Totally Positive Matrices}, Cambridge University Press, 2010.
+\bibitem{Sch73} I.~J.~Schoenberg, \emph{Cardinal Spline Interpolation}, CBMS-NSF Regional Conf. Ser. Appl. Math. 12, SIAM, Philadelphia, 1973.
+\bibitem{Sta77} R.~P.~Stanley, Eulerian partitions of a unit hypercube, in: M.~Aigner (ed.), \emph{Higher Combinatorics}, Reidel, Dordrecht, 1977, p.~49.
+\bibitem{WXX08} R.~Wang, Y.~Xu, Z.~Xu, A spline interpretation of Eulerian numbers, arXiv:0808.2349 (2008).
+\bibitem{Zhu20} B.-X.~Zhu, Total positivity from the exponential Riordan arrays, arXiv:2006.14485 (2020).
+\end{thebibliography}
+
+\appendix
+\section{Verification script}\label{app:script}
+The script below (\texttt{verify\_cell\_principle.py}) reproduces every computational statement. It requires Python~3 with \texttt{python-flint} and \texttt{mpmath}. The command
+\begin{center}\texttt{python3 verify\_cell\_principle.py --large}\end{center}
+reproduces the large-size computations. Appendix~B lists the outputs used in this paper; each block is headed by the exact command that produced it. Without \texttt{--large} the script uses smaller sizes and finishes in under two minutes; that output is in the file \texttt{verify\_output.txt}.
+\begin{lstlisting}[language=Python]
+#!/usr/bin/env python3
+"""Reproducibility script for the working paper
+  "Eulerian numbers as B-spline values: a one-point-per-cell principle and a
+   Casoratian route to Brenti's total positivity conjecture".
+
+Everything is exact rational arithmetic (fractions.Fraction, python-flint fmpq / fmpq_poly /
+fmpq_mat), except Section S6b, which uses certified ball arithmetic (python-flint arb): a Neville
+pivot counts as positive only if its whole enclosing ball lies in (0, infinity).
+
+Usage:
+  python3 verify_cell_principle.py                 # default sizes (a few minutes)
+  python3 verify_cell_principle.py --large         # the sizes reported in the paper's tables
+  python3 verify_cell_principle.py --only=S1,S4    # run selected sections
+Requires python3 with python-flint (module 'flint') and mpmath.
+"""
+import sys, time, random, itertools
+from fractions import Fraction as Fr
+from math import comb, factorial
+from flint import fmpz, fmpq, fmpq_poly, fmpq_mat, arb, ctx
+
+LARGE = '--large' in sys.argv
+ONLY = None
+for _a in sys.argv:
+    if _a.startswith('--only='):
+        ONLY = set(_a[len('--only='):].split(','))
+def want(s): return ONLY is None or s in ONLY
+def say(*a):
+    print(*a); sys.stdout.flush()
+FAIL = []
+def check(name, ok):
+    say(('  [PASS] ' if ok else '  [FAIL] ') + name)
+    if not ok: FAIL.append(name)
+
+# ----------------------------------------------------------------------------------------------
+# Cardinal B-splines M_n (order n, degree n-1, knots 0,1,...,n), exact.
+def M(n, x):
+    x = Fr(x)
+    if n == 1: return Fr(1) if 0 <= x < 1 else Fr(0)
+    s = Fr(0)
+    for j in range(n + 1):
+        t = x - j
+        if t > 0: s += (-1) ** j * comb(n, j) * t ** (n - 1)
+    return s / factorial(n - 1)
+def M_piece(n, b):
+    """Polynomial piece of M_n on [b, b+1), as a polynomial in tau (x = b + tau)."""
+    s = fmpq_poly([0])
+    for j in range(0, min(b, n) + 1):
+        s += (-1) ** j * comb(n, j) * fmpq_poly([b - j, 1]) ** (n - 1)
+    return s / factorial(n - 1)
+def qdet(rows):
+    k = len(rows)
+    if k == 0: return Fr(1)
+    d = fmpq_mat(k, k, [fmpq(v.numerator, v.denominator) for r in rows for v in r]).det()
+    return Fr(int(d.p), int(d.q))
+def Cas(k, p, g):
+    """Contiguous Casoratian Cas_k(p; g) = det( M_{p+a}(g+b) )_{a,b<k}."""
+    return qdet([[M(p + a, g + b) for b in range(k)] for a in range(k)])
+
+def tau_triangle(tau, D):
+    """e(d+1,b) = (b+tau) e(d,b) + (d+2-b-tau) e(d,b-1), e(0,b) = delta_{b0}."""
+    e = [[Fr(1)]]
+    for d in range(D):
+        prev = e[-1]; row = []
+        for b in range(d + 2):
+            v = Fr(0)
+            if b <= d: v += (b + tau) * prev[b]
+            if b >= 1: v += (d + 2 - b - tau) * prev[b - 1]
+            row.append(v)
+        e.append(row)
+    return e
+def cddgs(a, c, d, e, D):
+    """T(n,k) = [a(n-k)+c] T(n-1,k-1) + (dk+e) T(n-1,k), T(0,k) = delta_{k0}  (CDDGS, eq. (1.5))."""
+    T = [[Fr(1)]]
+    for n in range(1, D + 1):
+        prev = T[-1]; row = []
+        for k in range(n + 1):
+            v = Fr(0)
+            if k >= 1: v += (a * (n - k) + c) * prev[k - 1]
+            if k <= n - 1: v += (d * k + e) * prev[k]
+            row.append(v)
+        T.append(row)
+    return T
+
+t_start = time.time()
+say('verify_cell_principle.py  mode =', 'LARGE' if LARGE else 'default')
+
+# ----------------------------------------------------------------------------------------------
+if want('S1'):
+    say('\n[S1] tau-Eulerian triangles = B-spline values = CDDGS(1, 1-tau, 1, tau)  (Theorem 3.2)')
+    D = 16
+    for tau in [Fr(1), Fr(1, 2), Fr(1, 3), Fr(2, 5), Fr(7, 9), Fr(1, 1000)]:
+        e = tau_triangle(tau, D); T = cddgs(1, 1 - tau, 1, tau, D)
+        ok1 = all(e[d][b] == T[d][b] for d in range(D + 1) for b in range(d + 1))
+        ok2 = all(e[d][b] == factorial(d) * M(d + 1, b + tau) for d in range(1 if tau == 1 else 0, D + 1) for b in range(d + 1))
+        check('tau=%s: recurrence = CDDGS specialisation (d<=%d)' % (tau, D), ok1)
+        check('tau=%s: e(d,b) = d! M_{d+1}(b+tau)' % tau, ok2)
+    e = tau_triangle(Fr(1), D)
+    eul = lambda n, k: sum((-1) ** j * comb(n + 1, j) * (k + 1 - j) ** n for j in range(k + 2))
+    check('tau=1: e(d,b) = Eulerian <d,b>, d=1..%d' % D, all(e[d][b] == eul(d, b) for d in range(1, D + 1) for b in range(d + 1)))
+    e = tau_triangle(Fr(1, 2), D)
+    typeB = lambda n, k: sum((-1) ** (k - j) * comb(n + 1, k - j) * (2 * j + 1) ** n for j in range(k + 1))
+    check('tau=1/2: 2^d e(d,b) = type-B Eulerian B(d,b)', all(2 ** d * e[d][b] == typeB(d, b) for d in range(D + 1) for b in range(d + 1)))
+
+# ----------------------------------------------------------------------------------------------
+if want('S2'):
+    say('\n[S2] Bernstein form with Eulerian numbers refined by the last letter  (Proposition 3.3)')
+    def A_brute(n):
+        A = {}
+        for pi in itertools.permutations(range(1, n + 1)):
+            key = (n, sum(pi[i] > pi[i + 1] for i in range(n - 1)), pi[-1] - 1)
+            A[key] = A.get(key, 0) + 1
+        return A
+    NA = 12
+    A = {(1, 0, 0): 1}
+    for n in range(2, NA + 1):
+        for b in range(n):
+            for l in range(n):
+                s = sum(A.get((n - 1, b, m), 0) for m in range(l)) + sum(A.get((n - 1, b - 1, m), 0) for m in range(l, n - 1))
+                if s: A[(n, b, l)] = s
+    ok = all({k: v for k, v in A.items() if k[0] == n} == A_brute(n) for n in range(1, 8))
+    check('recurrence for A(n,b,l) agrees with brute force over S_n, n<=7', ok)
+    ok = True
+    for n in range(1, NA + 1):
+        for b in range(n):
+            for j in range(1, n + 1):           # n distinct nodes determine a polynomial of degree n-1
+                tau = Fr(j, n + 1)
+                lhs = factorial(n - 1) * M(n, b + tau)
+                rhs = sum(A.get((n, b, l), 0) * comb(n - 1, l) * tau ** l * (1 - tau) ** (n - 1 - l) for l in range(n))
+                ok &= (lhs == rhs)
+    check('(n-1)! M_n(b+tau) = sum_l A(n,b,l) C(n-1,l) tau^l (1-tau)^(n-1-l), n<=%d (polynomial identity)' % NA, ok)
+
+# ----------------------------------------------------------------------------------------------
+if want('S3'):
+    say('\n[S3] Real-variable TP_2 (Theorem 4.1): exact spot check at random rational points')
+    rng = random.Random(7); bad = 0; cnt = 0
+    for _ in range(4000):
+        n, m = sorted(rng.sample(range(1, 13), 2))
+        x, y = sorted([Fr(rng.randint(-20, 13 * 64), 64), Fr(rng.randint(-20, 13 * 64), 64)])
+        if x == y: continue
+        cnt += 1
+        if M(n, x) * M(m, y) - M(n, y) * M(m, x) < 0: bad += 1
+    check('%d random 2x2 minors det(M_{n_i}(x_j)) >= 0' % cnt, bad == 0)
+
+# ----------------------------------------------------------------------------------------------
+if want('S4'):
+    say('\n[S4] Failure of real-variable TP_3 (Proposition 4.2): exact counterexamples')
+    for xs in [(Fr(13, 20), Fr(19, 20), Fr(21, 20)), (Fr(1, 2), Fr(1), Fr(21, 20))]:
+        d = qdet([[M(n, x) for x in xs] for n in (2, 3, 4)])
+        say('   orders (2,3,4), points', [str(x) for x in xs], 'cells', [int(x) for x in xs], 'det =', d, '~ %.6e' % float(d))
+        check('determinant is negative and two points share a unit cell', d < 0 and len(set(int(x) for x in xs)) < 3)
+    xs = (Fr(1, 10), Fr(1, 2), Fr(9, 10))
+    d = qdet([[M(n, x) for x in xs] for n in (2, 3, 4)])
+    check('three points in the single cell [0,1): generalized Vandermonde, det = %s > 0' % d, d > 0)
+
+# ----------------------------------------------------------------------------------------------
+def oppc_trial(rng, kmax, nmax):
+    k = rng.randint(2, kmax)
+    ns = sorted(rng.sample(range(2, nmax + 1), k))
+    cells = sorted(rng.sample(range(0, ns[-1]), k))
+    offs = []
+    for _ in range(k):
+        r = rng.random()
+        if r < 0.3: o = Fr(rng.randint(1, 50), 1000)
+        elif r < 0.6: o = 1 - Fr(rng.randint(1, 50), 1000)
+        else: o = Fr(rng.randint(1, 999), 1000)
+        offs.append(o)
+    xs = [c + o for c, o in zip(cells, offs)]
+    if not all(x < n for x, n in zip(xs, ns)): return None      # Schoenberg-Whitney-type condition
+    return ns, xs, qdet([[M(n, x) for x in xs] for n in ns])
+if want('S5'):
+    say('\n[S5] One-point-per-cell conjecture (Conjecture 5.1): exact random tests')
+    trials = 6000 if LARGE else 1500
+    for seed in [1, 2, 3, 4]:
+        rng = random.Random(seed); tested = 0; nonpos = 0
+        for _ in range(trials):
+            r = oppc_trial(rng, 6, 14)
+            if r is None: continue
+            tested += 1
+            if r[2] <= 0:
+                nonpos += 1; say('   NONPOSITIVE', r[0], [str(x) for x in r[1]], r[2])
+        check('seed %d: %d configurations (k<=6, orders<=14), all determinants > 0' % (seed, tested), nonpos == 0)
+
+if want('S5b'):
+    say('\n[S5b] One-point-per-cell conjecture: adversarial search (60-digit floats, exact re-check)')
+    import mpmath as mp
+    mp.mp.dps = 60
+    def Mf(n, x):
+        s = mp.mpf(0)
+        for j in range(n + 1):
+            t = x - j
+            if t > 0: s += (-1) ** j * comb(n, j) * t ** (n - 1)
+        return s / factorial(n - 1)
+    def ndet(ns, xs):
+        Am = mp.matrix([[Mf(n, mp.mpf(x)) for x in xs] for n in ns]); d = mp.det(Am); sc = mp.mpf(1)
+        for i in range(len(ns)): sc *= mp.sqrt(sum(Am[i, j] ** 2 for j in range(len(xs))))
+        return d / sc
+    def admissible(ns, cells, offs):
+        return all(0 < o < 1 for o in offs) and all(c + o < n for n, c, o in zip(ns, cells, offs))
+    runs = [(1, 400, 2), (2, 400, 3), (3, 400, 2)] if LARGE else [(1, 25, 2)]
+    for seed, trials, nmin in runs:
+        rng = random.Random(seed); tot = 0; nonpos = 0
+        for _ in range(trials):
+            k = rng.randint(2, 7)
+            ns = sorted(rng.sample(range(nmin, nmin + 12), k))
+            cells = [rng.randint(0, 2)]
+            for i in range(1, k): cells.append(cells[-1] + (1 if rng.random() < 0.7 else rng.randint(2, 3)))
+            if not all(c < n for c, n in zip(cells, ns)): continue
+            offs = [rng.choice([rng.uniform(0.001, 0.05), rng.uniform(0.95, 0.999), rng.uniform(0, 1)]) for _ in range(k)]
+            if not admissible(ns, cells, offs): continue
+            cur = (ndet(ns, [c + o for c, o in zip(cells, offs)]), offs)
+            for _it in range(60):     # greedy random descent on the normalised determinant
+                cand = [min(0.9999, max(0.0001, o + rng.gauss(0, 0.1))) for o in cur[1]]
+                if not admissible(ns, cells, cand): continue
+                w = ndet(ns, [c + o for c, o in zip(cells, cand)])
+                if w < cur[0]: cur = (w, cand)
+            tot += 1
+            xq = [Fr(c) + Fr(o).limit_denominator(10 ** 7) for c, o in zip(cells, cur[1])]
+            if qdet([[M(n, x) for x in xq] for n in ns]) <= 0:
+                nonpos += 1; say('   NONPOSITIVE', ns, [str(x) for x in xq])
+        check('seed %d: %d locally minimised configurations, exact determinants all > 0' % (seed, tot), nonpos == 0)
+
+# ----------------------------------------------------------------------------------------------
+def int_triangle(p, q, D):
+    """q^d e^{p/q}(d,b), integers: E(d+1,b) = (qb+p)E(d,b) + (q(d+2-b)-p)E(d,b-1)."""
+    E = [[fmpz(1)]]
+    for d in range(D):
+        prev = E[-1]; row = []
+        for b in range(d + 2):
+            v = fmpz(0)
+            if b <= d: v += (q * b + p) * prev[b]
+            if b >= 1: v += (q * (d + 2 - b) - p) * prev[b - 1]
+            row.append(v)
+        E.append(row)
+    return E
+def block(p, q, N):
+    """Leading N x N block: rows/cols 0..N-1 of E^tau for tau<1; the clean triangle <r+1,c> for tau=1."""
+    E = int_triangle(p, q, N + 1); sh = 1 if p == q else 0
+    return [[E[r + sh][c] if c < len(E[r + sh]) else fmpz(0) for c in range(N)] for r in range(N)]
+def neville(A, zero, positive):
+    """Neville elimination without exchanges; returns list of pivots (i,k) not certified positive."""
+    N = len(A); bad = []
+    for k in range(N):
+        for i in range(k, N):
+            if not positive(A[i][k]): bad.append((i, k))
+        if bad or k == N - 1: break
+        for i in range(N - 1, k, -1):
+            m = A[i][k] / A[i - 1][k]
+            Ai, Ap = A[i], A[i - 1]
+            for c in range(k, N): Ai[c] = Ai[c] - m * Ap[c]
+    return bad
+if want('S6'):
+    say('\n[S6a] Total positivity of leading blocks, exact rational Neville elimination (Gasca-Pena criterion)')
+    N = 60 if LARGE else 40
+    for (p, q) in [(1, 1), (1, 2), (1, 3), (2, 3)]:
+        A = [[fmpq(v) for v in row] for row in block(p, q, N)]
+        t0 = time.time(); bad = neville(A, fmpq(0), lambda v: v > 0)
+        check('tau=%d/%d: all %d Neville pivots of the leading %dx%d block > 0 (%.1fs)' % (p, q, N * (N + 1) // 2, N, N, time.time() - t0), not bad)
+    A = [[fmpq(v) for v in row] for row in block(1, 1, 30)]; A[3][1] = fmpq(0)
+    check('negative control: perturbed Eulerian block (entry (3,1) set to 0) is rejected', bool(neville(A, fmpq(0), lambda v: v > 0)))
+    say('\n[S6b] Certified ball-arithmetic Neville elimination (python-flint arb)')
+    runs = [(1, 1, 400, 45000), (1, 2, 400, 45000), (1, 3, 120, 12000)] if LARGE else [(1, 1, 200, 20000), (1, 2, 200, 20000), (1, 3, 120, 12000)]
+    for (p, q, N, prec) in runs:
+        ctx.prec = prec
+        A = [[arb(v) for v in row] for row in block(p, q, N)]
+        t0 = time.time(); bad = neville(A, arb(0), lambda v: v > 0)
+        check('tau=%d/%d: all %d pivots of the leading %dx%d block certified > 0 (prec %d bits, %.1fs)' % (p, q, N * (N + 1) // 2, N, N, prec, time.time() - t0), not bad)
+    ctx.prec = 53
+
+# ----------------------------------------------------------------------------------------------
+def bareiss_poly(Mx):
+    n = len(Mx); Mx = [r[:] for r in Mx]; prev = fmpq_poly([1]); sign = 1
+    for k in range(n - 1):
+        if Mx[k][k] == 0:
+            sw = next((i for i in range(k + 1, n) if Mx[i][k] != 0), None)
+            if sw is None: return fmpq_poly([0])
+            Mx[k], Mx[sw] = Mx[sw], Mx[k]; sign = -sign
+        for i in range(k + 1, n):
+            for j in range(k + 1, n):
+                qq, rr = divmod(Mx[i][j] * Mx[k][k] - Mx[i][k] * Mx[k][j], prev)
+                assert rr == 0
+                Mx[i][j] = qq
+        prev = Mx[k][k]
+    return sign * Mx[n - 1][n - 1]
+if want('S7'):
+    say('\n[S7] tau-homotopy: Delta^tau(p,k) = det(M_{p+a}(b+tau)), tau in [0,1]  (Lemma 6.3, Proposition 6.4)')
+    P, K = (10, 9) if LARGE else (7, 6)
+    ok_lead = True; ok_bern = True; cnt = 0
+    for p in range(2, P + 1):
+        for k in range(1, K + 1):
+            d = bareiss_poly([[M_piece(p + a, b) for b in range(k)] for a in range(k)])
+            Ndeg = sum(p + a - 1 for a in range(k))
+            co = [d[i] for i in range(Ndeg + 1)]
+            lead_expected = Cas(k - 1, p + 1, 1) / factorial(p - 1)
+            ok_lead &= all(co[i] == 0 for i in range(p - 1)) and Fr(int(co[p - 1].p), int(co[p - 1].q)) == lead_expected
+            bern = [sum(co[i] * fmpq(comb(j, i), comb(Ndeg, i)) for i in range(j + 1)) for j in range(Ndeg + 1)]
+            ok_bern &= all(bern[j] == 0 for j in range(p - 1)) and all(bern[j] > 0 for j in range(p - 1, Ndeg + 1))
+            cnt += 1
+    check('%d polynomials (2<=p<=%d, 1<=k<=%d): Delta^tau(p,k) = tau^(p-1)/(p-1)! * Cas_(k-1)(p+1;1) + O(tau^p)' % (cnt, P, K), ok_lead)
+    check('same polynomials: Bernstein coefficients of index >= p-1 all > 0, hence Delta^tau(p,k) > 0 on (0,1]', ok_bern)
+
+# ----------------------------------------------------------------------------------------------
+if want('S8'):
+    say('\n[S8] Desnanot-Jacobi condensation (Lemma 6.5) and Casoratian ratio monotonicity (Conjecture 6.6)')
+    rng = random.Random(11); ok = True
+    for _ in range(200):
+        k = rng.randint(1, 5); p = rng.randint(1, 9); g = Fr(rng.randint(1, 64 * p), 64)
+        lhs = Cas(k + 1, p, g) * Cas(k - 1, p + 1, g + 1)
+        rhs = Cas(k, p, g) * Cas(k, p + 1, g + 1) - Cas(k, p + 1, g) * Cas(k, p, g + 1)
+        ok &= (lhs == rhs)
+    check('condensation identity at 200 random (k,p,gamma)', ok)
+    def rand_point(rng, p):
+        """random rational in (0,p), biased towards cell ends."""
+        c = rng.randrange(p); r = rng.random()
+        if r < 0.3: o = Fr(rng.randint(1, 40), 1000)
+        elif r < 0.6: o = 1 - Fr(rng.randint(1, 40), 1000)
+        else: o = Fr(rng.randint(1, 999), 1000)
+        return c + o
+    rng = random.Random(12); tested = 0; bad = 0
+    for _ in range(3000 if LARGE else 300):
+        k = rng.randint(2, 6); p = rng.randint(2, 12)
+        g, g2 = sorted([rand_point(rng, p), rand_point(rng, p)])
+        if g == g2: continue
+        tested += 1
+        if Cas(k, p, g) * Cas(k, p + 1, g2) - Cas(k, p + 1, g) * Cas(k, p, g2) <= 0:
+            bad += 1; say('   VIOLATION', k, p, g, g2)
+    check('Conjecture 6.6 at %d random pairs 0<g<g\'<p (2<=k<=6, 2<=p<=12): product inequality > 0' % tested, bad == 0)
+    grids = [(12, 6, 10), (60, 3, 6)] if LARGE else [(12, 3, 6)]
+    for den, kmax, pmax in grids:
+        for k in range(1, kmax + 1):
+            for p in range(1, pmax + 1):
+                prev = None; viol = 0; nonpos = 0
+                for j in range(1, den * p):
+                    g = Fr(j, den)
+                    c0 = Cas(k, p, g)
+                    if c0 <= 0: nonpos += 1; continue
+                    r = Cas(k, p + 1, g) / c0
+                    if prev is not None and r <= prev: viol += 1
+                    prev = r
+                check('k=%d p=%d grid 1/%d on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing' % (k, p, den), viol == 0 and nonpos == 0)
+
+say('\nTotal time %.1fs.  %s' % (time.time() - t_start, 'ALL CHECKS PASSED' if not FAIL else 'FAILED: %s' % FAIL))
+\end{lstlisting}
+
+\section{Output of the script}\label{app:output}
+\begin{lstlisting}
+### python3 verify_cell_principle.py --large --only=S1,S2,S3,S4,S7,S8
+verify_cell_principle.py  mode = LARGE
+
+[S1] tau-Eulerian triangles = B-spline values = CDDGS(1, 1-tau, 1, tau)  (Theorem 3.2)
+  [PASS] tau=1: recurrence = CDDGS specialisation (d<=16)
+  [PASS] tau=1: e(d,b) = d! M_{d+1}(b+tau)
+  [PASS] tau=1/2: recurrence = CDDGS specialisation (d<=16)
+  [PASS] tau=1/2: e(d,b) = d! M_{d+1}(b+tau)
+  [PASS] tau=1/3: recurrence = CDDGS specialisation (d<=16)
+  [PASS] tau=1/3: e(d,b) = d! M_{d+1}(b+tau)
+  [PASS] tau=2/5: recurrence = CDDGS specialisation (d<=16)
+  [PASS] tau=2/5: e(d,b) = d! M_{d+1}(b+tau)
+  [PASS] tau=7/9: recurrence = CDDGS specialisation (d<=16)
+  [PASS] tau=7/9: e(d,b) = d! M_{d+1}(b+tau)
+  [PASS] tau=1/1000: recurrence = CDDGS specialisation (d<=16)
+  [PASS] tau=1/1000: e(d,b) = d! M_{d+1}(b+tau)
+  [PASS] tau=1: e(d,b) = Eulerian <d,b>, d=1..16
+  [PASS] tau=1/2: 2^d e(d,b) = type-B Eulerian B(d,b)
+
+[S2] Bernstein form with Eulerian numbers refined by the last letter  (Proposition 3.3)
+  [PASS] recurrence for A(n,b,l) agrees with brute force over S_n, n<=7
+  [PASS] (n-1)! M_n(b+tau) = sum_l A(n,b,l) C(n-1,l) tau^l (1-tau)^(n-1-l), n<=12 (polynomial identity)
+
+[S3] Real-variable TP_2 (Theorem 4.1): exact spot check at random rational points
+  [PASS] 3991 random 2x2 minors det(M_{n_i}(x_j)) >= 0
+
+[S4] Failure of real-variable TP_3 (Proposition 4.2): exact counterexamples
+   orders (2,3,4), points ['13/20', '19/20', '21/20'] cells [0, 0, 1] det = -8151/64000000 ~ -1.273594e-04
+  [PASS] determinant is negative and two points share a unit cell
+   orders (2,3,4), points ['1/2', '1', '21/20'] cells [0, 1, 1] det = -83/384000 ~ -2.161458e-04
+  [PASS] determinant is negative and two points share a unit cell
+  [PASS] three points in the single cell [0,1): generalized Vandermonde, det = 3/6250 > 0
+
+[S7] tau-homotopy: Delta^tau(p,k) = det(M_{p+a}(b+tau)), tau in [0,1]  (Lemma 6.3, Proposition 6.4)
+  [PASS] 81 polynomials (2<=p<=10, 1<=k<=9): Delta^tau(p,k) = tau^(p-1)/(p-1)! * Cas_(k-1)(p+1;1) + O(tau^p)
+  [PASS] same polynomials: Bernstein coefficients of index >= p-1 all > 0, hence Delta^tau(p,k) > 0 on (0,1]
+
+[S8] Desnanot-Jacobi condensation (Lemma 6.5) and Casoratian ratio monotonicity (Conjecture 6.6)
+  [PASS] condensation identity at 200 random (k,p,gamma)
+  [PASS] Conjecture 6.6 at 2999 random pairs 0<g<g'<p (2<=k<=6, 2<=p<=12): product inequality > 0
+  [PASS] k=1 p=1 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=2 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=3 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=4 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=5 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=6 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=7 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=8 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=9 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=10 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=1 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=2 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=3 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=4 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=5 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=6 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=7 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=8 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=9 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=10 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=1 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=2 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=3 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=4 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=5 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=6 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=7 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=8 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=9 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=10 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=1 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=2 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=3 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=4 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=5 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=6 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=7 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=8 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=9 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=4 p=10 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=1 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=2 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=3 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=4 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=5 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=6 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=7 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=8 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=9 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=5 p=10 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=1 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=2 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=3 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=4 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=5 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=6 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=7 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=8 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=9 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=6 p=10 grid 1/12 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=1 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=2 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=3 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=4 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=5 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=1 p=6 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=1 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=2 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=3 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=4 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=5 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=2 p=6 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=1 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=2 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=3 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=4 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=5 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+  [PASS] k=3 p=6 grid 1/60 on (0,p): Cas_k(p;.) > 0 and Cas_k(p+1;.)/Cas_k(p;.) strictly increasing
+
+Total time 20.5s.  ALL CHECKS PASSED
+
+### python3 verify_cell_principle.py --large --only=S5,S5b
+verify_cell_principle.py  mode = LARGE
+
+[S5] One-point-per-cell conjecture (Conjecture 5.1): exact random tests
+  [PASS] seed 1: 3677 configurations (k<=6, orders<=14), all determinants > 0
+  [PASS] seed 2: 3659 configurations (k<=6, orders<=14), all determinants > 0
+  [PASS] seed 3: 3644 configurations (k<=6, orders<=14), all determinants > 0
+  [PASS] seed 4: 3621 configurations (k<=6, orders<=14), all determinants > 0
+
+[S5b] One-point-per-cell conjecture: adversarial search (60-digit floats, exact re-check)
+  [PASS] seed 1: 302 locally minimised configurations, exact determinants all > 0
+  [PASS] seed 2: 373 locally minimised configurations, exact determinants all > 0
+  [PASS] seed 3: 312 locally minimised configurations, exact determinants all > 0
+
+Total time 81.7s.  ALL CHECKS PASSED
+
+### python3 verify_cell_principle.py --large --only=S6   (section S6a; the S6b part with 400x400 blocks was still running when this file was written)
+verify_cell_principle.py  mode = LARGE
+
+[S6a] Total positivity of leading blocks, exact rational Neville elimination (Gasca-Pena criterion)
+  [PASS] tau=1/1: all 1830 Neville pivots of the leading 60x60 block > 0 (1.0s)
+  [PASS] tau=1/2: all 1830 Neville pivots of the leading 60x60 block > 0 (1.3s)
+  [PASS] tau=1/3: all 1830 Neville pivots of the leading 60x60 block > 0 (1.4s)
+  [PASS] tau=2/3: all 1830 Neville pivots of the leading 60x60 block > 0 (1.4s)
+  [PASS] negative control: perturbed Eulerian block (entry (3,1) set to 0) is rejected
+
+### python3 verify_cell_principle.py   (default mode; section S6b only)
+[S6b] Certified ball-arithmetic Neville elimination (python-flint arb)
+  [PASS] tau=1/1: all 20100 pivots of the leading 200x200 block certified > 0 (prec 20000 bits, 47.2s)
+  [PASS] tau=1/2: all 20100 pivots of the leading 200x200 block certified > 0 (prec 20000 bits, 40.8s)
+  [PASS] tau=1/3: all 7260 pivots of the leading 120x120 block certified > 0 (prec 12000 bits, 3.7s)
+\end{lstlisting}
+
+\end{document}

@@ -1,0 +1,1492 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\hypersetup{pdftitle={Erdos Problem 488 on sets of multiples: explicit counterexamples, unbounded ratios, and the half-window inequality in structured cases}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\fl}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\cl}[1]{\left\lceil #1\right\rceil}
+\newcommand{\HW}{\mathrm{HW}}
+\newcommand{\coHW}{\mathrm{coHW}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\core}{\operatorname{core}}
+
+\title{Erd\H{o}s Problem \#488 on sets of multiples:\\ explicit counterexamples, unbounded ratios,\\
+and the half-window inequality in structured cases}
+\author{}
+\date{5 December 2026}
+
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $A$ be a finite set of positive integers and $B$ the set of positive integers divisible by at least
+one element of $A$. Erd\H{o}s asked whether
+$|B\cap[1,m]|/m<2\,|B\cap[1,n]|/n$ for all $m>n\ge\max(A)$ (Problem \#488 in Bloom's database).
+The answer is negative: a counterexample, accompanied by a Lean formalisation, was announced by D.~Gessel
+on 5 September 2026. \emph{The resolution of the problem is therefore not due to this paper}; the positive
+results below were obtained before we became aware of that announcement. Gessel's counterexample is not
+explicit: $n=256^{j+1}$ for an unspecified $j<4096$. Our contributions are the following.
+
+(1) For the set $A$ of all integers in a window $(T,n]$ without prime factors exceeding $y$, the counting
+function of $B$ is given by an exact formula in terms of smooth and rough numbers. With it we prove that
+the constant $2$ cannot be replaced by any constant: for every $C$ there are $A$ and $n=\max(A)$ such that
+the asymptotic density of $B$ exceeds $C\,|B\cap[1,n]|/n$.
+
+(2) We give explicit counterexamples, certified by exact integer arithmetic. For
+$A=\{a\in(2^{36},2^{46}]:\ \text{every prime factor of $a$ is less than }700\}$, $n=2^{46}$ and $m=2^{53}$
+the quotient of $|B\cap[1,m]|/m$ by $|B\cap[1,n]|/n$ lies in $[2.0114,\,2.0157]$. Another example has
+$n>2\max(A)$. For the integers in $(2^{43},2^{53}]$ without prime factors exceeding $727$ and $n=2^{53}$,
+the asymptotic density of $B$ exceeds $2.009\,|B\cap[1,n]|/n$, so that the inequality fails for all
+sufficiently large $m$.
+
+(3) On the positive side we isolate a local statement, the \emph{half-window inequality} $\HW(A,n)$:
+every block of $\lfloor n/2\rfloor+1$ consecutive integers contains at most $|B\cap[1,n]|$ elements of $B$.
+It implies Erd\H{o}s's inequality for that $n$ and every $m>n$. We prove $\HW(A,n)$, by removing the
+generators of $B$ one at a time (\emph{peeling}), when the primitive core of $A$ has at most four elements,
+when $\max(A)\le n<4a_5$ ($a_5$ the fifth smallest element of the core), when all pairwise least common
+multiples of elements of the core exceed $n/2$, when $|B\cap[1,n]|\le15$, and, by an exact computer
+verification, for every $A\subseteq\{1,\dots,20\}$ and every $n\ge\max(A)$. By (1) and (2), $\HW$ fails in
+general, and we describe the structure of a minimal failing pair.
+
+(4) First-order covering arguments have intrinsic limits even where the inequality is true: for
+$A=\{129,\dots,256\}$ and $n=57066$ no system of divisors proves it.
+
+Parts of (3) and (4) overlap with earlier work, which is listed in Section~\ref{sec:known}. A final section
+audits the paper against six explicit success criteria; the criteria ``the problem was unsolved'' and
+``priority for its resolution'' are \emph{not} met.
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{The problem}
+For a finite set $A\subset\N=\{1,2,\dots\}$ write
+\[
+ \cM(A)=\{e\in\Z:\ a\mid e\text{ for some }a\in A\},\qquad B=\cM(A)\cap\N,\qquad
+ F_A(x)=|\cM(A)\cap[1,x]| .
+\]
+The following is Problem \#488 of the Erd\H{o}s problems database \cite{EP488}; it goes back to
+\cite{Er61,Er66} and is discussed as Problem E5 in Guy's collection \cite{Gu04}. We quote the statement of
+\cite{EP488} verbatim.
+
+\begin{quote}
+\emph{Let $A$ be a finite set and $B=\{n\ge 1: a\mid n\text{ for some }a\in A\}$. Is it true that, for every
+$m>n\ge\max(A)$,}
+\begin{equation}\label{eq:E}
+\frac{|B\cap[1,m]|}{m}<2\,\frac{|B\cap[1,n]|}{n}\ ?
+\end{equation}
+\end{quote}
+
+\noindent The constant $2$ would be best possible ($A=\{a\}$, $n=2a-1$, $m=2a$). For a pair $(A,n)$ we write
+\[
+ \mathrm{E}(A,n):\qquad \frac{F_A(m)}{m}<\frac{2F_A(n)}{n}\quad\text{for every integer }m>n .
+\]
+Thus Problem \#488 asks whether $\mathrm{E}(A,n)$ holds for all finite $A$ and all $n\ge\max(A)$.
+
+\subsection{Status of the problem and earlier work}\label{sec:known}
+We record what we could verify on the public page \cite{EP488}, in its discussion thread, on its page of
+``proof claims'', and in the documents linked from these (all accessed 5 December 2026). We do not claim
+that the list is complete.
+
+\smallskip\noindent\emph{The statement.} According to \cite{EP488}, the version printed in \cite{Er61} has
+``$a\nmid n$'' in place of ``$a\mid n$'', most likely a misprint, and \cite{Er66} has the statement above;
+counterexamples to the misprinted version are credited to Cambie, to Alexeev and to the system Aristotle.
+A comment in the thread adds that Erd\H{o}s observed in \cite{Er66} that no inequality in the opposite
+direction can hold with a positive constant (take for $A$ the integers in $(n/2,n]$ and $m$ large),
+referring to \cite{Er35}.
+
+\smallskip\noindent\emph{The answer is negative.} The page of proof claims attached to \cite{EP488} lists a
+disproof by D.~Gessel \cite{Ge26}, submitted on 5 September 2026, prepared according to the claim with the
+AI system ``GPT-6 Astra (Codex)'' and accompanied by a Lean formalisation. The counterexample is the set of
+all integers in $(T,256T]$ whose prime factors are all less than $257$, with $n=256T$, where $T=256^{j}$
+for a suitable, not explicitly determined $j<4096$, and with $m=2TQ$, where $Q$ is the product of the odd
+primes below $257$. We have checked the argument of the accompanying proof note step by step and recomputed
+its numerical constants in exact arithmetic: it is correct. (We have not re-run the Lean formalisation.)
+Theorem~\ref{thm:unbounded}(i) below gives a self-contained proof that a set of this family is a
+counterexample. As of 5 December 2026 the main page of \cite{EP488}, last edited on 8 April 2026, still lists the
+problem as open, and the site states that the appearance of a claim on the page of proof claims is no
+guarantee of its correctness.
+
+\smallskip\noindent\emph{Positive results among the proof claims.} The manuscript \cite{SR26} (dated
+5 September 2026, submitted on 29 September 2026, prepared with the same AI system) proves, with certificates
+verified in Lean, that for a primitive set $G$ and $n\ge\max G$ with $F_G(n)-|G|\le15$ one has
+$\sum_{g\in G}\fl{n/g}+|G|\le2F_G(n)$, and hence $\mathrm{E}(G,n)$. It shows that this auxiliary inequality
+can fail when $F_G(n)-|G|=16$, namely for $G=\{16,24,36,40,54,56,60,81,84,88,90\}$ and $n=180$ (a pair with
+$F_G(n)<n/2$, for which $\mathrm{E}(G,n)$ nevertheless holds), and it states explicitly that the
+unrestricted problem is not resolved there. A third claim \cite{Ew26}, submitted on 28 August 2026, is
+described by its author as a candidate computer-assisted proof of $\mathrm{E}(A,n)$ for all $A$ whose
+primitive core has at most seven elements, not yet verified independently; we have not examined it.
+
+\smallskip\noindent\emph{Chojecki's note.} The note \cite{Ch26} proves $\mathrm{E}(A,n)$ for all
+$n\ge\max(A)$
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+\item when the primitive core of $A$ has at most three elements \cite[Cor.~4.7]{Ch26};
+\item when $F_A(n)-|\core(A)|\le5$, and hence when $F_A(n)\le9$ \cite[Thm.~5.2, Cor.~5.3]{Ch26};
+\item when $F_A(n)\ge n/2$ \cite[Prop.~6.1]{Ch26};
+\item when $\sum_{a\in\core(A)}(\fl{n/a}+1)\le2F_A(n)$ (the ``union bound'', \cite[Prop.~5.1]{Ch26}), in
+particular when no integer up to $n$ is divisible by three elements of the core \cite[Cor.~6.8]{Ch26};
+\item for fixed $A$, for all $n$ beyond an explicit bound in terms of the coefficients of the
+inclusion--exclusion formula \cite[Cor.~2.5]{Ch26}.
+\end{itemize}
+The note also contains, for initial segments $[1,x]$, the identity that underlies our peeling step
+(\cite[Prop.~6.10, Lemma~8.1]{Ch26}, ``quotient tails''), the example $(Q,k)=(\{2,3\},4)$ of
+Example~\ref{ex:notpeel} in a global form \cite[Prop.~7.1]{Ch26}, and two conjectures: a ``pair-versus-tail''
+inequality that would imply Problem \#488 \cite[Conj.~4.8]{Ch26}, and the ``sparse order-slack
+conjecture'' \cite[Conj.~6.11]{Ch26}, which asserts that the union bound applies whenever
+$F_A(n)<n/2$. The notes \cite{Ma26a,Ma26b} study the pair-versus-tail conjecture and a three-element family.
+According to \cite{SR26} both conjectures are false; for the second one this is shown by the pair
+$(G,180)$ above, which we have recomputed: $F_G(180)=27<90$ and $\sum_{g}\fl{180/g}+|G|=55>54$.
+
+\smallskip\noindent\emph{Further remarks in the thread.} W.~Blair wrote out the case $|A|=2$, and a
+contributor signing as MalekZ the case $2\in A$. T.~Tao remarked that the problem remains nontrivial even
+after several simplifications ($m\to\infty$; $\max(A)=o(n)$; an unspecified constant in place of $2$; $A$
+consisting of primes), that he can prove the version in which the first, third and fourth simplifications
+are made together, and that for the primes in $(n^{1/3},n^{1/2}]$ and $m\to\infty$ the ratio of the two
+sides of \eqref{eq:E} (without the factor $2$) is about $1.0311$. A contributor signing as StijnC remarked
+that the problem is ``not an easy problem in general (for $|A|$ small it indeed is)''.
+
+\subsection{Results of this paper}
+Throughout, $\ell(n)=\fl{n/2}+1$, and a \emph{block} is a finite set of consecutive integers.
+
+\begin{definition}\label{def:HW}
+For a finite set $A\subset\N$ and $n\ge1$, $\HW(A,n)$ is the statement
+\[
+ |\cM(A)\cap J|\le F_A(n)\qquad\text{for every block $J$ of $\ell(n)=\fl{n/2}+1$ integers.}
+\]
+\end{definition}
+
+\noindent The results, all proved in full below, are the following.
+\begin{enumerate}[label=(\Alph*),leftmargin=2.2em]
+\item \textbf{Counterexamples in closed form} (Section~\ref{sec:counter}). Let $y\ge2$, call an integer
+\emph{smooth} if all its prime factors are $\le y$, and let $A$ be the set of smooth integers in $(T,N]$,
+where $N\ge yT$. Then $B$ is the set of integers whose smooth part exceeds $T$, and $F_A(X)$ is an explicit
+sum of values of the counting function of smooth numbers (Lemma~\ref{lem:smooth}); the density of $B$ is
+given by Lemma~\ref{lem:density}.
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{No constant works} (Theorem~\ref{thm:unbounded}). For every $C>0$ there are a finite set $A$ and
+$n=\max(A)$ such that $F_A(m)/m>C\,F_A(n)/n$ for all sufficiently large $m$. The case $C=2$ of the
+construction is essentially the counterexample of \cite{Ge26}.
+\item \emph{Explicit counterexamples} (Theorem~\ref{thm:explicit}, Table~\ref{tab:cex}). For
+$y=699$, $T=2^{36}$, $n=2^{46}$, $m=2^{53}$ we have $2.0114<\frac{F_A(m)/m}{F_A(n)/n}<2.0157$, where
+$5.71\cdot10^{10}<F_A(n)<5.73\cdot10^{10}$. The proof is a computation in exact integer arithmetic. For
+$y=1023$, $T=2^{40}$, $n=2^{51}$, $m=2^{58}$ the quotient exceeds $2.047$, and here $n>2\max(\core A)$.
+\item \emph{Explicit counterexamples for all large $m$} (Theorem~\ref{thm:explicitlimit}). For $y=727$,
+$T=2^{43}$ and $n=2^{53}$ the asymptotic density $\delta(A)$ of $B$ satisfies $\delta(A)>2.009\,F_A(n)/n$.
+\item \emph{Failure of the half-window inequality} (Corollary~\ref{cor:HWfails}).
+\end{itemize}
+\item \textbf{Reduction} (Theorem~\ref{thm:reduction}). If $n\ge\max(A)$ and $\HW(A,n)$ holds, then
+$\mathrm{E}(A,n)$ holds. Moreover $\HW(A,n)$ holds for all $n\ge\lcm(A)$ and whenever $F_A(n)\ge\ell(n)$
+(Proposition~\ref{prop:trivial}).
+\item \textbf{Static coverings} (Theorem~\ref{thm:static}). If some set $D$ of positive integers such that
+every $a\in A$ has a divisor in $D$ satisfies $\sum_{d\in D}(1+\fl{n/2d})\le F_A(n)$, then $\HW(A,n)$ holds.
+This is the half-window analogue of the union bound of \cite{Ch26}.
+\item \textbf{Peeling} (Lemma~\ref{lem:excl}, Proposition~\ref{prop:peel}). For $a\in A$ let
+$Q_a=\{a'/\gcd(a,a'):a'\in A\setminus\{a\}\}$. The multiples of $a$ in a set $S$ that are divisible by no
+other element of $A$ correspond exactly to the integers of $S/a$ divisible by no element of $Q_a$.
+Hence $\HW(A,n)$ follows from $\HW(A\setminus\{a\},n)$ and an upper bound, $\coHW(Q_a,\fl{n/a})$, for the
+number of $Q_a$-free integers in short blocks. We prove $\coHW(Q,k)$ for all $k$ when $Q$ has at most two
+elements (with one exceptional pair) and when $Q$ consists of at most three odd integers
+(Lemmas~\ref{lem:two} and~\ref{lem:odd3}).
+\item \textbf{Cases in which Erd\H{o}s's inequality holds} (Theorem~\ref{thm:main},
+Corollaries~\ref{cor:layers} and~\ref{cor:E}).
+Let $a_1<a_2<\cdots$ be the primitive core of $A$ and $n\ge\max(A)$. Then $\HW(A,n)$ and
+$\mathrm{E}(A,n)$ hold if the core has at most four elements; if $n<4a_5$; if $F_A(n)\le15$; and if
+$\lcm(a,a')>n/2$ for all distinct $a,a'$ in the core.
+\item \textbf{Computer-assisted theorem} (Theorem~\ref{thm:computer}). $\HW(A,n)$, hence
+$\mathrm{E}(A,n)$, holds for every nonempty $A\subseteq\{1,\dots,20\}$ and every $n\ge\max(A)$.
+\item \textbf{Limits of covering arguments} (Theorem~\ref{thm:obstruction}, Proposition~\ref{prop:rules}).
+For $A=\{129,\dots,256\}$ and $n=57066$ one has $F_A(n)<n/2$, but every system $D$ of divisors covering $A$
+has $\sum_{d\in D}1/d>2F_A(n)/n$; so neither \textup{(C)} nor the union bound applies, whatever the cover.
+The same happens for $A=(N,2N]\cap\Z$ whenever $N$ and $n$ are large. The inequality $\coHW$ is false in
+general, and none of the natural rules for choosing the generator to peel works for all $A$.
+\item \textbf{Minimal failing pairs} (Theorem~\ref{thm:minimal}). In a pair $(A,n)$ for which $\HW$ fails
+and which is minimal, the set $A$ has at least five generators, all of them at most $n/4$, and no generator
+can be peeled.
+\end{enumerate}
+
+\noindent\textbf{What is not done.} We do not determine the smallest counterexample to \eqref{eq:E} (in any
+sense), and we do not know whether \eqref{eq:E} holds for sets of primes or for $n\ge C\max(A)$ with a
+large constant $C$; see Section~\ref{sec:questions}.
+
+\medskip\noindent\textbf{What is new and what is not.} \emph{Not new:} the negative answer to Problem
+\#488, which is due to \cite{Ge26}; the inequality $\mathrm{E}(A,n)$ for $F_A(n)\le15$, which is contained
+in the stronger result of \cite{SR26} (our proof is different and gives the local statement $\HW$);
+the refutation of \cite[Conj.~6.11]{Ch26}, due to \cite{SR26}; $\mathrm{E}(A,n)$ for cores with at most
+three elements, the dense case, and the identity of Lemma~\ref{lem:excl} for initial segments, all in
+\cite{Ch26}; and, as far as $\mathrm{E}(A,n)$ alone is concerned, the static criterion \textup{(C)}, which
+is then implied by the union bound (Proposition~\ref{prop:union}). For cores with exactly four elements we
+know of no verified earlier proof, but \cite{Ew26} claims more.
+\emph{To our knowledge new:} the exact description of the smooth-window family (Lemma~\ref{lem:smooth}) and
+the unboundedness of the ratio (Theorem~\ref{thm:unbounded}), which is, however, a direct extension of the
+argument of \cite{Ge26}; the explicit, certified counterexamples of Theorems~\ref{thm:explicit}
+and~\ref{thm:explicitlimit}; the
+half-window inequality, Theorem~\ref{thm:reduction}, the cases of $\HW$ listed in \textup{(E)} and
+\textup{(F)}, and the failure of $\HW$ in general; and Theorem~\ref{thm:obstruction}, which shows that in
+the example no cover at all satisfies the union bound. Priority cannot be certified by a search of this
+kind; see Section~\ref{sec:audit}.
+
+\subsection{Method in one paragraph}
+The work followed the pattern ``new problem, new method, application''. The new problem is the local
+inequality $\HW$, which is sharp in the same examples as \eqref{eq:E} and is \emph{pointwise} in $n$: it
+involves one value of $n$ and no second parameter $m$. The method is peeling: one removes a generator $a$
+and has to bound the number of integers \emph{not} divisible by any element of the link $Q_a$ in a block of
+about half the length of $[1,\fl{n/a}]$, against their number in $[1,\fl{n/a}]$. For general $Q$ this
+is false, but the generator of maximal $2$-adic valuation has an odd link, and odd links with at most three
+elements can be handled completely; generators with $\fl{n/a}\le3$ can always be removed. The application
+is item \textup{(E)}. The general case is governed by a different mechanism. For sets whose multiples
+overlap heavily at the scale $n$ --- the smooth numbers of a window are the extreme case --- the count
+$F_A(n)$ is far below $n$ times the density of $B$, and $F_A(m)/m$ subsequently grows by more than any
+fixed factor (item \textup{(A)}). Item \textup{(G)} shows that the same overlap defeats covering arguments
+already for sets and values of $n$ for which the inequality is true.
+
+\section{The half-window inequality}\label{sec:hw}
+
+\subsection{Normalisations}
+An element of $A$ that is a proper multiple of another element of $A$ may be deleted without changing
+$\cM(A)$. The set of elements of $A$ that are minimal for divisibility is the \emph{primitive core}
+$\core(A)$; it satisfies $\cM(\core(A))=\cM(A)$ and $\max\core(A)\le\max A$. If $1\in A$ then $B=\N$ and
+\eqref{eq:E} reads $1<2$. \emph{From now on, unless said otherwise, $A$ is a finite nonempty primitive subset
+of $\Z_{\ge2}$} (no element divides another); its elements are called \emph{generators}. For $a\in A$ and
+$n\ge1$ we put $k_a=\fl{n/a}$. For a finite set $S\subset\Z$ we write $W_A(S)=|\cM(A)\cap S|$.
+We use repeatedly that a block of $t$ consecutive integers contains at most $\cl{t/d}$ multiples of $d$,
+and that
+\begin{equation}\label{eq:ceil}
+ \cl{\frac{\ell(n)}{d}}=1+\fl{\frac{\fl{n/2}}{d}}=1+\fl{\frac{n}{2d}}=\ell\!\left(\fl{\frac nd}\right)
+ \qquad(d\ge1).
+\end{equation}
+
+\subsection{From half-windows to Erd\H{o}s's inequality}
+
+\begin{theorem}[Reduction]\label{thm:reduction}
+Let $A\subset\N$ be finite and let $n\ge1$ with $F_A(n)\ge1$ (for instance $n\ge\max(A)$). If\/ $\HW(A,n)$
+holds, then every block of $n$ consecutive integers contains at most $2F_A(n)$ elements of $\cM(A)$, and
+\[
+ \frac{F_A(m)}{m}<\frac{2F_A(n)}{n}\qquad\text{for every integer }m>n ,
+\]
+that is, $\mathrm{E}(A,n)$ holds.
+\end{theorem}
+
+\begin{proof}
+Write $F=F_A$ and $\ell=\ell(n)$. A block of at most $\ell$ integers is contained in a block of exactly
+$\ell$ integers, so it contains at most $F(n)$ multiples. Since $n-\ell=\cl{n/2}-1\le\ell$, a block of $n$
+integers is the union of a block of $\ell$ integers and a block of at most $\ell$ integers; this gives the
+first assertion.
+
+Let $m>n$ and write $m=qn+r$ with $q\ge1$ and $0\le r<n$. Split $[1,m]$ into $[1,n]$, then $q-1$ blocks of
+$n$ integers, then one block of $r$ integers. If $r=0$ then $q\ge2$ and
+$F(m)\le(2q-1)F(n)<2qF(n)=(2m/n)F(n)$. If $1\le r\le\ell$ the last block contains at most $F(n)$ multiples,
+so $F(m)\le 2qF(n)<(2q+2r/n)F(n)=(2m/n)F(n)$. If $r>\ell$ then $r>n/2$ and the last block contains at most
+$2F(n)$ multiples, so $F(m)\le(2q+1)F(n)<(2q+2r/n)F(n)=(2m/n)F(n)$. All strict inequalities use $F(n)>0$.
+\end{proof}
+
+\begin{remark}\label{rem:sharp}
+The length $\ell(n)$ cannot be increased: for $A=\{a\}$ and $n=2a-1$ a block of $\ell(n)+1=a+1$ integers
+may contain two multiples of $a$, while $F_A(n)=1$. For $A=\{a\}$ one has equality in $\HW(A,n)$ exactly
+when $a\le n<3a$.
+\end{remark}
+
+\begin{proposition}[Easy ranges]\label{prop:trivial}
+Let $A$ be a finite nonempty subset of $\N$ and $n\ge1$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item If $F_A(n)\ge\ell(n)$ then $\HW(A,n)$ holds.
+\item If $n\ge L:=\lcm(A)$ then $\HW(A,n)$ holds.
+\item If an integer $g\ge1$ divides every element of $A$, then $\HW(A/g,\fl{n/g})$ implies $\HW(A,n)$,
+where $A/g=\{a/g:a\in A\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) A block of $\ell(n)$ integers contains at most $\ell(n)$ multiples.
+
+(b) The set $\cM(A)$ is periodic modulo $L$, so every block of $qL$ consecutive integers contains exactly
+$F_A(qL)$ multiples. Let $q=\fl{n/L}\ge1$; then $F_A(qL)\le F_A(n)$, and it suffices to check
+$\ell(n)\le qL$. Since $n\le(q+1)L-1$ we have $\ell(n)\le\fl{((q+1)L-1)/2}+1$. For $q=1$ this is $L$. For
+$q\ge2$ it is at most $((q+1)L+1)/2\le qL$ because $(q-1)L\ge1$.
+
+(c) The multiples of $A$ in a block $J$ of $\ell(n)$ integers are $g$ times the multiples of $A/g$ in
+$J/g=\{s:gs\in J\}$, a block of at most $\cl{\ell(n)/g}=\ell(\fl{n/g})$ integers by \eqref{eq:ceil}; and
+$F_A(n)=F_{A/g}(\fl{n/g})$.
+\end{proof}
+
+\subsection{An equivalent form}
+Let $0<\mu_1<\mu_2<\cdots$ be the positive elements of $\cM(A)$ and, for $t\ge1$, let $\sigma_t$ be the
+smallest value of $e'-e$ over all pairs $e<e'$ of elements of $\cM(A)$ such that the block $[e,e']$ contains
+exactly $t$ elements of $\cM(A)$ ($\sigma_1=0$).
+
+\begin{proposition}[Gap form]\label{prop:gap}
+Let $A$ be primitive. Then $\HW(A,n)$ holds for every $n\ge\max(A)$ if and only if
+\[
+ \mu_t\le 2\sigma_t\qquad\text{for every } t>F_A(\max A).
+\]
+\end{proposition}
+
+\begin{proof}
+Some block of $\ell$ integers contains at least $t$ elements of $\cM(A)$ if and only if $\sigma_t\le\ell-1$. Hence
+$\HW(A,n)$ fails if and only if $\sigma_{F_A(n)+1}\le\fl{n/2}$. For fixed $t$, the integers $n$ with
+$F_A(n)+1=t$ are those with $\mu_{t-1}\le n\le\mu_t-1$ ($\mu_0=0$), and the condition
+$\sigma_t>\fl{n/2}$ is most restrictive for $n=\mu_t-1$, where it reads $\sigma_t\ge\fl{(\mu_t+1)/2}$,
+i.e.\ $2\sigma_t\ge\mu_t$. Finally $n\ge\max A$ forces $t>F_A(\max A)$, and for $t=F_A(\max A)+1$ the
+integer $n=\mu_t-1$ is $\ge\max A$ because $\max A=\mu_{t-1}$.
+\end{proof}
+
+\noindent Thus $\HW(A,n)$ for all $n\ge\max(A)$ says that the $t$-th positive multiple is at most twice the
+diameter of any set of $t$ multiples, for every $t>F_A(\max A)$. By Corollary~\ref{cor:HWfails} this is not
+true for all $A$.
+
+\section{Static coverings}\label{sec:static}
+
+\begin{definition}
+A \emph{cover} of $A$ is a finite set $D\subset\N$ such that every $a\in A$ is divisible by some $d\in D$.
+Its \emph{cost at $n$} is $\cost_n(D)=\sum_{d\in D}\bigl(1+\fl{n/2d}\bigr)$.
+\end{definition}
+
+\begin{theorem}[Static covering criterion]\label{thm:static}
+If $A$ has a cover $D$ with $\cost_n(D)\le F_A(n)$, then $\HW(A,n)$ holds.
+\end{theorem}
+
+\begin{proof}
+$\cM(A)\subseteq\cM(D)$, and a block of $\ell(n)$ integers contains at most $\cl{\ell(n)/d}=1+\fl{n/2d}$
+multiples of $d$ by \eqref{eq:ceil}. Summing over $d\in D$ gives $W_A(J)\le\cost_n(D)\le F_A(n)$.
+\end{proof}
+
+For a primitive set $A$ and $n\ge\max A$ put $k_a=\fl{n/a}$ and let
+$\mathrm{ov}_A(n)=\sum_{a\in A}k_a-F_A(n)\ge0$ be the \emph{overlap} of $A$ in $[1,n]$; it vanishes exactly
+when $\lcm(a,a')>n$ for all distinct $a,a'\in A$.
+
+\begin{corollary}\label{cor:static}
+Let $A$ be primitive and $n\ge\max A$. Then $\HW(A,n)$ holds in each of the following cases.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $F_A(n)\ge\ell(n)$ \textup{(}cover $D=\{1\}$\textup{)}.
+\item $\mathrm{ov}_A(n)\le\sum_{a\in A}\bigl(\cl{k_a/2}-1\bigr)$ \textup{(}cover $D=A$\textup{)}; in particular
+if $\lcm(a,a')>n$ for all distinct $a,a'\in A$.
+\item $|A|\le2$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(a) $\cost_n(\{1\})=\ell(n)$. (b) $\cost_n(A)=\sum_a(1+\fl{k_a/2})$, and
+$\sum_a(1+\fl{k_a/2})\le F_A(n)=\sum_ak_a-\mathrm{ov}_A(n)$ is the stated inequality.
+(c) For $A=\{a\}$ use (b). Let $A=\{a,b\}$ with $a<b$, $g=\gcd(a,b)$, $b'=b/g$. Since $a\nmid b$ we have
+$a/g\ge2$, hence $b'\ge3$, and $\mathrm{ov}_A(n)=\fl{n/\lcm(a,b)}=\fl{k_a/b'}\le\fl{k_a/3}\le\cl{k_a/2}-1$,
+the last inequality being valid for every integer $k_a\ge1$. So (b) applies.
+\end{proof}
+
+For Erd\H{o}s's inequality itself, as opposed to $\HW$, covers can be used more directly. The case
+$D=A$ of the next proposition is the union bound of \cite[Prop.~5.1]{Ch26}; the general case is proved in
+the same way.
+
+\begin{proposition}[Union bound with a cover]\label{prop:union}
+Let $A\subset\N$ be finite and nonempty, $n\ge1$, and let $D$ be a cover of $A$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item If $\sum_{d\in D}\bigl(1+\fl{n/d}\bigr)\le2F_A(n)$, then $\mathrm{E}(A,n)$ holds.
+\item If $\cost_n(D)\le F_A(n)$, then the hypothesis of \textup{(a)} is satisfied.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) For $m>n$ we have $F_A(m)\le\sum_{d\in D}\fl{m/d}\le m\sum_{d\in D}1/d$ and
+$1/d<(\fl{n/d}+1)/n$, hence $F_A(m)/m<\frac1n\sum_{d\in D}(\fl{n/d}+1)\le2F_A(n)/n$.
+(b) $2\fl{n/2d}=2\fl{\fl{n/d}/2}\ge\fl{n/d}-1$, so $2(1+\fl{n/2d})\ge1+\fl{n/d}$.
+\end{proof}
+
+\noindent Thus Theorem~\ref{thm:static} adds nothing to the union bound as far as $\mathrm{E}(A,n)$ is
+concerned; its purpose is the local conclusion $\HW(A,n)$, which is what the peeling induction of
+Section~\ref{sec:peel} needs.
+
+The following weak-duality lemma shows what a static cover really bounds, and will give the obstruction of
+Section~\ref{sec:limits}.
+
+\begin{lemma}[Weak duality]\label{lem:dual}
+Let $c:\N\to[0,\infty)$ be any function and let $(y_a)_{a\in A}$ be nonnegative reals such that
+$\sum_{a\in A,\ d\mid a}y_a\le c(d)$ for every $d\ge1$. Then $\sum_{d\in D}c(d)\ge\sum_{a\in A}y_a$ for every
+cover $D$ of $A$. In particular, if\/ $\sum_{a\in A,\ d\mid a}y_a\le 1+\fl{n/2d}$ for every $d\ge1$, then
+$\cost_n(D)\ge\sum_{a\in A}y_a$ for every cover $D$ of $A$.
+\end{lemma}
+
+\begin{proof}
+Choose for each $a$ a divisor $d(a)\in D$. Then
+\[
+ \sum_{a\in A}y_a=\sum_{d\in D}\ \sum_{a:\,d(a)=d}y_a\le\sum_{d\in D}\ \sum_{a:\,d\mid a}y_a\le\sum_{d\in D}c(d).\qedhere
+\]
+\end{proof}
+
+\begin{remark}[Virtual windows]\label{rem:virtual}
+If $J$ is a block of $\ell(n)$ integers and each element of $\cM(A)\cap J$ is assigned to one generator
+dividing it, the numbers $y_a$ of elements assigned to $a$ satisfy the hypothesis of
+Lemma~\ref{lem:dual} with $c(d)=1+\fl{n/2d}$. A static cover therefore bounds $\sum_ay_a$ for \emph{all} feasible $y$, including
+those that do not come from any block. This is its strength (it is insensitive to the position of the
+block) and, as Theorem~\ref{thm:obstruction} shows, its weakness.
+\end{remark}
+
+\section{Peeling}\label{sec:peel}
+
+\subsection{Exclusive multiples and links}
+
+\begin{definition}\label{def:link}
+For a primitive set $A$ and $a\in A$ the \emph{link} of $a$ in $A$ is
+\[
+ Q_a=Q_a(A)=\Bigl\{\frac{a'}{\gcd(a,a')}:\ a'\in A\setminus\{a\}\Bigr\}\subset\Z_{\ge2}.
+\]
+For a finite set $Q\subset\Z_{\ge2}$ and a finite set $S\subset\Z$ let $\Phi_Q(S)=|S\setminus\cM(Q)|$ be the
+number of \emph{$Q$-free} elements of $S$, and $\Phi_Q(k)=\Phi_Q([1,k])$. \textup{(}$\cM(\emptyset)=\emptyset$.\textup{)}
+\end{definition}
+
+\begin{lemma}[Exclusive multiples]\label{lem:excl}
+Let $A$ be primitive, $a\in A$, and $S\subset\Z$ finite. Put $S/a=\{s\in\Z:as\in S\}$. Then
+\[
+ W_A(S)-W_{A\setminus\{a\}}(S)=\Phi_{Q_a}(S/a).
+\]
+In particular $F_A(n)-F_{A\setminus\{a\}}(n)=\Phi_{Q_a}(k_a)$, and if $J$ is a block of $\ell(n)$ integers
+then $J/a$ is a block of at most $\fl{k_a/2}+1$ integers.
+\end{lemma}
+
+\begin{proof}
+Let $a'\in A\setminus\{a\}$, $g=\gcd(a,a')$, $a=g\alpha$, $a'=gq$; then $\gcd(\alpha,q)=1$ and $q\ge2$
+because $a'\nmid a$. For $s\in\Z$ we have $a'\mid as\iff q\mid\alpha s\iff q\mid s$. Hence $as$ is divisible
+by some element of $A\setminus\{a\}$ if and only if $s\in\cM(Q_a)$, and the elements of $\cM(A)\cap S$ not
+in $\cM(A\setminus\{a\})$ are exactly the $as$ with $s\in S/a$ and $s\notin\cM(Q_a)$. For $S=[1,n]$ we have
+$S/a=[1,k_a]$; for a block $J$ of $\ell(n)$ integers, $J/a$ is a block of at most
+$\cl{\ell(n)/a}=\fl{k_a/2}+1$ integers by \eqref{eq:ceil}.
+\end{proof}
+
+\noindent For $S=[1,n]$ the identity of Lemma~\ref{lem:excl} is the ``compressed predecessor formula'' of
+\cite[Prop.~6.10]{Ch26} (see also \cite[Lemma~8.1]{Ch26}); what we add is its use for arbitrary blocks.
+
+\begin{definition}\label{def:coHW}
+For a finite set $Q\subset\Z_{\ge2}$ and an integer $k\ge1$, $\coHW(Q,k)$ is the statement
+\[
+ \Phi_Q(I)\le\Phi_Q(k)\qquad\text{for every block $I$ of at most $\fl{k/2}+1$ integers.}
+\]
+It depends only on $\cM(Q)$, i.e.\ only on the primitive core of $Q$.
+\end{definition}
+
+\begin{proposition}[Peeling step]\label{prop:peel}
+Let $A$ be primitive, $n\ge1$ and $a\in A$ with $a\le n$. If\/ $\HW(A\setminus\{a\},n)$ and
+$\coHW(Q_a,\fl{n/a})$ hold, then $\HW(A,n)$ holds. \textup{(}$\HW(\emptyset,n)$ is trivially true.\textup{)}
+\end{proposition}
+
+\begin{proof}
+For a block $J$ of $\ell(n)$ integers, Lemma~\ref{lem:excl} gives
+$W_A(J)=W_{A\setminus\{a\}}(J)+\Phi_{Q_a}(J/a)\le F_{A\setminus\{a\}}(n)+\Phi_{Q_a}(k_a)=F_A(n)$.
+\end{proof}
+
+Thus the \emph{upper} bound $\HW$ for the multiples of $A$ is reduced to an \emph{upper} bound for the
+integers that survive sifting by the link, i.e.\ to a \emph{lower} bound for the multiples of $Q_a$ in short
+blocks. We call $(A,n)$ \emph{peelable} if $A=\emptyset$, or if some $a\in A$ satisfies
+$\coHW(Q_a(A),\fl{n/a})$ and $(A\setminus\{a\},n)$ is peelable; peelable pairs satisfy $\HW(A,n)$.
+
+\begin{example}\label{ex:notpeel}
+$\coHW$ is false in general: for $Q=\{2,3\}$ and $k=4$ we have $\Phi_Q(4)=1$, but the block $\{5,6,7\}$ of
+$\fl{4/2}+1=3$ integers contains two $Q$-free integers. This occurs for $A=\{9,10,15\}$, $n=60$, $a=15$:
+the link of $15$ is $\{2,3\}$, $k_{15}=4$, and the block $J=[75,105]$ of $\ell(60)=31$ integers contains the
+two multiples $75,105$ of $15$ that are divisible by neither $9$ nor $10$, whereas among $15,30,45,60$
+only $15$ has this property. The generator $15$ cannot be peeled, but $9$ can \textup{(}its link has
+core $\{5\}$\textup{)}, and then $10$ and $15$. The same pair $(Q,k)=(\{2,3\},4)$ is behind the example of
+\cite[Prop.~7.1]{Ch26}.
+\end{example}
+
+\subsection{Criteria for \texorpdfstring{$\coHW$}{coHW}}
+
+\begin{lemma}\label{lem:crit}
+Let $Q\subset\Z_{\ge2}$ be finite, $k\ge1$ and $h=\fl{k/2}+1$. Then $\coHW(Q,k)$ holds in each of the
+following cases.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\Phi_Q(k)\ge h$.
+\item $k\le3$.
+\item The primitive core of $Q$ has at most one element.
+\item Every element of $Q$ is larger than $k/2$.
+\item \textup{(single sieve)} There is $p\in Q$ with
+$\displaystyle\sum_{q\in Q\setminus\{p\}}\fl{k/q}\le\#\{j:\ h<j\le k,\ p\nmid j\}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) $\Phi_Q(I)\le|I|\le h$.
+
+(b) For $k=1$, $h=1=\Phi_Q(1)$. For $k\in\{2,3\}$ we have $h=2$. If $\Phi_Q(k)\ge2$, use (a). Otherwise
+$\Phi_Q(k)=1$, so $2\in\cM(Q)$, hence $2\in Q$, and a block of two integers contains an even integer, so
+$\Phi_Q(I)\le1$ for every block $I$ of at most two integers.
+
+(c) If $\cM(Q)=\emptyset$ then $\Phi_Q(I)=|I|\le h\le k=\Phi_Q(k)$. If $\cM(Q)=\cM(\{q\})$, a block of $i$
+integers contains at least $\fl{i/q}$ multiples of $q$ and $i\mapsto i-\fl{i/q}$ is nondecreasing, so
+$\Phi_Q(I)\le h-\fl{h/q}\le k-\fl{k/q}=\Phi_Q(k)$.
+
+(d) The elements of $Q$ not exceeding $k$ lie in $(k/2,k]$ and each has exactly one multiple in $[1,k]$,
+so $\Phi_Q(k)=k-t$ with $t=|Q\cap(k/2,k]|\le\cl{k/2}$. If $t<\cl{k/2}$ then $\Phi_Q(k)\ge h$ and (a)
+applies. Otherwise $Q$ contains every integer of $(k/2,k]$, in particular $h$, and $\Phi_Q(k)=h-1$; a block
+of $h$ integers contains a multiple of $h$, so $\Phi_Q(I)\le h-1$ for all blocks with $|I|\le h$.
+
+(e) For $|I|\le h$ we have $\Phi_Q(I)\le\Phi_{\{p\}}(I)\le h-\fl{h/p}=\#\{j\le h:p\nmid j\}$ as in (c), and
+\[
+ \Phi_Q(k)\ \ge\ \#\{j\le k:p\nmid j\}-\sum_{q\in Q\setminus\{p\}}\fl{k/q}
+ \ \ge\ \#\{j\le h:p\nmid j\}.\qedhere
+\]
+\end{proof}
+
+For sets with a small period the following elementary device settles $\coHW(Q,k)$ for all $k$ at once.
+
+\begin{lemma}[Periodic tail]\label{lem:tail}
+Let $L=\lcm(Q)$, $c=\Phi_Q(L)$ and $f(i)=L\,\Phi_Q(i)-c\,i$ for $0\le i\le L$; let $f^+=\max f$ and
+$f^-=\min f$. Then $\coHW(Q,k)$ holds for every $k$ with $c\,(\cl{k/2}-1)\ge f^+-2f^-$.
+\end{lemma}
+
+\begin{proof}
+Extend $\Phi_Q(i)$ to all integers $i$ by periodicity, so that $f$ is $L$-periodic and
+$L\,\Phi_Q((x,y])-c\,(y-x)=f(y)-f(x)\le f^+-f^-$ for all integers $x<y$. For a block $I$ with
+$|I|\le h=\fl{k/2}+1$ this gives $L\,\Phi_Q(I)\le c\,h+f^+-f^-$, while $L\,\Phi_Q(k)=c\,k+f(k)\ge c\,k+f^-$.
+Hence $\Phi_Q(I)\le\Phi_Q(k)$ as soon as $c\,(k-h)\ge f^+-2f^-$, and $k-h=\cl{k/2}-1$.
+\end{proof}
+
+\begin{lemma}[Two-element links]\label{lem:two}
+Let the primitive core of $Q$ be $\{q_1,q_2\}$ with $q_1<q_2$. Then $\coHW(Q,k)$ holds for every $k\ge1$,
+with the single exception $\{q_1,q_2\}=\{2,3\}$, $k=4$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:crit}(b) let $k\ge4$, and put $h=\fl{k/2}+1$, $d=k-h=\cl{k/2}-1$.
+
+\emph{Case $q_2\ge5$.} We apply Lemma~\ref{lem:crit}(e) with $p=q_1$. The interval $(h,k]$ contains $d$
+integers, at most $\cl{d/q_1}\le\cl{d/2}$ of which are multiples of $q_1$, so the right-hand side of (e) is
+at least $\fl{d/2}$, while the left-hand side is $\fl{k/q_2}\le\fl{k/5}$. For $k\ge20$ we have
+$\fl{d/2}\ge(d-1)/2\ge k/4-1\ge k/5$. For $4\le k\le19$ the values of $\fl{d/2}$ are
+$0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4$ and those of $\fl{k/5}$ are $0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3$.
+
+\emph{Case $\{q_1,q_2\}=\{2,3\}$.} The $Q$-free integers are those $\equiv\pm1\pmod 6$; here $L=6$, $c=2$,
+and $f$ takes the values $0,4,2,0,-2,2,0$ at $i=0,\dots,6$, so by Lemma~\ref{lem:tail} $\coHW$ holds for
+$k\ge9$. For $k=1,\dots,8$ we have $\Phi_Q(k)=1,1,1,1,2,2,3,3$ and $h=1,2,2,3,3,4,4,5$; a block of
+$1,2,3,4,5$ integers contains at most $1,1,2,2,2$ free integers. Hence $\coHW(Q,k)$ holds for $k\le8$ except
+for $k=4$ (Example~\ref{ex:notpeel}).
+
+\emph{Case $\{q_1,q_2\}=\{3,4\}$.} Here $L=12$, $c=6$, the free residues are $1,2,5,7,10,11$, and
+$f(i)/6$ takes the values $0,1,2,1,0,1,0,1,0,-1,0,1,0$ at $i=0,\dots,12$; by Lemma~\ref{lem:tail} $\coHW$
+holds for $k\ge9$. For $k=1,\dots,8$: $\Phi_Q(k)=1,2,2,2,3,3,4,4$, $h=1,2,2,3,3,4,4,5$, and a block of
+$1,2,3,4,5$ integers contains at most $1,2,2,3,4$ free integers. So $\coHW(Q,k)$ holds for all $k\le8$.
+
+Since $\{2,4\}$ is not primitive, these cases exhaust all two-element cores.
+\end{proof}
+
+\begin{lemma}[Odd links with at most three elements]\label{lem:odd3}
+Let $Q$ be a finite set of odd integers $\ge3$ whose primitive core has at most three elements. Then
+$\coHW(Q,k)$ holds for every $k\ge1$.
+\end{lemma}
+
+\begin{proof}
+If the core has at most two elements this is Lemma~\ref{lem:crit}(c) or Lemma~\ref{lem:two}. Let the core be
+$q_1<q_2<q_3$, let $k\ge4$ (Lemma~\ref{lem:crit}(b)), $h=\fl{k/2}+1$ and $d=\cl{k/2}-1$. We use
+Lemma~\ref{lem:crit}(e) with $p=q_1$; its right-hand side is at least $d-\cl{d/q_1}$.
+
+\emph{Case $q_1\ge5$.} Then $q_2\ge7$, $q_3\ge9$, and it suffices that $\fl{k/7}+\fl{k/9}\le d-\cl{d/5}$.
+For $k\ge11$: $d-\cl{d/5}\ge(4d-4)/5\ge(2k-8)/5\ge16k/63$. For $k=4,\dots,10$ the two sides are
+$0,0,0,1,1,2,2$ and $0,1,1,2,2,3,3$.
+
+\emph{Case $q_1=3$, $(q_2,q_3)\ne(5,7)$.} Since $q_2,q_3$ are odd and not divisible by $3$, we have
+$q_2\ge5$ and $q_3\ge11$. It suffices that $\fl{k/5}+\fl{k/11}\le d-\cl{d/3}=\fl{2d/3}$. For $k\ge32$:
+$\fl{2d/3}\ge(2d-2)/3\ge(k-4)/3\ge16k/55$. For $4\le k\le31$ the left-hand sides are
+\[
+0,1,1,1,1,1,2,3,3,3,3,4,4,4,4,4,5,5,6,6,6,7,7,7,7,7,8,8
+\]
+and the right-hand sides are
+\[
+0,1,1,2,2,2,2,3,3,4,4,4,4,5,5,6,6,6,6,7,7,8,8,8,8,9,9,10 .
+\]
+
+\emph{Case $(q_1,q_2,q_3)=(3,5,7)$.} The $Q$-free integers are those coprime to $105$; $L=105$, $c=48$, and
+a direct computation over one period gives $f^+=159$ (at $i=47$) and $f^-=-111$ (at $i=57$). By
+Lemma~\ref{lem:tail}, $\coHW$ holds when $48(\cl{k/2}-1)\ge381$, i.e.\ for $k\ge17$. For $k=1,\dots,16$ the
+values of $\Phi_Q(k)$ are $1,2,2,3,3,3,3,4,4,4,5,5,6,6,6,7$, and the largest number of integers coprime to
+$105$ in a block of $h=\fl{k/2}+1$ integers is $1,2,2,2,2,3,3,4,4,4,4,5,5,5,5,6$ respectively.
+\end{proof}
+
+\begin{remark}\label{rem:four}
+Lemma~\ref{lem:odd3} does not extend to four elements: for $Q=\{3,5,7,11\}$ and $k=12$ we have
+$\Phi_Q(12)=4$ \textup{(}the integers $1,2,4,8$\textup{)}, while the block $\{58,\dots,64\}$ of $\fl{12/2}+1=7$
+integers contains the five $Q$-free integers $58,59,61,62,64$. This is realised by
+$A=\{4,6,7,10,11\}$, $a=4$, $n=48$ and $J=[232,256]$.
+\end{remark}
+
+\subsection{The main unconditional theorem}
+
+\begin{theorem}\label{thm:main}
+Let $A=\{a_1<a_2<\dots<a_r\}$ be a primitive subset of $\Z_{\ge2}$ and let $n\ge a_r$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item If $r\le4$, or if $r\ge5$ and $n<4a_5$, then $\HW(A,n)$ holds.
+\item If $\lcm(a_i,a_j)>n/2$ for all $i\ne j$, then $\HW(A,n)$ holds.
+\item More generally, $\HW(A,n)$ holds if $A$ can be emptied by successively removing generators $a$ whose
+current link satisfies one of the criteria of Lemmas~\ref{lem:crit}, \ref{lem:two}, \ref{lem:odd3}, or if this
+process leads to a set to which Theorem~\ref{thm:static} or Proposition~\ref{prop:trivial} applies.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(iii) is Proposition~\ref{prop:peel}, applied repeatedly.
+
+(i) First let $r\le4$; we argue by induction on $r$, the case $r=0$ being trivial. Choose $a\in A$ with the
+largest $2$-adic valuation $v_2(a)$. For $a'\in A\setminus\{a\}$ the integer $q=a'/\gcd(a,a')$ has
+$v_2(q)=\max(0,v_2(a')-v_2(a))=0$; so $Q_a$ consists of at most three odd integers $\ge3$, and
+$\coHW(Q_a,k_a)$ holds by Lemma~\ref{lem:odd3}. Since $A\setminus\{a\}$ is primitive with $r-1$ elements, all
+$\le n$, the induction hypothesis and Proposition~\ref{prop:peel} give $\HW(A,n)$.
+
+Now let $r\ge5$ and $n<4a_5$. For $j\ge5$ we have $\fl{n/a_j}\le3$, so by Lemma~\ref{lem:crit}(b) the
+generators $a_r,a_{r-1},\dots,a_5$ can be peeled one after the other, whatever their links are. This reduces
+$\HW(A,n)$ to $\HW(\{a_1,\dots,a_4\},n)$, which holds by the first part because $n\ge a_4$.
+
+(ii) For every $a\in A$ and every subset $A'\subseteq A$ containing $a$, each element of $Q_a(A')$ has the
+form $\lcm(a,a')/a>n/(2a)\ge k_a/2$. By Lemma~\ref{lem:crit}(d) every generator can be peeled, in any order.
+\end{proof}
+
+\begin{corollary}[Small layers]\label{cor:layers}
+Let $A$ be a primitive subset of $\Z_{\ge2}$ and $n\ge\max A$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item If at least five generators are $\le n/4$, then $F_A(n)\ge16$.
+\item If $F_A(n)\le15$, then $\HW(A,n)$ holds.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(a) Let $a_1,\dots,a_5$ be five generators $\le n/4$ and consider the twenty integers $ja_i\le n$
+($1\le i\le5$, $1\le j\le4$), all of which lie in $\cM(A)$. Suppose $ja_i=j'a_{i'}$ with
+$(i,j)\ne(i',j')$. Then $i\ne i'$ and $j\ne j'$, say $j<j'$; if $j$ divided $j'$, then $a_{i'}$ would
+divide $a_i$. Hence $(j,j')\in\{(2,3),(3,4)\}$: every coincidence has the form $3a_i=2a_{i'}$ or
+$3a_i=4a_{i'}$. In particular the fifteen integers $ja_i$ with $j\in\{1,2,4\}$ are pairwise distinct. Now
+choose $i$ such that the $3$-adic valuation $v_3(a_i)$ is maximal. If $3a_i\in\{2a_{i'},4a_{i'}\}$ then
+$v_3(a_{i'})=v_3(a_i)+1$, which is impossible; and $3a_i\ne a_{i'}$ by primitivity. So $3a_i$ is a sixteenth
+element of $\cM(A)\cap[1,n]$.
+
+(b) By (a) at most four generators are $\le n/4$, i.e.\ $A$ has at most four elements or $n<4a_5$, and
+Theorem~\ref{thm:main}(i) applies.
+\end{proof}
+
+\begin{remark}\label{rem:layers}
+The bound in (a) is not optimal: a search over all primitive five-element sets with largest element
+$\le200$ gives $F_A(n)\ge18$ when all five generators are $\le n/4$, with equality for
+$A=\{12,15,16,17,18\}$, $n=72$. For the inequality $\mathrm{E}(A,n)$ itself, the range $F_A(n)\le9$ of
+\cite[Cor.~5.3]{Ch26} was extended in \cite{SR26} to $F_A(n)-|A|\le15$, which contains the range
+$F_A(n)\le15$ of Corollary~\ref{cor:layers}(b); what the corollary adds is the local statement $\HW$ in
+this smaller range.
+\end{remark}
+
+\begin{corollary}[Cases of Erd\H{o}s Problem \#488]\label{cor:E}
+Let $A$ be a finite set of positive integers and let $a_1<a_2<\cdots$ be its primitive core. The inequality
+\eqref{eq:E} holds for all $m>n$ whenever $n\ge\max(A)$ and one of the following holds:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item the core has at most four elements \textup{(}in particular $|A|\le4$\textup{)}, or $n<4a_5$, or
+$F_A(n)\le15$;
+\item $\lcm(a_i,a_j)>n/2$ for all $i\ne j$;
+\item some cover $D$ of the core has $\cost_n(D)\le F_A(n)$; for instance
+$\mathrm{ov}(n)\le\sum_i(\cl{\fl{n/a_i}/2}-1)$;
+\item $n\ge\lcm(A)$, or $F_A(n)>n/2$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+If $1\in A$ the inequality is trivial. Otherwise $\cM(A)=\cM(\core A)$ and $n\ge\max\core(A)$; combine
+Theorem~\ref{thm:reduction} with Theorem~\ref{thm:main}, Corollary~\ref{cor:layers},
+Theorem~\ref{thm:static}, Corollary~\ref{cor:static} and Proposition~\ref{prop:trivial}.
+\end{proof}
+
+\begin{remark}[Reach of the criteria]\label{rem:reach}
+Theorem~\ref{thm:main}(iii) is an effective test. The script \texttt{coverage.py} applies it, without any
+count of windows, to every primitive $A\subseteq\{2,\dots,K\}$ and every $n$ with $\max A\le n\le n_{\max}$:
+it tries to empty $A$ by peeling generators whose link satisfies one of the criteria of
+Lemmas~\ref{lem:crit}, \ref{lem:two}, \ref{lem:odd3}, stopping when $n\ge\lcm$ of the current set or when a
+static cover of cost at most the current count exists \textup{(}the cheapest cover is computed
+exactly\textup{)}. The outcome is given in Table~\ref{tab:reach}.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{rrrr}
+\toprule
+$K$ & $n_{\max}$ & pairs $(A,n)$ & pairs not certified\\
+\midrule
+$14$ & $56$ & $32{,}671$ & $0$\\
+$20$ & $200$ & $1{,}872{,}627$ & $0$\\
+$24$ & $144$ & $7{,}290{,}715$ & $0$\\
+\bottomrule
+\end{tabular}
+\caption{Reach of Theorem~\ref{thm:main}\textup{(iii)}: pairs $(A,n)$ with $A\subseteq\{2,\dots,K\}$
+primitive and $\max A\le n\le n_{\max}$ for which the criteria of Sections~\ref{sec:static}
+and~\ref{sec:peel} do not prove $\HW(A,n)$ (script \texttt{coverage.py}).}\label{tab:reach}
+\end{table}
+
+\noindent In these ranges $\HW(A,n)$, and hence $\mathrm{E}(A,n)$, is therefore a consequence of the
+results of Sections~\ref{sec:static} and~\ref{sec:peel} alone. The smallest pair known to us that escapes
+all criteria is much larger (Remark~\ref{rem:beyond}).
+
+
+\section{Limits of the two tools}\label{sec:limits}
+
+\subsection{Covering arguments cannot work in general}
+
+\begin{theorem}[Obstruction for covering arguments]\label{thm:obstruction}
+For $N\ge1$ let $A_N=\{N+1,N+2,\dots,2N\}$ \textup{(}a primitive set\textup{)} and
+$H_N^{*}=\sum_{a\in A_N}1/a$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item Every cover $D$ of $A_N$ satisfies $\sum_{d\in D}1/d\ge H_N^{*}$. Consequently, for every $n\ge1$,
+\[
+ \cost_n(D)>\frac n2H_N^{*}\qquad\text{and}\qquad\sum_{d\in D}\Bigl(1+\fl{\frac nd}\Bigr)>n\,H_N^{*}.
+\]
+\item For $N=128$ and $n=57066$ we have
+\[
+ F_{A_N}(n)=19543<19721.9\ldots=\frac n2H_N^{*},\qquad F_{A_N}(n)<\frac n2 .
+\]
+Hence neither Theorem~\ref{thm:static} nor Proposition~\ref{prop:union} applies to $(A_{128},57066)$,
+whatever the cover. In particular
+$\sum_{a\in A_N}(\fl{n/a}+1)=39501>39086=2F_{A_N}(n)$ although $F_{A_N}(n)<n/2$: the pair
+$(A_{128},57066)$ is a counterexample to the ``sparse order-slack conjecture'' \cite[Conj.~6.11]{Ch26}
+\textup{(}first refuted in \cite{SR26}, by the much smaller pair quoted in Section~\ref{sec:known}\textup{)}
+in which, moreover, no other choice of the cover helps.
+\item For every sufficiently large $N$ there is $n_0(N)$ such that $F_{A_N}(n)<\frac n2H_N^{*}$ and
+$F_{A_N}(n)<n/2$ for all $n\ge n_0(N)$. For these $(A_N,n)$ no cover satisfies the hypothesis of
+Theorem~\ref{thm:static} or of Proposition~\ref{prop:union}, although $\HW(A_N,n)$ and
+$\mathrm{E}(A_N,n)$ are true for all $n\ge\lcm(A_N)$ by Proposition~\ref{prop:trivial}\textup{(b)} and
+Theorem~\ref{thm:reduction}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) By Lemma~\ref{lem:dual} with $c(d)=1/d$ it suffices to show that $y_a=1/a$ is feasible, i.e.\ that
+$\sum_{a\in A_N,\ d\mid a}1/a\le1/d$ for every $d\ge1$. Writing $a=dj$, the left-hand side is
+$\frac1d\sum_{N/d<j\le2N/d}\frac1j$. Let $j_0=\fl{N/d}+1$ be the smallest admissible $j$; since
+$N/d<j_0$, the largest admissible $j$ is at most $2j_0-1$. So the sum over $j$ has at most $j_0$ terms,
+each at most $1/j_0$, and is at most $1$. The two displayed consequences follow from
+$1+\fl{x}>x$.
+
+(b) is an exact computation (sieve up to $57066$; rational arithmetic for $H^*_{128}$), reproduced by the
+script \texttt{check\_lemmas.py}.
+
+(c) $\cM(A_N)$ is periodic, so $F_{A_N}(n)/n\to\delta_N$ as $n\to\infty$, where $\delta_N$ is the density
+of the integers having a divisor in $(N,2N]$. By a theorem of Erd\H{o}s \cite{Er35}, sharpening a result of
+Besicovitch \cite{Be34}, $\delta_N\to0$ as $N\to\infty$ (see also \cite{HT88}; the exact order of magnitude
+was determined by Ford \cite{Fo08}), whereas $H_N^{*}\to\log2$.
+\end{proof}
+
+\begin{remark}[The statements themselves hold in the example]\label{rem:second}
+The pair $(A_{128},57066)$ defeats first-order covering arguments, not the inequalities. The pairs
+$\{2c,3c\}$, $65\le c\le85$, are disjoint two-element subsets of $A_{128}$ with $\lcm(2c,3c)=6c$, and for
+every finite set $S$ of integers
+$W_A(S)\le\sum_{a\in A}W_{\{a\}}(S)-\sum_{c=65}^{85}W_{\{6c\}}(S)$. For a block $J$ of
+$\ell(n)=28534$ integers this gives $W_A(J)\le\cost_n(A)-\sum_{c=65}^{85}\fl{28534/6c}=19780-1328=18452<19543$,
+so $\HW(A_{128},57066)$ holds; and for $m>n$ it gives
+$F_A(m)/m<H^*_{128}-\sum_{c=65}^{85}\frac1{6c}+\frac{21}{n}<0.6446<0.6849<2F_A(n)/n$.
+Such second-order corrections rescue individual examples. We do not expect corrections of any fixed order
+to suffice for all $N$: by part \textup{(c)}, the average number of generators dividing an element of
+$\cM(A_N)$, which is $H_N^*/\delta_N$, tends to infinity.
+\end{remark}
+
+\begin{remark}[Numerical data]\label{rem:obsdata}
+For $N=128$ the inequality $F_{A_N}(n)<\frac n2H^*_N$ first occurs at $n=45860$ (script
+\texttt{static\_obstruction.cpp}); the minimum of $F_{A_N}(n)/(\frac n2H_N^*)$ over $2N\le n\le4\cdot10^8$ equals
+$1.113,\ 1.046,\ 1.015,\ 0.991,\ 0.953,\ 0.914,\ 0.884,\ 0.859$ for
+$N=32,64,96,128,256,512,1024,2048$, and is attained for $n$ of order $N^2$. The exact inequality
+$\sum_{a}(\fl{n/a}+1)\le2F_A(n)$ of the union bound fails earlier: among the sets $A_N$ the first failure
+with $F_A(n)<n/2$ that we found is $N=109$, $n=34650$, where the two sides are $23997$ and $23992$
+(script \texttt{union\_bound\_test.cpp}; there is none for $60\le N\le108$ and $n\le2\cdot10^6$).
+Outside the family $A_N$ there are much smaller failures: the pair of \cite{SR26} quoted in
+Section~\ref{sec:known} has $\max A=90$ and $n=180$. No such
+failure exists for primitive $A\subseteq\{2,\dots,20\}$ and $n\le2000$. Likewise an exhaustive search (script \texttt{static\_test.cpp}) over all primitive
+$A\subseteq\{2,\dots,16\}$ and all $\max A\le n\le64$ ($77{,}923$ pairs) finds a static cover of cost at
+most $F_A(n)$ in every case. The failure of covering arguments is therefore a large-scale phenomenon,
+caused by sets whose multiples overlap heavily in $[1,n]$.
+\end{remark}
+
+\begin{remark}[A pair beyond all criteria of this paper]\label{rem:beyond}
+Peeling does better than covering on $(A_{128},57066)$, but not well enough. Each of the $23$ primes $p$ in
+$(128,256]$ can be peeled by Lemma~\ref{lem:crit}\textup{(a)} (in a suitable order; script
+\texttt{greedy\_peel.py}). For the set $B$ of the $105$ composite integers in $(128,256]$ that remains, no
+generator has a link satisfying any criterion of Lemmas~\ref{lem:crit}, \ref{lem:two}, \ref{lem:odd3};
+moreover $F_B(57066)=15583<\ell(57066)$, and every cover of $B$ costs at least
+$\frac n2\sum_{b\in B}1/b=16127.6\ldots>F_B(n)$ by the argument of Theorem~\ref{thm:obstruction}\textup{(a)}.
+So none of the results of Sections~\ref{sec:static} and~\ref{sec:peel} applies to $(B,57066)$, although
+$\HW(B,57066)$ is true by the second-order bound of Remark~\ref{rem:second}
+\textup{(}$16176-1328<15583$\textup{)}.
+\end{remark}
+
+\subsection{No fixed peeling rule works}
+
+\begin{proposition}\label{prop:rules}
+In each of the following situations the indicated generator $a$ has strictly more multiples divisible by no
+other generator in the block $J$ of $\ell(n)$ integers than in $[1,n]$, so it cannot be peeled.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item \textup{(largest generator)} $A=\{9,10,15\}$, $n=60$, $a=15$, $J=[75,105]$: $2$ against $1$.
+\item \textup{(smallest generator)} $A=\{6,8,9,10\}$, $n=36$, $a=6$, $J=[66,84]$: $3$ against $2$.
+\item \textup{(largest $2$-adic valuation)} $A=\{4,6,7,10,11\}$, $n=48$, $a=4$, $J=[232,256]$: $5$ against $4$.
+\item \textup{(largest proportion of exclusive multiples)} $A=\{p\le101:\ p\text{ prime}\}$, $n=404$. The
+proportion $\Phi_{Q_a}(k_a)/k_a$ is maximal, equal to $1/4$, for $a\in\{83,89,97,101\}$; for $a=83$ and
+$J=[8881,9083]$ the count is $2$ against $1$ \textup{(}$8881=83\cdot107$, $9047=83\cdot109$\textup{)}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Direct verification; all four are reproduced by \texttt{check\_lemmas.py}.
+\end{proof}
+
+\begin{remark}\label{rem:sieve}
+Example (d) shows the nature of the difficulty. If the link $Q_a$ contains all primes up to
+$k_a$, then $\Phi_{Q_a}(k_a)=1$ and $\coHW(Q_a,k_a)$ asserts that no block of $\fl{k_a/2}+1$ integers
+contains two integers free of prime factors from $Q_a$; this is false as soon as two primes larger than
+the elements of $Q_a$ differ by at most $\fl{k_a/2}$, and in general the largest number of unsifted
+integers in a short block is governed by admissible tuples, as in the work of Hensley and Richards
+\cite{HR74}. A link can therefore not be treated in isolation; any proof of $\HW(A,n)$ has to use the
+generators that create the link. In example (d) the set is dense ($F_A(n)\ge\ell(n)$) and $\HW$ is trivial; in all
+sparse cases we examined, the rule of (d) did work (Section~\ref{sec:counter}). A related phenomenon, for
+initial segments, is \cite[Prop.~7.2]{Ch26}.
+\end{remark}
+
+\section{The general case: counterexamples}\label{sec:counter}
+
+In this section the set $A$ is not assumed to be primitive.
+
+\subsection{Smooth numbers in a multiplicative window}\label{sec:smooth}
+Fix a real number $y\ge2$ and let $P$ be the set of primes $p\le y$. A positive integer is \emph{smooth} if
+all its prime factors belong to $P$, and \emph{rough} if none does; the integer $1$ is both. Every integer
+$x\ge1$ has a unique factorisation $x=s(x)\,r(x)$ with $s(x)$ smooth and $r(x)$ rough. We write
+\[
+ \Psi(X)=|\{g\in\N:\ g\le X,\ g\ \text{smooth}\}|\quad(X\ \text{real}),\qquad W=\prod_{p\in P}p,\qquad
+ \rho=\prod_{p\in P}\Bigl(1-\frac1p\Bigr)=\frac{\varphi(W)}{W},
+\]
+and we denote by $q_0$ the smallest prime exceeding $y$. For real numbers $1\le T<N$ let
+\[
+ A(T,N)=\{a\in\Z:\ T<a\le N,\ a\ \text{smooth}\}.
+\]
+All these objects depend on $y$. If $N\ge yT$, the set $A(T,N)$ contains a power of $2$ and is not empty.
+
+\begin{lemma}[Structure]\label{lem:smooth}
+Let $T\ge1$ and $N\ge yT$ be real numbers and $A=A(T,N)$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\cM(A)\cap\N=\{x\ge1:\ s(x)>T\}$. In particular $\cM(A)$ does not depend on $N$, and the primitive
+core of $A$ is contained in $(T,yT]$.
+\item For every real $X\ge1$,
+\[
+ F_A(X)=\sum_{\substack{r\ \mathrm{rough}\\ r\le X/T}}\bigl(\Psi(X/r)-\Psi(T)\bigr),
+\]
+and all terms of the sum are nonnegative.
+\item A rough integer $r>1$ satisfies $r\ge q_0$, and it is prime if $r<q_0^2$. Hence
+$F_A(X)=\Psi(X)-\Psi(T)$ for $T\le X<q_0T$, and
+\[
+ F_A(X)=\Psi(X)-\Psi(T)+\sum_{\substack{q\ \mathrm{prime}\\ y<q\le X/T}}\bigl(\Psi(X/q)-\Psi(T)\bigr)
+ \qquad\text{for }T\le X<q_0^2T .
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) If $a\in A$ divides $x\ge1$, then $a$ divides $s(x)$, because $a$ is smooth; so $s(x)\ge a>T$.
+Conversely let $g=s(x)>T$ and write $g=p_1p_2\cdots p_h$ with primes $p_i\in P$; put $g_i=p_1\cdots p_i$
+and $g_0=1$. Let $i$ be the least index with $g_i>T$; then $i\ge1$ and $g_i=p_ig_{i-1}\le yT\le N$. So
+$g_i\in A$, and $g_i$ divides $x$. If $a$ belongs to the core of $A$ and $p$ is a prime factor of $a$, then
+$a/p$ is smooth and smaller than $a$, hence $a/p\le T$ (otherwise $a/p\in A$ would be a proper divisor of
+$a$); so $a\le yT$.
+
+(b) By (a) the map $x\mapsto(s(x),r(x))$ is a bijection from $\cM(A)\cap[1,X]$ onto the set of pairs
+$(g,r)$ with $g$ smooth, $r$ rough, $g>T$ and $gr\le X$. For a given rough $r$ the number of admissible
+$g$ is $\Psi(X/r)-\Psi(T)\ge0$ if $X/r\ge T$, and $0$ otherwise.
+
+(c) The prime factors of a rough integer $r>1$ exceed $y$, hence are $\ge q_0$; if $r$ is composite then
+$r\ge q_0^2$. Now apply (b).
+\end{proof}
+
+\begin{lemma}[Density]\label{lem:density}
+Let $T\ge1$ and $N\ge yT$ be real numbers and $A=A(T,N)$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item The set $\cM(A)\cap\N$ has the asymptotic density
+\[
+ \delta(A):=\lim_{X\to\infty}\frac{F_A(X)}{X}=1-\rho\sum_{\substack{g\ \mathrm{smooth}\\ g\le T}}\frac1g
+ =\rho\sum_{\substack{g\ \mathrm{smooth}\\ g>T}}\frac1g .
+\]
+\item For every finite set $S$ of smooth integers greater than $T$ and every real $X\ge1$,
+\[
+ F_A(X)\ \ge\ \rho X\sum_{g\in S}\frac1g-\varphi(W)\,|S| .
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $g$ be smooth. The integers $x$ with $s(x)=g$ are the products $gr$ with $\gcd(r,W)=1$. Among any $W$
+consecutive integers exactly $\varphi(W)$ are coprime to $W$; hence the number $N_g(X)$ of integers
+$x\le X$ with $s(x)=g$ satisfies
+\[
+ \frac{\rho X}{g}-\varphi(W)<\varphi(W)\fl{\frac{X}{gW}}\le N_g(X)\le\varphi(W)\cl{\frac{X}{gW}}
+ <\frac{\rho X}{g}+\varphi(W).
+\]
+(b) The sets $\{x:s(x)=g\}$, $g\in S$, are pairwise disjoint and contained in $\cM(A)$ by
+Lemma~\ref{lem:smooth}(a).
+
+(a) By Lemma~\ref{lem:smooth}(a) the complement of $\cM(A)$ in $\N$ is the disjoint union of the sets
+$\{x:s(x)=g\}$ over the finitely many smooth $g\le T$. Hence
+$X-F_A(X)=\rho X\sum_{g\le T}1/g+O(1)$, which gives the first formula. The second one follows from
+$\sum_{g\ \mathrm{smooth}}1/g=\prod_{p\in P}(1-1/p)^{-1}=1/\rho$.
+\end{proof}
+
+\subsection{No constant can replace 2}
+
+\begin{theorem}[Unbounded ratio]\label{thm:unbounded}
+Let $k\ge2$ be an integer, $K=2^k$ and $y=K-1$, so that $P$ is the set of primes below $K$. Let $s=|P|-1$
+be the number of odd primes below $K$ and $\rho_K=\prod_{p<K}(1-1/p)$. Let $\lambda>1$ be a real number and
+$J\ge1$ an integer such that $\lambda^J\ge(kJ+1)^s$. Then there is an integer $j$ with $0\le j<J$ such that
+the set
+\[
+ A=A(K^j,K^{j+1})=\{a\in(K^j,K^{j+1}]:\ \text{every prime factor of $a$ is less than }K\}
+\]
+and $n=K^{j+1}=\max(A)$ satisfy
+\begin{equation}\label{eq:unb}
+ \delta(A)\ \ge\ \frac{\rho_K\,(K-1)}{k\lambda}\cdot\frac{F_A(n)}{n}
+ \qquad\text{and}\qquad
+ \frac{F_A(m)}{m}\ \ge\ \Bigl(\frac{\rho_K\,(K-1)}{k\lambda}-\frac{\varphi(W)\,n}{m}\Bigr)\frac{F_A(n)}{n}
+ \quad(m\ge n).
+\end{equation}
+In particular:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item for $k=8$, $\lambda=3/2$ and $J=1300$ we get $\delta(A)>2.13\,F_A(n)/n$; hence the inequality
+\eqref{eq:E} fails for this $A$, this $n$ and every sufficiently large $m$;
+\item for every $C>0$ there are a finite set $A$ and $n=\max(A)$ with $\delta(A)>C\,F_A(n)/n$, and then
+$F_A(m)/m>C\,F_A(n)/n$ for all sufficiently large $m$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $H(Z)$ denote the number of odd smooth integers $d\le Z$.
+
+\emph{Step 1.} For every real $Z\ge1$ the number of smooth integers in $(Z/2,Z]$ equals $H(Z)$. Indeed,
+for an odd smooth $d\le Z$ there is exactly one integer $e\ge0$ with $Z/2<2^ed\le Z$; the integer $2^ed$ is
+smooth because $2\in P$; and every smooth integer in $(Z/2,Z]$ arises exactly once in this way, from its
+odd part. Consequently, for every real $T\ge1$ and $A=A(T,KT)$, splitting $(T,KT]$ into the intervals
+$(2^{i-1}T,2^iT]$ with $1\le i\le k$, we obtain
+\begin{equation}\label{eq:dyadic}
+ |A|=\sum_{i=1}^kH(2^iT)\le k\,H(KT),\qquad
+ \sum_{a\in A}\frac1a\ \ge\ \sum_{i=1}^k\frac{H(2^iT)}{2^iT}\ \ge\ \frac{H(T)}{T}\sum_{i=1}^k2^{-i}
+ =\frac{(K-1)\,H(T)}{KT}.
+\end{equation}
+
+\emph{Step 2.} An odd smooth integer $d\le K^j=2^{kj}$ is a product $\prod p^{e_p}$ over the $s$ odd primes
+of $P$ with $3^{e_p}\le p^{e_p}\le2^{kj}$, so that $0\le e_p\le kj$; hence $H(K^j)\le(kj+1)^s$. As $H(1)=1$,
+the inequalities $H(K^{j+1})>\lambda H(K^j)$ cannot hold for all $0\le j<J$: they would give
+$H(K^J)>\lambda^J\ge(kJ+1)^s$. Fix $j<J$ with $H(K^{j+1})\le\lambda H(K^j)$ and put $T=K^j$, $n=KT$.
+
+\emph{Step 3.} The integer $n=2^{k(j+1)}$ is smooth, so $n=\max(A)$. Since $K=2^k$ is not prime, we have
+$q_0>K=n/T$, and Lemma~\ref{lem:smooth}(c) gives $F_A(n)=\Psi(n)-\Psi(T)=|A|$. By \eqref{eq:dyadic} and the
+choice of $j$,
+\begin{align*}
+ \frac{F_A(n)}{n}&=\frac{|A|}{KT}\le\frac{k\,H(KT)}{KT}\le\frac{k\lambda\,H(T)}{KT},\\
+ \sum_{a\in A}\frac1a&\ge\frac{(K-1)\,H(T)}{KT}\ge\frac{K-1}{k\lambda}\cdot\frac{F_A(n)}{n}.
+\end{align*}
+Lemma~\ref{lem:density}(a) gives $\delta(A)\ge\rho_K\sum_{a\in A}1/a$, and Lemma~\ref{lem:density}(b) with
+$S=A$ gives $F_A(m)/m\ge\rho_K\sum_{a\in A}1/a-\varphi(W)|A|/m$. Together with $|A|=F_A(n)$ this is
+\eqref{eq:unb}.
+
+(i) Here $s=53$, and $\rho_{256}\cdot255/12=2.1325\ldots$, $(3/2)^{1300}\ge10401^{53}$; both facts are
+verified in exact rational arithmetic by the script \texttt{test\_certify.py}.
+
+(ii) Take $\lambda=2$. For every $k$ the integer $J=4ks$ is admissible: since $s+1=|P|\le2^k$ we have
+$kJ+1\le4k^2\,2^k\le2^{4k}$, hence $(kJ+1)^s\le2^{4ks}=2^J$. By Mertens' theorem \cite[Theorem~429]{HW08},
+$\rho_K\sim e^{-\gamma}/(k\log2)$ as $k\to\infty$, so $\rho_K(K-1)/(2k)\to\infty$. The last assertion
+follows from the definition of $\delta(A)$.
+\end{proof}
+
+\begin{remark}\label{rem:unbounded}
+\emph{(1) Relation to \cite{Ge26}.} For $k=8$ the set $P$ consists of the primes below $257$, and the sets
+$A(256^j,256^{j+1})$ with $n=256^{j+1}$ are those of \cite{Ge26}. The bound $H(K^j)\le(8j+1)^{53}$, the
+pigeonhole step with $\lambda=3/2$ and the estimate $|A|\le8H(256T)$ are taken from there; in \cite{Ge26}
+one has $J=4096$, and the lower bound for $F_A(m)$ at $m=2TQ$ is obtained from an explicit injection
+instead of Lemma~\ref{lem:density}. What is added here is the exact description of $\cM(A)$ and $F_A$
+(Lemma~\ref{lem:smooth}), the passage to the density, and the uniformity in $k$, which gives (ii).
+
+\emph{(2) Quantitative form, and a trivial bound in the other direction.} With $\lambda=2$ and $J=4ks$ we
+have $\log_2n\le kJ=4k^2s\le c_1k\,2^k$ by Chebyshev's bound for $s$, while the factor in \eqref{eq:unb} is
+at least $c_2\,2^k/k^2$. Hence the pairs $(A,n)$ in (ii) can be chosen in such a way that
+\[
+ \delta(A)\ \ge\ c_3\,\frac{\log n}{(\log\log n)^3}\cdot\frac{F_A(n)}{n}
+\]
+with an absolute constant $c_3>0$. On the other hand, for every finite $A$ and all $m>n\ge\max(A)$,
+\[
+ \frac{F_A(m)}{m}\ \le\ 2\,\max_{x\le n}\tau(x)\cdot\frac{F_A(n)}{n},
+\]
+where $\tau$ is the divisor function: if $A'$ is the core of $A$, then
+$F_A(m)\le m\sum_{a\in A'}1/a\le\frac{2m}{n}\sum_{a\in A'}\fl{n/a}$, and
+$\sum_{a\in A'}\fl{n/a}=\sum_{x\in\cM(A),\,x\le n}|\{a\in A':a\mid x\}|\le F_A(n)\max_{x\le n}\tau(x)$.
+Recall that $\max_{x\le n}\tau(x)=n^{O(1/\log\log n)}$. We do not know the true order of magnitude of the
+largest possible ratio for given $n$.
+
+\emph{(3) The simplifications mentioned in Section~\ref{sec:known}.} By (ii), for general $A$ the
+inequality \eqref{eq:E} fails even in the weakened form in which $m\to\infty$ and the constant $2$ is
+replaced by an arbitrary constant. Theorem~\ref{thm:unbounded} says nothing about sets of primes, nor about
+the range $\max(A)=o(n)$.
+\end{remark}
+
+\subsection{Explicit counterexamples}
+In Theorem~\ref{thm:unbounded} the integer $j$ is not determined. To obtain explicit counterexamples we
+compute two-sided bounds for $\Psi$ in exact integer arithmetic.
+
+\begin{lemma}[Grid bounds]\label{lem:grid}
+Let $P$ be a finite set of primes containing $2$, let $G\ge1$ be an integer and $w_p=\fl{G\log_2p}$ for
+$p\in P$. For a smooth integer $a=\prod_{p\in P}p^{e_p}$ put $I(a)=\sum_{p}e_pw_p$; for an integer $z$ let
+$c(z)$ be the number of smooth integers $a$ with $I(a)=z$ and $C(z)=\sum_{i\le z}c(i)$
+\textup{(}so $C(z)=0$ for $z<0$\textup{)}.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item For every integer $z\ge0$:\quad $C\bigl(z-\cl{z/G}\bigr)\ \le\ \Psi\bigl(2^{z/G}\bigr)\ \le\ C(z)$.
+\item Let $r\ge1$ be an integer and let $\mathrm{lo}\le G\log_2r\le\mathrm{hi}$ be integers. Then for every
+integer $x\ge0$, with $z'=Gx-\mathrm{hi}$,
+\[
+ C\bigl(z'-\cl{z'/G}\bigr)\ \le\ \Psi\bigl(2^{x}/r\bigr)\ \le\ C(Gx-\mathrm{lo}),
+\]
+where the left-hand side is to be read as $0$ if $z'<0$.
+\item $\sum_{i\ge0}c(i)\,u^i=\prod_{p\in P}(1-u^{w_p})^{-1}$ as formal power series. If $1\le x<G$ and
+$I(a)\le Gx$, then $a<2^{x+1}$; in particular $C(Gx)<2^{x+1}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $\Omega(a)=\sum_pe_p$. Since $w_p\le G\log_2p<w_p+1$, we have $I(a)\le G\log_2a\le I(a)+\Omega(a)$; and
+since $w_p\ge w_2=G$ for all $p$, we have $\Omega(a)\le I(a)/G$.
+
+(a) If $a\le2^{z/G}$ then $I(a)\le G\log_2a\le z$; this gives the upper bound. If
+$I(a)\le z-\cl{z/G}$, then $G\log_2a\le I(a)+I(a)/G\le z-\cl{z/G}+z/G\le z$, so $a\le2^{z/G}$; this gives
+the lower bound.
+
+(b) We have $2^{z'/G}\le2^x/r\le2^{(Gx-\mathrm{lo})/G}$. Apply (a) to $z'$ if $z'\ge0$, and to
+$Gx-\mathrm{lo}$ if this is $\ge0$; if $Gx-\mathrm{lo}<0$ then $2^x/r<1$ and both sides of the upper bound
+vanish.
+
+(c) The map $a\mapsto(e_p)_{p\in P}$ is a bijection from the smooth integers onto the vectors of
+nonnegative integers, and $I$ is linear in the exponents; this gives the product formula. If $I(a)\le Gx$,
+then $G\log_2a\le I(a)(1+1/G)\le Gx+x$, so $\log_2a\le x+x/G<x+1$.
+\end{proof}
+
+\begin{table}[ht]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rrrrrrrrl}
+\toprule
+$y$ & $t$ & $w$ & $c$ & $F_A(n)\ge$ & $F_A(n)\le U$ & $F_A(m)\ge L$ & $L-2^{c+1}U$ & \multicolumn{1}{c}{$R\in$}\\
+\midrule
+$699$ & $36$ & $10$ & $7$ & $57192194037$ & $57242743333$ & $14737773688534$ & $83631395286$ & $[2.0114,\,2.0157]$\\
+$1023$ & $41$ & $10$ & $8$ & $863325277479$ & $863615682275$ & $445958672753746$ & $3787443428946$ & $[2.0171,\,2.0205]$\\
+$1023$ & $40$ & $11$ & $7$ & $1099417191044$ & $1100853968012$ & $288562927563849$ & $6744311752777$ & $[2.0478,\,2.0532]$\\
+$727$ & $44$ & $10$ & $7$ & $1560656960655$ & $1562274960050$ & $442418853258086$ & $42476463485286$ & $[2.2124,\,2.2178]$\\
+$1023$ & $44$ & $10$ & $8$ & $3024104278462$ & $3025164688579$ & $1618856535379169$ & $69972214826721$ & $[2.0903,\,2.0939]$\\
+\bottomrule
+\end{tabular}
+\caption{Certified counterexamples to \eqref{eq:E}: $P=\{p\le y\}$, $T=2^t$, $n=2^{t+w}$, $m=2^{t+w+c}$,
+$A=A(T,n)$, and $R=\frac{F_A(m)/m}{F_A(n)/n}$. The inequality $L>2^{c+1}U$ is equivalent to
+$L/m>2U/n$ (program \texttt{certify\_counterexample.py}, grid $G=2^{16}$).}\label{tab:cex}
+\end{table}
+
+\begin{theorem}[Explicit counterexamples]\label{thm:explicit}
+Let $(y,t,w,c)$ be one of the five quadruples of Table~\ref{tab:cex}, let $P$ be the set of primes $p\le y$,
+and put
+\begin{gather*}
+ T=2^t,\qquad n=2^{t+w},\qquad m=2^{t+w+c},\\
+ A=A(T,n)=\{a\in(T,n]:\ \text{all prime factors of $a$ are}\le y\}.
+\end{gather*}
+Then $n=\max(A)$ and
+\[
+ \frac{F_A(m)}{m}>2\,\frac{F_A(n)}{n};
+\]
+more precisely $F_A(n)$, $F_A(m)$ and the quotient $R$ of the two densities satisfy the bounds given in
+the table. In particular the inequality \eqref{eq:E} fails for
+\[
+ A=\{a\in(2^{36},2^{46}]:\ \text{every prime factor of $a$ is less than }700\},\qquad n=2^{46},\qquad m=2^{53}.
+\]
+In the third line of the table we have $n=2^{11}T>2\cdot1021\,T\ge2\max(\core A)$; so for the primitive set
+$\core(A)$ the inequality \eqref{eq:E} fails with some $n>2\max(\core A)$.
+\end{theorem}
+
+\begin{proof}
+Since $n$ is a power of $2$, it belongs to $A$. In all five cases $2^w=n/T\ge y$, so
+Lemma~\ref{lem:smooth} applies with $N=n$ and gives
+$F_A(X)=\sum_{r}\max\bigl(0,\Psi(X/r)-\Psi(T)\bigr)$ for $X\in\{n,m\}$, where $r$ runs over the rough
+integers $r\le m/T=2^{w+c}$ (the terms with $r>X/T$ vanish). The program
+\texttt{certify\_counterexample.py} computes the following integers, with $G=2^{16}$ and $x_m=t+w+c$.
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+\item $w_p=\fl{G\log_2p}$ for $p\in P$, as the number of binary digits of $p^G$ minus one.
+\item $c(i)$ for $0\le i\le Gx_m$, from the product formula of Lemma~\ref{lem:grid}(c), by adding, for each
+$p\in P$ in turn, $c(i-w_p)$ to $c(i)$ in increasing order of $i$; and the partial sums $C(z)$. By
+Lemma~\ref{lem:grid}(c) all these numbers, including the intermediate ones, are smaller than
+$2^{x_m+1}\le2^{63}$, so the computation in signed $64$-bit integers is exact.
+\item The rough integers $1<r\le2^{w+c}$, by a sieve, and for each of them the integers
+$\mathrm{lo}_r=2^6\fl{2^{10}\log_2r}$ and $\mathrm{hi}_r=2^6\cl{2^{10}\log_2r}$, from the numbers of binary
+digits of $r^{1024}$ and $r^{1024}-1$; thus $\mathrm{lo}_r\le G\log_2r\le\mathrm{hi}_r$. For $r=1$ put
+$\mathrm{lo}_1=\mathrm{hi}_1=0$.
+\item With $\Psi^-(z)=C(z-\cl{z/G})$ and $\Psi^+(z)=C(z)$ (and $\Psi^-(z)=0$ for $z<0$), the integers
+\begin{align*}
+ U&=\sum_{r\le2^w}\max\bigl(0,\Psi^+(G(t+w)-\mathrm{lo}_r)-\Psi^-(Gt)\bigr),\\
+ L&=\sum_{r\le2^{w+c}}\max\bigl(0,\Psi^-(Gx_m-\mathrm{hi}_r)-\Psi^+(Gt)\bigr),
+\end{align*}
+where $r$ runs over $1$ and the rough integers in the indicated ranges.
+\end{itemize}
+By Lemma~\ref{lem:grid}(a),(b) we have $\Psi^-(Gt)\le\Psi(T)\le\Psi^+(Gt)$,
+$\Psi(n/r)\le\Psi^+(G(t+w)-\mathrm{lo}_r)$ and $\Psi(m/r)\ge\Psi^-(Gx_m-\mathrm{hi}_r)$; hence
+$F_A(n)\le U$ and $F_A(m)\ge L$. The values of $U$ and $L$ are those of Table~\ref{tab:cex}, and in every
+line $L>2^{c+1}U$, that is, $F_A(m)/m\ge L/m>2U/n\ge2F_A(n)/n$. The lower bound for $F_A(n)$ and an upper
+bound for $F_A(m)$ are obtained in the same way with the roles of $\Psi^+$ and $\Psi^-$ exchanged (the
+upper bounds found for $F_A(m)$ are $14755844935945$, $446535279190569$, $288931422230805$,
+$443020070087821$ and $1621027380168652$); they give the intervals for $R$.
+\end{proof}
+
+\begin{theorem}[Explicit counterexamples for all large $m$]\label{thm:explicitlimit}
+Let $y=727$ and $t\in\{43,44,48\}$, and put $T=2^t$, $n=2^{t+10}$ and $A=A(T,n)$. Then $n=\max(A)$ and
+\[
+ \delta(A)>\kappa_t\,\frac{F_A(n)}{n}\qquad\text{with}\qquad\kappa_{43}=2.009,\quad\kappa_{44}=2.029,\quad
+ \kappa_{48}=2.109 .
+\]
+Consequently, for each of these three sets, $F_A(m)/m>2F_A(n)/n$ for all sufficiently large $m$. The
+smallest of them has $n=2^{53}$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:density}(a), $\delta(A)=\rho\sum_{g>T}1/g$, the sum being over smooth $g$. We use the
+notation of Lemma~\ref{lem:grid} and its proof, with $G=2^{15}$. If $a$ is smooth and $I(a)=i$, then
+$G\log_2a\le I(a)+\Omega(a)\le i+\fl{i/G}=:z(i)$, and $a>T$ as soon as $i>Gt$. Hence
+\[
+ \sum_{\substack{g\ \mathrm{smooth}\\ g>T}}\frac1g\ \ge\ \sum_{i=Gt+1}^{G(t+64)}c(i)\,2^{-z(i)/G}.
+\]
+The program \texttt{certify\_density.py} computes the integers $c(i)$ exactly (in arbitrary precision); it
+computes the integer $\fl{2^{96}\cdot2^{-1/G}}$ exactly, by $15$ nested integer square roots of
+$2^{96G-1}$, and from it integers $\lambda_j\le2^{96}\cdot2^{-j/G}$ for $0\le j<G$ by $\lambda_0=2^{96}$,
+$\lambda_j=\fl{\lambda_{j-1}\fl{2^{96}\cdot2^{-1/G}}/2^{96}}$. This gives a rational lower bound for the
+right-hand side and, after multiplication by $\rho=\varphi(W)/W$, a rational number $\delta^-\le\delta(A)$.
+With the upper bounds $U\ge F_A(n)$ obtained as in the proof of Theorem~\ref{thm:explicit}
+\textup{(}$U=1050039685391$, $1562274960050$, $7472865129145$ for $t=43,44,48$\textup{)} the program finds
+$\delta^-n/U=2.00942\ldots$, $2.02974\ldots$, $2.10901\ldots$ respectively. The last assertion follows from
+the definition of $\delta(A)$.
+\end{proof}
+
+\begin{remark}[Checks and comments]\label{rem:explicit}
+\emph{(1) Checks.} The script \texttt{test\_certify.py} compares the formula of
+Lemma~\ref{lem:smooth}(b), the bound of Lemma~\ref{lem:density}(b) and the output of the certification
+program with values obtained directly from the definition of $\cM(A)$ for all parameters
+$y\le13$, $t\le5$ in a small range, and it compares the bounds of Lemma~\ref{lem:grid}(a) with exact values
+of $\Psi(2^x)$, $30\le x\le50$, for $y=31$. For the first two lines of the table we repeated the
+certification with $G=2^{14}$ and $G=2^{18}$: the intervals obtained for $R$ are
+$[2.0079,2.0193]\supset[2.0114,2.0157]\supset[2.0129,2.0141]$ for the first line and
+$[2.0142,2.0235]\supset[2.0171,2.0205]\supset[2.0183,2.0192]$ for the second. Finally, as a statistical
+check that is independent of Lemma~\ref{lem:grid} and uses only Lemma~\ref{lem:smooth}(a), the program
+\texttt{mc\_check.cpp} tested the condition $s(x)>T$ for $4\cdot10^9$ random integers $x\le X$. For the
+first line of the table this gave $F_A(n)\approx(5.7206\pm0.0032)\cdot10^{10}$ and
+$F_A(m)\approx(1.47463\pm0.00058)\cdot10^{13}$ (one standard error), hence $R\approx2.0139\pm0.0014$; for
+the fourth line it gave $R\approx2.2175\pm0.0045$. These estimates agree with the certified bounds.
+
+\emph{(2) Size.} We do not claim that these counterexamples are the smallest ones. For $y=699$, $t=35$,
+$w=10$, $c=7$ the same computation gives $R\in[1.9853,1.9895]$, and for $y=1023$, $t=40$, $w=10$, $c=8$ it
+gives $R\in[1.9922,1.9955]$; so at these values of $m$ the inequality \eqref{eq:E} still holds. In a
+floating-point exploration of the family $P=\{p\le y\}$, $T=2^t$, $n=2^{t+w}$, $m=2^{t+w+c}$, for thirteen
+values of $y$ between $520$ and $1600$, the smallest $n$ for which the quotient exceeded $2$ was $n=2^{46}$,
+attained for $y\in\{660,700,727,760\}$.
+
+\emph{(3) Dependence on $m$.} Numerically, for the sets of Table~\ref{tab:cex} the quotient $R$, as a
+function of $m$, is largest for $m$ between $2^6n$ and $2^8n$; there the rough cofactors $r\le m/T$ are $1$
+and primes. Non-rigorous computations give $\delta(A)\,n/F_A(n)\approx1.86$, $1.86$, $1.89$, $2.03$, $1.92$
+for the five lines of the table. So in the first, second, third and fifth line the inequality \eqref{eq:E}
+presumably fails only in a bounded range of $m$, whereas the set of the fourth line is a counterexample for
+all large $m$ by Theorem~\ref{thm:explicitlimit}. For $y=727$, $T=2^{42}$, $n=2^{52}$ the program only gives
+$\delta(A)\,n/F_A(n)\ge1.988$.
+\end{remark}
+
+\subsection{Consequences for half-windows and peeling}
+
+\begin{corollary}[The half-window inequality fails in general]\label{cor:HWfails}
+There are a finite primitive set $A\subset\Z_{\ge2}$ and an integer $n\ge\max(A)$ for which $\HW(A,n)$
+fails. For example, if $A$ is the core of the set $A(2^{36},2^{46})$ with $y=699$, then some block of
+$2^{45}+1$ consecutive integers contains more than $F_A(2^{46})$ elements of $\cM(A)$.
+\end{corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:explicit}, $\mathrm{E}(A,2^{46})$ fails; and $\HW(A,n)$ implies $\mathrm{E}(A,n)$ by
+Theorem~\ref{thm:reduction}. Note that $1\notin A$ and $\max(A)\le2^{46}$.
+\end{proof}
+
+\begin{theorem}[Structure of a minimal failing pair]\label{thm:minimal}
+Among all pairs $(A,n)$, with $A\subset\Z_{\ge2}$ primitive and $n\ge\max(A)$, for which $\HW(A,n)$ fails
+\textup{(}such pairs exist by Corollary~\ref{cor:HWfails}\textup{)}, choose one with $|A|$ minimal and, for
+this value of $|A|$, with $n$ minimal. Then:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item $|A|\ge5$, $\gcd(A)=1$, $n<\lcm(A)$ and $3|A|+1\le F_A(n)\le\fl{n/2}$; every cover of $A$ has cost
+$>F_A(n)$.
+\item $n$ is even, $n>\max(A)$, and no generator divides $n$.
+\item There is a block $J=[u,u+n/2]$ with $W_A(J)=F_A(n)+1$ such that $u$ and $u+n/2$ belong to $\cM(A)$,
+no generator divides both, and each of $J\setminus\{u\}$, $J\setminus\{u+n/2\}$ contains exactly
+$F_A(n)=F_A(n-1)$ elements of $\cM(A)$.
+\item For every $a\in A$ and every block $J$ as in \textup{(3)},
+$\Phi_{Q_a}(J/a)\ge\Phi_{Q_a}(k_a)+1$; in particular $\coHW(Q_a,k_a)$ fails for every generator.
+Consequently, for every $a\in A$:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $k_a\ge4$, i.e.\ $a\le n/4$;
+\item at least half of the multiples of $a$ in $[1,n]$ are divisible by another generator:
+$\Phi_{Q_a}(k_a)\le\fl{k_a/2}$;
+\item some $a'\ne a$ has $\lcm(a,a')\le n/2$;
+\item the core of $Q_a$ has at least two elements, and if it has exactly two then it is $\{2,3\}$ and $k_a=4$;
+\item if $v_2(a)$ is maximal in $A$, then $Q_a$ consists of odd integers and its core has at least four elements.
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) $|A|\ge5$ is Theorem~\ref{thm:main}(i). If $g=\gcd(A)>1$, Proposition~\ref{prop:trivial}(c) would give a
+failure of $\HW(A/g,\fl{n/g})$ with the same number of generators and a smaller $n$ (and
+$A/g\subset\Z_{\ge2}$ because $|A|\ge5$). The bounds $n<\lcm(A)$, $F_A(n)\le\fl{n/2}$ and the statement on
+covers are Proposition~\ref{prop:trivial}(a),(b) and Theorem~\ref{thm:static}. The bound $F_A(n)\ge3|A|+1$
+follows from (4)(i) by the argument of Corollary~\ref{cor:layers}(a), applied to all generators.
+
+(2), (3) If $n=\max(A)=:a$, then $k_a=1$, $\coHW(Q_a,1)$ holds and $\HW(A\setminus\{a\},n)$ holds by
+minimality of $|A|$, so $\HW(A,n)$ would hold by Proposition~\ref{prop:peel}. Hence $n>\max(A)$ and
+$\HW(A,n-1)$ holds by minimality of $n$. If $n$ were odd, then $\ell(n)=\ell(n-1)$ and
+$F_A(n)\ge F_A(n-1)$ would give $\HW(A,n)$. So $n$ is even and $\ell(n)=\ell(n-1)+1$. Let $J$ be a block of
+$\ell(n)$ integers with $W_A(J)\ge F_A(n)+1$. Removing either end-point leaves a block of $\ell(n-1)$
+integers, which contains at most $F_A(n-1)\le F_A(n)$ multiples. Therefore both end-points are multiples,
+$W_A(J)=F_A(n-1)+1=F_A(n)+1$, $n\notin\cM(A)$, and both shortened blocks contain exactly $F_A(n-1)$
+multiples. A generator dividing both end-points would divide their difference $n/2$, hence $n$.
+
+(4) By minimality of $|A|$, $\HW(A\setminus\{a\},n)$ holds, so by Lemma~\ref{lem:excl}
+$F_A(n)+1=W_A(J)\le F_{A\setminus\{a\}}(n)+\Phi_{Q_a}(J/a)=F_A(n)-\Phi_{Q_a}(k_a)+\Phi_{Q_a}(J/a)$. Since
+$J/a$ is a block of at most $\fl{k_a/2}+1$ integers, $\coHW(Q_a,k_a)$ fails. Now (i),
+(ii), (iii) are the negations of Lemma~\ref{lem:crit}(b), (a), (d) (for (iii) recall that the elements of
+$Q_a$ are the numbers $\lcm(a,a')/a$), (iv) is Lemma~\ref{lem:crit}(c) and Lemma~\ref{lem:two}, and (v) is
+Lemma~\ref{lem:odd3} together with the computation of $2$-adic valuations in the proof of
+Theorem~\ref{thm:main}.
+\end{proof}
+
+\noindent Part (4) shows in particular that peeling cannot work in general, even if the generator is
+allowed to depend on the block: the statement ``for every primitive $A$, every $n\ge\max(A)$ and every
+block $J$ of $\ell(n)$ integers, some $a\in A$ satisfies $\Phi_{Q_a}(J/a)\le\Phi_{Q_a}(\fl{n/a})$'' would
+imply $\HW(A,n)$ for all pairs by induction on $|A|$ (Lemma~\ref{lem:excl}), and is therefore false.
+
+\paragraph{Ranges in which the half-window inequality and peeling do work.}\label{sec:experiments}
+All computations are exact and are reproduced by the programs listed in the appendix.
+\begin{itemize}[leftmargin=1.5em]
+\item $\HW(A,n)$ holds for every $A\subseteq\{1,\dots,20\}$ and every $n\ge\max A$
+(Theorem~\ref{thm:computer}), and for every primitive $A\subseteq\{2,\dots,24\}$ and $\max A\le n\le144$
+(Table~\ref{tab:reach}).
+\item For all primitive $A\subseteq\{2,\dots,14\}$, all $\max A\le n\le56$ and
+all blocks ($32{,}671$ pairs $(A,n)$, $601{,}706{,}768$ blocks), and for $272{,}214$ pairs $(A,n)$ obtained
+from random primitive sets with at most six generators $\le30$ and $n\le5\max A$
+($9{,}333{,}092{,}853$ blocks), some generator $a$ satisfies
+$\Phi_{Q_a}(J/a)\le\Phi_{Q_a}(\fl{n/a})$; in every one of these blocks
+the generator maximising $\Phi_{Q_a}(k_a)/k_a$ had this property. Proposition~\ref{prop:rules}(d)
+shows that this last rule fails for larger dense sets.
+\end{itemize}
+Thus the failure of $\HW$, like the failure of \eqref{eq:E}, is a large-scale phenomenon. We do not know
+the smallest pair $(A,n)$ for which $\HW(A,n)$ fails, nor whether $\HW(A,n)$ can fail when
+$\mathrm{E}(A,n)$ holds.
+
+\subsection{Open questions}\label{sec:questions}
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \emph{The smallest counterexample.} What is the least $n$, and what is the least number of elements
+of a primitive set $A$, for which \eqref{eq:E} fails? By Corollary~\ref{cor:E} a primitive counterexample
+has at least five elements, at least five of them are $\le n/4$, and $F_A(n)\ge16$; by \cite{SR26},
+$F_A(n)-|A|\ge16$; by Theorem~\ref{thm:computer}, $\max(A)\ge21$. The counterexamples of
+Theorem~\ref{thm:explicit} have $n\ge2^{46}$, and their cores have more than $4\cdot10^{8}$ elements
+\textup{(}the core of $A(T,N)$ contains all smooth integers in $(T,2T]$\textup{)}.
+\item \emph{Sets of primes.} Does \eqref{eq:E} hold when $A$ consists of primes? The sets of this section
+are very far from sets of primes.
+\item \emph{Large $n$.} Is there a constant $C$ such that \eqref{eq:E} holds for all $A$ and all
+$n\ge C\max(A)$? By Theorem~\ref{thm:explicit}, $C=2$ is not enough.
+\item \emph{The extremal ratio.} Determine the order of magnitude of
+$\sup\{nF_A(m)/(mF_A(n))\}$ over all $A$ and $m$ with $m>n\ge\max(A)$, as a function of $n$; by
+Remark~\ref{rem:unbounded}(2) it is at least $c\log n/(\log\log n)^3$ for infinitely many $n$ and at most
+$n^{O(1/\log\log n)}$ for all $n$.
+\end{enumerate}
+
+\section{A computer-assisted theorem}\label{sec:computer}
+
+\begin{theorem}\label{thm:computer}
+For every nonempty $A\subseteq\{1,2,\dots,20\}$ and every $n\ge\max(A)$ the half-window inequality
+$\HW(A,n)$ holds. Consequently the inequality \eqref{eq:E} of Erd\H{o}s holds for every nonempty
+$A\subseteq\{1,\dots,20\}$ and all $m>n\ge\max(A)$.
+\end{theorem}
+
+\begin{proof}
+If $1\in A$ there is nothing to prove, and $A$ may be replaced by its primitive core. For each of the
+$10{,}239$ primitive sets $A\subseteq\{2,\dots,20\}$ the program \texttt{verify\_hw.cpp} does the following,
+with $L=\lcm(A)$, $P=F_A(L)$ and the notation of Proposition~\ref{prop:gap}. By
+Proposition~\ref{prop:trivial}(b) only $n<L$ has to be treated, and by the proof of
+Proposition~\ref{prop:gap} this amounts to $\mu_t\le2\sigma_t$ for $F_A(\max A)<t\le P$. Extend $F_A$ to
+$\Z$ by $F_A(i+L)=F_A(i)+P$ and let $f(i)=L\,F_A(i)-P\,i$, an $L$-periodic function; put $D^+=\max f$,
+$D^-=\min f$. If $e<e'$ are elements of $\cM(A)$ such that $[e,e']$ contains $t$ elements of $\cM(A)$, then
+$L\,t=L\,(F_A(e')-F_A(e-1))=f(e')-f(e-1)+P\,(e'-e+1)\le D^+-D^-+P\,(e'-e+1)$; hence
+$P(\sigma_t+1)\ge Lt-D^++D^-$. On the other hand $f(\mu_t)=Lt-P\mu_t\ge D^-$ gives
+$P\mu_t\le Lt-D^-$. Hence $\mu_t\le2\sigma_t$ holds whenever
+\[
+ L\,t\ \ge\ 2D^+-3D^-+2P .
+\]
+For the finitely many smaller values of $t$ (fewer than $112$ for each $A$) the program computes $\sigma_t$
+and $\mu_t$ exactly from the list of multiples in one period and checks $\mu_t\le2\sigma_t$. No violation
+occurs. All arithmetic is in exact integers. Table~\ref{tab:verify} summarises the runs.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{rrrrrr}
+\toprule
+$K$ & primitive sets & largest $\lcm$ & $t$ checked directly & $t$ covered by certificate & violations\\
+\midrule
+$12$ & $251$ & $27{,}720$ & $1{,}346$ & $257{,}538$ & $0$\\
+$16$ & $1{,}527$ & $720{,}720$ & $14{,}441$ & $26{,}587{,}988$ & $0$\\
+$18$ & $3{,}895$ & $12{,}252{,}240$ & $54{,}032$ & $732{,}382{,}863$ & $0$\\
+$20$ & $10{,}239$ & $232{,}792{,}560$ & $203{,}539$ & $21{,}924{,}396{,}268$ & $0$\\
+\bottomrule
+\end{tabular}
+\caption{Exhaustive verification of $\HW(A,n)$ for all primitive $A\subseteq\{2,\dots,K\}$ and all
+$n\ge\max A$ (program \texttt{verify\_hw.cpp}).}\label{tab:verify}
+\end{table}
+
+\begin{remark}
+In the sense of Proposition~\ref{prop:gap} the inequality is tight or almost tight
+\textup{(}$2\sigma_t-\mu_t\in\{0,1\}$\textup{)} in $3{,}995$ of the $203{,}539$ directly checked cases for
+$K=20$. Theorem~\ref{thm:computer} and Table~\ref{tab:reach} overlap but are independent of each other:
+the first counts windows, the second only applies the criteria of Section~\ref{sec:peel}.
+\end{remark}
+
+\section{Audit against the success criteria}\label{sec:audit}
+
+The work was undertaken with six explicit success criteria, formulated for the resolution of a named open
+problem. We record the outcome without embellishment.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{p{0.24\textwidth}p{0.13\textwidth}p{0.54\textwidth}}
+\toprule
+Criterion & Outcome & Justification\\
+\midrule
+G1. Identification of an existing named problem & met &
+Erd\H{o}s Problem \#488 \cite{EP488}, from \cite{Er61,Er66}; Problem E5 in \cite{Gu04}. Quoted verbatim.\\
+G2. Original statement preserved & met &
+All results concern the original inequality, with the original constant $2$ and the original hypothesis
+$n\ge\max(A)$: the sets of Section~\ref{sec:counter} violate it as stated, and Corollary~\ref{cor:E} and
+Theorem~\ref{thm:computer} are instances of it. The half-window inequality is used only as a sufficient
+condition, with the implication proved (Theorem~\ref{thm:reduction}).\\
+G3. The problem was unsolved & \textbf{not met} &
+A disproof \cite{Ge26} had been public since 5 September 2026, among the ``proof claims'' of \cite{EP488}
+(whose main page still shows the problem as open). We checked its argument and found it correct
+(Section~\ref{sec:known}). The problem was therefore no longer unsolved when this paper was written.\\
+G4. Unconditional and complete resolution & \textbf{not met} by this paper &
+The problem is resolved, in the negative, by \cite{Ge26}, not by us. The theorems of this paper are
+unconditional and proved in full, but they are not the resolution: Theorem~\ref{thm:unbounded} extends the
+counterexample, Theorems~\ref{thm:explicit} and~\ref{thm:explicitlimit} make it explicit (their proofs rely
+on computations in exact integer arithmetic by the programs of the appendix, which have not been formally
+verified), and Sections~\ref{sec:hw}--\ref{sec:limits} and~\ref{sec:computer} treat restricted cases.\\
+G5. Substantive content beyond reformulation & partly met &
+The explicit counterexamples rest on an exact structural formula (Lemma~\ref{lem:smooth}) and on rigorous
+two-sided estimates for the counting function of smooth numbers (Lemma~\ref{lem:grid});
+Theorem~\ref{thm:unbounded} gives a quantitative lower bound for the extremal ratio;
+Lemmas~\ref{lem:crit}--\ref{lem:odd3} and Theorem~\ref{thm:main} are genuine inequalities. However,
+Theorem~\ref{thm:unbounded} is a direct extension of the argument of \cite{Ge26}, and the positive results
+are elementary and partly superseded (see G6).\\
+G6. Originality and priority & \textbf{not met} for the resolution; not established for the rest &
+The negative answer is due to \cite{Ge26}. The inequality for $F_A(n)\le15$ is contained in \cite{SR26},
+the refutation of \cite[Conj.~6.11]{Ch26} is due to \cite{SR26}, and \cite{Ew26} claims the inequality for
+cores with at most seven elements; cores with at most three elements, the union bound, the dense case and
+the quotient identity for initial segments are in \cite{Ch26}. For the remaining results (the explicit
+counterexamples, the unboundedness of the ratio, the half-window inequality with its proven cases and its
+failure, the obstruction for all covers) we found no earlier occurrence in the sources of
+Section~\ref{sec:known}, but a search of this kind cannot certify priority.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{Verdict.} The criteria are not all met, and for this problem they can no longer be met:
+Problem \#488 had already been solved, in the negative, when this work was done. What the paper provides
+is (a) an independent check of the negative answer and a self-contained proof of a more general statement,
+with the strengthening that no constant can replace $2$; (b) explicit counterexamples, the smallest with
+$n=2^{46}$, certified in exact arithmetic, and explicit counterexamples valid for all large $m$ (the smallest with $n=2^{53}$); (c) complete proofs of
+Erd\H{o}s's inequality, in the stronger half-window form, in the ranges of Corollary~\ref{cor:E}, and a
+rigorous finite verification; and (d) proofs that covering arguments cannot establish the inequality even
+where it holds, and that the half-window inequality fails in general.
+
+\appendix
+\section{Programs}\label{sec:programs}
+The following programs accompany the paper (directory \texttt{scripts/}); their outputs are stored in
+\texttt{scripts/logs/}.
+\begin{itemize}[leftmargin=1.5em]
+\item \texttt{verify\_hw.cpp}: proof of Theorem~\ref{thm:computer} (\texttt{./verify\_hw K [PARTS PART]}).
+\item \texttt{check\_lemmas.py}: independent brute-force checks of Theorem~\ref{thm:reduction},
+Proposition~\ref{prop:trivial}, Theorem~\ref{thm:static}, Corollary~\ref{cor:static},
+Proposition~\ref{prop:union}, Lemmas~\ref{lem:excl}--\ref{lem:odd3}, Theorem~\ref{thm:main} and
+Corollary~\ref{cor:layers} (random instances), all numerical tables in the proofs, the examples of
+Proposition~\ref{prop:rules} and the exact data of Theorem~\ref{thm:obstruction}(b) and
+Remarks~\ref{rem:second}--\ref{rem:beyond}.
+\item \texttt{coverage.py}: Table~\ref{tab:reach}; \texttt{greedy\_peel.py}: Remark~\ref{rem:beyond};
+\texttt{min\_layer.cpp}: Remark~\ref{rem:layers}.
+\item \texttt{static\_test.cpp}, \texttt{static\_obstruction.cpp}, \texttt{union\_bound\_test.cpp}: the
+data of Remark~\ref{rem:obsdata}.
+\item \texttt{peel\_test.cpp}: the experiments on peeling reported at the end of
+Section~\ref{sec:counter}.
+\item \texttt{certify\_counterexample.py}: proof of Theorem~\ref{thm:explicit} and Table~\ref{tab:cex}.
+Usage:\\ \texttt{python3 certify\_counterexample.py y t w c [g [g1]]}.
+\item \texttt{certify\_density.py}: proof of Theorem~\ref{thm:explicitlimit}. Usage:
+\texttt{python3 certify\_density.py y t w [g [E]]}. Both certification programs use exact integer
+arithmetic only.
+\item \texttt{test\_certify.py}: brute-force checks of Lemmas~\ref{lem:smooth}, \ref{lem:density}
+and~\ref{lem:grid}, of the two certification programs on small parameters, of the inequalities in the proof
+of Theorem~\ref{thm:unbounded}, and of the constants in Theorem~\ref{thm:unbounded}(i).
+\item \texttt{mc\_check.cpp}: the statistical cross-check of Remark~\ref{rem:explicit}(1), which is not part
+of any proof; \texttt{run\_certify.sh} regenerates all logs of Section~\ref{sec:counter}.
+\end{itemize}
+
+\begin{thebibliography}{EP488}
+\bibitem[Be34]{Be34} A.~S.~Besicovitch, On the density of certain sequences of integers,
+\emph{Math.\ Ann.}\ \textbf{110} (1934), 336--341.
+\bibitem[Ch26]{Ch26} P.~Chojecki, \emph{Signed transport, pair--tail reduction, and low layers in an
+Erd\H{o}s density-doubling problem}, note dated 20 March 2026,
+\url{https://www.ulam.ai/research/erdos488.pdf} (linked from the discussion thread of \cite{EP488};
+accessed 5 December 2026).
+\bibitem[EP488]{EP488} T.~F.~Bloom, \emph{Erd\H{o}s Problem \#488},
+\url{https://www.erdosproblems.com/488}, accessed 5 December 2026 (including the discussion thread and the
+page of proof claims attached to the problem).
+\bibitem[Er35]{Er35} P.~Erd\H{o}s, Note on sequences of integers no one of which is divisible by any other,
+\emph{J.\ London Math.\ Soc.}\ \textbf{10} (1935), 126--128.
+\bibitem[Er61]{Er61} P.~Erd\H{o}s, Some unsolved problems, \emph{Magyar Tud.\ Akad.\ Mat.\ Kutat\'o Int.\
+K\"ozl.}\ \textbf{6} (1961), 221--254.
+\bibitem[Er66]{Er66} P.~Erd\H{o}s, Remarks on number theory.\ V.\ Extremal problems in number theory.\ II
+(in Hungarian), \emph{Mat.\ Lapok} \textbf{17} (1966), 135--155.
+\bibitem[Ew26]{Ew26} L.~Ewing, \emph{erdos-488-size-7-candidate} (candidate computer-assisted proof of
+Erd\H{o}s Problem \#488 for primitive sets with at most seven elements; prepared, according to the claim,
+with the AI system ``GPT 5.6''), \url{https://github.com/Luew2/erdos-488-size-7-candidate}; proof claim
+submitted to \cite{EP488} on 28 August 2026 (accessed 5 December 2026).
+\bibitem[Fo08]{Fo08} K.~Ford, The distribution of integers with a divisor in a given interval,
+\emph{Ann.\ of Math.}\ (2) \textbf{168} (2008), 367--433.
+\bibitem[Ge26]{Ge26} D.~Gessel, \emph{Erd\H{o}s \#488: Lean-verified finite counterexample and exact
+Formal Conjectures adapter} (files \texttt{Erdos488.lean} and \texttt{proof-note.md}),
+\url{https://gist.github.com/declangessel/d8e15e5ff1b6c7e99e3d86d7c66f1d08}; proof claim submitted to
+\cite{EP488} on 5 September 2026, \url{https://www.erdosproblems.com/forum/thread/488/proof-claims}
+(accessed 5 December 2026).
+\bibitem[Gu04]{Gu04} R.~K.~Guy, \emph{Unsolved Problems in Number Theory}, 3rd ed., Springer, 2004.
+\bibitem[HR74]{HR74} D.~Hensley and I.~Richards, Primes in intervals, \emph{Acta Arith.}\ \textbf{25}
+(1974), 375--391.
+\bibitem[HT88]{HT88} R.~R.~Hall and G.~Tenenbaum, \emph{Divisors}, Cambridge Tracts in Mathematics 90,
+Cambridge University Press, 1988.
+\bibitem[HW08]{HW08} G.~H.~Hardy and E.~M.~Wright, \emph{An Introduction to the Theory of Numbers},
+6th ed., Oxford University Press, 2008.
+\bibitem[Ma26a]{Ma26a} Malekz, \emph{Toward Erd\H{o}s Problem 488: a reduction chain for the pair-tail
+split doubling conjecture}, note dated March 2026, linked from the discussion thread of \cite{EP488}
+(accessed 5 December 2026).
+\bibitem[Ma26b]{Ma26b} Malek Z, \emph{EP-488 for split-core tripods}, note dated 30 April 2026, linked from
+the discussion thread of \cite{EP488} (accessed 5 December 2026).
+\bibitem[SR26]{SR26} shoal-rat (project curator), \emph{Beyond the Slack Barrier: Lean-Verified Bounds and
+Counterexamples for Erd\H{o}s 488}, manuscript dated 5 September 2026,
+\url{https://github.com/shoal-rat/erdos-488-lean}; proof claim submitted to \cite{EP488} on
+29 September 2026 (accessed 5 December 2026).
+\end{thebibliography}
+
+\end{document}
