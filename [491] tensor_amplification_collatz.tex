@@ -1,0 +1,728 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem*{conjecture*}{Conjecture}
+\newtheorem{problem}[theorem]{Problem}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\Pref}{\operatorname{Pref}}
+\newcommand{\cf}{\langle}
+\newcommand{\cg}{\rangle}
+\newcommand{\tens}{\boxtimes}
+
+\title[Tensor amplification of rational $3x+1$ cycles]{Tensor amplification of rational $3x+1$ cycles:\\
+the Belaga--Mignotte finiteness conjecture is false,\\
+and four of their membership conjectures collapse to Lagarias's Conjecture~P}
+
+\author{Verifiable-Mathematical-Reasoning-Corpus contribution}
+\date{December 2, 2026}
+
+\begin{document}
+
+\begin{abstract}
+For $d$ coprime to $6$ let $T_d(x)=(3x+d)/2$ for odd $x$ and $T_d(x)=x/2$ for even $x$.
+A positive integer $n$ coprime to $6$ is a \emph{member number} if it lies on a $T_d$-cycle all of whose
+elements are coprime to $d$ (a primitive cycle). In 2000 Belaga and Mignotte formulated a series of
+conjectures on primitive cycles; their Conjecture~30 asserts that for every oddlength $k$ and every member
+number $n$ there are only finitely many \emph{irreducible} memberships of oddlength $k$ (irreducible meaning:
+not obtained from a smaller one by enlarging the last exponent, the replication mechanism of Lagarias).
+We prove that Conjecture~30 is false, in the strongest possible sense.
+
+The method rests on two principles. (i) A \emph{tensor renormalization identity}: if $u$ is a parity
+configuration with $k$ odd steps and numerator $A(u)$, then substituting $u$ into every odd step of a
+configuration $w$ of the $3^k y+1$ map multiplies numerators,
+$A(u\tens w)=A(u)\,A_{3^k}(w)$, and preserves the Collatz denominator; equivalently, a block of $k$ odd
+$3x+1$ steps, rescaled by $A(u)$, \emph{is} one odd step of the $3^k y+1$ map.
+(ii) A \emph{Frobenius protection lemma}: if the order of $2^{\ell}3^{-k}$ modulo $p$ does not divide $r$,
+the $r$-fold amplification cannot create cancellation at $p$; exact $q$-adic valuation bookkeeping handles
+the remaining primes.
+Together they show: every primitive membership $\cf n,d\cg$ of oddlength $k$ generates infinitely many
+irreducible memberships of oddlength $rk$ for every prime $r>n$. Hence, for each $n$, Conjecture~30 holds
+at $n$ \emph{if and only if $n$ lies on no primitive cycle}; it fails at $n=1$ for every $k\ge 2$
+(explicitly: $\cf a,\dots,a,a+\ord_{\Psi}(2)\cg$ with $\Psi=(2^{ak}-3^k)/(2^a-3)$), at every $n=2^s+3$,
+and, by a certified computation, at every $n\le 10^6$ coprime to $6$.
+As a corollary, Belaga--Mignotte's Conjectures~19, 20, 28, 29 are mutually equivalent and equivalent to
+Lagarias's 1990 Conjecture~P, and each is equivalent to the \emph{failure} of their Conjecture~30 at every $n$;
+so their 2000 conjecture list is internally inconsistent.
+
+We also record what the method does \emph{not} give: it never changes a member number, so Lagarias's
+Conjecture~P itself (every $n\equiv\pm1\pmod 6$ is a member number) remains open; we isolate the
+precise ``cofactor-order'' obstruction, give explicit infinite families, a product-closure theorem, and a
+certified verification of Conjecture~P for all $n\le 10^6$. Nothing here bears on the $3x+1$ conjecture itself.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{Provenance.} Developed with the assistance of a large language model (Claude) for the
+Verifiable-Mathematical-Reasoning-Corpus. In the corpus convention, \emph{verifiable} means that every
+quantitative claim is recomputed by an accompanying script (Section~\ref{sec:verify}, Appendix~\ref{app:code});
+the proofs themselves are complete and do not depend on computation except where explicitly stated
+(Theorem~\ref{thm:verifyP} and the clause ``$n\le 10^6$'' of Corollary~\ref{cor:main}). No formal (Lean/Coq)
+artifact is included. This is a research draft, not a peer-reviewed publication.
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+%======================================================================
+
+\subsection{Background}
+Let $\cD=\{n\ge 1:\gcd(n,6)=1\}$. For $d\in\cD$ the $3x+d$ map is
+\[
+T_d(x)=\begin{cases}(3x+d)/2,& x\equiv 1\pmod 2,\\ x/2,& x\equiv 0\pmod 2,\end{cases}
+\]
+so $T_1$ is the classical $3x+1$ (Collatz) map. Clearing denominators identifies the rational cycles of $T_1$
+on $\Z_{(2)}$ with the integer cycles of the maps $T_d$ \cite{Lag90}. Lagarias called a $T_d$-cycle
+\emph{primitive} if its elements are coprime to $d$; every rational cycle of $T_1$ with reduced denominator $d$
+corresponds to exactly one primitive $T_d$-cycle \cite[\S3]{Lag90}. Following Belaga and Mignotte \cite{BM00},
+a pair $\cf n,d\cg\in\cD^2$ is a (primitive) \emph{membership} if $n$ lies on a primitive $T_d$-cycle of positive
+integers; $n$ is then called a \emph{member number} and $d$ a \emph{shift number}. The \emph{oddlength} of the
+cycle is its number of odd elements.
+
+\subsection{The conjectures}
+Lagarias \cite[p.~45]{Lag90} stated:
+
+\begin{conjecture*}[Lagarias 1990, ``Conjecture P'']
+\emph{Every positive $n_0\equiv\pm1\pmod 6$ is in a primitive cycle of infinitely many $T_k$ with $k>0$ and
+$k\equiv\pm1\pmod 6$.}
+\end{conjecture*}
+
+\noindent He proved (\cite[Thm.~3.4]{Lag90}) that it suffices to find \emph{one} such $T_k$ for each $n_0$,
+and noted that this holds for $n_0=1$ and $5$. Belaga and Mignotte \cite[\S5, p.~17]{BM00} restated it as
+their Conjecture~19 (existence of one primitive cycle meeting $n$) and Conjecture~20 (infinitely many), and in
+\cite[\S8]{BM00} as the Diophantine Conjecture~25. The 2021 survey \cite{PF21} still lists Conjecture~P as open.
+To study the multiplicity of memberships, Belaga and Mignotte introduced \emph{irreducible} memberships
+(Definition~\ref{def:irr} below, \cite[Def.~11.3, pp.~52--53]{BM00}) and conjectured:
+
+\begin{conjecture*}[Belaga--Mignotte 2000, Conjecture 28, p.~54]
+\emph{For any $n\in\cD$, there exists an infinite number of irreducible memberships $\cf n,d\cg$.}
+\end{conjecture*}
+\begin{conjecture*}[Belaga--Mignotte 2000, Conjecture 29, p.~54]
+\emph{For any $n\in\cD$, there exists an infinite number of strongly irreducible memberships $\cf n,d\cg$.}
+\end{conjecture*}
+\begin{conjecture*}[Belaga--Mignotte 2000, Conjecture 30, p.~56]
+\emph{For any $k\ge1$ and any $n\in\cD$, the set $I^k(n)\subset M^{(k)}\cf n)$ of irreducible memberships is finite.}
+\end{conjecture*}
+
+\noindent Their motivation for Conjecture~30 was that the only known source of infinitely many
+memberships of a fixed oddlength is Lagarias's replication (enlarging the last exponent by multiples of an
+order; \cite[Lemma~11.1]{BM00}, \cite[Thm.~3.4]{Lag90}), which irreducibility factors out, together with
+experimental data for shift numbers $d\le 19999$ \cite[Exp.~Evidence 11.6]{BM00}.
+
+\subsection{Main results}
+Write $S\subset\cD$ for the set of member numbers. Conjecture~P is the statement $S=\cD$.
+
+\begin{theorem}[Conjecture 30 is false]\label{thm:A}
+For every $k\ge 2$ the set $I^k(1)$ is infinite. Explicitly, for $a\ge1$ put
+$\Psi_{k,a}=(2^{ak}-3^k)/(2^a-3)$ and $c_a=\ord_{\Psi_{k,a}}(2)$; then
+$\cf a,\dots,a,a+c_a\cg\in\N^k$ is an irreducible Collatz configuration with member number $1$, and these
+configurations are pairwise distinct. (For $k=1$, $I^1(1)$ is a single element.)
+\end{theorem}
+
+\begin{theorem}[Protected amplification]\label{thm:B}
+Let $\cf n,d\cg$ be a primitive membership of oddlength $k$. Then for every prime $r>n$ (more generally, for every
+$r\ge2$ satisfying \textup{(R1)--(R2)} of Theorem~\ref{thm:amp}) the set $I^{rk}(n)$ is infinite.
+\end{theorem}
+
+\begin{theorem}[Collapse]\label{thm:C}
+For $n\in\cD$ the following are equivalent:
+\textup{(a)} $n\in S$;
+\textup{(b)} $I^k(n)$ is infinite for some $k$;
+\textup{(c)} $I^k(n)$ is infinite for infinitely many $k$;
+\textup{(d)} $n$ has infinitely many irreducible memberships;
+\textup{(e)} $n$ has infinitely many strongly irreducible memberships;
+\textup{(f)} Conjecture~30 fails at $n$.
+Consequently Conjecture~P and Conjectures~19, 20, 28 and~29 of \cite{BM00} are mutually equivalent, and each
+of them is equivalent to ``Conjecture~30 fails at every $n\in\cD$''. In particular Conjecture~19 and
+Conjecture~30 of \cite{BM00} are incompatible at every single $n\in\cD$. (The equivalence of P, 19, 20 and
+of the Diophantine form 25 rests on Lagarias's replication \cite[Thm.~3.4]{Lag90} and was known; the
+equivalence with 28 and 29 and the incompatibility with 30 are new.)
+\end{theorem}
+
+\begin{corollary}\label{cor:main}
+Conjecture~30 fails at $n=1$ (for every $k\ge 2$), at every $n=2^s+3$ $(s\ge1)$, at every exact
+staircase number admitting a coprime denominator (Definition~\ref{def:exact}), and at every $n\in\cD$ with
+$n\le 10^6$ (the last clause using the certified computation of Theorem~\ref{thm:verifyP}).
+\end{corollary}
+
+The engine behind Theorems~\ref{thm:B}--\ref{thm:C} is the following identity, proved in Section~\ref{sec:tensor}.
+
+\begin{theorem}[Tensor renormalization]\label{thm:D}
+Let $u=\cf u_1,\dots,u_k\cg\in\N^k$, $s=u_1+\dots+u_{k-1}$, and $w=\cf w_1,\dots,w_r\cg\in\N^r$ with all $w_j>s$.
+For the substituted configuration $u\tens w\in\N^{rk}$ (Definition~\ref{def:tensor}),
+\[
+A(u\tens w)=A(u)\,A_{3^k}(w),\qquad B(u\tens w)=B_{3^k}(w)=2^{|w|}-3^{kr},
+\]
+where $A_{3^k}(w)=\sum_{j=1}^{r}3^{k(r-j)}2^{w_1+\dots+w_{j-1}}$ is the numerator of the $3^k y+1$ configuration $w$.
+\end{theorem}
+
+\subsection{The programme: new problem $\to$ new method $\to$ known problem}
+\begin{problem}[Amplification problem]\label{prob:amp}
+Given a primitive membership $\cf n,d\cg$ of oddlength $k$ and an integer $r\ge2$, is the set of irreducible
+memberships of $n$ of oddlength $rk$ infinite? More generally: how do rational periodic points of the
+$3x+1$ map whose parity pattern is a block substitution relate to periodic points of the $3^k y+1$ map?
+\end{problem}
+The method (Theorem~\ref{thm:D} plus the protection argument of Theorem~\ref{thm:amp}) answers
+Problem~\ref{prob:amp} affirmatively under explicit arithmetic conditions on $r$ that hold for every prime $r>n$.
+Applied to the literature, it refutes Conjecture~30 and collapses Conjectures 19, 20, 28, 29 and~P
+to a single statement (Theorem~\ref{thm:C}).
+
+\subsection{What is not claimed}
+We do \emph{not} prove the $3x+1$ conjecture, and nothing in this paper bears on it (for $d=1$ every
+amplified cycle has shift number $\ne1$). We do \emph{not} prove Lagarias's Conjecture~P: our amplification
+preserves member numbers and can only multiply them by numerators of $3^k y+1$ cycles
+(Section~\ref{sec:P}). The refuted Conjecture~30 is a relatively specialized conjecture from a
+technical report, and the counterexample at $n=1$ is elementary; the substance lies in the uniform statement
+(Theorems~\ref{thm:B}--\ref{thm:C}). An honest audit against the six success criteria requested for this project
+is given in Section~\ref{sec:audit}.
+
+%======================================================================
+\section{Configurations, memberships, irreducibility}\label{sec:prelim}
+%======================================================================
+
+\begin{definition}[Belaga--Mignotte {\cite[Def.~7.1]{BM00}}]\label{def:config}
+For $P=\cf p_1,\dots,p_k\cg\in\N^k$ (entries $\ge1$) let $|P|=p_1+\dots+p_k$,
+\[
+A(P)=\sum_{i=1}^{k}3^{k-i}\,2^{p_1+\dots+p_{i-1}},\qquad B(P)=2^{|P|}-3^k,\qquad H(P)=\gcd(A(P),B(P)),
+\]
+and, when $B(P)>0$, $f(P)=A(P)/H(P)$ and $g(P)=B(P)/H(P)$. Let $\sigma$ be the cyclic shift,
+$\sigma\cf p_1,\dots,p_k\cg=\cf p_2,\dots,p_k,p_1\cg$. $P$ is \emph{aperiodic} if $\sigma^jP\neq P$ for $0<j<k$. A \emph{Collatz configuration} (of oddlength $k$ and
+length $|P|$) is an aperiodic $P$ with $B(P)>0$. We write $\Pi^{(k)}\cf n)$ for the set of Collatz
+$k$-configurations with $f(P)=n$, and $\Pi\cf n)=\bigcup_k\Pi^{(k)}\cf n)$.
+\end{definition}
+
+Note that $A(P)$ does not depend on the last entry $p_k$, that $A(P)$ is odd (only the term $i=1$ is odd) and
+that $A(P)\equiv 2^{p_1+\dots+p_{k-1}}\not\equiv0\pmod 3$; $B(P)$ is odd and prime to $3$.
+
+\begin{lemma}[Configurations $\leftrightarrow$ memberships; cf. {\cite[Thm.~2.1]{Lag90}}, {\cite[Thms.~8.1, 8.3]{BM00}}]\label{lem:corr}
+Let $P\in\N^k$ with $B=B(P)>0$, $H=H(P)$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $3A(P)+B=2^{p_1}A(\sigma P)$.
+\item $\gcd(A(\sigma^jP),B)=H$ for all $j$.
+\item Put $d=B/H$ and $m_j=A(\sigma^jP)/H$. Each $m_j$ is a positive integer, odd, prime to $3$ and to $d$, and
+$3m_j+d=2^{p_{j+1}}m_{j+1}$ (indices mod $k$). Hence $T_d^{\,p_{j+1}}(m_j)=m_{j+1}$, the intermediate iterates being
+even, and $m_0=f(P)$ lies on a primitive $T_d$-cycle with odd elements $m_0,\dots,m_{k-1}$ in this order.
+\item If $P$ is aperiodic, the $m_j$ are pairwise distinct; thus $\cf f(P),g(P)\cg$ is a primitive membership of
+oddlength $k$ whose exponent sequence, read from $f(P)$, is $P$.
+\item Conversely, if $\cf n,d\cg$ is a primitive membership of oddlength $k$ and $P$ is its exponent sequence read
+from $n$ (i.e.\ $3m_j+d=2^{p_{j+1}}m_{j+1}$, $m_0=n$), then $P$ is a Collatz configuration and $f(P)=n$, $g(P)=d$.
+\end{enumerate}
+In particular $P\mapsto\cf f(P),g(P)\cg$ is a bijection from Collatz configurations onto memberships, preserving
+oddlength.
+\end{lemma}
+
+\begin{proof}
+(i) The term $i=1$ of $3A(P)$ is $3^k$, which cancels against $B$; hence
+\[
+3A(P)+B=\sum_{i=2}^{k}3^{k-i+1}2^{p_1+\dots+p_{i-1}}+2^{p_1+\dots+p_k}
+=2^{p_1}\Big(\sum_{i'=1}^{k-1}3^{k-i'}2^{p_2+\dots+p_{i'}}+2^{p_2+\dots+p_k}\Big)=2^{p_1}A(\sigma P).
+\]
+
+(ii) By (i), $H\mid 2^{p_1}A(\sigma P)$, and $H$ is odd, so $H\mid A(\sigma P)$; conversely
+$\gcd(A(\sigma P),B)$ divides $3A(P)$ and is prime to $3$, hence divides $A(P)$. So
+$\gcd(A(\sigma P),B)=\gcd(A(P),B)$; iterate.
+
+(iii) Divide (i) (applied to $\sigma^jP$) by $H$ to get $3m_j+d=2^{p_{j+1}}m_{j+1}$. Since $m_{j+1}$ is odd, the
+numbers $(3m_j+d)/2^t$ with $1\le t<p_{j+1}$ are even, so $T_d$ maps $m_j$ to $(3m_j+d)/2$ and then halves until it
+reaches $m_{j+1}$ after exactly $p_{j+1}$ steps. Coprimality with $d$ is (ii).
+
+(iv) The pair $(m_{t},p_{t+1})$ determines $(m_{t+1},p_{t+2})$ through $T_d$. If $m_i=m_j$ with $0\le i<j<k$, the
+$k$-periodic sequence $(p_t)$ would also be $(j-i)$-periodic, hence $\gcd(k,j-i)$-periodic, contradicting
+aperiodicity.
+
+(v) By induction, $2^{p_1+\dots+p_j}m_j=3^jm_0+d\sum_{i=1}^{j}3^{j-i}2^{p_1+\dots+p_{i-1}}$; at $j=k$ this is
+$m_0B(P)=d\,A(P)$, whence $B(P)>0$. Write $A(P)=Ha'$, $B(P)=Hb'$ with $\gcd(a',b')=1$; then $m_0b'=da'$ gives
+$a'\mid m_0$, $b'\mid d$, $m_0=a't$, $d=b't$, and $t\mid\gcd(m_0,d)=1$. So $m_0=f(P)$, $d=g(P)$. If
+$\sigma^gP=P$ with $0<g<k$ then, by (iii) and (ii), $m_g=A(\sigma^gP)/H=m_0$, contradicting oddlength $k$.
+\end{proof}
+
+\begin{definition}[Irreducibility, {\cite[Def.~11.3]{BM00}}]\label{def:irr}
+A configuration $P=\cf p_1,\dots,p_k\cg\in\Pi^{(k)}\cf n)$ is \emph{irreducible} if for every $p\in\N$ with
+$p<p_k$ the tuple $\cf p_1,\dots,p_{k-1},p\cg$ is either not a Collatz configuration or does not belong to
+$\Pi^{(k)}\cf n)$. It is \emph{strongly irreducible} if it is minimal in $\Pi^{(k)}\cf n)$ for the alphabetical
+order. $I^k(n)$ and $S^k(n)$ denote the corresponding sets of memberships, $I(n)=\bigcup_kI^k(n)$,
+$S(n)=\bigcup_kS^k(n)$.
+\end{definition}
+
+\begin{lemma}[Prefix lemma]\label{lem:prefix}
+For $k\ge1$ and $n\in\cD$ let $\Pref^k(n)=\{(p_1,\dots,p_{k-1})\in\N^{k-1}:\exists p\in\N,\ \cf p_1,\dots,p_{k-1},p\cg\in\Pi^{(k)}\cf n)\}$.
+Then $P\mapsto(p_1,\dots,p_{k-1})$ is a bijection from the irreducible elements of $\Pi^{(k)}\cf n)$ onto
+$\Pref^k(n)$. Hence $\#I^k(n)=\#\Pref^k(n)$. Moreover $\#S^k(n)=1$ if $\Pi^{(k)}\cf n)\ne\emptyset$ and $0$ otherwise.
+\end{lemma}
+\begin{proof}
+For $\pi\in\Pref^k(n)$ let $p^*=\min\{p:\cf\pi,p\cg\in\Pi^{(k)}\cf n)\}$; then $\cf\pi,p^*\cg$ is irreducible by
+definition, and any other $\cf\pi,p\cg\in\Pi^{(k)}\cf n)$ with $p>p^*$ is not (witness $p^*$). The last claim:
+the alphabetical order on $\N^k$ is a well-order, so a nonempty $\Pi^{(k)}\cf n)$ has exactly one minimum.
+By Lemma~\ref{lem:corr} configurations and memberships correspond bijectively.
+\end{proof}
+
+\begin{definition}\label{def:exact}
+A membership with configuration $u$ is \emph{exact} if $H(u)=1$ (then $n=A(u)$ is a ``staircase number''
+$\sum_i3^{k-i}2^{u_1+\dots+u_{i-1}}$ and $d=B(u)$). For a prefix $\pi=(p_1,\dots,p_{k-1})$ the staircase number
+$n=A(\pi,\ast)$ (independent of the last entry) \emph{admits a coprime denominator} if $\gcd(n,2^{\ell}-3^k)=1$
+for some $\ell>p_1+\dots+p_{k-1}$ with $2^\ell>3^k$. Then $u=\cf\pi,\ell-(p_1+\dots+p_{k-1})\cg$ is an exact
+Collatz configuration: $H(u)=1$ forces aperiodicity, because for a periodic tuple $v^m$ ($m\ge2$) both
+$A(v^m)=A(v)\,\Phi$ and $B(v^m)=B(v)\,\Phi$ are divisible by $\Phi=B(v^m)/B(v)=\sum_{i<m}2^{i|v|}3^{(m-1-i)k/m}>1$.
+\end{definition}
+
+%======================================================================
+\section{The tensor renormalization identity}\label{sec:tensor}
+%======================================================================
+
+\begin{definition}[Block substitution]\label{def:tensor}
+Let $u=\cf u_1,\dots,u_k\cg\in\N^k$, $s=u_1+\dots+u_{k-1}$ ($s=0$ if $k=1$), and $w=\cf w_1,\dots,w_r\cg\in\N^r$
+with $w_j>s$ for all $j$. Define
+\[
+u\tens w=\cf u_1,\dots,u_{k-1},\,w_1-s,\ u_1,\dots,u_{k-1},\,w_2-s,\ \dots,\ u_1,\dots,u_{k-1},\,w_r-s\cg\in\N^{rk}.
+\]
+Thus $u\tens w$ consists of $r$ copies of the odd-step pattern of $u$, the $j$-th copy occupying a window of
+length $w_j$. For the ``$3^k y+1$ map'' we use $A_{3^k}(w)=\sum_{j=1}^r(3^k)^{r-j}2^{w_1+\dots+w_{j-1}}$ and
+$B_{3^k}(w)=2^{|w|}-(3^k)^r$.
+\end{definition}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}]
+Put $W_{j}=w_1+\dots+w_{j}$ ($W_0=0$). In $u\tens w$ the $j$-th copy starts after $W_{j-1}$ halvings, and inside
+it the partial sums preceding its $i$-th odd step are $W_{j-1}+(u_1+\dots+u_{i-1})$, $1\le i\le k$ (the window
+length is $s+(w_j-s)=w_j$). The global index of that odd step is $(j-1)k+i$, so its weight in $A$ is
+$3^{rk-(j-1)k-i}=3^{k(r-j)}\cdot3^{k-i}$. Therefore
+\[
+A(u\tens w)=\sum_{j=1}^{r}\sum_{i=1}^{k}3^{k(r-j)}2^{W_{j-1}}\cdot3^{k-i}2^{u_1+\dots+u_{i-1}}
+=A_{3^k}(w)\,A(u),
+\]
+and $|u\tens w|=\sum_jw_j=|w|$ gives $B(u\tens w)=2^{|w|}-3^{kr}=B_{3^k}(w)$.
+\end{proof}
+
+\begin{remark}[Dynamical meaning: renormalization]\label{rem:renorm}
+On $\Q_{(2)}$, executing the odd-step pattern of $u$ inside a window of length $L$ is the affine map
+$x\mapsto(3^kx+A(u))/2^L$ (for inputs with that parity pattern). Under the rescaling $x=A(u)\,y$ it becomes
+$y\mapsto(3^ky+1)/2^L$: one odd step of the $3^k y+1$ map followed by $L-1$ halvings. Hence the periodic point of
+$u\tens w$ is $A(u)$ times the periodic point of the $3^k y+1$ map with pattern $w$:
+\[
+\frac{A(u\tens w)}{B(u\tens w)}=A(u)\cdot\frac{A_{3^k}(w)}{B_{3^k}(w)}.
+\]
+Thus block substitution transports rational cycles between the $3x+1$ map and the $3^k y+1$ maps (and, by
+clearing denominators, between $3x+d$ and $3^k y+e$ maps). We are not aware of this transport being used
+before to construct primitive cycles; cf.\ Section~\ref{sec:audit}.
+\end{remark}
+
+\begin{corollary}[gcd under substitution]\label{cor:gcdtens}
+$H(u\tens w)=\gcd\big(A(u)A_{3^k}(w),\,B_{3^k}(w)\big)$; in particular if $H(u)=1$ and
+$A_{3^k}(w)/B_{3^k}(w)=m/e$ in lowest terms with $\gcd(A(u),e)=1$, then $f(u\tens w)=A(u)\,m$ (provided
+$u\tens w$ is aperiodic and $B_{3^k}(w)>0$).
+\end{corollary}
+\begin{proof}
+With $G=\gcd(A_{3^k}(w),B_{3^k}(w))$ we have $A(u\tens w)=A(u)mG$, $B(u\tens w)=eG$, and
+$\gcd(A(u)mG,eG)=G\gcd(A(u)m,e)=G$.
+\end{proof}
+
+%======================================================================
+\section{Protected amplification}\label{sec:amp}
+%======================================================================
+
+\begin{theorem}[Protected amplification, precise form]\label{thm:amp}
+Let $\cf n,d\cg$ be a primitive membership of oddlength $k$ with configuration $u$ (Lemma~\ref{lem:corr}); put
+$\ell=|u|$, $s=u_1+\dots+u_{k-1}$, $H=H(u)$, so $A(u)=nH$ and $B(u)=2^\ell-3^k=dH$. Let $r\ge2$ satisfy
+\begin{enumerate}[label=\textup{(R\arabic*)}]
+\item for every prime $p\mid n$ with $p\nmid H$: the multiplicative order of $\theta_p:=2^{\ell}3^{-k}\bmod p$
+does not divide $r$ (this order is $>1$, since $p\nmid B(u)$);
+\item for every prime $p$ dividing both $n$ and $H$: $p\nmid r$.
+\end{enumerate}
+\textup{(Both hold whenever $\gcd\big(r,\prod_{p\mid n}p(p-1)\big)=1$, in particular for every prime $r>n$.)}
+Let $M=n\prod_{q\mid H}q^{v_q(B(u))+1}$ and $O=\ord_M(2)$ ($O=1$ if $M=1$). Then for every integer $L$ with
+\[
+L\equiv\ell\pmod O,\qquad L>s,\qquad 2^L>3^k,
+\]
+there is $c\ge1$ such that $P_L:=u\tens\cf L,\dots,L,L+c\cg$ ($r$ entries) is a Collatz configuration of
+oddlength $rk$ with $f(P_L)=n$. The prefixes $(P_L)_{1..rk-1}$ are pairwise distinct for distinct $L$, so
+$\#\Pref^{rk}(n)=\#I^{rk}(n)=\infty$.
+\end{theorem}
+
+\begin{proof}
+Fix such an $L$ and write $X=2^L$, $Y=3^k$, $\Psi=(X^r-Y^r)/(X-Y)=\sum_{j=0}^{r-1}X^jY^{r-1-j}$, a positive
+integer prime to $6$. Choose $c_0=\lcm\big(\ord_\Psi(2),\ \ord_M(2),\ \ord_{q^{v_q(H)+v_q(\Psi)+1}}(2)\ (q\mid H)\big)$
+and $c=c_0t$ with $t\ge1$ so large that $c>s$. Then
+\begin{enumerate}[label=(C\arabic*)]
+\item $\Psi\mid 2^c-1$;\quad (C2) $M\mid 2^c-1$;\quad (C3) $v_q(2^c-1)\ge v_q(H)+v_q(\Psi)+1$ for every prime $q\mid H$.
+\end{enumerate}
+Let $w=\cf L,\dots,L,L+c\cg$ and $P=u\tens w$ (legitimate since $L>s$). By Theorem~\ref{thm:D},
+$A(P)=A(u)A_{3^k}(w)=nH\Psi$ (the last entry of $w$ does not enter $A_{3^k}$), $|P|=rL+c$ and
+\begin{equation}\label{eq:keyB}
+B(P)=2^cX^r-Y^r=X^r(2^c-1)+(X-Y)\Psi .
+\end{equation}
+Since $L\equiv\ell\pmod{\ord_M(2)}$ we have $2^L\equiv2^\ell\pmod M$, hence
+\begin{equation}\label{eq:XY}
+X-Y\equiv B(u)\pmod M .
+\end{equation}
+We show $v_p(\gcd(A(P),B(P)))=v_p(H\Psi)$ for every prime $p$, i.e.\ $H(P)=H\Psi$ and $f(P)=n$.
+
+\emph{Case 1: $p\nmid nH$.} Then $v_p(A(P))=v_p(\Psi)$. If $p\mid\Psi$, then by (C1) and \eqref{eq:keyB}
+$v_p(B(P))\ge v_p(\Psi)$; so $v_p(\gcd)=v_p(\Psi)=v_p(H\Psi)$. If $p\nmid\Psi$ both sides are $0$.
+
+\emph{Case 2: $p\mid H$, $p\nmid n$.} Then $v_p(A(P))=v_p(H)+v_p(\Psi)$. As $p^{v_p(B(u))+1}\mid M$,
+\eqref{eq:XY} gives $v_p(X-Y)=v_p(B(u))\ge v_p(H)$, so $v_p((X-Y)\Psi)\ge v_p(H)+v_p(\Psi)$; by (C3) the other
+summand of \eqref{eq:keyB} has larger valuation. Hence $v_p(B(P))\ge v_p(H)+v_p(\Psi)$ and
+$v_p(\gcd)=v_p(H\Psi)$.
+
+\emph{Case 3: $p\mid n$, $p\nmid H$ (protection).} Since $p\mid A(u)$ and $p\nmid H=\gcd(A(u),B(u))$, $p\nmid B(u)$;
+by \eqref{eq:XY}, $X\not\equiv Y\pmod p$, and $XY^{-1}\equiv\theta_p\pmod p$. If $p\mid\Psi$, then
+$X^r\equiv Y^r$, i.e.\ $\theta_p^r\equiv1\pmod p$, so $\ord_p(\theta_p)\mid r$, contradicting (R1). Thus
+$p\nmid\Psi$ and $v_p(H\Psi)=0$. By (C2), $p\mid2^c-1$, so \eqref{eq:keyB} gives
+$B(P)\equiv(X-Y)\Psi\not\equiv0\pmod p$. Hence $v_p(\gcd)=0$.
+
+\emph{Case 4: $p\mid n$, $p\mid H$.} Here $v_p(A(u))=v_p(n)+v_p(H)>v_p(H)=\min(v_p(A(u)),v_p(B(u)))$, so
+$v_p(B(u))=v_p(H)\ge1$. By \eqref{eq:XY} (modulo $p^{v_p(B(u))+1}$), $v_p(X-Y)=v_p(H)$; in particular
+$X\equiv Y\pmod p$ and $\Psi\equiv rY^{r-1}\not\equiv0\pmod p$ by (R2). So $v_p(\Psi)=0$,
+$v_p((X-Y)\Psi)=v_p(H)$, and by (C3) $v_p(X^r(2^c-1))\ge v_p(H)+1$; thus $v_p(B(P))=v_p(H)$ exactly, while
+$v_p(A(P))=v_p(n)+v_p(H)>v_p(H)$. Hence $v_p(\gcd)=v_p(H)=v_p(H\Psi)$.
+
+So $H(P)=H\Psi$ and $f(P)=nH\Psi/(H\Psi)=n$. Next, $B(P)>0$ because $X>Y$. The entries of $P$ are
+$u_1,\dots,u_{k-1}\ (\le s)$, $L-s$, and the last entry $L+c-s$; since $c>s$ and $L>s$,
+$L+c-s>\max(s,L-s)$, so the last entry is the unique maximum and $P$ is aperiodic. Thus $P\in\Pi^{(rk)}\cf n)$.
+The $k$-th entry of the prefix of $P_L$ is $L-s$, so distinct $L$ give distinct prefixes, and the admissible $L$
+form an infinite set. Lemma~\ref{lem:prefix} finishes the proof.
+
+Finally, if $\gcd(r,p(p-1))=1$ for all $p\mid n$, then (R2) is clear and (R1) holds because $\ord_p(\theta_p)$
+divides $p-1$ and exceeds $1$; a prime $r>n$ satisfies this.
+\end{proof}
+
+\begin{remark}[On the hypotheses]\label{rem:hyp}
+(1) Case~3 is the only place where cancellation could destroy the member number: a prime $p\mid n$ with
+$\theta_p^r\equiv1\not\equiv\theta_p$ would divide $\Psi$, and then $f(P)$ would lose the factor $p$. Thus
+(R1) is exactly the non-cancellation condition, and it cannot be dropped in general: for $r=2$ the method
+works iff $\theta_p\not\equiv-1\pmod p$ for all such $p$. For $n=13$, $u=\cf1,1,2,2,1,1,3,3\cg$ ($d=11$) one has
+$\theta_{13}\equiv-1$, so $r=2$ is excluded while $r=3$ is admissible although $\gcd(3,12)\ne1$
+(Example~\ref{ex:13}).
+(2) The integer $c$ is typically huge ($c\ge\ord_\Psi(2)>\log_2\Psi\ge(r-1)L$, since $\Psi\ge X^{r-1}$), and
+$g(P_L)=B(P_L)/(H\Psi)>(2^{c}X^r-Y^r)/(HX^r)>(2^{c}-1)/H$ because $\Psi<X^r$ when $X>Y$; this is why no finite search
+of the kind in \cite{BM00} could detect the phenomenon (Remark~\ref{rem:data}).
+\end{remark}
+
+%======================================================================
+\section{The Belaga--Mignotte finiteness conjecture is false}\label{sec:disproof}
+%======================================================================
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Let $k\ge2$, $a\ge1$, $\Psi=\Psi_{k,a}=\sum_{i=0}^{k-1}3^{k-1-i}2^{ai}$ (so $\Psi\ge3+2=5$, odd, prime to $3$)
+and $c=\ord_\Psi(2)$. For $P=\cf a,\dots,a,a+c\cg$ we have $A(P)=\Psi$ and, as $(2^a-3)\Psi=2^{ak}-3^k$,
+\[
+B(P)=2^{ak+c}-3^k=2^c(2^a-3)\Psi+3^k(2^c-1)\equiv0\pmod\Psi .
+\]
+Hence $H(P)=\Psi$ and $f(P)=1$. $B(P)>0$: $2^c>\Psi\ge3^{k-1}$ and $2^{ak}\ge2^k\ge3$ give $2^{ak+c}>3^k$.
+$P$ is aperiodic since $c\ge1$ makes the last entry the unique maximum. For irreducibility let
+$1\le q<a+c$ with $f(\cf a,\dots,a,q\cg)=1$, i.e.\ $\Psi\mid2^{(k-1)a+q}-3^k$. Modulo $\Psi$,
+$3^k\equiv2^{ak}$, so $2^q\equiv2^a\pmod\Psi$, i.e.\ $q\equiv a\pmod c$. Since $2^c>\Psi>2^{a(k-1)}\ge2^a$ we
+have $c>a$, so the only such $q$ in $[1,a+c)$ is $q=a$, giving the periodic tuple $\cf a,\dots,a\cg$, which
+is not a Collatz configuration. So $P$ is irreducible. Distinct $a$ give distinct prefixes
+$(a,\dots,a)$, so $\#I^k(1)=\infty$. For $k=1$: $A=1$ forces $n=1$ and $\cf p\cg$ is a configuration iff
+$p\ge2$; all have member $1$, and the irreducible one is $\cf2\cg$ (the cycle $\{1,2\}$ of $T_1$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+Immediate from Theorem~\ref{thm:amp}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}]
+(a)$\Rightarrow$(c): by Theorem~\ref{thm:amp} with $r$ ranging over the primes $>n$ (oddlengths $rk$).
+(c)$\Rightarrow$(b)$\Rightarrow$(d) are trivial, and (d)$\Rightarrow$(a) since an irreducible membership is a
+membership. (a)$\Rightarrow$(e): $\Pi^{(rk)}\cf n)\ne\emptyset$ for infinitely many $rk$, and by
+Lemma~\ref{lem:prefix} each such oddlength contributes exactly one strongly irreducible membership;
+(e)$\Rightarrow$(a) is trivial. Finally (f) is the negation of ``$I^k(n)$ finite for all $k$'', i.e.\ (b).
+For the consequences: Conjecture~P, 19, 20, 28, 29 assert respectively $S=\cD$ (Lagarias's reduction
+\cite[Thm.~3.4]{Lag90}), (a) for all $n$, ``infinitely many memberships'' for all $n$ (equivalent to (a) since
+$I(n)$ is a subset of the memberships), (d) for all $n$, (e) for all $n$; all are therefore equivalent to
+``(f) for all $n$''. Conjecture~30 is ``not (f)'' for all $n$; it contradicts Conjecture~19 at every $n$.
+\end{proof}
+
+\begin{proposition}[An explicit infinite family of exact members]\label{prop:2s3}
+For every $s\ge1$, $n=2^s+3$ is an exact member number: for $s\ge2$ take $u=\cf s,s+1\cg$, for $s=1$ take
+$u=\cf1,3\cg$; then $H(u)=1$, $f(u)=2^s+3$, $g(u)=2^{2s+1}-9$ (resp.\ $7$).
+\end{proposition}
+\begin{proof}
+$A(u)=3+2^s$. Modulo $2^s+3$ we have $2^{s+j}-9\equiv-3(2^j+3)$, so
+$\gcd(2^s+3,2^{s+j}-9)=\gcd(2^s+3,2^j+3)$; for $j=s+1$ any common divisor divides
+$2(2^s+3)-(2^{s+1}+3)=3$, hence is $1$. For $s=1$: $\gcd(5,2^4-9)=1$. Positivity and aperiodicity are clear.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:main}]
+Theorem~\ref{thm:A}, Proposition~\ref{prop:2s3} with Theorem~\ref{thm:C}, Definition~\ref{def:exact} with
+Theorem~\ref{thm:C}, and Theorem~\ref{thm:verifyP} with Theorem~\ref{thm:C}.
+\end{proof}
+
+\begin{example}[$n=1$, $k=2$]\label{ex:n1}
+Table~\ref{tab:n1} lists the irreducible configurations $\cf a,a+m_a\cg$, $m_a=\ord_{2^a+3}(2)$, of
+Theorem~\ref{thm:A} ($\Psi_{2,a}=2^a+3$) with their shift numbers $d=(2^{2a+m_a}-9)/(2^a+3)$. Each was
+confirmed by direct iteration of $T_d$ from $1$ when $d$ is small, and by exact modular gcd otherwise.
+\end{example}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{rrrcl}
+\toprule
+$a$ & $2^a+3$ & $m_a$ & configuration & shift number $d$\\
+\midrule
+1 & 5 & 4 & $\cf1,5\cg$ & 11\\
+2 & 7 & 3 & $\cf2,5\cg$ & 17\\
+3 & 11 & 10 & $\cf3,13\cg$ & 5957\\
+4 & 19 & 18 & $\cf4,22\cg$ & 3532045\\
+5 & 35 & 12 & $\cf5,17\cg$ & 119837\\
+6 & 67 & 66 & $\cf6,72\cg$ & 4510917237368019308605\\
+7 & 131 & 130 & $\cf7,137\cg$ & $\approx10^{41}$\\
+8 & 259 & 36 & $\cf8,44\cg$ & 17388415549693\\
+9 & 515 & 204 & $\cf9,213\cg$ & $\approx10^{64}$\\
+10 & 1027 & 156 & $\cf10,166\cg$ & $\approx10^{49}$\\
+\bottomrule
+\end{tabular}
+\caption{Irreducible memberships $\cf1,d\cg$ of oddlength $2$ (Theorem~\ref{thm:A}). Only the first three have
+$d\le19999$, the window of \cite{BM00}.}\label{tab:n1}
+\end{table}
+
+\begin{example}[$n=5$: $I^6(5)$ is infinite, explicitly]\label{ex:5}
+$u=\cf1,3\cg$ gives the exact membership $\cf5,7\cg$ ($\ell=4$, $s=1$, $H=1$). For $p=5$,
+$\theta_5=2^4\cdot3^{-2}\equiv4\pmod5$ has order $2$, so $r=3$ is admissible; $M=5$, $O=4$, and
+$L=4j$ ($j\ge1$). Theorem~\ref{thm:amp} yields the configurations
+$\cf1,4j-1,1,4j-1,1,4j-1+c_j\cg$ with member number $5$. For $j=1$: $\Psi=481=13\cdot37$, $c=36$,
+\[
+P=\cf1,3,1,3,1,39\cg,\qquad d=g(P)=585187061767,
+\]
+and direct iteration of $T_d$ from $5$ returns to $5$ after six odd steps with exponents $1,3,1,3,1,39$.
+For $j=2,3,4$: $(\Psi,c)=(67921=7\cdot31\cdot313,\ 780)$, $(16814161=7\cdot13\cdot43\cdot4297,\ 15036)$,
+$(4295557201=13\cdot211\cdot307\cdot5101,\ 35700)$, with $d\approx10^{237},10^{4529},10^{10751}$. Thus the
+prefixes $(1,4j-1,1,4j-1,1)$, $j\ge1$, are pairwise distinct elements of $\Pref^6(5)$.
+\end{example}
+
+\begin{example}[A non-exact membership: $n=13$]\label{ex:13}
+$u=\cf1,1,2,2,1,1,3,3\cg$ gives $\cf13,11\cg$ with $A(u)=11609=13\cdot893$, $B(u)=9823=11\cdot893$,
+$H=893=19\cdot47$. Here $\theta_{13}\equiv-1$; take $r=3$. With $M=13\cdot19^2\cdot47^2$, $O=739404$, $L=14$:
+$\Psi=418977601=7\cdot4759\cdot12577$, $c=76811505732$, and the $24$-configuration
+$\cf u_1,\dots,u_7,3,\ u_1,\dots,u_7,3,\ u_1,\dots,u_7,76811505735\cg$ has $H(P)=H\Psi$ and member number $13$
+(checked by exact modular gcd). Cases~2 and~3 of the proof are both active here.
+\end{example}
+
+\begin{remark}[Why the data of \cite{BM00} did not reveal this]\label{rem:data}
+Belaga and Mignotte enumerated all primitive cycles with $d\le19999$. Amplified shift numbers satisfy
+$d>(2^{c}-1)/H$ with $c\ge\ord_\Psi(2)$ (Remark~\ref{rem:hyp}), so within any fixed window only finitely many members of each
+amplified family appear (for $n=1$, $k=2$: three, Table~\ref{tab:n1}). Their observed ratio ``$0$ to $2$
+irreducible memberships per $(n,k)$'' \cite[Exp.~Evidence~11.6]{BM00} is therefore an artefact of the window,
+exactly as for Lagarias's replication.
+\end{remark}
+
+%======================================================================
+\section{Lagarias's Conjecture P: what the method gives, and what it does not}\label{sec:P}
+%======================================================================
+
+\begin{proposition}[Product closure]\label{prop:product}
+Let $u$ be an exact configuration of oddlength $k$ with $f(u)=n$, and $w\in\N^r$ with $w_j>s(u)$, $2^{|w|}>3^{kr}$,
+$u\tens w$ aperiodic. If $A_{3^k}(w)/B_{3^k}(w)=m/e$ in lowest terms and $\gcd(n,e)=1$, then $nm\in S$.
+\end{proposition}
+\begin{proof}
+Corollary~\ref{cor:gcdtens}.
+\end{proof}
+
+Thus $S$ contains products of exact member numbers with numerators of $3^k y+1$ cycles. Together with
+Proposition~\ref{prop:2s3} and the exact staircase numbers (Definition~\ref{def:exact}) this gives large explicit
+subsets of $S$, but \emph{not} all of $\cD$:
+
+\begin{remark}[The cofactor-order obstruction]\label{rem:obstruction}
+Amplification never changes a member number, and Proposition~\ref{prop:product} only produces multiples of exact
+members. A prime $p\in\cD$ that is not a staircase number (e.g.\ $13,17,41,43,59,61,71,\dots$) can only be
+reached through a configuration $u$ with $A(u)=pH$, $H>1$ and $H\mid2^{|u|}-3^k$. Whether such $u$ exists depends
+on the multiplicative orders of $2$ and $3$ modulo the cofactor $H$, which is not controlled by any algebraic
+identity we know: removing $H$ forces $2^{|u|}\equiv3^k$ modulo $H$, while protecting $p$ forbids the same
+congruence modulo $p$, and the two conditions are compatible only if the relevant lattice
+$\{(\ell,k):2^\ell\equiv3^k\bmod H\}$ is not contained in the corresponding lattice for $p$. Every construction
+in this paper keeps $H$ fixed or multiplies it by an algebraic factor ($\Psi$, $A_{3^k}(w)$), so the member
+numbers it produces are either unchanged or of the form $nm$ with $n>1$ an exact member number; in particular it
+never produces a new \emph{prime} member number. Empirically the fraction of $\cD\cap[1,X]$ consisting of staircase numbers decreases
+slowly ($0.46,0.40,0.36,0.32,0.31,0.29$ on the decades $10^2$--$10^8$; Section~\ref{sec:verify}), so non-exact
+memberships are indispensable. Conjecture~P remains open.
+\end{remark}
+
+\begin{theorem}[Certified verification]\label{thm:verifyP}
+Every $n\in\cD$ with $n\le10^6$ is a member number. For each such $n$ an explicit shift number $d$ with $n$ on a
+primitive $T_d$-cycle has been recorded; all certificates were re-checked by direct iteration
+(Section~\ref{sec:verify}).
+\end{theorem}
+
+This extends the range $n\le 59999$ of \cite[Exp.~Evidence~5.7]{BM00} and, via Theorem~\ref{thm:C}, gives the clause
+``$n\le10^6$'' of Corollary~\ref{cor:main}.
+
+%======================================================================
+\section{Verification and reproducibility}\label{sec:verify}
+%======================================================================
+All computations use exact integer arithmetic (PARI/GP~2.15, Python~3 with \texttt{sympy}, and C with
+128-bit integers). Scripts are listed in Appendix~\ref{app:code}.
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Theorem~\ref{thm:A}.} For $2\le k\le6$ and all $a\le13$ with $\Psi_{k,a}<2^{60}$ and
+$c_a\le2\cdot10^5$ (44 configurations): $f(P)=1$; irreducibility by a full modular scan of all
+$q<a+c_a$; and, when $a+c_a\le3000$, direct iteration of $T_d$ from $1$ reproduces $P$ cyclically.
+0 failures.
+\item \textbf{Theorem~\ref{thm:amp}.} For every $n\in\cD$, $n\le2500$: a membership was found by search, the
+least admissible $r$ computed, $P_L$ built with $L$ the least admissible value, and $f(P_L)=n$ checked by
+$\gcd(A(P_L),\,B(P_L)\bmod A(P_L))$ (avoiding $2^{c}$ with $c\sim10^{10}$). 439 configurations tested (the
+remaining 394 values of $n$ were skipped only because $\Psi$ was too large to factor quickly), 439 passed. Of the
+tested inputs, 371 were non-exact ($H>1$, so Case~2 of the proof is active) and 43 had $\gcd(n,H)>1$ (Case~4
+active). Examples~\ref{ex:5}--\ref{ex:13} and the exact code of Appendix~A.1 were also checked.
+\item \textbf{Theorem~\ref{thm:verifyP}.} A C program searches $d=1,5,7,11,\dots$ with $\gcd(d,n)=1$ and runs the
+odd-step map $x\mapsto(3x+d)/2^{v_2(3x+d)}$ from $n$ with Brent cycle detection: success when the orbit returns
+to $n$, rejection when a cycle avoiding $n$ is detected (a cycle through $n$ is always detected at $n$ first).
+Result: all $333{,}333$ values $n\in\cD$ with $n\le10^6$ received a certificate $(n,d)$; the largest shift number needed was $d=95713$ (at $n=997759$), the median was $15053$, and the longest certified cycle has $4971$ odd elements. Every certificate was re-verified by an independent arbitrary-precision script (\texttt{recheck\_P.py}: iterate $T_d$ from $n$ until return, compare oddlength and length, check $\gcd(d,6n)=1$, and check that no $n\le10^6$ is missing): $0$ failures, $0$ missing.
+\item \textbf{Staircase density.} Membership of $n$ in the set of staircase numbers is decided by the greedy
+2-adic decoding of \cite[Cor.~2.1a]{Lag90}; counts per decade are reported in Remark~\ref{rem:obstruction}.
+\end{enumerate}
+
+%======================================================================
+\section{Audit against the success criteria G1--G6}\label{sec:audit}
+%======================================================================
+This project was asked to (G1) resolve a named problem predating this work, (G2) without changing it,
+(G3) which was genuinely open, (G4) by an unconditional complete argument, (G5) whose content is not a mere
+re-expression but contains a genuine non-cancellation/valuation estimate, and (G6) which does not duplicate the
+literature. We assess the main result (refutation of Conjecture~30 and the collapse
+Theorem~\ref{thm:C}) and, separately, the original ambitions.
+
+\begin{center}\small
+\begin{tabular}{p{0.07\textwidth}p{0.85\textwidth}}
+\toprule
+G1 & \textbf{Met.} Conjecture~30 of Belaga--Mignotte, IRMA report 2000-18 (HAL hal-00129656), p.~56,
+quoted verbatim, with their Definitions 7.1, 8.2, 11.3. Conjectures 19, 20, 28, 29 (pp.~17, 54) and Lagarias's
+Conjecture~P (Acta Arith.\ 56 (1990), p.~45) likewise.\\
+G2 & \textbf{Met.} We refute the stated proposition using the authors' own definitions; no constant or notion is
+redefined.\\
+G3 & \textbf{Met to the extent we can check.} No resolution was found in Lagarias's annotated bibliographies
+(to 2009), Holden (2011), the 2021 survey of Pochon--Favre, or Belaga--Mignotte (2006), which restates only
+Lagarias's conjectures. A 2026 preprint on cycles of Collatz-type maps could not be accessed (bot protection).
+Absence of evidence is not proof of absence.\\
+G4 & \textbf{Met.} Theorems~\ref{thm:A}--\ref{thm:C} are unconditional with all quantifiers closed; only the
+clause ``$n\le10^6$'' of Corollary~\ref{cor:main} is computational, and it is certificate-based.\\
+G5 & \textbf{Partly met.} The counterexample at $n=1$ is an exact identity plus an order argument and is
+elementary. The uniform statement needs a genuine non-cancellation step (Case~3: Frobenius protection) and
+exact $p$-adic valuation control (Cases~2, 4); this is where the work lies, but it is elementary number theory,
+not a deep estimate.\\
+G6 & \textbf{Met to our knowledge.} We found no refutation of Conjecture~30 and no use of block substitution to
+transport primitive cycles between the $3x+1$ and $3^k y+1$ maps; the cycle formula itself is classical
+\cite{BS78,Lag90}, and substitution-type descriptions of Collatz dynamics exist in other contexts.\\
+\midrule
+\multicolumn{2}{p{0.94\textwidth}}{\textbf{Not achieved.} The $3x+1$ (Collatz) conjecture is not addressed.
+Lagarias's Conjecture~P remains open (Remark~\ref{rem:obstruction}); we only verify it for $n\le10^6$ and prove
+it on explicit infinite families. The refuted conjecture is a specialized one from a technical report; the
+result is a correction of the literature, not a breakthrough.}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%======================================================================
+\section{Concluding remarks and open problems}\label{sec:open}
+%======================================================================
+\begin{enumerate}[leftmargin=*]
+\item (\emph{Conjecture P.}) Prove that every $n\in\cD$ is a member number. By Theorem~\ref{thm:C} this is now
+equivalent to each of Conjectures 19, 20, 28, 29 of \cite{BM00} and to the failure of their Conjecture~30 at every $n$.
+\item (\emph{Cofactor problem.}) For a prime $p$ that is not a staircase number, find an algebraic family of
+configurations $u$ with $A(u)=pH$ in which the removability $H\mid 2^{|u|}-3^{k}$ is forced by an identity while
+$p$ is protected. Remark~\ref{rem:obstruction} explains why block substitution alone cannot do this.
+\item (\emph{Which oddlengths?}) Theorem~\ref{thm:amp} shows $I^{rk}(n)=\infty$ for $r$ prime $>n$. Is $I^{k'}(n)$
+infinite for every $k'$ large enough once $n\in S$? For $n=1$ this holds for all $k'\ge2$ (Theorem~\ref{thm:A}).
+\item (\emph{Counting.}) Estimate $\#\{P\in\Pi^{(k)}\cf n): g(P)\le x\}$. By Remark~\ref{rem:hyp}(2) the
+amplified families contribute only very slowly growing counts (shift numbers exceed $(2^c-1)/H$ with $c$
+typically exponential in $L$); is the total count nevertheless unbounded for every fixed $k\ge k_0(n)$?
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\bibitem{BM98} E.~G.~Belaga and M.~Mignotte, \emph{Embedding the $3x+1$ conjecture in a $3x+d$ context},
+Experiment.\ Math.\ \textbf{7} (1998), 145--151.
+\bibitem{BM00} E.~G.~Belaga and M.~Mignotte, \emph{Cyclic structure of dynamical systems associated with
+$3x+d$ extensions of Collatz problem}, Universit\'e Louis Pasteur (Strasbourg), IRMA report 2000-18, 2000,
+57~pp.; HAL: hal-00129656. (Page numbers refer to this report.)
+\bibitem{BM06} E.~G.~Belaga and M.~Mignotte, \emph{Walking cautiously into the Collatz wilderness:
+algorithmically, number theoretically, randomly}, Discrete Math.\ Theor.\ Comput.\ Sci.\ Proc.\ AG (2006), 249--260.
+\bibitem{BS78} C.~B\"ohm and G.~Sontacchi, \emph{On the existence of cycles of given length in integer sequences
+like $x_{n+1}=x_n/2$ if $x_n$ even, and $x_{n+1}=3x_n+1$ otherwise}, Atti Accad.\ Naz.\ Lincei Rend.\ Cl.\ Sci.\
+Fis.\ Mat.\ Natur.\ \textbf{64} (1978), 260--264.
+\bibitem{Bre02} B.~Brent, \emph{$3X+1$ dynamics on rationals with fixed denominator}, arXiv:math/0204170.
+\bibitem{Hol11} D.~Holden, \emph{Results on the $3x+1$ and $3x+d$ conjectures}, Fibonacci Quart.\ \textbf{49}
+(2011), 131--133.
+\bibitem{Lag85} J.~C.~Lagarias, \emph{The $3x+1$ problem and its generalizations}, Amer.\ Math.\ Monthly
+\textbf{92} (1985), 3--23.
+\bibitem{Lag90} J.~C.~Lagarias, \emph{The set of rational cycles for the $3x+1$ problem}, Acta Arith.\
+\textbf{56} (1990), 33--53.
+\bibitem{LagBib1} J.~C.~Lagarias, \emph{The $3x+1$ problem: an annotated bibliography (1963--1999)},
+arXiv:math/0309224.
+\bibitem{LagBib2} J.~C.~Lagarias, \emph{The $3x+1$ problem: an annotated bibliography, II (2000--2009)},
+arXiv:math/0608208.
+\bibitem{PF21} L.-O.~Pochon and A.~Favre, \emph{La suite de Syracuse, un monde de conjectures}, HAL:
+hal-01593181 (version of January 2021).
+\bibitem{Tao22} T.~Tao, \emph{Almost all orbits of the Collatz map attain almost bounded values}, Forum Math.\
+Pi \textbf{10} (2022), e12.
+\bibitem{Ter76} R.~Terras, \emph{A stopping time problem on the positive integers}, Acta Arith.\ \textbf{30}
+(1976), 241--252.
+\bibitem{VMRC} Verifiable-Mathematical-Reasoning-Corpus, \url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}
+(methodological conventions: exact certificates, transfer of problems between related systems).
+\end{thebibliography}
+
+\appendix
+\section{Verification code}\label{app:code}
+The complete scripts (with logs and the certificate files) accompany this paper; the cores are reproduced here.
+
+\subsection*{A.1 PARI/GP: configurations, Theorem~\ref{thm:A}, Theorem~\ref{thm:amp}}
+{\footnotesize
+\begin{verbatim}
+Aof(P)={my(k=#P,s=0,A=0); for(i=1,k, A+=3^(k-i)*2^s; s+=P[i]); A};
+\\ member number via gcd(A, B mod A): never forms 2^|P| (|P| may be ~1e10)
+memberfast(P)={my(A=Aof(P),Bm=lift(Mod(2,A)^vecsum(P)-Mod(3,A)^#P)); A/gcd(A,Bm)};
+aperiodic(P)={my(k=#P); for(j=1,k-1, if(concat(P[j+1..k],P[1..j])==P, return(0))); 1};
+tsim(n,d,maxodd)={my(x=n,g,G=List()); for(t=1,maxodd, x=3*x+d; g=valuation(x,2);
+   x>>=g; listput(G,g); if(x==n, return(Vec(G)))); 0};   \\ exponents of n under T_d
+findmem(n,dmax)={forstep(d=1,dmax,2, if(d%3==0||gcd(d,n)!=1,next);
+   my(g=tsim(n,d,600)); if(g!=0, return([d,g]))); 0};
+\\ Theorem A: <a,...,a,a+c>, c = ord_Psi(2), Psi=(2^(ak)-3^k)/(2^a-3)  -> member 1
+thmA(k,a)={my(Psi=(2^(a*k)-3^k)/(2^a-3), c=znorder(Mod(2,Psi)),
+   P=concat(vector(k-1,i,a),[a+c])); [aperiodic(P), memberfast(P)]};
+\\ Theorem 4.1: given membership (u of oddlength k, member n), admissible r, build P_L
+amp(u,r,L)={my(k=#u, s=vecsum(u[1..k-1]), ell=vecsum(u), Au=Aof(u), Bu=2^ell-3^k,
+   H=gcd(Au,Bu), X=2^L, Y=3^k, Psi=(X^r-Y^r)/(X-Y), fH=if(H>1,factor(H)[,1],[]),
+   Hp=prod(i=1,#fH, fH[i]^(valuation(Bu,fH[i])+1)), M=(Au/H)*Hp, c=znorder(Mod(2,Psi)), P);
+   for(i=1,#fH, c=lcm(c, znorder(Mod(2, fH[i]^(valuation(H,fH[i])+valuation(Psi,fH[i])+1)))));
+   if(M>1, c=lcm(c, znorder(Mod(2,M)))); while(c<=s, c*=2);
+   P=concat(vector(r-1,j,concat(u[1..k-1],[L-s])));
+   P=concat(P,concat(u[1..k-1],[L+c-s]));
+   [aperiodic(P), memberfast(P)]};   \\ expected [1, n]
+\end{verbatim}}
+
+\subsection*{A.2 C: certified search for Theorem~\ref{thm:verifyP}}
+{\footnotesize
+\begin{verbatim}
+for (n = nmin; n <= nmax; n++) { if (n%2==0 || n%3==0) continue;
+  for (d = 1, found = 0; d <= dmax && !found; d += 2) {
+    if (d%3==0 || gcd(d,n)!=1) continue;
+    u128 x = n, save = n; long power = 1, lam = 0, steps = 0;
+    while (steps < maxodd) {                 /* odd-step map with Brent cycle detection */
+      x = 3*x + d; x >>= ctz(x); steps++; lam++;
+      if (x == n) { print(n, d, steps); found = 1; break; }  /* certificate */
+      if (x == save) break;                  /* entered a cycle avoiding n */
+      if (x > LIMIT) break;                  /* overflow guard: give up this d */
+      if (lam == power) { save = x; power <<= 1; lam = 0; } } }
+  if (!found) print(n, "NONE"); }
+\end{verbatim}}
+\noindent Each certificate $(n,d)$ is re-checked independently by iterating $T_d$ from $n$ in exact
+(arbitrary-precision) arithmetic until it returns to $n$, and checking $\gcd(d,6n)=1$.
+
+\end{document}

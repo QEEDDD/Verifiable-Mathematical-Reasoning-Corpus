@@ -1,0 +1,1210 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=27mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx,longtable,enumitem}
+\usepackage{xcolor,fancyhdr,listings}
+\usepackage[hyphens]{url}
+\definecolor{ink}{HTML}{203E51}
+\definecolor{accent}{HTML}{17635F}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,
+  pdftitle={Infinite Irreducible Fibers in 3x+d Dynamics},
+  pdfauthor={Research prepared for Keio},
+  pdfsubject={Belaga--Mignotte Conjecture 30, primitive cycles, period amplification}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}Infinite irreducible fibers}
+\fancyhead[R]{\small\color{ink}Generalized Collatz dynamics}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.15em}
+\setlist{itemsep=3pt,topsep=5pt}
+\raggedbottom\allowdisplaybreaks[1]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\D}{\mathcal D}
+\newcommand{\M}{\mathcal M}
+\DeclareMathOperator{\ord}{ord}
+\newcommand{\vTwo}{\nu_2}
+\newcommand{\LL}{\log_2\log_2}
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{ink},commentstyle=\color{black!55},
+  stringstyle=\color{accent},showstringspaces=false,
+  columns=fullflexible,keepspaces=true,breaklines=true,
+  frame=single,rulecolor=\color{black!18},framesep=5pt,
+  aboveskip=9pt,belowskip=9pt}
+\title{\color{ink}\bfseries Infinite Irreducible Fibers\\
+  in \(\boldsymbol{3x+d}\) Dynamics\\[7pt]
+  \large Belaga--Mignotte's finiteness conjecture,\\
+  period amplification, and quantitative bounds}
+\author{Research prepared for Keio}
+\date{3 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Using the definitions of Belaga and Mignotte's 2000 manuscript, we prove
+that the set \(I_k(1)\) of irreducible primitive memberships is infinite
+for every fixed oddlength \(k\ge2\). An explicit family is
+\[
+ (a,\ldots,a,a+\ord_{A_{k,a}}(2)),\qquad
+ A_{k,a}=\sum_{j=0}^{k-1}3^{k-1-j}2^{aj},\quad a\ge1.
+\]
+For \(k=2\) this family is exhaustive. More generally, a single
+primitive membership through \(n\) of oddlength \(k\) implies
+\(\#I_{rk}(n)=\infty\) for every \(r\ge2\). The construction first
+varies the seed, then repeats it, preserves its exact reduced numerator
+under a terminal extension, and finally minimizes the terminal
+coordinate. We obtain explicit lower bounds of order \(\log\log X\)
+for the number of constructed memberships with shift at most \(X\).
+Consequently, the existence and infinitude assertions numbered
+19, 20, 28, and 29 in the original manuscript are equivalent.
+This equivalence does not prove their common universal existence
+assertion. The terminal extension mechanism is classical and is
+credited to Lagarias. The argument against Conjecture 30 depends on
+the original exclusion of periodic exponent words, not on a modified
+definition of irreducibility. All proof steps and a finite exact
+verifier are included. Historical priority is not certified, and the
+ordinary Collatz conjecture is not resolved.
+\end{abstract}
+\noindent\textbf{Keywords.} Generalized Collatz maps; primitive cycles;
+multiplicative orders; irreducible memberships; exact gcd preservation.
+
+\section{The original problem and the mathematical outcome}
+\label{sec:intro}
+For \(d\ge1\) with \(\gcd(d,6)=1\), consider
+\begin{equation}\label{eq:Td}
+ T_d(x)=
+ \begin{cases}
+ x/2,&x\text{ even},\\
+ (3x+d)/2,&x\text{ odd}.
+ \end{cases}
+\end{equation}
+A primitive cycle is a positive integer cycle whose members are
+coprime to \(d\). Its \emph{oddlength} is its number of odd members.
+A primitive membership \(\langle n,d\rangle\) records a specified odd
+member \(n\) of such a cycle. We always retain that specified starting
+member when comparing exponent words.
+
+Belaga--Mignotte \cite[Definitions 7.1 and 11.3]{BM00} impose two
+distinct requirements. A cycle configuration must be aperiodic as an
+exponent word. An irreducible configuration has no smaller final
+exponent, with its preceding ordered entries fixed, that gives another
+configuration with the same member \(n\). Their Conjecture 30
+\cite[p.~56]{BM00} is
+\begin{equation}\label{eq:C30}
+ \text{for every }n\in\D:=\{n\ge1:\gcd(n,6)=1\}
+ \text{ and }k\ge1,\qquad \#I_k(n)<\infty.
+\end{equation}
+Here \(I_k(n)\) is the set of irreducible memberships through \(n\)
+of oddlength \(k\).
+
+Theorem~\ref{thm:explicit} disproves \eqref{eq:C30} by giving infinitely
+many members of \(I_k(1)\) for \emph{each} \(k\ge2\).
+Theorem~\ref{thm:amplification} proves the more general implication
+\begin{equation}\label{eq:main-amplification}
+ \M_k(n)\ne\varnothing
+ \quad\Longrightarrow\quad
+ \#I_{rk}(n)=\infty\qquad(r\ge2),
+\end{equation}
+where \(\M_k(n)\) denotes all primitive memberships of that oddlength.
+The theorem has an existence hypothesis on \(n\); it is not a proof
+that every \(n\in\D\) has a primitive membership.
+
+\subsection{The auxiliary question and the construction}
+The auxiliary question is whether a periodic algebraic word, which is
+excluded from the configuration space, can generate infinitely many
+different irreducible configurations after an exact arithmetic
+perturbation. The answer supplied here has four parts:
+\begin{enumerate}
+\item preserve the numerator and its \emph{full gcd} with the
+      denominator by a modular period;
+\item repeat a seed so that an adjustable coordinate survives inside
+      the prefix;
+\item change the final coordinate to destroy periodicity;
+\item select the least admissible final coordinate for that prefix.
+\end{enumerate}
+The final minimization proves irreducibility in the original sense.
+Varying an internal coordinate before minimization proves infinitude
+at a fixed oddlength. An upper bound on the constructed shift then
+converts this infinitude into a counting estimate.
+
+This uses familiar arithmetic rather than a claimed new foundational
+principle. Lagarias \cite[Theorem 3.4, p.~44]{Lag90} already proves
+that one primitive membership yields infinitely many shifts through
+the same integer by extending a parity word and preserving a gcd.
+Belaga--Mignotte \cite[Lemma 11.1]{BM00} restate that construction.
+Our proofs retain this classical step explicitly. The issue addressed
+here is what happens after imposing their later irreducibility
+condition and allowing repetition followed by aperiodic completion.
+
+\subsection{How the supplied corpus enters}
+The research uses the supplied corpus at the frozen revision recorded
+in Appendix~\ref{app:provenance}. The most relevant passages are the
+exact realization of prescribed odd-step words and preservation of
+gcd data in \cite{C048}, and the use of exact multiplicative orders
+and denominator valuations in \cite{C112}. These suggest retaining
+the additive term, the exact reduced fraction, and the admissibility
+domain throughout a transfer. We do not assume that all statements
+in those research drafts are correct. Every fact needed for the
+present theorems is proved below.
+
+The \(k=2\), \(n=1\) family had already been derived in the preceding
+research discussion. The present manuscript extends it to every
+oddlength, proves its exhaustiveness at oddlength two, supplies a
+general seed theorem and height bounds, and separates these results
+from the unresolved global descent assertion for \(d=1\).
+
+\section{Exponent words and the exact cycle correspondence}
+\label{sec:words}
+For an odd integer \(m>1\), \(\ord_m(2)\) is the least positive
+integer \(h\) with \(2^h\equiv1\pmod m\).
+We write \(\vTwo(u)\) for the exponent of \(2\) in a positive
+integer \(u\), and \(\varphi(m)\) for Euler's totient function.
+All logarithms with a subscript \(2\) have base \(2\).
+For \emph{every} positive exponent word
+\(P=(p_1,\ldots,p_k)\), including periodic words, define
+\begin{equation}\label{eq:word-data}
+ L(P)=\sum_{i=1}^k p_i,\quad
+ A(P)=\sum_{j=0}^{k-1}3^{k-1-j}2^{p_1+\cdots+p_j},\quad
+ B(P)=2^{L(P)}-3^k.
+\end{equation}
+The empty prefix in the \(j=0\) term is zero.
+The numerator \(A(P)\) does not depend on the final coordinate \(p_k\).
+Both \(A(P)\) and \(B(P)\) are odd and coprime to \(3\).
+
+\begin{definition}\label{def:configuration}
+A word is \emph{aperiodic} if no nonidentity cyclic rotation fixes it.
+Equivalently, it is not a repetition of a shorter word. A
+\emph{configuration} is an aperiodic word \(P\) with \(B(P)>0\).
+For a configuration put
+\[
+ \delta(P)=\gcd(A(P),B(P)),\qquad
+ f(P)=A(P)/\delta(P),\qquad d(P)=B(P)/\delta(P).
+\]
+Write \(\Pi_k(n)\) for the configurations of length \(k\) with
+\(f(P)=n\).
+\end{definition}
+The algebraic expressions \(A,B\) in \eqref{eq:word-data} are defined
+on a larger domain than the membership map \(f\). In particular, a
+periodic repeated word will be used only as an algebraic intermediate
+object until aperiodicity has been proved.
+
+\begin{lemma}[Rotation identity]\label{lem:rotation}
+Let \(\sigma P=(p_2,\ldots,p_k,p_1)\). Then
+\begin{equation}\label{eq:rotation}
+ 3A(P)+B(P)=2^{p_1}A(\sigma P).
+\end{equation}
+If \(B(P)>0\), all rotations have the same gcd with \(B(P)\).
+\end{lemma}
+\begin{proof}
+Expand the sum defining \(A\). The terms of \(3A(P)\) other than its
+first term match all but the last term of \(2^{p_1}A(\sigma P)\);
+the remaining difference is \(2^{L(P)}-3^k\). This gives
+\eqref{eq:rotation}. Since \(B(P)\) is coprime to \(6\),
+\[
+ \gcd(A(\sigma P),B(P))
+ =\gcd(2^{p_1}A(\sigma P),B(P))
+ =\gcd(3A(P),B(P))
+ =\gcd(A(P),B(P)).
+\]
+Iteration proves the assertion for every rotation.
+\end{proof}
+
+\begin{proposition}[Primitive word correspondence]\label{prop:correspondence}
+Every configuration \(P\) gives a primitive \(T_{d(P)}\)-cycle
+through \(f(P)\), with exactly \(k\) odd members and full least period
+\(L(P)\). Conversely, every primitive membership determines a unique
+configuration anchored at its specified odd member.
+\end{proposition}
+\begin{proof}
+Let \(A_i=A(\sigma^iP)\), \(\delta=\gcd(A(P),B(P))\),
+\(x_i=A_i/\delta\), and \(d=B(P)/\delta\), with cyclic indices.
+Lemma~\ref{lem:rotation} gives positive odd integers satisfying
+\begin{equation}\label{eq:odd-cycle}
+ 3x_i+d=2^{p_{i+1}}x_{i+1},\qquad \gcd(x_i,d)=1.
+\end{equation}
+The exponents are exact because \(x_{i+1}\) is odd. These equations
+therefore describe actual odd-to-odd steps of \eqref{eq:Td}.
+
+If two distinct odd nodes \(x_i,x_j\) were equal, determinism would
+force their future nodes and their exact division exponents to agree
+under rotation by \(j-i\). This contradicts aperiodicity. A repeated
+intermediate even node would force a repeated following odd node.
+The cycle thus has exactly \(k\) odd nodes and full least period
+\(p_1+\cdots+p_k\). Coprimality in \eqref{eq:odd-cycle}, and the
+invertibility of \(2\) modulo \(d\), give primitivity throughout the
+full cycle.
+
+Conversely, record the exact powers of \(2\) removed between
+successive odd nodes of a primitive cycle through \(n\).
+Iterating its affine steps gives
+\begin{equation}\label{eq:cycle-equation}
+ 2^{L(P)}n=3^k n+dA(P),\qquad nB(P)=dA(P).
+\end{equation}
+Hence \(B(P)>0\). The word cannot be a proper repetition \(V^s\):
+the affine map for \(V\) is \(F(x)=\lambda x+\mu\), where
+\(\lambda=3^{h}/2^{L(V)}>0\), \(h\) is the number of entries of
+\(V\), and \(\lambda\ne1\). If
+\(F^s(n)=n\), the geometric-sum identity implies \(F(n)=n\),
+contradicting the least cycle period. Thus \(P\) is aperiodic.
+As \(\gcd(n,d)=1\), reduction of \eqref{eq:cycle-equation} gives
+the fractions in Definition~\ref{def:configuration}. The deterministic
+orbit starting at \(n\) makes the word unique.
+\end{proof}
+
+\begin{definition}[The original irreducibility test]\label{def:irreducible}
+A configuration \(P=(p_1,\ldots,p_k)\in\Pi_k(n)\) is
+\emph{irreducible} if no positive \(b<p_k\) makes
+\((p_1,\ldots,p_{k-1},b)\) an element of \(\Pi_k(n)\).
+It is \emph{strongly irreducible} if it is the lexicographically
+least element of \(\Pi_k(n)\).
+The corresponding membership sets are \(I_k(n)\) and \(S_k(n)\).
+\end{definition}
+There is exactly one member of \(S_k(n)\) when \(\Pi_k(n)\) is
+nonempty, because finite Cartesian powers of the positive integers
+are well ordered lexicographically. Strong irreducibility implies
+irreducibility. A periodic smaller word is not a configuration, so
+it cannot witness reducibility. Also, rotating a word generally
+changes its specified member \(n\); rotations are not extra permitted
+comparisons in Definition~\ref{def:irreducible}.
+
+\section{Arithmetic of terminal extensions and repetitions}
+\label{sec:arithmetic}
+\begin{lemma}[Classical terminal extension]\label{lem:extension}
+Let \(P=(p_1,\ldots,p_k)\) have \(B(P)>0\). Put \(A=A(P)\)
+and let \(h=\ord_A(2)\) if \(A>1\), and \(h=1\) if \(A=1\).
+Replacing \(p_k\) by \(p_k+qh\), \(q\ge0\), preserves \(A\) and
+\(\gcd(A,B)\). If the resulting word is aperiodic, its reduced
+member number is unchanged.
+\end{lemma}
+\begin{proof}
+The first assertion follows from the independence of \(A\) from the
+last coordinate. The denominator after extension satisfies
+\[
+ B'=2^{L(P)+qh}-3^k\equiv 2^{L(P)}-3^k=B(P)\pmod A.
+\]
+Thus \(\gcd(A,B')=\gcd(A,B(P))\). For \(A=1\) the same assertion
+is immediate. Positivity is preserved by increasing the exponent.
+\end{proof}
+This is the gcd-preserving mechanism of \cite{Lag90,BM00};
+the equivalent observation that the final coordinate does not enter
+the numerator also appears in \cite[Theorem 5(4)]{BM06}.
+It is essential to preserve the full gcd, rather than only impose a
+divisibility congruence modulo one of its factors.
+
+\begin{proposition}[An exact test for a fixed prefix]\label{prop:prefix}
+Fix \(k\ge2\), a positive prefix \(U=(p_1,\ldots,p_{k-1})\),
+and \(n\in\D\). Let \(S=\sum U\), let \(A=A(U,b)\), independent of
+\(b\), and put \(h=\ord_A(2)\).
+If \(n\nmid A\), no completion has member \(n\).
+If \(n\mid A\), define
+\[
+ R_{U,n}=\{r\in\{1,\ldots,h\}:
+       \gcd(A,2^{S+r}-3^k)=A/n\}.
+\]
+There is a configuration through \(n\) with prefix \(U\) if and only
+if \(R_{U,n}\ne\varnothing\). In that case there is exactly one
+irreducible completion of this prefix, and it can be found by a
+finite search.
+\end{proposition}
+\begin{proof}
+The exact reduced numerator equals \(n\) precisely when
+\(\gcd(A,2^{S+b}-3^k)=A/n\). This condition depends only on
+\(b\bmod h\). Let \(M=\max U\) and choose
+\[
+ b_0=\max\{M+1,\lceil k\log_2 3\rceil-S,1\}.
+\]
+For \(b\ge b_0\), the last coordinate is uniquely maximal, which
+implies aperiodicity, and \(2^{S+b}>3^k\). Every nonempty residue
+set \(R_{U,n}\) therefore supplies an admissible completion with
+\(b\le b_0+h-1\). Conversely, any admissible completion supplies a
+residue in \(R_{U,n}\). The least admissible \(b\) is irreducible,
+and every larger admissible \(b\) is reducible to it.
+\end{proof}
+This decides one specified prefix, not all prefixes simultaneously.
+It introduces no finite bound on all configurations of a given
+member and oddlength.
+
+\begin{lemma}[Repetition factor]\label{lem:repetition}
+For a word \(P\) of length \(k\), with \(L=L(P)\), and \(r\ge1\),
+put
+\[
+ C_r(P)=\sum_{i=0}^{r-1}2^{iL}3^{k(r-1-i)}.
+\]
+Then
+\begin{equation}\label{eq:repetition}
+ A(P^r)=A(P)C_r(P),\qquad
+ B(P^r)=B(P)C_r(P).
+\end{equation}
+If \(B(P)>0\), the reduced algebraic fraction \(A/B\) is unchanged.
+\end{lemma}
+\begin{proof}
+Group the terms in \(A(P^r)\) by their copy of \(P\). The \(i\)-th
+copy contributes \(2^{iL}3^{k(r-1-i)}A(P)\). The denominator identity
+is the factorization
+\[
+ 2^{rL}-3^{rk}
+ =(2^L-3^k)\sum_{i=0}^{r-1}2^{iL}3^{k(r-1-i)}.
+\]
+Both integers acquire the same positive factor, which also
+multiplies their gcd.
+\end{proof}
+For \(r>1\), \(P^r\) is periodic and is \emph{not} a configuration.
+The lemma is only an algebraic identity at this stage. In particular,
+repeating a known cycle alone does not produce a longer primitive
+cycle. The square-word version of this familiar factorization is
+also discussed in \cite[Section 5.3]{Sultanow26}.
+
+\section{Explicit families through one and exact classifications}
+\label{sec:explicit}
+\begin{theorem}[Infinite fibers at every oddlength]\label{thm:explicit}
+For \(k\ge2\) and \(a\ge1\), define
+\begin{align}
+ A_{k,a}&=\sum_{j=0}^{k-1}3^{k-1-j}2^{aj}
+       =\frac{2^{ka}-3^k}{2^a-3},\label{eq:Aka}\\
+ m_{k,a}&=\ord_{A_{k,a}}(2),\qquad
+ P_{k,a}=(\underbrace{a,\ldots,a}_{k-1},a+m_{k,a}),\label{eq:Pka}\\
+ d_{k,a}&=\frac{2^{ka+m_{k,a}}-3^k}{A_{k,a}}.\label{eq:dka}
+\end{align}
+Then \(P_{k,a}\) is an irreducible configuration with member \(1\)
+and shift \(d_{k,a}>1\). For fixed \(k\), these shifts are pairwise
+distinct. Hence
+\begin{equation}\label{eq:infinite-all-k}
+ \boxed{\#I_k(1)=\infty\quad\text{for every }k\ge2.}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Write \(A=A_{k,a}\) and \(m=m_{k,a}\). The sum in \eqref{eq:Aka}
+is positive, odd, and coprime to \(3\), so \(m\) exists.
+The geometric identity gives
+\begin{equation}\label{eq:fundamental-congruence}
+ (2^a-3)A=2^{ka}-3^k,\qquad 2^{ka}\equiv3^k\pmod A.
+\end{equation}
+Since \(2^m\equiv1\pmod A\), \(A\) divides the numerator of
+\eqref{eq:dka}.
+
+Moreover \(A>2^{a(k-1)}\), while \(A\mid2^m-1\).
+It follows that \(m>a(k-1)\ge a\). Consequently
+\(ka+m\ge2k\), and \(2^{ka+m}>3^k\).
+The last coordinate of \(P_{k,a}\) is uniquely maximal, so the
+word is aperiodic. Proposition~\ref{prop:correspondence} now gives
+an actual primitive cycle, and its reduced numerator is \(1\).
+
+For the same prefix and a positive terminal exponent \(b\),
+membership through \(1\) requires and, subject to admissibility,
+is equivalent to
+\[
+ 2^{(k-1)a+b}\equiv3^k\equiv2^{ka}\pmod A.
+\]
+The exact order \(m\) therefore gives \(b\equiv a\pmod m\).
+Since \(m>a\), the only positive such \(b<a+m\) is \(b=a\).
+The constant word \((a,\ldots,a)\) is periodic when \(k\ge2\);
+it is excluded from the configuration space. Hence no smaller
+admissible completion through \(1\) exists. This proves
+irreducibility without changing its definition.
+
+Finally, set \(u=(2^m-1)/A\), a positive integer. Equation
+\eqref{eq:fundamental-congruence} gives
+\begin{equation}\label{eq:shift-valuation}
+ d_{k,a}=2^a-3+2^{ka}u,\qquad
+ d_{k,a}+3=2^a(1+2^{(k-1)a}u).
+\end{equation}
+Thus \(d_{k,a}\ge2^{ka}+2^a-3>1\), and the parenthesis in
+the second identity is odd. Therefore
+\begin{equation}\label{eq:distinct-valuation}
+ \vTwo(d_{k,a}+3)=a.
+\end{equation}
+Distinct \(a\)'s yield distinct shifts, proving \eqref{eq:infinite-all-k}.
+\end{proof}
+
+\begin{corollary}[Conjecture 30 is false]\label{cor:C30}
+The finiteness assertion \eqref{eq:C30}, with the definitions of the
+2000 manuscript, is false. Already its fiber \(n=1,k=2\) is infinite.
+\end{corollary}
+The construction works because the first smaller algebraic candidate
+is outside the domain of admissible configurations. If periodic
+predecessors were allowed to establish reducibility, one would be
+studying a different definition and a different conjecture.
+
+\begin{theorem}[Complete classification at oddlength two]\label{thm:I2}
+For \(a\ge1\), let \(m_a=\ord_{2^a+3}(2)\). Then
+\begin{equation}\label{eq:I2-classification}
+ I_2(1)=
+ \left\{\left\langle1,\frac{2^{2a+m_a}-9}{2^a+3}\right\rangle:
+                  a\ge1\right\}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Every word of length two has the form \((a,b)\).
+The calculation in Theorem~\ref{thm:explicit} shows that the positive
+terminal exponents satisfying \(2^a+3\mid 2^{a+b}-9\) are
+\(b=a+qm_a\), \(q\ge0\). The value \(q=0\) gives a periodic word.
+The value \(q=1\) is admissible and irreducible. Every \(q\ge2\)
+has the smaller admissible completion \(a+m_a\). Thus exactly
+one word for each \(a\) is irreducible, and there are no others.
+\end{proof}
+
+\begin{corollary}[Strong representatives through one]\label{cor:strong}
+For every \(k\ge2\), the unique strongly irreducible configuration
+through \(1\) is
+\[
+ (\underbrace{1,\ldots,1}_{k-1},
+       1+\ord_{3^k-2^k}(2)).
+\]
+At oddlength one, \(I_1(1)=S_1(1)=\{\langle1,1\rangle\}\),
+represented by \((2)\), and \(\M_1(n)=\varnothing\) for \(n>1\).
+\end{corollary}
+\begin{proof}
+The displayed prefix consists entirely of \(1\)'s, the smallest
+possible positive coordinates. Theorem~\ref{thm:explicit}, with
+\(a=1\), gives the least admissible final coordinate for that prefix.
+It is therefore the global lexicographic minimum.
+For \(k=1\), the numerator is \(1\); positivity requires \(p_1\ge2\).
+The least such exponent is \(2\), giving shift \(2^2-3=1\).
+\end{proof}
+
+\subsection{An exact test for a general member at oddlength two}
+\begin{proposition}\label{prop:I2n}
+Fix \(a\ge1\) and \(n\in\D\). Put \(A=2^a+3\).
+If \(n\nmid A\), no two-odd configuration through \(n\) begins with
+\(a\). Otherwise put \(g=A/n\) and \(t=\ord_g(2)\), with \(t=1\)
+when \(g=1\). Such a configuration exists if and only if
+\begin{equation}\label{eq:I2n-criterion}
+ \gcd(A,2^t-1)=g.
+\end{equation}
+Each successful first exponent \(a\) has exactly one irreducible
+terminal completion.
+\end{proposition}
+\begin{proof}
+For \(b\ne a\), reduction modulo \(A\), using \(2^a\equiv-3\),
+gives
+\begin{equation}\label{eq:two-odd-gcd}
+ \gcd(A,2^{a+b}-9)=\gcd(A,2^{|b-a|}-1).
+\end{equation}
+If this equals \(g\), then \(t\mid |b-a|\).
+The number \(g\) divides \(2^t-1\), and \(2^t-1\) divides
+\(2^{|b-a|}-1\). The two divisibilities force \eqref{eq:I2n-criterion}.
+Conversely, if that criterion holds, choose
+\[
+ b=a+t+q\ord_A(2)
+\]
+with \(q\) sufficiently large. The gcd in
+\eqref{eq:two-odd-gcd} equals \(g\), the two entries are unequal,
+and \(2^{a+b}>9\). This is an admissible word with member \(n\).
+The least admissible \(b\) is the unique irreducible completion.
+\end{proof}
+Thus \(\#I_2(n)\) equals the number of positive \(a\)'s satisfying
+the exact test above. We do not prove a general finite/infinite
+classification of those first exponents.
+
+\begin{example}\label{ex:17}
+The powers of \(2\) modulo \(17\) are
+\(\{1,2,4,8,16,15,13,9\}\). None is \(-3=14\pmod{17}\).
+Hence \(I_2(17)=\varnothing\). Nevertheless,
+\[
+ 17\xrightarrow[\ p=2\ ]{d=97}37
+   \xrightarrow[\ p=4\ ]{d=97}13
+   \xrightarrow[\ p=3\ ]{d=97}17
+\]
+is a primitive cycle with exponent word \((2,4,3)\).
+The fixed-oddlength conclusion in \eqref{eq:main-amplification}
+therefore gives \(\#I_{3r}(17)=\infty\) for every \(r\ge2\),
+without asserting anything false about \(I_2(17)\).
+\end{example}
+
+\subsection{Exact small instances}
+For \(k=2\), the other odd member is
+\(y=(2^{a+m_a}+3)/(2^a+3)\). The equations
+\[
+ 3+d=2^a y,\qquad 3y+d=2^{a+m_a}
+\]
+verify the two odd transitions directly.
+\begin{center}
+\begin{tabular}{rrrrrr}
+\toprule
+\(a\)&\(A\)&\(m_a\)&word&\(d\)&\(y\)\\
+\midrule
+1&5&4&\((1,5)\)&11&7\\
+2&7&3&\((2,5)\)&17&5\\
+3&11&10&\((3,13)\)&5957&745\\
+4&19&18&\((4,22)\)&3532045&220753\\
+5&35&12&\((5,17)\)&119837&3745\\
+\bottomrule
+\end{tabular}
+\end{center}
+The shifts need not increase with \(a\); their distinctness follows
+from \eqref{eq:distinct-valuation}, not monotonicity.
+For instance, the complete shortcut cycle for \(d=17\) is
+\[
+ 1,\ 10,\ 5,\ 16,\ 8,\ 4,\ 2,\ 1.
+\]
+These examples illustrate the proof but are not its infinitude argument.
+
+\section{Amplification from an arbitrary primitive seed}
+\label{sec:amplification}
+\begin{theorem}\label{thm:amplification}
+If \(n\in\D\) has a primitive membership of oddlength \(k\), then
+for each fixed \(r\ge2\),
+\[
+ \boxed{\#I_{rk}(n)=\infty.}
+\]
+The construction of each resulting irreducible configuration uses
+only exact integer arithmetic and a finite terminal search.
+\end{theorem}
+\begin{proof}
+Choose its configuration \(P=(p_1,\ldots,p_k)\), and put
+\[
+ A=A(P),\quad L_0=L(P),\quad
+ h=\begin{cases}\ord_A(2),&A>1,\\1,&A=1.\end{cases}
+\]
+Choose \(q_0\ge0\) such that
+\(p_k+q_0h>\max_{i<k}p_i\) when \(k>1\); when \(k=1\), take
+\(q_0=0\). For every \(q\ge q_0\), let
+\[
+ t_q=p_k+qh,\qquad P_q=(p_1,\ldots,p_{k-1},t_q),\qquad
+ L_q=L_0+qh.
+\]
+Lemma~\ref{lem:extension} preserves the reduced member \(n\).
+The word is aperiodic because its last entry is uniquely maximal,
+or because it has length one. Thus the \(P_q\)'s are genuine seeds.
+
+Fix \(r\ge2\). Repeat each seed to form the periodic algebraic word
+\(Q_q=P_q^r\). By Lemma~\ref{lem:repetition},
+\[
+ A_q^*:=A(Q_q)=A C_r(P_q),\qquad
+ B(Q_q)=B(P_q)C_r(P_q),
+\]
+so its reduced numerator remains \(n\). Since \(rk\ge2\), \(A_q^*>1\).
+Put \(m_q=\ord_{A_q^*}(2)\), and replace only the last entry of
+\(Q_q\) by \(t_q+m_q\). The resulting word has a unique largest
+entry and is therefore aperiodic. Its numerator remains \(A_q^*\);
+its denominator remains congruent to \(B(Q_q)\) modulo \(A_q^*\).
+Its full gcd and reduced numerator \(n\) are unchanged, and its
+denominator is positive. We have obtained an admissible completion.
+
+With the first \(rk-1\) entries now fixed, search the finite interval
+\[
+ 1\le b\le t_q+m_q
+\]
+and choose the least \(b=b_q\) for which the completed word belongs
+to \(\Pi_{rk}(n)\). The upper endpoint is a witness that this search
+succeeds. By Definition~\ref{def:irreducible}, the output \(W_q\)
+is irreducible.
+
+For distinct \(q\)'s, the prefixes of \(W_q\) are distinct:
+their coordinate \(k\) is \(t_q\), and \(k\le rk-1\) because \(r\ge2\).
+Minimization never changes that coordinate. Consequently the output
+words are distinct. Proposition~\ref{prop:correspondence} shows that
+two such words through the same \(n\) cannot yield the same \(d\).
+There are therefore infinitely many distinct memberships in
+\(I_{rk}(n)\).
+\end{proof}
+Both stages of variation are needed. If only a single seed were
+repeated, one would obtain a witness at each new oddlength but not
+infinitely many witnesses at a fixed oddlength. If \(r=1\), terminal
+minimization can erase the only varying coordinate. Neither shortcut
+proves Theorem~\ref{thm:amplification}.
+
+\begin{example}[Why the full gcd matters]\label{ex:gcd-pitfall}
+The seed \((1,3)\) yields \(n=5,d=7\), because \(A=5,B=7\).
+Its square has prefix \((1,3,1)\) and numerator \(125\).
+A final entry \(23\) produces reduced member \(1\), whereas the
+least admissible final entry preserving member \(5\) is \(43\).
+For the first three seed extensions \((1,3+4q)\), \(q=0,1,2\),
+the resulting least words at \(r=2\) are
+\[
+ (1,3,1,43),\qquad (1,7,1,111),\qquad (1,11,1,831).
+\]
+The verifier in Appendix~\ref{app:code} checks these values and
+the corresponding actual odd cycles. The proof above preserves
+the gcd modulo the full numerator before minimization, so it does
+not confuse mere divisibility with preservation of member \(5\).
+\end{example}
+
+\begin{corollary}[Pointwise equivalence]\label{cor:equivalence}
+For each fixed \(n\in\D\), the following assertions are equivalent:
+\begin{enumerate}[label=(\roman*)]
+\item at least one primitive membership through \(n\) exists;
+\item infinitely many primitive memberships through \(n\) exist;
+\item infinitely many irreducible memberships through \(n\) exist;
+\item infinitely many strongly irreducible memberships through \(n\) exist.
+\end{enumerate}
+Consequently, the universally quantified assertions numbered
+19, 20, 28, and 29 in \cite{BM00} are equivalent.
+\end{corollary}
+\begin{proof}
+From a seed of oddlength \(k\), Theorem~\ref{thm:amplification}
+gives nonempty fibers at every oddlength \(rk\), \(r\ge2\).
+Each such fiber has a unique lexicographic minimum, hence a strongly
+irreducible membership. The oddlengths are different, so these
+memberships are distinct. This proves (i)\(\Rightarrow\)(iv).
+The remaining implications follow from the inclusions of the
+respective sets, and (ii) trivially implies (i).
+\end{proof}
+The equivalence between 19 and 20 was already known from
+\cite{Lag90,BM00}. The proof here connects their common existence
+assertion to 28 and 29. It does not supply a seed for every \(n\).
+Also, the finite algorithm in Theorem~\ref{thm:amplification}
+computes an irreducible word; it is not an algorithm for the global
+lexicographic minimum. The latter is used only through its existence.
+
+\section{Height bounds and counting consequences}
+\label{sec:counts}
+For \(X>1\), define
+\[
+ H_k(n;X)=\#\{d\le X:\langle n,d\rangle\in I_k(n)\}.
+\]
+The next estimates count distinct shifts, not merely different
+descriptions of the same cycle.
+
+\begin{theorem}[Uniform bound for the explicit family]\label{thm:count-explicit}
+For every \(k\ge2\) and \(X>1\),
+\begin{equation}\label{eq:count-explicit}
+ H_k(1;X)\ge
+ \max\left\{0,\
+ \left\lfloor\frac{\LL X-\log_2 5}{k-1}\right\rfloor-1\right\}.
+\end{equation}
+In particular, \(H_k(1;X)\ge(\LL X)/(k-1)-O_k(1)\).
+\end{theorem}
+\begin{proof}
+Take \(a\ge2\), and put \(Q=2^{a(k-1)}\). Reversing the sum for
+\(A_{k,a}\) gives
+\[
+ A_{k,a}=Q\sum_{i=0}^{k-1}(3/2^a)^i<4Q.
+\]
+Euler's theorem implies \(m_{k,a}\le\varphi(A_{k,a})\le A_{k,a}-1\).
+Also \(ak\le2^{a(k-1)}=Q\): at \(k=2\) this is \(2a\le2^a\),
+and increasing \(k\) multiplies the right side by \(2^a\ge4\),
+more than needed to multiply the left side by \((k+1)/k\).
+Therefore
+\[
+ ka+m_{k,a}<5\,2^{a(k-1)},\qquad
+ d_{k,a}<2^{\,5\,2^{a(k-1)}}.
+\]
+Every integer
+\[
+ 2\le a\le
+ \left\lfloor\frac{\LL X-\log_2 5}{k-1}\right\rfloor
+\]
+therefore yields a shift strictly below \(X\). The shifts are
+distinct by \eqref{eq:distinct-valuation}; counting these integers
+proves \eqref{eq:count-explicit}.
+\end{proof}
+
+\begin{proposition}[Finite enumeration of the complete two-odd fiber]
+\label{prop:enumeration}
+Every element of \(I_2(1)\) with shift \(d\le X\) occurs in the
+finite list \eqref{eq:I2-classification} with
+\[
+ 1\le a\le\left\lfloor\frac{\log_2(X+3)}2\right\rfloor .
+\]
+\end{proposition}
+\begin{proof}
+Equation~\eqref{eq:shift-valuation} gives
+\(d_{2,a}\ge2^{2a}+2^a-3\), so \(2^{2a}\le X+3\).
+The completeness assertion is Theorem~\ref{thm:I2}.
+\end{proof}
+Only \(O(\log X)\) possible first exponents need be scanned.
+This is not a polynomial bit-complexity claim for exact
+multiplicative-order computations.
+
+\begin{theorem}[Quantitative amplification from a seed]\label{thm:count-general}
+Use \(P,A,L_0,h,q_0\) from Theorem~\ref{thm:amplification}.
+For each fixed \(r\ge2\) and \(X>1\),
+\begin{equation}\label{eq:count-general}
+\begin{split}
+ H_{rk}(n;X)\ge \max\Bigg\{0,\ 
+ &\left\lfloor
+ \frac{\LL X-\log_2(r(A+1))-(r-1)L_0}{(r-1)h}
+ \right\rfloor\\[-2pt]
+ &{}-q_0+1\Bigg\}.
+\end{split}
+\end{equation}
+In particular,
+\[
+ H_{rk}(n;X)\ge
+ \frac{\LL X}{(r-1)h}-O_{P,r}(1).
+\]
+\end{theorem}
+\begin{proof}
+Since \(2^{L_q}>3^k\), each summand of \(C_r(P_q)\) is at most
+\(2^{(r-1)L_q}\), and at least one is smaller. Thus
+\[
+ A_q^*=A C_r(P_q)<Ar\,2^{(r-1)L_q},\qquad
+ m_q\le A_q^*-1<A_q^*.
+\]
+The admissible witness before minimization has full length
+\[
+ rL_q+m_q
+ <rL_q+Ar\,2^{(r-1)L_q}
+ \le r(A+1)2^{(r-1)L_q}.
+\]
+Its shift is consequently less than
+\begin{equation}\label{eq:seed-height}
+ 2^{\,r(A+1)2^{(r-1)(L_0+qh)}}.
+\end{equation}
+Terminal minimization cannot increase that shift. Indeed, at the
+fixed prefix every admissible completion with member \(n\) has
+gcd exactly \(A_q^*/n\). Let \(S=rL_q-t_q\), the sum of that
+fixed prefix. Its shift is therefore
+\[
+ d=\frac{n(2^{S+b}-3^{rk})}{A_q^*},
+\]
+strictly increasing in the terminal exponent \(b\). The irreducible
+output has no larger shift than the witness.
+If
+\[
+ q_0\le q\le
+ \left\lfloor
+ \frac{\LL X-\log_2(r(A+1))-(r-1)L_0}{(r-1)h}
+ \right\rfloor ,
+\]
+then \eqref{eq:seed-height} is at most \(X\). These \(q\)'s give
+distinct memberships by Theorem~\ref{thm:amplification}.
+Their count is \eqref{eq:count-general}.
+\end{proof}
+The bounds are deliberately coarse. They give an unconditional
+quantitative infinitude statement; no asymptotic formula or sharp
+growth rate for the full fibers is claimed.
+
+\section{The precise boundary with ordinary Collatz}
+\label{sec:collatz}
+All members of the explicit family have \(d_{k,a}>1\).
+Varying \(d\) in \eqref{eq:Td} does not give a trajectory of \(T_1\).
+The correct global descent statement for the original problem is
+given next so that the unresolved quantifier is explicit.
+For odd \(N\ge1\), put
+\[
+ S(N)=\frac{3N+1}{2^{\vTwo(3N+1)}}.
+\]
+Along its \emph{actual} orbit, let
+\[
+ N_0=N,\quad N_i=S^i(N),\quad
+ p_i=\vTwo(3N_{i-1}+1),\quad
+ L_j=\sum_{i=1}^j p_i,\quad L_0=0,
+\]
+and define
+\[
+ A_j=\sum_{i=0}^{j-1}3^{j-1-i}2^{L_i}.
+\]
+Induction gives
+\begin{equation}\label{eq:actual-iterate}
+ S^j(N)=\frac{3^jN+A_j}{2^{L_j}}.
+\end{equation}
+
+\begin{proposition}[Exact global descent equivalence]\label{prop:global}
+The ordinary Collatz conjecture is equivalent to
+\begin{equation}\label{eq:global-descent}
+ \forall\,N\equiv3\pmod4,\ N>0,\quad
+ \exists\,j\ge1:\quad (2^{L_j}-3^j)N>A_j,
+\end{equation}
+where the data in \eqref{eq:global-descent} belong to the actual
+trajectory from that \(N\).
+\end{proposition}
+\begin{proof}
+By \eqref{eq:actual-iterate}, the inequality is exactly
+\(S^j(N)<N\). If Collatz holds, the odd orbit reaches \(1<N\),
+so the condition follows.
+Conversely, suppose \eqref{eq:global-descent} holds and choose the
+least positive integer whose Collatz orbit does not reach \(1\).
+It is greater than \(1\). It cannot be even, since one step would
+give a smaller counterexample. If it is \(1\bmod4\), then
+\[
+ S(N)\le(3N+1)/4<N,
+\]
+again giving a smaller counterexample. The remaining case is
+\(N\equiv3\bmod4\), where \eqref{eq:global-descent} supplies a
+smaller term on the same orbit. This is the final contradiction.
+\end{proof}
+The index \(j\) may depend on \(N\); a uniform bound is unnecessary.
+On the other hand, an arbitrary formal word cannot replace the
+actual exponents. For example, the word \((2,5)\) has formal map
+\[
+ F(x)=\frac{9x+7}{128},\qquad F(3)=\frac{17}{64},
+\]
+whereas the actual odd orbit is \(3\to5\to1\), with word \((1,4)\).
+The counterfamily has not supplied the itinerary needed to prove
+\eqref{eq:global-descent}.
+Nor is the coefficient inequality \(2^{L_j}>3^j\) alone sufficient:
+the additive term must be controlled. For the shortcut map \(T_1\),
+the actual segment
+\[
+ 7,11,17,26,13,20,10,5,8
+\]
+has coefficient \(3^5/2^8=243/256<1\), but ends above its start.
+This example is also recorded in \cite{RT26}.
+
+\begin{proposition}[Two limited conclusions]\label{prop:limited}
+\begin{enumerate}[label=(\roman*)]
+\item Every primitive membership with \(d=1\) is irreducible.
+\item No fixed finite depth of exact descent tests can cover all
+      positive starting integers.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For (i), a smaller admissible final coordinate with the same prefix
+and member \(n\) keeps the numerator \(A\) and gcd \(A/n\) fixed,
+but decreases the positive denominator \(B\). It would give an
+integer shift \(d'\) satisfying \(0<d'<1\), which is impossible.
+For (ii), given \(J\ge1\), take \(N=2^{J+1}-1\). Its first \(J\)
+shortcut steps are odd steps, and
+\[
+ T_1^j(N)=3^j2^{J+1-j}-1>N,\qquad 1\le j\le J.
+\]
+Thus a uniform finite observation depth cannot establish descent
+for every start.
+\end{proof}
+Part (ii) concerns bounded-depth certificates. It is not an
+impossibility theorem for adaptive arguments, finite-state methods,
+or future global proofs. Theorems~\ref{thm:explicit} and
+\ref{thm:amplification} settle the stated membership assertions;
+they supply no proof or disproof of \eqref{eq:global-descent}.
+
+\section{Assessment against the requested success conditions}
+\label{sec:gates}
+Mathematical validity and historical priority are different claims.
+The following assessment records what this manuscript establishes.
+The target in the first four rows is the original Conjecture 30,
+not a newly introduced constant or a replacement problem.
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.06\textwidth}
+ >{\raggedright\arraybackslash}p{0.25\textwidth}
+ >{\raggedright\arraybackslash}X@{}}
+\toprule
+Gate & Requirement & Assessment\\
+\midrule
+G1 & Pre-existing named problem &
+The target is the numbered conjecture in the 2000 manuscript,
+with its original source and locations identified.\\
+\addlinespace
+G2 & Original statement retained &
+The member, oddlength, ordered prefix, and aperiodicity requirements
+are retained. No modified irreducibility is substituted.\\
+\addlinespace
+G3 & Actually unresolved before this work &
+The source poses a conjecture. The present search does not establish
+that no subsequent resolution existed before this work. Not certified.\\
+\addlinespace
+G4 & Unconditional complete proof &
+The explicit counterfamilies, arbitrary-seed theorem, classification,
+and counting bounds have proofs with their stated quantifiers.
+Neither Collatz nor universal membership existence is proved.\\
+\addlinespace
+G5 & Substantive advance, not an identity alone &
+The argument produces infinite irreducible fibers and effective height
+bounds; the repetition identity alone does not do this. Its basic
+arithmetic tools are classical. Historical methodological novelty is
+not certified.\\
+\addlinespace
+G6 & No prior equivalent solution &
+The sources and searches examined are recorded below. Failure to locate
+a duplicate does not certify priority. Not certified.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Accordingly, this document is a proof manuscript with a specific
+finiteness counterexample and structural extensions. It is not a
+certification that all six requested conditions have been achieved,
+nor a claim to have produced a result of greater historical value
+than every item in the corpus.
+
+\appendix
+\section{Corpus provenance and literature comparison}
+\label{app:provenance}
+The repository \cite{VMRC} was inspected at commit
+\begin{center}
+\small\ttfamily bc8612e676bf82415acc2ba4ec9c03b8de58a707
+\end{center}
+on 3 December 2026. The retrieved snapshot contains 468 TeX files
+representing 453 distinct file contents. All those TeX files and the
+README were retrieved and searched as text. This is a full-text
+search scope, not a claim that all 453 distinct mathematical
+manuscripts were read line by line or all their proofs audited.
+The close reading relevant to this paper concentrated on:
+\begin{itemize}
+\item Item [048], \emph{Recurrences, Absolute Differences, and Collatz
+Orbits}, especially the sections on exact odd-step word realization,
+inverse Collatz families, and recurrence rigidity. Item [072] is an
+identical copy at this snapshot, so it is not independent evidence.
+\item Item [112], \emph{Period Obstructions for Weighted Binary
+Expansions}, especially its explicit distinction between ordinary
+periods, reduced denominators, and exact multiplicative orders.
+\end{itemize}
+Other candidate manuscripts were screened for applicability; their
+unrelated theorems are not imported as premises.
+For reproducible identification, the SHA-256 digests of the two
+principal corpus files are:
+\begin{quote}\small\ttfamily
+[048]\par
+\nolinkurl{53b4b57a52b2a84749fa95fcfc13106e3c3aca066e5622a4f6076dace4a7e4ec}
+\par\medskip
+[112]\par
+\nolinkurl{9c79426c7ee206b18ae5c09a609c670ae57238c19353477aec3505385041b57d}
+\end{quote}
+The original definitions were checked in \cite{BM00}:
+configuration aperiodicity in Definition 7.1, pp.~27--28;
+anchoring of the membership correspondence in Theorem 8.3,
+pp.~32--33; irreducibility and strong irreducibility in
+Definition 11.3, p.~53; and Conjecture 30 on p.~56.
+The classical comparison was checked against
+\cite[Theorem 3.4, p.~44]{Lag90}, including its multiplicative-order
+gcd argument. The subsequent paper \cite{BM06} explicitly discusses
+the numerator's independence of the terminal exponent. It was not
+used to revise the 2000 definition. Recent primary material in
+\cite[Section 5.3]{Sultanow26} also contains the square-word
+factorization and rational-cycle correspondence; these ingredients
+are not claimed as discoveries here.
+Targeted searches included combinations of the authors' names,
+\emph{Conjecture 30}, \emph{irreducible memberships}, fixed oddlength
+infinitude, and the later conjecture numbers. No matching published
+statement of the complete construction was located in the sources
+examined. This bounded investigation does not establish an absence
+throughout the literature, and the status assessment in
+Section~\ref{sec:gates} deliberately leaves G3 and G6 uncertified.
+
+\section{Exact verification code}
+\label{app:code}
+The following standalone Python 3 program uses integer arithmetic
+only. It checks exact valuations and primitive odd cycles for
+12 pairs \(2\le k\le5,\ 1\le a\le3\), the five displayed two-odd
+examples, 182 finite comparisons for
+Proposition~\ref{prop:I2n}, three outputs from the seed \((1,3)\),
+and a direct bounded census. It also checks the gcd pitfall in
+Example~\ref{ex:gcd-pitfall} and the cycle through \(17\).
+The assertions passed when this manuscript was prepared.
+The code is a reproducibility supplement. None of the universal
+claims in the main text is inferred from its finite checks.
+Extract the listing into a Python file to run it. The TeX document
+itself compiles independently of Python and of external data files.
+
+\clearpage
+\begin{lstlisting}
+from math import gcd
+import json
+
+
+def valuation2(x):
+    assert x > 0
+    return (x & -x).bit_length() - 1
+
+
+def order2(modulus):
+    assert modulus > 0 and modulus % 2 == 1
+    if modulus == 1:
+        return 1
+    x, h = 2 % modulus, 1
+    while x != 1:
+        x = 2 * x % modulus
+        h += 1
+    return h
+
+
+def data(word):
+    k, total, numerator = len(word), 0, 0
+    for i, p in enumerate(word):
+        assert p >= 1
+        numerator += 3 ** (k - 1 - i) * 2 ** total
+        total += p
+    return numerator, 2 ** total - 3 ** k
+
+
+def aperiodic(word):
+    k = len(word)
+    return all(word != word[j:] + word[:j] for j in range(1, k))
+
+
+def membership(word):
+    A, B = data(word)
+    if B <= 0 or not aperiodic(word):
+        return None
+    g = gcd(A, B)
+    return A // g, B // g
+
+
+def check_cycle(word):
+    pair = membership(word)
+    assert pair is not None
+    n, d = pair
+    x, nodes = n, []
+    for p in word:
+        nodes.append(x)
+        assert x % 2 == 1 and gcd(x, d) == 1
+        y = 3 * x + d
+        assert valuation2(y) == p
+        x = y >> p
+    assert x == n and len(set(nodes)) == len(word)
+    assert gcd(n * d, 6) == 1
+    return nodes
+
+
+def minimal_tail(prefix, n, upper):
+    for b in range(1, upper + 1):
+        word = prefix + (b,)
+        result = membership(word)
+        if result is not None and result[0] == n:
+            return word
+    raise AssertionError('No admissible completion below the witness')
+
+
+def explicit(k, a):
+    A = sum(3 ** (k - 1 - j) * 2 ** (a * j) for j in range(k))
+    m = order2(A)
+    word = (a,) * (k - 1) + (a + m,)
+    n, d = membership(word)
+    assert n == 1 and d > 1 and m > a * (k - 1)
+    assert valuation2(d + 3) == a
+    assert minimal_tail(word[:-1], 1, word[-1]) == word
+    check_cycle(word)
+    return A, m, word, d
+
+
+def amplify(seed, q, r):
+    A, B = data(seed)
+    n, _ = membership(seed)
+    h = order2(A)
+    lifted = seed[:-1] + (seed[-1] + q * h,)
+    if len(seed) > 1:
+        assert lifted[-1] > max(lifted[:-1])
+    assert membership(lifted)[0] == n
+    repeated = lifted * r
+    Ar, Br = data(repeated)
+    L, k = sum(lifted), len(lifted)
+    C = sum(2 ** (i * L) * 3 ** (k * (r - 1 - i)) for i in range(r))
+    assert Ar == A * C and Br == data(lifted)[1] * C
+    bound = lifted[-1] + order2(Ar)
+    candidate = repeated[:-1] + (bound,)
+    assert membership(candidate)[0] == n
+    answer = minimal_tail(repeated[:-1], n, bound)
+    check_cycle(answer)
+    return answer, membership(answer)[1]
+
+
+def two_odd_criterion(a, n):
+    A = 2 ** a + 3
+    if A % n:
+        return False
+    g = A // n
+    return gcd(A, 2 ** order2(g) - 1) == g
+
+
+def main():
+    explicit_count = 0
+    for k in range(2, 6):
+        for a in range(1, 4):
+            explicit(k, a)
+            explicit_count += 1
+    table = []
+    for a in range(1, 6):
+        A, m, word, d = explicit(2, a)
+        table.append({'a': a, 'A': A, 'm': m, 'word': word,
+                      'd': d, 'other_odd_member': check_cycle(word)[1]})
+
+    comparisons = 0
+    for a in range(1, 9):
+        A = 2 ** a + 3
+        h = order2(A)
+        for n in range(1, A + 1):
+            if gcd(n, 6) != 1:
+                continue
+            finite_exists = any(
+                (pair := membership((a, b))) is not None and pair[0] == n
+                for b in range(1, a + h + 3)
+            )
+            assert finite_exists == two_odd_criterion(a, n)
+            comparisons += 1
+
+    general = []
+    for q in range(3):
+        word, d = amplify((1, 3), q, 2)
+        general.append({'seed_q': q, 'word': word, 'shift_bit_length': d.bit_length()})
+    assert [x['word'][-1] for x in general] == [43, 111, 831]
+    assert membership((1, 3, 1, 23))[0] == 1
+    assert membership((1, 3, 1, 43))[0] == 5
+    assert membership((2, 4, 3)) == (17, 97)
+    assert check_cycle((2, 4, 3)) == [17, 37, 13]
+    assert 14 not in {pow(2, j, 17) for j in range(8)}
+
+    # Direct bounded census, independently of the construction formula.
+    census = []
+    for a in range(1, 9):
+        found = [b for b in range(1, 301)
+                 if (pair := membership((a, b))) is not None and pair[0] == 1]
+        expected = a + order2(2 ** a + 3)
+        assert found and found[0] == expected
+        census.append((a, expected))
+
+    print(json.dumps({'status': 'all exact checks passed',
+                      'explicit_grid_cases': explicit_count,
+                      'two_odd_criterion_comparisons': comparisons,
+                      'two_odd_table': table,
+                      'amplified_seed_examples': general,
+                      'bounded_two_odd_census': census}, indent=2))
+
+
+if __name__ == '__main__':
+    main()
+\end{lstlisting}
+
+\begin{thebibliography}{99}
+\bibitem{BM00}
+E.~G. Belaga and M. Mignotte,
+\emph{Cyclic Structure of Dynamical Systems Associated with
+\(3x+d\) Extensions of Collatz Problem},
+preprint, 2000. HAL identifier hal-00129656, deposited 8 February 2007.
+\url{https://hal.science/hal-00129656}.
+Author-uploaded full text:
+\url{https://www.researchgate.net/publication/2459588}.
+\bibitem{Lag90}
+J.~C. Lagarias,
+The set of rational cycles for the \(3x+1\) problem,
+\emph{Acta Arithmetica} \textbf{56} (1990), 33--53.
+\url{https://doi.org/10.4064/aa-56-1-33-53}.
+Primary scan:
+\url{https://matwbn.icm.edu.pl/ksiazki/aa/aa56/aa5614.pdf}.
+\bibitem{BM06}
+E.~G. Belaga and M. Mignotte,
+Walking cautiously into the Collatz wilderness:
+algorithmically, number theoretically, randomly,
+\emph{Discrete Mathematics and Theoretical Computer Science
+Proceedings} AG (2006), 249--260.
+\url{https://dmtcs.episciences.org/3512/pdf}.
+\bibitem{Sultanow26}
+E. Sultanow,
+\emph{Same Shadows, Different Forests: Cycles and Basin Densities of
+Collatz-Type Maps}, version 4, posted 30 November 2026,
+Preprints.org, unreviewed preprint.
+\url{https://www.preprints.org/manuscript/202610.2552}.
+\bibitem{RT26}
+O. Rozier and C. Terracol,
+\emph{Paradoxical behavior in Collatz sequences},
+arXiv:2502.00948v5, 17 May 2026.
+\url{https://arxiv.org/html/2502.00948v5}.
+\bibitem{VMRC}
+QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus},
+research-draft repository, snapshot inspected 3 December 2026.
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/bc8612e676bf82415acc2ba4ec9c03b8de58a707}.
+\bibitem{C048}
+QEEDDD, \emph{Recurrences, Absolute Differences, and Collatz Orbits
+(Algebra, Prime Patterns, and Zero Distributions)},
+item [048] in \cite{VMRC}, at the stated frozen snapshot.
+The file is duplicated as item [072] in that snapshot.
+\bibitem{C112}
+Keio, \emph{Period Obstructions for Weighted Binary Expansions:
+Denominator valuations and a 1990 periodicity question},
+2 November 2026, item [112] in \cite{VMRC}, at the stated
+frozen snapshot.
+\end{thebibliography}
+\end{document}

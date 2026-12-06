@@ -1,0 +1,2067 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array}
+\usepackage{xcolor,listings,enumitem,microtype,fancyhdr,needspace}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black,breaklinks=true]{hyperref}
+\hypersetup{pdftitle={Effective Finiteness and Enumeration in Rational Collatz Dynamics},pdfauthor={Research prepared for Keio},pdfsubject={Spectral monotonicity, one-circuit classification, random words, and five-circuit exclusion}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\C}{\mathbb C}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\SL}{SL}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Var}{Var}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{15pt}
+\setlist{nosep,leftmargin=*}
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  breaklines=true,breakatwhitespace=false,frame=single,
+  rulecolor=\color{black!20},numbers=left,
+  numberstyle=\tiny\color{black!55},numbersep=8pt,xleftmargin=16pt,
+  aboveskip=10pt,belowskip=10pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Rational Collatz dynamics}
+\fancyhead[R]{\small Effective finiteness and exact proofs}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\emergencystretch=2em
+
+\title{\textbf{Effective Finiteness and Enumeration\\in Rational Collatz Dynamics}\\[0.6em]
+\large Polynomial-time one-circuit classification,\\
+exponential rarity of integer eigenvalues,\\and five-circuit exclusion}
+\author{Research manuscript prepared for Keio}
+\date{3 December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+For integer parameters \(a,b\ge2\) with
+\(\delta=(a-1)(b-1)>1\), consider positive words
+\(R_a^{m_1}S_b^{n_1}\cdots R_a^{m_k}S_b^{n_k}\), where
+\(R_a=\left(\begin{smallmatrix}a&1\\0&1\end{smallmatrix}\right)\) and
+\(S_b=\left(\begin{smallmatrix}1&0\\1&b\end{smallmatrix}\right)\).
+We prove that their smaller eigenvalue is strictly increasing in each
+exponent. Its integer level sets are antichains in \(\N^{2k}\); consequently,
+for every fixed \(a,b,k\), only finitely many such words have integer
+eigenvalues. Compactifying reciprocal powers gives an exact algorithm
+whose termination is proved and which enumerates all of them.
+For one circuit we obtain the explicit power bound
+\(a^m,b^n\le\delta(\delta-1)(\delta-2)^2+(\delta-1)^2<\delta^4\).
+It yields a complete necessary-and-sufficient parameter test using only
+\(O(\ell)\) integer-square tests, where \(\ell\) is the input bit length.
+For the original pair \((3,2)\), integer eigenvalues occur with probability
+at most \(Ce^{-cL}\) among independent fair positive words of length \(L\).
+The proof transfers classical expansion to the original nonsymmetric
+walk while retaining its determinant distribution.
+Finally, ten exact, independently verified finite certificate trees
+exclude every positive rational five-circuit, without bounding run lengths.
+The probabilistic and one-circuit results answer Javaheri's word-length question
+and give an effective classification for his one-circuit parameter question.
+The unrestricted rational termination and cycle conjectures and ordinary
+integer Collatz remain outside these conclusions. Priority is not certified.
+\end{abstract}
+
+\noindent\textbf{Verification status.}
+The structural and probabilistic proofs are given in full, with the two
+classical expansion inputs stated precisely. Two different exact enumeration
+implementations agree on the complete example below. All ten five-circuit
+trees passed an independent original-inverse-matrix audit. The companion
+archive contains their bytes, hashes, source programs, and audit reports.
+This is a research draft; no external peer review is claimed.
+
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{Original questions, definitions, and result boundaries}
+\label{sec:r4-scope}
+
+We study the maps
+\begin{equation}\label{eq:r4-phi}
+ \varphi_{a,b}(x)=
+ \begin{cases}
+ (x-1)/a,&x\ge1,\\[1mm]
+ bx/(1-x),&0\le x<1.
+ \end{cases}
+\end{equation}
+Here \(a,b\ge2\) are integers. A positive periodic orbit never contains
+\(1\), since \(1\) maps to \(0\). Its cyclic itinerary consists of
+nonempty runs above \(1\) alternating with nonempty runs below \(1\).
+A \(k\)-circuit has \(k\) such run pairs; its total length is the sum
+of all \(2k\) run lengths and may be arbitrarily large.
+
+Two exact targets are recorded in Section~9 of Javaheri's November 2026
+revision \cite{Javaheri2026}. Problem~2 asks whether the proportion of
+integer-eigenvalue words of total length \(L\) tends to zero. Problem~3
+asks which coprime parameter pairs with \(\delta\ge3\) admit rational
+one-circuits. We retain their maps, probability law, and parameter domains.
+The latter answer is a complete finite arithmetic criterion with a
+polynomial-time decision procedure, rather than a short list of
+parametric families.
+
+The present results have four distinct scopes:
+\begin{enumerate}
+\item For every fixed \(a,b,k\) with \(\delta>1\), the complete set of
+integer-eigenvalue exponent vectors is finite and effectively enumerable.
+\item For every \(a,b\) in the one-circuit question, an explicit height
+bound makes the necessary-and-sufficient test uniformly polynomial in
+the binary input length.
+\item For \((a,b)=(3,2)\), the original length-\(L\) probability decays
+exponentially. The number of run pairs is allowed to grow with \(L\).
+\item For \((a,b)=(3,2)\), no five-circuit exists, with all ten
+exponents unrestricted apart from rigorously derived parity conditions.
+\end{enumerate}
+The first assertion does not imply that any of its finite sets are empty.
+The third allows exceptional words of arbitrarily large length. The fourth
+is an extension of the previously established circuit range, not a second
+renaming of Problem~2 or Problem~3. None proves termination of every orbit
+of \eqref{eq:r4-phi}, and this rational threshold map is not identified
+with the parity-based Collatz map on positive integers.
+
+\subsection{The exact matrix--orbit correspondence}
+
+The inverse branches are
+\[
+ r_a(x)=ax+1,\qquad s_b(x)=\frac{x}{x+b},
+\]
+represented by
+\[
+ R_a=\begin{pmatrix}a&1\\0&1\end{pmatrix},\qquad
+ S_b=\begin{pmatrix}1&0\\1&b\end{pmatrix}.
+\]
+For positive inputs, their images lie respectively in \((1,\infty)\)
+and \((0,1)\). Thus a cyclic choice of starting point turns a circuit
+into a fixed point of
+\[
+ A=R_a^{m_1}S_b^{n_1}\cdots R_a^{m_k}S_b^{n_k},
+ \qquad m_i,n_i\ge1.
+\]
+We count these rooted exponent vectors. Repetition of a shorter circuit
+or cyclic rotation can produce different rooted vectors, and will not
+be counted as a new primitive cycle.
+
+\begin{lemma}[Rationality is exactly integrality of the eigenvalues]
+\label{lem:r4-correspondence}
+A mixed word \(A\) has a positive rational fixed point as a fractional
+linear transformation if and only if it has an integer eigenvalue.
+Such a fixed point has the indicated branch itinerary.
+\end{lemma}
+\begin{proof}
+Write \(A=\left(\begin{smallmatrix}\alpha&\beta\\
+\gamma&\eta\end{smallmatrix}\right)\).
+All entries are positive, its determinant is positive, and its two
+eigenvalues are distinct positive real numbers. A fixed point \(x>0\)
+satisfies
+\[
+ A\binom{x}{1}=(\gamma x+\eta)\binom{x}{1}.
+\]
+If \(x\) is rational then this eigenvalue is rational, hence integral
+by the rational-root theorem for the monic integer characteristic
+polynomial. The other eigenvalue is integral because their sum is the
+integer trace.
+
+Conversely, an integer eigenvalue makes both eigenvalues integral.
+The larger one \(\Lambda\) is strictly larger than each diagonal entry,
+so \(x=(\Lambda-\eta)/\gamma\) is positive and rational and is a fixed
+point. If \(A\) is written as the composition of its inverse branches,
+applying the forward map removes its leftmost inverse branch. At each
+stage the value lies in the correct domain because the corresponding
+inverse image is above or below \(1\). Removing all letters returns
+to \(x\), giving the required periodic itinerary.
+\end{proof}
+
+This is the correspondence used in the primary source
+\cite[Proposition 3.2]{Javaheri2026}; the proof is included to keep
+the target equivalence explicit.
+
+
+% Self-contained fragment. Required packages/environments/macros are supplied
+% by the main manuscript: amsmath, amssymb, amsthm; theorem, lemma, corollary,
+% remark, proof; \Z, \Q, \R, \N, \tr, \diag.
+
+\section{Strict spectral monotonicity and effective finiteness}
+\label{new-sec-finiteness}
+
+Throughout this section, let $a,b\ge2$ be integers, let
+$\delta=(a-1)(b-1)>1$, and let $k\ge1$.  Put
+\[
+ R_a=\begin{pmatrix}a&1\\0&1\end{pmatrix},\qquad
+ S_b=\begin{pmatrix}1&0\\1&b\end{pmatrix}.
+\]
+For positive integers $m_i,n_i$, write
+\[
+ A(\boldsymbol m,\boldsymbol n)
+   =R_a^{m_1}S_b^{n_1}\cdots R_a^{m_k}S_b^{n_k},
+ \qquad
+ f(\boldsymbol m,\boldsymbol n)=\lambda_-(A),
+\]
+where $\lambda_-(A)$ is the smaller eigenvalue.  A mixed word of this form
+has strictly positive entries and positive determinant, so its two eigenvalues
+are distinct, positive, and real.  We shall prove that $f$ is strictly
+increasing in each exponent, that its integer level sets are finite, and that
+all of them can be enumerated by an algorithm whose termination is proved.
+No claim of a uniform practical running-time bound is needed for the last
+assertion.
+
+\subsection{The positive-matrix representation}
+
+For real $U,V>1$, define
+\[
+ R_a(U)=\begin{pmatrix}U&(U-1)/(a-1)\\0&1\end{pmatrix},
+ \qquad
+ S_b(V)=\begin{pmatrix}1&0\\(V-1)/(b-1)&V\end{pmatrix}.
+\]
+These agree with $R_a^m,S_b^n$ when $U=a^m,V=b^n$.  Set
+\[
+ P_a=\begin{pmatrix}1&-1\\0&a-1\end{pmatrix},\qquad
+ D(t)=\diag(t,1),\qquad
+ H=\begin{pmatrix}1&\delta-1\\1&-1\end{pmatrix}.
+\]
+Direct multiplication gives
+\begin{equation}
+\label{new-eq-normalization}
+ P_a^{-1}R_a(U)P_a=D(U),\qquad
+ P_a^{-1}S_b(V)P_a=E_\delta(V),
+\end{equation}
+where
+\begin{equation}
+\label{new-eq-E}
+ E_\delta(t)=\frac1\delta
+ \begin{pmatrix}
+  t+\delta-1&(\delta-1)(t-1)\\
+  t-1&1+(\delta-1)t
+ \end{pmatrix}
+ =\frac1\delta H D(t)H.
+\end{equation}
+In particular, $H^2=\delta I$, $\det E_\delta(t)=t$, and
+$E_\delta(t)$ is strictly positive for $t>1$.  Conjugation by $H$ exchanges
+$D(t)$ and $E_\delta(t)$.
+
+\begin{lemma}[A strictly increasing smaller eigenvalue]
+\label{new-lem-diagonal-monotonicity}
+Let
+$M=\left(\begin{smallmatrix}\alpha&\beta\\\gamma&\eta\end{smallmatrix}\right)$
+have strictly positive real entries and positive determinant
+$d=\alpha\eta-\beta\gamma$.  For $t>0$, the smaller eigenvalue of $D(t)M$
+is strictly increasing in $t$.
+\end{lemma}
+
+\begin{proof}
+The characteristic polynomial is
+\[
+ p_t(z)=z^2-(t\alpha+\eta)z+td.
+\]
+Its discriminant is
+$(t\alpha-\eta)^2+4t\beta\gamma>0$, and its roots are positive.
+Moreover,
+\[
+ p_t(d/\alpha)
+   =-\frac{d\beta\gamma}{\alpha^2}<0.
+\]
+Consequently $\lambda_-(D(t)M)<d/\alpha$.  Differentiating
+$p_t(\lambda_-)=0$ therefore yields
+\[
+ \frac{d\lambda_-}{dt}
+ =\frac{d-\alpha\lambda_-}
+ {\sqrt{(t\alpha+\eta)^2-4td}}>0.
+\]
+\end{proof}
+
+\begin{theorem}[Strict coordinate monotonicity]
+\label{new-thm-spectral-monotonicity}
+The smaller eigenvalue of
+\[
+ \widetilde A
+ =D(U_1)E_\delta(V_1)\cdots D(U_k)E_\delta(V_k),
+ \qquad U_i,V_i>1,
+\]
+is strictly increasing in every one of the $2k$ variables separately.
+In particular, $f(\boldsymbol m,\boldsymbol n)$ is strictly increasing in
+each exponent.
+\end{theorem}
+
+\begin{proof}
+To vary $U_j$, cyclically rotate the product so that $D(U_j)$ is its first
+factor.  Cyclic rotation preserves eigenvalues because all factors are
+invertible.  The remaining product $M$ has positive determinant and strictly
+positive entries: it contains at least one strictly positive
+$E_\delta(V_i)$, and every other factor is either strictly positive or a
+diagonal matrix with positive diagonal.  Apply
+Lemma~\ref{new-lem-diagonal-monotonicity}.
+
+To vary $V_j$, first conjugate the whole product by $H$.
+By~\eqref{new-eq-E}, this exchanges every $D(U_i)$ with $E_\delta(U_i)$
+and every $E_\delta(V_i)$ with $D(V_i)$.  The preceding argument now applies
+to $D(V_j)$, since the remaining product contains a strictly positive
+$E_\delta(U_i)$.  Finally, $a^{m_i}$ and $b^{n_i}$ are strictly increasing
+functions of their real exponents.
+\end{proof}
+
+\subsection{Compactification and the uniform spectral range}
+
+The following elementary compactification will also make the later algorithm
+effective at every infinite tail.  Set
+\[
+ J=\diag(1,-1),\qquad
+ C_\delta(v)=J E_\delta(v)^T J
+ =\frac1\delta
+ \begin{pmatrix}
+  v+\delta-1&1-v\\
+  (\delta-1)(1-v)&1+(\delta-1)v
+ \end{pmatrix}.
+\]
+For $\boldsymbol u,\boldsymbol v\in[0,1]^k$, define
+\begin{equation}
+\label{new-eq-compact-B}
+ B(\boldsymbol u,\boldsymbol v)
+   =D(u_1)C_\delta(v_1)\cdots D(u_k)C_\delta(v_k),
+ \qquad
+ F(\boldsymbol u,\boldsymbol v)=\frac1{\rho(B)},
+\end{equation}
+where $\rho$ denotes spectral radius.
+
+\begin{lemma}[Continuous extension to all infinite faces]
+\label{new-lem-compactification}
+The function $F$ is positive and continuous on $[0,1]^{2k}$.
+For $U_i,V_i>1$, it satisfies
+\[
+ F(U_1^{-1},V_1^{-1},\ldots,U_k^{-1},V_k^{-1})
+   =\lambda_-(\widetilde A).
+\]
+If at least one of the $2k$ coordinates is zero, then
+\[
+ F=\frac1{\tr B}.
+\]
+In particular, a boundary value obtained by setting some reciprocal powers
+to zero and retaining rational values in the other coordinates is a positive
+rational number.
+\end{lemma}
+
+\begin{proof}
+Every factor in~\eqref{new-eq-compact-B} is nonnegative.  The contribution
+that stays in the second coordinate throughout the multiplication gives
+\[
+ B_{22}\ge\prod_{i=1}^k (C_\delta(v_i))_{22}
+       \ge\delta^{-k}>0.
+\]
+For a nonnegative two-by-two matrix,
+\[
+ \rho(B)=\frac{B_{11}+B_{22}
+       +\sqrt{(B_{11}-B_{22})^2+4B_{12}B_{21}}}{2}
+       \ge B_{22}.
+\]
+Thus $\rho(B)$ is continuous and bounded away from zero, proving the first
+assertion.
+
+The identities $E_\delta(V)^{-1}=E_\delta(V^{-1})$ and
+$D(U)^{-1}=D(U^{-1})$ show that, for positive reciprocal coordinates,
+\[
+ B=J\widetilde A^{-T}J.
+\]
+Its eigenvalues are $\lambda_-(\widetilde A)^{-1}$ and
+$\lambda_+(\widetilde A)^{-1}$, so its spectral radius is the former.
+Finally,
+\[
+ \det B=\prod_{i=1}^k u_i v_i.
+\]
+If any coordinate is zero, the determinant vanishes, while $\tr B>0$.
+The eigenvalues are then $0$ and $\tr B$, giving the asserted formula.
+\end{proof}
+
+\begin{corollary}[Uniform range]
+\label{new-cor-spectral-range}
+For all finite $U_i,V_i>1$,
+\[
+ 1<\lambda_-(\widetilde A)<\delta^k.
+\]
+\end{corollary}
+
+\begin{proof}
+When all reciprocal coordinates equal one, $B=I$, so $F=1$.
+When they all equal zero,
+\[
+ D(0)C_\delta(0)
+ =\frac1\delta
+   \begin{pmatrix}0&0\\\delta-1&1\end{pmatrix}.
+\]
+The matrix on the right before division by $\delta$ is idempotent and has
+spectral radius one.  Hence $F(0,\ldots,0)=\delta^k$.
+Theorem~\ref{new-thm-spectral-monotonicity} and continuity now bound every
+finite point strictly between these two limits.  For strictness, compare
+the given point with another finite point smaller in every $U_i,V_i$, and
+with one larger in every coordinate, before taking the two limits.
+\end{proof}
+
+This recovers the uniform spectral interval already present in Javaheri's
+Theorem~A.  The strict monotonicity, rather than the interval alone, gives
+the following finiteness statement.
+
+\subsection{Finite integer level sets and the exact eventual density}
+
+\begin{lemma}[The finite-antichain property of $\N^d$]
+\label{new-lem-dickson}
+Every subset of $\N^d$ containing no distinct pair
+$\boldsymbol x\le\boldsymbol y$ coordinatewise is finite.
+\end{lemma}
+
+\begin{proof}
+Every infinite sequence of natural numbers has an infinite nondecreasing
+subsequence.  Indeed, if some value occurs infinitely often, take that
+constant subsequence.  Otherwise every bounded set of values occurs only
+finitely often, so a strictly increasing subsequence can be chosen
+recursively.
+
+If the asserted subset were infinite, enumerate distinct elements of it.
+Apply the preceding observation to the first coordinate, retaining an
+infinite subsequence; then do the same for the second coordinate, and
+continue through all $d$ coordinates.  The remaining infinite subsequence
+is nondecreasing in every coordinate.  Any two successive elements are a
+distinct comparable pair, a contradiction.
+\end{proof}
+
+\begin{theorem}[Finiteness for every fixed number of syllables]
+\label{new-thm-fixed-k-finite}
+For every fixed pair of integers $a,b\ge2$ with $\delta>1$ and every fixed
+$k\ge1$, only finitely many exponent vectors
+\[
+ (m_1,n_1,\ldots,m_k,n_k)\in\N_{\ge1}^{2k}
+\]
+give an integer eigenvalue of $R_a^{m_1}S_b^{n_1}\cdots
+R_a^{m_k}S_b^{n_k}$.
+\end{theorem}
+
+\begin{proof}
+The trace is an integer, so if one eigenvalue is an integer then so is the
+other.  By Corollary~\ref{new-cor-spectral-range}, the smaller eigenvalue
+must belong to the finite set
+\[
+ \{2,3,\ldots,\delta^k-1\}.
+\]
+For any fixed member $\lambda$ of this set, strict coordinate monotonicity
+implies that its exponent level set is an antichain: if two distinct
+vectors were coordinatewise ordered, their smaller eigenvalues would be
+strictly ordered.  Lemma~\ref{new-lem-dickson} makes each level set finite.
+Their finite union is finite.
+\end{proof}
+
+\begin{corollary}[Exact eventual fixed-syllable density]
+\label{new-cor-exact-density}
+Let $\Lambda_{k,M}$ be the words with $1\le m_i,n_i\le M$, and let
+$\Omega_{k,M}$ be those with an integer eigenvalue.  There are integers
+$C_{a,b,k}\ge0$ and $M_0\ge1$ such that, for every $M\ge M_0$,
+\[
+ |\Omega_{k,M}|=C_{a,b,k},\qquad
+ \frac{|\Omega_{k,M}|}{|\Lambda_{k,M}|}
+       =\frac{C_{a,b,k}}{M^{2k}}.
+\]
+Both $C_{a,b,k}$ and a suitable $M_0$ are computable by the algorithm below.
+\end{corollary}
+
+\begin{proof}
+Theorem~\ref{new-thm-fixed-k-finite} gives the finite total set of exponent
+vectors.  Let $C_{a,b,k}$ be its cardinality and choose $M_0$ at least as
+large as every exponent occurring in that set, taking $M_0=1$ if it is empty.
+
+The generators form a free semigroup: the inverse branches $r_a(x)=ax+1$
+and $s_b(x)=x/(x+b)$ have disjoint images $(1,\infty)$ and $(0,1)$ on
+positive inputs.  Cancellation of common first letters therefore rules
+out two distinct words representing the same map; a nonempty word cannot
+represent the identity because its image lies wholly on one side of one.
+Distinct exponent vectors consequently give distinct matrices, and
+$|\Lambda_{k,M}|=M^{2k}$.  The formula follows.  Computability follows from
+Theorem~\ref{new-thm-enumeration}.
+\end{proof}
+
+\subsection{An algorithm that always terminates}
+
+Fix a candidate integer $2\le\lambda<\delta^k$.  A \emph{box} specifies
+each exponent either as an exact positive integer or as a tail
+$e\ge l$ with an explicitly given integer $l\ge1$.  Its finite lower
+corner $L$ assigns $l$ to every tail coordinate.  Its upper corner $U$ in
+the compactification assigns $\infty$ to every tail coordinate, equivalently
+zero to the corresponding reciprocal power, and keeps each exact
+coordinate unchanged.  Write $f(L)$ and $f(U)$ for the corresponding
+smaller-eigenvalue values, using the continuous extension for $U$.
+
+Coordinate monotonicity and continuity imply that every finite exponent
+vector $e$ in the box satisfies $f(L)\le f(e)\le f(U)$.  If the box has a
+tail coordinate, the upper inequality is strict: increasing that coordinate
+by one gives a finite point with a strictly larger value still bounded by
+$f(U)$.  Also, if $e\ne L$, then $f(e)>f(L)$.
+
+Start with all $2k$ exponents in the tail $e\ge1$.  Process each box by
+the following rules.
+\begin{enumerate}
+\item If no coordinate is a tail, test its sole finite vector exactly,
+      record it if $f(L)=\lambda$, and discard the box.
+\item If $f(L)=\lambda$, record $L$ and discard the whole box.
+      Strict coordinate monotonicity excludes every other point in it.
+\item If $f(L)>\lambda$, discard the box.
+\item If the box has a tail and $f(U)\le\lambda$, discard the box.
+\item In the remaining case $f(L)<\lambda<f(U)$, select a tail coordinate
+      $e\ge l$ and split the box into the two disjoint boxes $e=l$ and
+      $e\ge l+1$.
+\end{enumerate}
+Use a fair selection rule: cycle through the coordinates, skipping those
+already fixed, so that on any infinite path every coordinate that remains
+a tail is selected infinitely often.
+
+Every comparison in these rules is exact and decidable.  At $L$, compute
+the integer trace $T$, determinant $D$, and discriminant $\Delta=T^2-4D>0$.
+The value being compared is $(T-\sqrt\Delta)/2$.  For an integer $\lambda$,
+if $T-2\lambda\le0$ this value is strictly less than $\lambda$; otherwise
+the comparison reduces to the integer comparison of
+$(T-2\lambda)^2$ and $\Delta$.  At a nontrivial upper corner $U$, at least
+one reciprocal coordinate is zero.  Lemma~\ref{new-lem-compactification}
+therefore gives $f(U)=1/\tr B(U)$, an explicitly computable rational number.
+
+\begin{theorem}[Complete finite enumeration]
+\label{new-thm-enumeration}
+The preceding algorithm terminates and returns exactly all positive
+exponent vectors whose smaller eigenvalue is $\lambda$.  Running it for
+the finitely many $\lambda\in\{2,\ldots,\delta^k-1\}$ enumerates every
+integer-eigenvalue word of the fixed syllable count $k$.
+\end{theorem}
+
+\begin{proof}
+Every discard rule has already been justified by the two corner bounds and
+strict monotonicity.  Each split is a disjoint exhaustive partition, and
+every recorded vector is tested by exact arithmetic.  Thus correctness and
+completeness will follow once termination is proved.
+
+Suppose an infinite path of unpruned boxes existed.  A coordinate can
+become fixed at most once, so after finitely many levels the set of fixed
+coordinates is constant.  At least one coordinate remains a tail, since
+a box with no tail is immediately discarded.  By fairness, every remaining
+tail lower bound tends to infinity along the path.  The corresponding
+reciprocal powers tend to zero, whereas all fixed coordinates remain
+unchanged.
+
+After the last coordinate has become fixed, all boxes along the path have
+the same compact upper corner $U_*$.  If $f(U_*)\le\lambda$, the upper-corner
+rule would discard such a box.  Hence $f(U_*)>\lambda$.  By continuity,
+their lower-corner values tend to $f(U_*)$, so eventually one satisfies
+$f(L)>\lambda$ and is discarded by the lower-corner rule.  This is a
+contradiction.
+
+The search tree has at most two children per node.  An infinite finitely
+branching rooted tree has an infinite path: recursively choose a child
+with an infinite subtree.  Since no such path exists here, the search tree
+is finite.  The algorithm therefore terminates, proving the claim.
+\end{proof}
+
+\begin{remark}[Exceptional pair and scope]
+\label{new-rem-exception-scope}
+The hypothesis $\delta>1$ is essential.  For the only integer pair with
+$\delta=1$, namely $(a,b)=(2,2)$, every mixed word has smaller eigenvalue
+one and therefore integer eigenvalues.  There are infinitely many such
+words at each fixed $k$.
+
+For $\delta>1$, finiteness at each fixed $k$ does not assert that the finite
+set is empty.  Nor does it bound the union over all $k$.  In particular,
+the theorem does not settle Javaheri's unrestricted no-cycle conjecture,
+his termination conjecture, or the ordinary Collatz conjecture.  It also
+does not by itself answer his Problem~2 concerning random words of fixed
+total length: in that question the number of syllables grows with the
+length, so fixed-$k$ estimates alone do not provide the required uniform
+control.
+\end{remark}
+
+% Source/priority note for the integrating author:
+% Javaheri arXiv:1010.3692v2, Theorem C, proves O(1/M) at fixed k;
+% Remark 6.2 proposes S-unit analysis and finitely many degenerate families.
+% The present theorem instead establishes finiteness of the full fixed-k set
+% and an exact eventually constant numerator, with a halting enumeration.
+% Limited searches using Javaheri + eigenvalue/monotonicity/finiteness/
+% antichain/Dickson did not locate an identical theorem. This is not a G6
+% priority certificate; the complete 2012 journal text remains unavailable.
+
+
+\subsection{An exact complete two-circuit classification for the pair (3,4)}
+\label{sec:r4-complete-example}
+
+For a concrete nonempty instance of the general theorem, take
+\((a,b,k)=(3,4,2)\), so \(\delta=6\).
+The complete enumeration gives exactly the following three rooted words:
+\[
+\begin{array}{c|rr}
+(m_1,n_1,m_2,n_2)&\lambda_-&\lambda_+\\ \hline
+(1,1,1,1)&4&36\\
+(2,1,2,2)&9&576\\
+(2,2,2,1)&9&576
+\end{array}
+\]
+The first is the square of the one-circuit word \(R_3S_4\).
+The other two are cyclic rotations of the same primitive seven-cycle:
+\[
+\frac{64}{7}\to\frac{19}{7}\to\frac47\to\frac{16}{3}
+\to\frac{13}{9}\to\frac4{27}\to\frac{16}{23}\to\frac{64}{7}.
+\]
+Each arrow is an exact application of \eqref{eq:r4-phi}.
+It follows, for the rooted two-syllable word sets, that
+\[
+ C_{3,4,2}=3,\qquad
+ \frac{|\Omega_{2,M}|}{|\Lambda_{2,M}|}=\frac{3}{M^4}
+ \quad\text{for every }M\ge2.
+\]
+
+Completeness was checked twice. The reference algorithm used \(738\)
+boxes after discarding eigenvalue candidates whose prime factors cannot
+divide \(ab\). A separate implementation used original integer matrices
+at finite corners, rational products of the original matrices divided
+by their determinants at infinite corners, a breadth-first reverse-cyclic
+split order, and \emph{every} integer candidate \(2\le\lambda\le35\).
+Its complete partition used \(3{,}300\) boxes and returned the same three
+vectors. These are complete finite partitions of infinite domains;
+neither computation assumes an exponent cutoff.
+
+
+% Standalone section fragment.  Assumes amsmath, amssymb, amsthm and the
+% theorem/corollary/proof environments; no external bibliography key is used.
+
+\section{An effective classification of rational one-circuits}
+\label{pc3-sec-classification}
+
+Problem~3 in Section~9 of Javaheri's revised arXiv:1010.3692v2
+(5 November 2026) asks which coprime integers $a,b\ge2$, with
+$\delta=(a-1)(b-1)\ge3$, admit a rational one-circuit for
+\[
+ \varphi_{a,b}(x)=
+ \begin{cases}
+ (x-1)/a,&x\ge1,\\
+ bx/(1-x),&0\le x<1.
+ \end{cases}
+\]
+A one-circuit has one nonempty run above $1$ and one nonempty run below $1$,
+read cyclically.  The following gives a necessary-and-sufficient finite
+criterion for every parameter pair in that question.  Coprimality is not
+required for the theorem itself.
+
+\begin{theorem}[Complete finite criterion and height bound]
+\label{pc3-thm-classification}
+Let $a,b\ge2$ be integers and $\delta=(a-1)(b-1)>1$.  Put
+\[
+ H(\delta)=\delta(\delta-1)(\delta-2)^2+(\delta-1)^2<\delta^4.
+\]
+Every rational one-circuit has run lengths $m,n\ge1$ satisfying
+\begin{equation}
+\label{pc3-eq-height}
+ a^m\le H(\delta),\qquad b^n\le H(\delta).
+\end{equation}
+Such a circuit exists if and only if, for some pair in this finite range,
+\begin{equation}
+\label{pc3-eq-square}
+ \left(a^m+b^n+\frac{(a^m-1)(b^n-1)}{\delta}\right)^2-4a^mb^n
+\end{equation}
+is a square integer.
+
+Equivalently, a circuit exists if and only if there are an integer
+$2\le\lambda\le\delta-1$ and a positive divisor
+$u\mid C_{\delta,\lambda}:=\delta\lambda(\lambda-1)^2$ for which
+\begin{equation}
+\label{pc3-eq-divisors}
+ \frac{u+\lambda(\delta-1)}{\delta-\lambda}=a^m,
+ \qquad
+ \frac{C_{\delta,\lambda}/u+\lambda(\delta-1)}{\delta-\lambda}=b^n
+\end{equation}
+with positive integer exponents $m,n$.
+\end{theorem}
+
+\begin{proof}
+Write $A=a^m$, $B=b^n$, $c=(A-1)/(a-1)$ and $d=(B-1)/(b-1)$.
+The inverse-branch word has matrix
+\[
+ M=R_a^mS_b^n=
+ \begin{pmatrix}A+cd&cB\\d&B\end{pmatrix},\qquad
+ R_a=\begin{pmatrix}a&1\\0&1\end{pmatrix},\quad
+ S_b=\begin{pmatrix}1&0\\1&b\end{pmatrix}.
+\]
+Its characteristic polynomial is
+\[
+ p(z)=z^2-Tz+AB,\qquad
+ T=A+B+\frac{(A-1)(B-1)}{\delta}.
+\]
+The strictly positive matrix $M$ has distinct positive eigenvalues
+$\lambda_-<\lambda_+$.  Its positive M\"obius fixed point is rational
+exactly when these eigenvalues are integers, equivalently when
+$T^2-4AB$ is a square.  Conversely, the fixed point follows the prescribed
+branch itinerary: $r(x)=ax+1$ maps positive numbers above $1$ and
+$s(x)=x/(x+b)$ maps them into $(0,1)$, so a fixed point of $r^ms^n$
+undergoes exactly $m$ upper steps and then $n$ lower steps.
+
+Since $p(A)=-Acd<0$ and $p(B)=-Bcd<0$,
+$\lambda_-<\min(A,B)\le\max(A,B)<\lambda_+$.
+Also
+\[
+ p(1)=\frac{\delta-1}{\delta}(A-1)(B-1)>0,
+\]
+and $\lambda_+>A\ge2$, whence $\lambda_->1$.
+For
+$z_A=\delta A/(A+\delta-1)$, direct substitution gives
+\[
+ p(z_A)=-\frac{A(A-1)^2(\delta-1)}{(A+\delta-1)^2}<0.
+\]
+Thus
+\[
+ \lambda_-<\frac{\delta A}{A+\delta-1}<\delta,
+ \qquad
+ \lambda_-<\frac{\delta B}{B+\delta-1}<\delta.
+\]
+If $\lambda=\lambda_-$ is an integer, then
+$2\le\lambda\le\delta-1$, and both integers
+\[
+ u=(\delta-\lambda)A-\lambda(\delta-1),\qquad
+ v=(\delta-\lambda)B-\lambda(\delta-1)
+\]
+are strictly positive.  Completing the product in $\delta p(\lambda)=0$
+gives
+\begin{equation}
+\label{pc3-eq-factorization}
+ uv=\delta\lambda(\lambda-1)^2=C_{\delta,\lambda}.
+\end{equation}
+Therefore $u,v\le C_{\delta,\lambda}$ and
+\[
+ A,B\le
+ \frac{\delta\lambda(\lambda-1)^2+\lambda(\delta-1)}{\delta-\lambda}
+ \le\delta(\delta-1)(\delta-2)^2+(\delta-1)^2.
+\]
+The final fraction increases with $\lambda$ on the indicated integer range,
+so its maximum occurs at $\lambda=\delta-1$.
+The displayed bound is strictly below $\delta^4$ for every $\delta\ge2$.
+This proves both the height bound and necessity of the divisor criterion.
+
+Conversely, suppose~\eqref{pc3-eq-divisors} holds.  The associated positive
+integers $u,v=C_{\delta,\lambda}/u$ satisfy~\eqref{pc3-eq-factorization};
+expansion therefore gives $p(\lambda)=0$.  Moreover,
+\[
+ A,B>\frac{\lambda(\delta-1)}{\delta-\lambda}>\lambda.
+\]
+Hence $\lambda$ is the smaller eigenvalue and the other eigenvalue
+$T-\lambda$ is an integer.  This proves sufficiency and completes the
+classification.  When $\delta=2$, the range for $\lambda$ is empty,
+so no one-circuit exists.
+\end{proof}
+
+Positivity of both factors in~\eqref{pc3-eq-factorization} is essential.
+For example, $a=5,b=8,m=n=1$ gives $\delta=28$ and eigenvalues $4,10$.
+The smaller eigenvalue gives $(u,v)=(12,84)$; the larger one gives
+$(-180,-126)$, although it too lies below $\delta$.
+The theorem deliberately uses positive divisors and the smaller eigenvalue.
+The excluded case $\delta=1$ is precisely $(a,b)=(2,2)$; then
+$p(1)=0$ for every $m,n\ge1$, so every exponent pair gives a rational
+one-circuit.
+
+\begin{corollary}[Polynomial-time decision with linearly many square tests]
+\label{pc3-cor-complexity}
+The existence of a rational one-circuit is decidable in deterministic
+polynomial time in the total binary input length $\ell$ of $a,b$.
+For $\delta>1$, the height criterion requires only $O(\ell)$ integer
+square tests, without integer factorization.
+\end{corollary}
+
+\begin{proof}
+Let $x=\log_2 a\ge1$, $y=\log_2 b\ge1$, and let $M_0,N_0$ be the
+numbers of positive powers of $a,b$ not exceeding $H(\delta)$.
+Because $H(\delta)<\delta^4<(ab)^4$,
+\[
+ M_0N_0
+ <16(1+y/x)(1+x/y)
+ =16(2+x/y+y/x)
+ \le16(2+x+y)=O(\ell).
+\]
+Every power, trace and discriminant tested has $O(\ell)$ bits.
+Integer arithmetic and exact integer square testing take polynomial time
+in this bit length.  The exceptional pair $(2,2)$ is handled directly.
+\end{proof}
+
+\subsection{Exact reconstruction and a complete small-parameter census}
+
+For a successful pair $(m,n)$, write $\lambda=\lambda_-$ and
+$\Lambda=\lambda_+=AB/\lambda$.  The positive fixed point is
+\[
+ x_0=\frac{\Lambda-B}{d}=
+ \frac{B(A-\lambda)}{\lambda d}.
+\]
+It has primitive period $m+n$: a nontrivial repetition of a mixed cyclic
+itinerary would have more than one upper run and more than one lower run,
+whereas $R^mS^n$ has exactly one of each.
+
+Applying the proved height bound to every coprime pair
+$2\le a<b\le20$ gives exactly \textbf{24 parameter pairs and 25 primitive
+one-circuits}.  Table~\ref{pc3-tab-census} records all of them; each row
+lists $(m,n;\lambda_-,\lambda_+)$.  Pairs absent from the table have no
+one-circuit in this parameter range.  This assertion does not exclude
+cycles with several circuits.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{rrl@{\qquad}rrl}
+\hline
+$a$&$b$&$(m,n;\lambda_-,\lambda_+)$
+&$a$&$b$&$(m,n;\lambda_-,\lambda_+)$\\
+\hline
+2&5&$(2,1;2,10)$ &4&11&$(3,1;8,88)$\\
+2&9&$(4,1;4,36)$ &4&13&$(2,1;8,26)$\\
+2&11&$(3,1;4,22)$ &5&8&$(1,1;4,10)$\\
+2&15&$(4,1;6,40)$ &5&14&$(2,1;10,35)$\\
+2&17&$(6,1;8,136)$ &7&9&$(2,2;21,189)$\\
+3&4&$(1,1;2,6)$ &7&12&$(1,1;6,14)$\\
+3&5&$(2,1;3,15)$ &8&9&$(1,1;6,12)$\\
+3&7&$(4,2;9,441)$ &8&19&$(2,1;16,76)$\\
+3&10&$(2,1;5,18)$ &9&13&$(2,2;39,351)$\\
+3&14&$(2,1;6,21),\ (4,1;9,126)$ &9&16&$(1,1;8,18)$\\
+3&20&$(4,2;25,1296)$ &11&20&$(1,1;10,22)$\\
+4&9&$(2,1;6,24)$ &15&16&$(1,1;12,20)$\\
+\hline
+\end{tabular}
+\caption{Complete rational one-circuit census for coprime
+$2\le a<b\le20$, using the proved finite height bound.}
+\label{pc3-tab-census}
+\end{table}
+
+For example, $(a,b)=(3,20)$, $(m,n)=(4,2)$ yields the exact cycle
+\[
+ \frac{128}{3}\longmapsto\frac{125}{9}\longmapsto\frac{116}{27}
+ \longmapsto\frac{89}{81}\longmapsto\frac{8}{243}
+ \longmapsto\frac{32}{47}\longmapsto\frac{128}{3}.
+\]
+Every fraction in this cycle has numerator or denominator exceeding $30$.
+Its absence from the source's Section~8.3 search over seeds $p/q$ with
+$p,q\le30$ is therefore consistent with the stated search bounds.
+
+The theorem gives an effective classification, with a uniform height
+estimate, of the original Problem~3.  It does not supply a short
+parameterization of all admissible pairs by families.  Completing a
+bilinear product is classical; the substantive statements here are the
+positive-factor estimate, the uniform height bound, and the resulting
+complete decision procedure.  Novelty is subject to the separate source
+audit, and no conclusion about ordinary parity-based Collatz iteration
+follows from this rational threshold map.
+
+
+\section{Exponential rarity in the original word-length distribution}
+\label{sec:random-word-density}
+
+We now answer the word-length question in Javaheri's Section~9, Problem~2.
+Every letter contributes one unit to the length, and every positive word
+of that length receives the same weight.  The proof uses classical
+strong approximation and expansion \cite{MVW,SGV}; the passage from the
+auxiliary symmetric walk to the original positive walk is made explicit.
+We make no claim that the underlying expansion or sieve principles are new.
+
+\begin{theorem}[Original word-length law]
+\label{thm:word-density-exponential}
+Let
+\[
+ R=\begin{pmatrix}3&1\\0&1\end{pmatrix},\qquad
+ S=\begin{pmatrix}1&0\\1&2\end{pmatrix},
+\]
+and let \(W_L=\xi_1\cdots\xi_L\), where the \(\xi_i\) are independent
+and each is uniformly distributed on \(\{R,S\}\).
+There exist constants \(C,c>0\) such that
+\[
+ \Pr\bigl(W_L\text{ has an integer eigenvalue}\bigr)\le Ce^{-cL}
+ \qquad(L\ge1).
+\]
+Consequently, the proportion of the \(2^L\) positive words of length
+\(L\) having an integer eigenvalue tends to zero.
+\end{theorem}
+
+The constants in this statement are not numerically evaluated.
+The theorem does not assert that every mixed word has irrational
+eigenvalues, and therefore does not exclude every rational circuit.
+
+\subsection{A symmetric auxiliary subgroup}
+
+The following two matrices will be used only in this section:
+\begin{align}
+ h_1&=(SR)^{-1}(RS)
+   =\begin{pmatrix}11/6&2/3\\-3/2&0\end{pmatrix},&
+ h_2&=R^{-1}h_1R
+   =\begin{pmatrix}10/3&4/3\\-9/2&-3/2\end{pmatrix}.
+ \label{eq:auxiliary-generators}
+\end{align}
+Both have determinant \(1\) and trace \(11/6\).  They are differences
+of positive words of the same length:
+\begin{equation}
+ h_1=(RSR)^{-1}(RRS),\qquad
+ h_2=(SRR)^{-1}(RSR).
+ \label{eq:equal-length-differences}
+\end{equation}
+
+\begin{lemma}
+\label{lem:auxiliary-dense}
+The subgroup
+\(\Lambda=\langle h_1,h_2\rangle\) is Zariski dense in
+\(\operatorname{SL}_2\).
+\end{lemma}
+
+\begin{proof}
+Each generator has distinct eigenvalues and infinite order.
+Indeed, its discriminant is \(-23/36\), and a rational matrix of
+finite order has algebraic-integer trace; a rational such trace is an
+integer, whereas \(11/6\) is not.  The cyclic Zariski closure of each
+generator is consequently a one-dimensional torus.
+
+The Lie algebra of the Zariski closure of \(\Lambda\) therefore contains
+\[
+ X=12h_1-11I=\begin{pmatrix}11&8\\-18&-11\end{pmatrix},\qquad
+ Y=12h_2-11I=\begin{pmatrix}29&16\\-54&-29\end{pmatrix},
+\]
+as well as
+\[
+ [X,Y]=\begin{pmatrix}-144&-112\\144&144\end{pmatrix}.
+\]
+In the coordinates \((A_{11},A_{12},A_{21})\) on
+\(\mathfrak{sl}_2\), these three matrices have coordinate determinant
+\(4608\ne0\).  Thus the Lie algebra is all of
+\(\mathfrak{sl}_2\), which proves the assertion.
+\end{proof}
+
+We record precisely the two classical consequences that are needed.
+There is an integer \(q_0\), divisible by \(6\), such that for every
+squarefree positive integer \(q\) coprime to \(q_0\),
+\begin{equation}
+ \Lambda\bmod q
+   =N_q:=\operatorname{SL}_2(\mathbb Z/q\mathbb Z)
+   =\prod_{p\mid q}\operatorname{SL}_2(\mathbb F_p).
+ \label{eq:full-auxiliary-reduction}
+\end{equation}
+This is strong approximation for a finitely generated Zariski-dense
+subgroup of the simply connected absolutely almost simple group
+\(\operatorname{SL}_2\); see the main theorem and
+Sections~8.1--8.4 of Matthews--Vaserstein--Weisfeiler \cite{MVW}.
+
+Moreover, the averaging operators associated with the fixed symmetric
+set
+\[
+ \{h_1,h_1^{-1},h_2,h_2^{-1}\}
+\]
+on these finite groups have a uniform upper spectral gap.
+This is Theorem~1 of Salehi Golsefidy--Varj\'u \cite{SGV}.
+Its hypotheses hold because the generators lie in
+\(\operatorname{SL}_2(\mathbb Z[1/6])\), and their Zariski closure
+is the connected perfect group \(\operatorname{SL}_2\).
+Enlarging \(q_0\) includes all excluded primes.
+Only the upper spectral gap is used; no assertion about separation
+of the smallest eigenvalue from \(-1\) is needed.
+
+\subsection{Expansion transverse to determinant fibers}
+
+Let \(G_q\) be the image of \(\langle R,S\rangle\) modulo \(q\), with
+\(q\) as above.  By \eqref{eq:full-auxiliary-reduction},
+\(N_q\) is a normal subgroup of \(G_q\).
+On the counting-measure Hilbert space \(\ell^2(G_q)\), define
+\[
+ (U_gf)(x)=f(xg),\qquad
+ P_q=\frac12(U_R+U_S),\qquad
+ Q_q=\frac14(U_{h_1}+U_{h_1^{-1}}+U_{h_2}+U_{h_2^{-1}}).
+\]
+Let \(E_q\) denote the orthogonal projection obtained by averaging on
+right \(N_q\)-cosets:
+\[
+ (E_qf)(x)=\frac1{|N_q|}\sum_{n\in N_q}f(xn).
+\]
+Normality implies that \(E_q\) commutes with \(P_q\) and \(P_q^*\).
+Thus \(V_q=\ker E_q\) is invariant under both operators.
+The uniform upper spectral gap, applied separately on each
+\(N_q\)-coset and then summed, gives a constant \(0<\gamma\le1\),
+independent of \(q\), such that
+\begin{equation}
+ \langle(I-Q_q)f,f\rangle\ge\gamma\|f\|_2^2
+ \qquad(f\in V_q).
+ \label{eq:auxiliary-gap}
+\end{equation}
+
+The operator \(P_q^3\) averages over the eight positive words of
+length \(3\), counted with multiplicity.  Hence
+\[
+ \langle(I-(P_q^3)^*P_q^3)f,f\rangle
+ =\frac1{128}\sum_{u,v\in\{R,S\}^3}
+       \|f-U_{u^{-1}v}f\|_2^2.
+\]
+The identities \eqref{eq:equal-length-differences} show that this sum
+includes the four differences
+\(h_1,h_1^{-1},h_2,h_2^{-1}\).  Therefore
+\begin{equation}
+ \langle(I-(P_q^3)^*P_q^3)f,f\rangle
+ \ge\frac1{16}\langle(I-Q_q)f,f\rangle.
+ \label{eq:positive-walk-comparison}
+\end{equation}
+This comparison remains valid if some reductions of the words
+coincide: they are still counted with their positive multiplicities.
+
+Combining \eqref{eq:auxiliary-gap} and
+\eqref{eq:positive-walk-comparison}, and setting
+\(\theta=(1-\gamma/16)^{1/2}<1\), gives
+\[
+ \|P_q^Lf\|_2\le\theta^{\lfloor L/3\rfloor}\|f\|_2
+ \qquad(f\in V_q).
+\]
+Here \(P_q\) is a contraction, being an average of unitaries.
+The same inequality holds for the adjoint on \(V_q\).
+
+Write \(\mu_{L,q}\) for the probability vector of \(W_L\bmod q\),
+and set \(\nu_{L,q}=E_q\mu_{L,q}\).
+The latter measure has exactly the same distribution of determinant
+vectors as \(\mu_{L,q}\), and is uniform conditional on each such vector.
+Indeed, \(N_q\) is the full determinant kernel within \(G_q\), and each
+of its cosets is a product of full determinant fibers over the prime
+divisors of \(q\).
+Since
+\(\mu_{L,q}=(P_q^*)^L\delta_1\) and
+\(\|\delta_1-E_q\delta_1\|_2\le1\), Cauchy--Schwarz yields
+\begin{equation}
+ \|\mu_{L,q}-\nu_{L,q}\|_{\mathrm{TV}}
+ \le\frac12|G_q|^{1/2}\theta^{\lfloor L/3\rfloor}
+ \le C_0|G_q|^{1/2}e^{-c_0L},
+ \label{eq:fiber-mixing}
+\end{equation}
+where \(C_0,c_0>0\) are independent of \(q\) and \(L\).
+No mixing of the determinant quotient has been asserted or assumed.
+
+\subsection{The local nonsplitting count}
+
+\begin{lemma}
+\label{lem:local-nonsplit}
+Let \(p\) be an odd prime, let
+\(\delta\in\mathbb F_p^\times\), and let \(\chi_p\) be the quadratic
+character, extended by \(\chi_p(0)=0\).
+Among the matrices of determinant \(\delta\) in
+\(\operatorname{GL}_2(\mathbb F_p)\), the proportion with irreducible
+characteristic polynomial is
+\[
+ \frac{p-\chi_p(\delta)}{2(p+1)}
+ \in\left[\frac12-\frac1{p+1},\,\frac12\right].
+\]
+\end{lemma}
+
+\begin{proof}
+The polynomial \(T^2-tT+\delta\) is irreducible precisely when
+\(t^2-4\delta\) is a nonsquare.  Counting the solutions of
+\(z^2=t^2-4\delta\) in two ways gives
+\[
+ p+\sum_{t\in\mathbb F_p}\chi_p(t^2-4\delta)=p-1.
+\]
+In fact, the invertible change \(u=t-z,\ v=t+z\) transforms the
+equation into \(uv=4\delta\), with \(p-1\) solutions.
+There are \(1+\chi_p(\delta)\) zero discriminants.  It follows that
+\((p-\chi_p(\delta))/2\) traces have nonsquare discriminant.
+
+For each such trace, matrices with that irreducible characteristic
+polynomial form one \(\operatorname{GL}_2(\mathbb F_p)\)-conjugacy
+class.  Its centralizer is the multiplicative group of
+\(\mathbb F_{p^2}\), of size \(p^2-1\), so the class has \(p(p-1)\)
+elements.  A full determinant fiber has
+\(|\operatorname{SL}_2(\mathbb F_p)|=p(p^2-1)\) elements.
+Dividing gives the asserted proportion.
+\end{proof}
+
+\subsection{The second-moment sieve}
+
+\begin{proof}[Proof of Theorem~\ref{thm:word-density-exponential}]
+For each prime \(p\nmid q_0\), let \(I_p\) be the indicator that the
+characteristic polynomial of \(W_L\bmod p\) is irreducible.
+Take the primes \(p\) in \([Y,2Y]\), where \(Y\) is sufficiently large
+that every such prime is coprime to \(q_0\), and let their number be \(K\).
+For a single prime or the product of two distinct such primes,
+\[
+ |G_p|\le p^4,\qquad
+ |G_{pp'}|\le(pp')^4\le(2Y)^8.
+\]
+Equation~\eqref{eq:fiber-mixing} therefore bounds all the required
+single-prime and pairwise total-variation errors by
+\begin{equation}
+ \varepsilon=C_1Y^4e^{-c_0L}
+ \label{eq:sieve-mixing-error}
+\end{equation}
+for a constant \(C_1\).
+
+Lemma~\ref{lem:local-nonsplit} and
+\eqref{eq:sieve-mixing-error} imply, for the original positive walk,
+\[
+ \mathbb E I_p\ge\frac12-\frac1Y-\varepsilon.
+\]
+Conditional on any determinant vector, \(\nu_{L,pp'}\) is the product
+of the uniform measures on the two determinant fibers.
+Each local nonsplitting proportion is at most \(1/2\), whence
+\[
+ \mathbb E(I_pI_{p'})\le\frac14+\varepsilon
+ \qquad(p\ne p').
+\]
+The determinant coordinates themselves may be correlated; this upper
+bound is uniform in their values.
+
+Put \(b=1/Y+\varepsilon\), and assume \(b\le1/6\).  Then
+\[
+ \operatorname{Cov}(I_p,I_{p'})
+ \le\frac14+\varepsilon-(1/2-b)^2
+ \le\frac1Y+2\varepsilon.
+\]
+For \(Z=\sum_p I_p\), this gives
+\[
+ \mathbb EZ\ge K/3,\qquad
+ \operatorname{Var}(Z)\le K/4+K(K-1)(1/Y+2\varepsilon).
+\]
+Chebyshev's inequality consequently yields
+\begin{equation}
+ \Pr(Z=0)\le\frac9{4K}+\frac9Y+18\varepsilon.
+ \label{eq:second-moment-sieve}
+\end{equation}
+
+An integer eigenvalue of the integer matrix \(W_L\) forces its other
+eigenvalue to be integral, since their sum is the integral trace.
+Its characteristic polynomial then splits modulo every prime, so the
+integer-eigenvalue event implies \(Z=0\).
+
+The prime number theorem gives \(K\gg Y/\log Y\).
+Choose \(Y=\exp(c_0L/8)\).  For sufficiently large \(L\), all primes in
+the interval are good and \(b\le1/6\), while
+\[
+ \varepsilon\le C_1e^{-c_0L/2},\qquad
+ K^{-1}\ll Le^{-c_0L/8},\qquad Y^{-1}=e^{-c_0L/8}.
+\]
+Thus \eqref{eq:second-moment-sieve} proves
+\[
+ \Pr\bigl(W_L\text{ has an integer eigenvalue}\bigr)
+ \ll Le^{-c_0L/8}+e^{-c_0L/2}
+ \ll e^{-c_0L/16}.
+\]
+Increasing the constant handles the finitely many remaining lengths.
+\end{proof}
+
+\begin{remark}
+The same proof works for any fixed bias
+\(\Pr(\xi_i=R)=\rho\), \(0<\rho<1\).
+The equal-length word pairs in
+\eqref{eq:equal-length-differences} retain fixed positive weights, so
+the comparison constant changes by a factor depending on \(\rho\).
+The original problem corresponds to \(\rho=1/2\).
+\end{remark}
+
+
+% All ten complete trees independently verified with exact arithmetic.
+\section{The complete five-circuit extension}
+\label{sec:round4-five-circuits}
+
+This section concerns the original rational Collatz map
+\[
+ \theta(x)=\begin{cases}(x-1)/3,&x\ge1,\\
+                    2x/(1-x),&0\le x<1.
+          \end{cases}
+\]
+A five-circuit has five nonempty runs in each of the two branch domains,
+alternating cyclically. No upper bound is imposed on any run length.
+
+\begin{theorem}[Five-circuit exclusion]
+\label{thm:round4-five-circuits}
+Let
+\[
+ R=\begin{pmatrix}3&1\\0&1\end{pmatrix},\qquad
+ S=\begin{pmatrix}1&0\\1&2\end{pmatrix}.
+\]
+For every positive integer tuple $(m_1,n_1,\ldots,m_5,n_5)$, the matrix
+\[
+ A=R^{m_1}S^{n_1}\cdots R^{m_5}S^{n_5}
+\]
+has no integer eigenvalue. Consequently $\theta$ has no positive rational
+five-circuit.
+\end{theorem}
+
+\subsection{An exhaustive finite candidate list}
+
+For completeness, the spectral reduction and the necessary parity
+restrictions are proved here. Put $u_i=3^{-m_i}$, $v_i=2^{-n_i}$, and
+\[
+ D(u)=\begin{pmatrix}u&0\\0&1\end{pmatrix},\qquad
+ C(v)=\frac12\begin{pmatrix}1+v&1-v\\1-v&1+v\end{pmatrix},\qquad
+ B=\prod_{i=1}^{5}D(u_i)C(v_i).
+\]
+The product is ordered from left to right with increasing index. With
+\[
+ P=\begin{pmatrix}1&-1\\0&2\end{pmatrix},\qquad J=\operatorname{diag}(1,-1),
+\]
+direct multiplication, inversion, and transposition give
+\[
+ B=J(P^{-1}AP)^{-T}J.
+\]
+Thus $B$ has the reciprocal eigenvalues of $A$. The matrix $B$ is
+strictly positive with positive determinant. Its two eigenvalues are
+positive and distinct, and its larger eigenvalue $\rho(B)$ is larger
+than its bottom-right entry. The product term staying in the second
+coordinate gives
+\[
+ B_{22}\ge\prod_{i=1}^{5}\frac{1+v_i}{2}>2^{-5}.
+\]
+Consequently the smaller eigenvalue of $A$ satisfies
+$0<\lambda_-(A)=1/\rho(B)<32$.
+
+If either eigenvalue of the integer matrix $A$ is integral, both are
+positive integers. Their product is $2^N3^M$, where
+$N=\sum_i n_i\ge5$ and $M=\sum_i m_i\ge5$. Hence the complete candidate
+list for the smaller eigenvalue is
+\begin{equation}\label{eq:round4-candidates}
+ \{1,2,3,4,6,8,9,12,16,18,24,27\}.
+\end{equation}
+Write this eigenvalue as $\lambda=2^a3^b$. Since $\lambda<32$, both
+$a<5$ and $b<5$. Its complementary eigenvalue $2^{N-a}3^{M-b}$ is
+therefore divisible by $6$, so
+\[
+ \operatorname{tr}(A)\equiv\lambda\pmod6.
+\]
+
+The rank-one reductions of the factors yield
+\begin{align*}
+ R^mS^n&\equiv
+ \begin{pmatrix}1+m&0\\1&0\end{pmatrix}\pmod2,
+ &\operatorname{tr}(A)&\equiv\prod_{i=1}^{5}(1+m_i)\pmod2,\\
+ R^mS^n&\equiv
+ \begin{pmatrix}2^n-1&2^n\\2^n-1&2^n\end{pmatrix}\pmod3,
+ &\operatorname{tr}(A)&\equiv\prod_{i=1}^{5}(2^{n_i+1}-1)\pmod3.
+\end{align*}
+Each factor in the latter product equals $1$ modulo $3$ when $n_i$ is
+even and equals $0$ when $n_i$ is odd. These are the trace restrictions
+of Javaheri's Lemma~5.2 and Theorem~6.1 \cite{Javaheri2026}.
+
+It follows that an odd candidate forces every $m_i$ to be even.
+A candidate not divisible by $3$ must be $1$ modulo $3$ and forces
+every $n_i$ to be even. The candidates $2$ and $8$ in
+\eqref{eq:round4-candidates} are therefore impossible. The ten domains
+in Table~\ref{tab:round4-five-counts} exhaust every remaining possibility.
+Candidate $1$ is checked on the larger unrestricted domain, which only
+strengthens its exclusion.
+
+\subsection{What the finite certificates prove}
+
+For any remaining candidate, set
+\[
+ F_\lambda(u_1,v_1,\ldots,u_5,v_5)
+ =\det(I-\lambda B)
+ =1-\lambda\operatorname{tr}(B)+\lambda^2\prod_{i=1}^{5}u_iv_i.
+\]
+This polynomial is affine in each of its ten variables separately.
+At a finite exponent tuple it vanishes exactly when $\lambda$ is an
+eigenvalue of $A$.
+
+Each coordinate has a step $s_i\in\{1,2\}$. The step is $2$ precisely
+for an even-restricted coordinate in the table. A box coordinate is
+either the singleton $\{e_i\}$ or the entire arithmetic-progression tail
+\[
+ \{e_i,e_i+s_i,e_i+2s_i,\ldots\}.
+\]
+The root has all coordinates free, beginning at $e_i=s_i$. A split
+replaces one free coordinate by its singleton first child and the tail
+beginning at $e_i+s_i$ as its second child. Induction proves that a finite
+complete binary tree of these splits partitions the entire prescribed
+infinite exponent domain.
+
+For a coordinate with reciprocal base $b_i\in\{3,2\}$, its closed
+reciprocal box is $[0,b_i^{-e_i}]$ when free, and
+$\{b_i^{-e_i}\}$ when fixed. The endpoint $0$ represents an infinite
+exponent limit only. At every leaf the verifier checks one weak sign of
+$F_\lambda$ at every vertex, and the same strict sign at the vertex
+using the positive upper endpoint in every free coordinate. For an
+actual finite exponent $a_i\ge e_i$, the affine weight on that endpoint
+is $b_i^{e_i-a_i}>0$. Repeated affine interpolation therefore assigns
+positive weight
+\[
+ \prod_{i\text{ free}}b_i^{e_i-a_i}>0
+\]
+to the strict vertex and nonnegative weights to the others. It follows
+that $F_\lambda$ has the strict sign at every finite point of the leaf,
+including arbitrarily large allowed exponents. A limiting vertex may
+have value zero without introducing any finite zero.
+
+The files encode their trees in preorder, using one byte per node.
+Bytes $0$ and $1$ mean negative and positive leaves. Byte $2+i$ means
+split coordinate $i$, indexed from $0$ through $9$. The singleton child
+always precedes the tail child. The verifier reconstructs the boxes from
+the specified root and rejects an invalid split, a truncated tree, or
+surplus bytes. The largest endpoint in the table is a partition
+statistic; it is not a bound on the exponent domain.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rcrrrr}
+\toprule
+$\lambda$ & Domain & Nodes & Leaves & Vertices & Max. endpoint\\
+\midrule
+1 & All & 1 & 1 & 1,024 & 1\\
+3 & $m_i\equiv0\pmod2$ & 1 & 1 & 1,024 & 2\\
+4 & $n_i\equiv0\pmod2$ & 1 & 1 & 1,024 & 2\\
+6 & All & 121,175 & 60,588 & 268,342 & 18\\
+9 & $m_i\equiv0\pmod2$ & 92,897 & 46,449 & 342,911 & 27\\
+12 & All & 20,981,737 & 10,490,869 & 34,692,040 & 35\\
+16 & $n_i\equiv0\pmod2$ & 2,010,149 & 1,005,075 & 5,014,563 & 36\\
+18 & All & 110,752,773 & 55,376,387 & 174,488,973 & 43\\
+24 & All & 134,446,313 & 67,223,157 & 206,199,555 & 53\\
+27 & $m_i\equiv0\pmod2$ & 12,140,087 & 6,070,044 & 25,799,462 & 49\\
+\midrule
+\multicolumn{2}{r}{Total} & 280,545,134 & 140,272,572 & 446,808,918 & 53\\
+\bottomrule
+\end{tabular}
+\caption{The ten complete five-circuit certificates. ``All'' means all
+positive integer exponents; an even restriction applies to every index
+of the indicated kind. Every leaf also receives a separate strict
+finite-corner check. Vertex counts include repetitions across leaves.}
+\label{tab:round4-five-counts}
+\end{table}
+
+\subsection{Exact arithmetic and independent verification}
+
+The reference evaluator uses only integers. At a finite endpoint $m_i$,
+put $(U_i,\epsilon_i)=(3^{m_i},1)$; at a zero reciprocal endpoint put
+$(U_i,\epsilon_i)=(1,0)$. Similarly use
+$(V_i,\eta_i)=(2^{n_i},1)$ or $(1,0)$. Then
+\[
+ D(u_i)C(v_i)=\frac{K_i}{2U_iV_i},\qquad
+ K_i=\begin{pmatrix}
+ \epsilon_i(V_i+\eta_i)&\epsilon_i(V_i-\eta_i)\\
+ U_i(V_i-\eta_i)&U_i(V_i+\eta_i)
+ \end{pmatrix}.
+\]
+For $K=\prod_iK_i$ and $\Delta=32\prod_iU_iV_i>0$, the sign is obtained
+from the integer
+\[
+ \Delta F_\lambda=\Delta-\lambda\operatorname{tr}(K)
+ +\begin{cases}32\lambda^2,&\text{all endpoints finite},\\
+                0,&\text{at least one zero reciprocal endpoint}.
+  \end{cases}
+\]
+
+A separate implementation uses the original inverse matrices,
+\[
+ R^{-m}=\frac1{2U}\begin{pmatrix}2&1-U\\0&2U\end{pmatrix},\qquad
+ S^{-n}=\frac1V\begin{pmatrix}V&0\\1-V&1\end{pmatrix},
+\]
+with zero-reciprocal limits
+\[
+ \frac12\begin{pmatrix}0&-1\\0&2\end{pmatrix},\qquad
+ \begin{pmatrix}1&0\\-1&0\end{pmatrix},
+\]
+respectively. It forms the inverse word in the order
+$S^{-n_5}R^{-m_5}\cdots S^{-n_1}R^{-m_1}$, writes its result as $M/D$
+with $D>0$, and evaluates
+\[
+ H_\lambda=(D-\lambda M_{11})(D-\lambda M_{22})
+               -\lambda^2M_{12}M_{21}
+          =D^2F_\lambda.
+\]
+This arithmetic formula is independent of the positive-matrix
+conjugation used by the generator. The independent parser checks every
+vertex and every strict finite corner, the exact binary partition,
+and complete byte-stream consumption. It does not use a monotonicity
+shortcut or trust the generator's search heuristic.
+
+As an additional exact checksum, the $j$-th allowed exponent in each
+coordinate receives probability $2^{-j}$. A fixed coordinate at $e_i$
+has mass $2^{-e_i/s_i}$; a free tail has mass $2^{1-e_i/s_i}$.
+Every tree has total leaf mass exactly $1$. Coverage follows from the
+split identity itself; the mass computation is a separate consistency
+check. SHA-256 hashes in the manifest identify the exact verified files.
+
+\textbf{Verification result.} All ten complete trees passed both the
+generator's exact checks and the independent original-inverse evaluator.
+The independent totals agree with Table~\ref{tab:round4-five-counts}:
+$280,545,134$ nodes, $140,272,572$ leaves, and $446,808,918$ vertex
+checks. Every finite upper corner was strict, every complete byte stream
+was consumed, and every tree had exact total mass $1$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:round4-five-circuits}]
+If $A$ had an integer eigenvalue, its smaller eigenvalue would be one of
+\eqref{eq:round4-candidates}. The trace congruences exclude $2$ and $8$
+and place each remaining possibility in its certified domain. The
+complete finite tree contains the exponent tuple in exactly one leaf.
+The exact vertex tests and affine interpolation prove $F_\lambda\ne0$
+there, contradicting the assumed eigenvalue.
+
+Finally, the inverse branches of $\theta$ are $r(x)=3x+1$ and
+$s(x)=x/(x+2)$, represented by $R$ and $S$. A positive rational
+five-circuit gives a positive rational fixed point of the corresponding
+mixed inverse word $A$. If $A=\left(\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right)$ and the fixed point is $x$,
+then $A(x,1)^T=(cx+d)(x,1)^T$. This eigenvalue is rational and therefore
+integral by the rational-root theorem for a monic integer polynomial.
+The matrix exclusion gives the asserted absence of rational circuits.
+\end{proof}
+
+This conclusion addresses all run lengths in five circuits. Combining
+it with the separate, previously verified one- through four-circuit
+cases yields exclusion through five circuits. It does not settle
+cycles with an unrestricted number of circuits, rational termination,
+or the original integer Collatz conjecture.
+
+\subsection{Reproduction and complete portable source}
+
+The companion archive contains the ten final byte trees, their hashes,
+the exact generation source, the independent checker, and audit reports.
+It excludes unfinished checkpoint files. The following complete Python~3
+program uses only the standard library and reproduces or verifies the
+same ten domains. Run with assertions enabled; do not use
+\texttt{-O} or \texttt{-OO}. With the source and certificate files in
+the current directory, verification is
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true,numbers=none]
+python round4_five_circuit_reference.py --directory .
+\end{lstlisting}
+Add \texttt{--generate} to regenerate before verification. The compiled
+C++17/GMP generator supplied in the archive is the faster reproduction
+route; its command-line resource caps produce explicitly incomplete
+checkpoints, never a claimed complete certificate. The portable program
+has no exponent cutoff. The largest certificate is large enough that
+full reproduction and independent checking are substantial computations.
+
+\begin{lstlisting}[language=Python,basicstyle=\ttfamily\footnotesize,
+  breaklines=true,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,numbers=left,numberstyle=\tiny,
+  numbersep=8pt,frame=single,tabsize=4,
+  caption={Complete portable generator and verifier for the five-circuit certificates.},
+  label={lst:round4-five-reference}]
+#!/usr/bin/env python3
+"""Unbounded-exponent certificates for the five-circuit extension.
+
+Standard library only; exact integers and Fractions. No exponent cutoff,
+floating point or symmetry quotient. Parity restrictions follow the exact
+trace identities: odd candidate=>all m even; candidate prime to3=>all n
+even. Candidate1 is certified on the larger unrestricted domain. The root
+minima and increments below specify each certified domain. Byte format:
+0=negative leaf; 1=positive leaf; 2+i=split coordinate i into exact e,
+then the same arithmetic-progression tail beginning at e+step[i].
+"""
+import argparse,hashlib,json
+from fractions import Fraction
+from functools import lru_cache
+from itertools import product
+from pathlib import Path
+
+TARGETS=(1,3,4,6,9,12,16,18,24,27)
+
+def steps(lam):
+    return tuple(2 if (i%2==0 and lam in (3,9,27)) or
+                 (i%2==1 and lam in (4,16)) else 1 for i in range(10))
+
+def mul(A,B):
+    a,b,c,d=A;e,f,g,h=B
+    return a*e+b*g,a*f+b*h,c*e+d*g,c*f+d*h
+
+def candidates(k):
+    result=set();a=1
+    while a<2**k:
+        b=a
+        while b<2**k:result.add(b);b*=3
+        a*=2
+    return sorted(result)
+
+def evaluator(k,lam):
+    @lru_cache(maxsize=500000)
+    def value(ex):
+        K=(1,0,0,1);D=1;finite=True
+        for i in range(0,2*k,2):
+            m,n=ex[i:i+2]
+            U,u=(3**m,1) if m is not None else (1,0)
+            V,v=(2**n,1) if n is not None else (1,0)
+            finite=finite and m is not None and n is not None
+            K=mul(K,(u*(V+v),u*(V-v),U*(V-v),U*(V+v)))
+            D*=2*U*V
+        return D-lam*(K[0]+K[3])+(2**k*lam*lam if finite else 0)
+    return value
+
+def split(box,i,step):
+    assert 0<=i<len(box) and not box[i][1]
+    e=box[i][0];fixed,tail=list(box),list(box)
+    fixed[i],tail[i]=(e,True),(e+step[i],False)
+    return tuple(fixed),tuple(tail)
+
+def leaf_check(box,sign,value,step):
+    assert sign*value(tuple(e for e,fixed in box))>0
+    count=0
+    for vertex in product(*[(e,) if fixed else (None,e) for e,fixed in box]):
+        assert sign*value(tuple(vertex))>=0
+        count+=1
+    power=sum(e//s-int(not fixed) for (e,fixed),s in zip(box,step))
+    return count,Fraction(1,2**power)
+
+def generate(k,lam):
+    assert k==5 and lam in TARGETS
+    value=evaluator(k,lam)
+    step=steps(lam)
+    stack=[tuple((s,False) for s in step)];data=bytearray()
+    while stack:
+        box=stack.pop();low=tuple(e for e,fixed in box)
+        high=tuple(e if fixed else None for e,fixed in box)
+        a,b=value(low),value(high)
+        assert a!=0,('integer eigenvalue found',k,lam,low)
+        if a>0 or b<=0:
+            data.append(1 if a>0 else 0)
+            continue
+        scores=[]
+        for i,(e,fixed) in enumerate(box):
+            if fixed:continue
+            h,l=list(high),list(low);h[i],l[i]=e,e+step[i]
+            score=(int(value(tuple(h))<=0)+int(value(tuple(l))>0),-e,-i)
+            scores.append((score,i))
+        assert scores
+        i=max(scores)[1];data.append(2+i)
+        fixed,tail=split(box,i,step);stack.append(tail);stack.append(fixed)
+    value.cache_clear()
+    return bytes(data)
+
+def verify(k,lam,data):
+    # This verifier trusts neither the generator's pruning rule nor its scores.
+    assert k==5 and lam in TARGETS
+    value=evaluator(k,lam)
+    step=steps(lam)
+    stack=[tuple((s,False) for s in step)]
+    offset=leaves=vertices=largest=0;mass=Fraction(0)
+    while stack:
+        box=stack.pop()
+        assert offset<len(data),'truncated certificate'
+        code=data[offset];offset+=1
+        largest=max(largest,max(e for e,fixed in box))
+        if code<2:
+            count,weight=leaf_check(box,2*code-1,value,step)
+            vertices+=count;mass+=weight;leaves+=1
+        else:
+            fixed,tail=split(box,code-2,step)
+            stack.append(tail);stack.append(fixed)
+    assert offset==len(data),'extra certificate bytes'
+    assert mass==1 and offset==2*leaves-1
+    value.cache_clear()
+    return {'k':k,'lambda':lam,'bytes':offset,'leaves':leaves,
+            'vertex_checks':vertices,'maximum_endpoint':largest,
+            'steps':list(step),'mass':str(mass),
+            'sha256':hashlib.sha256(data).hexdigest()}
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--directory',default='.')
+    p.add_argument('--generate',action='store_true')
+    p.add_argument('--candidate',type=int,choices=TARGETS)
+    args=p.parse_args();directory=Path(args.directory)
+    directory.mkdir(parents=True,exist_ok=True);results=[]
+    assert [x for x in candidates(5) if x not in (2,8)]==list(TARGETS)
+    targets=(args.candidate,) if args.candidate else TARGETS
+    for lam in targets:
+        path=directory/f'round4_k5_lambda{lam}.bin'
+        if args.generate:path.write_bytes(generate(5,lam))
+        result=verify(5,lam,path.read_bytes())
+        result['file']=path.name;results.append(result)
+        print(json.dumps(result),flush=True)
+    manifest={'format':'preorder-sign-split-v1',
+              'verified_candidates':list(targets),'results':results,
+              'full_five_circuit_cover':tuple(targets)==TARGETS}
+    suffix='all' if args.candidate is None else str(args.candidate)
+    (directory/f'round4_reference_audit_{suffix}.json').write_text(
+        json.dumps(manifest,indent=2)+'\n')
+
+if __name__=='__main__':main()
+\end{lstlisting}
+
+
+\section{Methodological synthesis, reproducibility, and priority}
+\label{sec:r4-audit}
+
+\subsection{What the corpus contributes}
+
+The working corpus \cite{VMRC} was inspected at revision
+\texttt{bc8612e676bf82415acc2ba4ec9c03b8de58a707}.
+Two specific methodological connections are useful. The
+\emph{Maximum threshold multiplicity} argument in manuscript [035]
+turns a strictly increasing projection into an antichain in a product
+of finite chains. Here the smaller eigenvalue is itself the strictly
+increasing quantity, and the finite-antichain property of the unbounded
+poset \(\N^{2k}\) yields finiteness of an entire Diophantine solution set.
+The two-by-two transfer matrices and conjugated sign invariants in
+manuscript [188] illustrate how a suitable basis exposes a positive cone.
+Here the explicit common normalization, its involution exchanging the
+two factor types, and reciprocal compactification support both the
+monotonicity proof and the exact tail certificates.
+
+These are methodological connections, not assertions that the corpus
+already proves the present claims. No theorem from an unreviewed corpus
+manuscript is assumed. The spectral derivative, antichain argument,
+boundary continuity, termination proof, arithmetic height bound, and
+certificate interpolation are proved in this manuscript. The probabilistic
+argument uses the established strong-approximation and expansion results
+of \cite{MVW,SGV}; their general principles are classical.
+
+Random-matrix irreducibility through finite quotients and sieving has
+substantial prior literature, including Rivin, Jouve--Kowalski--Zywina,
+and Lubotzky--Rosenzweig \cite{Rivin,JKZ,LR}. The statements inspected
+there use symmetric supports and additional group hypotheses. They are
+not applied verbatim to the positive support \(\{R,S\}\) here.
+The explicit equal-length comparison and determinant-fiber estimate
+supply the hypotheses needed for this particular law. This adaptation
+does not establish that the concrete consequence was previously unknown.
+
+\subsection{What is substantive beyond an equivalent reformulation}
+
+The matrix--orbit correspondence preserves the original problem but
+does not solve it. Four additional steps carry the argument:
+\begin{enumerate}
+\item Strict coordinate monotonicity makes every integer level set an
+antichain; this eliminates infinite degenerate families at each fixed
+number of run pairs.
+\item Continuous, rationally evaluable infinite corners make a fair
+partition algorithm provably terminate, including on nonempty level
+sets and on boxes with zero limiting characteristic determinant.
+\item Positivity of both completed-product factors gives an explicit
+one-circuit power bound. The resulting procedure has only linearly
+many square tests in the input bit length.
+\item Equal-length word differences give a special-linear expander
+inside the original positive walk. Conditional determinant fibers and
+a pairwise variance estimate then produce an exponential bound without
+assuming independent determinants or changing the sampled words.
+\end{enumerate}
+The five-circuit calculation supplies a further exact application:
+every leaf covers infinitely many possible run lengths, with a proved
+strict sign at every finite point.
+
+\subsection{Reproducibility and numerical scope}
+
+The complete portable five-circuit generator and verifier are printed
+above. The appendices contain the full general enumerator and the
+one-circuit classifier. The companion archive additionally provides:
+\begin{itemize}
+\item the ten final five-circuit byte trees and their SHA-256 manifest;
+\item optimized C++/GMP generation and a separately derived
+original-inverse verifier, plus a standard-library Python independent
+verifier;
+\item individual audit reports and their aggregate, with full-corner
+counts, strict finite-corner checks, binary-tree coverage, and exact
+geometric mass;
+\item the independent general-enumerator implementation and its complete
+\((3,4,2)\) audit, and one-circuit cross-checks on \(42\) parameter pairs;
+\item the exact one-circuit census, source audit, and primary-source
+identifiers.
+\end{itemize}
+The independent enumeration also agrees with the height classifier on
+eight representative parameter pairs using a third, original-matrix
+boundary calculation. These tests check implementations; the general
+completeness and termination claims rest on their mathematical proofs.
+The optimized five-circuit verifier explicitly rejects exponents outside
+its guarded representation instead of silently truncating the search.
+All verified endpoints lie within that representation; the resulting
+tail statements remain unbounded.
+
+\subsection{G1--G6 assessment and unresolved claims}
+
+\begin{description}[style=nextline]
+\item[G1: preexisting identified target.]
+Problem~2 and Problem~3 are explicitly numbered in the November 2026
+source. The broader rational-map conjecture predates that revision
+\cite{Javaheri2012}. The separately numbered problems are not advertised
+as sixteen-year-old problems.
+\item[G2: the original statement is retained.]
+The word-length law remains independent fair choice of the original
+\(R,S\). The one-circuit criterion covers every pair in the original
+coprime domain and also extends beyond it. All map--matrix equivalences
+are proved before use.
+\item[G3: documented open status.]
+The November 2026 source poses the two questions as open.
+This is direct documentary evidence of their stated status, but a
+bounded search cannot rule out every subsequent, unindexed, or
+journal-only resolution.
+\item[G4: unconditional completeness.]
+The paper proves complete criteria and estimates with all indicated
+quantifiers. The expansion inputs are established theorems, not
+conjectures. Every five-circuit certificate is finite, complete, and
+independently verified. There is no unproved exponent or height cutoff.
+\item[G5: a substantive increase in scope.]
+Effective finiteness, a halting complete enumerator, an explicit
+polynomial-time height bound, a quantitative word-length theorem, and
+unbounded five-circuit exclusion go beyond the correspondence itself.
+No claim that the underlying general tools were invented here is made.
+\item[G6: originality and priority.]
+Not certified. Searches found no identical result in the material
+examined, but search absence is insufficient to establish priority.
+In particular, the complete 2012 journal text was not obtained in the
+bounded audit; the primary arXiv versions and the publisher record were
+checked. The random-word argument belongs to the existing
+expansion-and-sieve tradition. External literature review is still
+needed before any historical firstness claim.
+\end{description}
+
+The full rational no-cycle conjecture would require
+\(C_{3,2,k}=0\) for \emph{every} \(k\). An algorithm which terminates
+separately for each fixed \(k\), and verified vanishing through the
+present circuit range, do not close that universal statement. Even a
+complete no-cycle theorem would leave nonperiodic infinite rational
+orbits to be excluded. Ordinary positive-integer Collatz is a further
+distinct claim. These unresolved quantifiers are not included in the
+conclusions of this paper.
+
+\appendix
+\section{Complete reference enumerator for arbitrary fixed parameters}
+\label{app:r4-generic-code}
+
+The program below uses only Python's standard library. Its comparison
+routine computes the sign of the smaller eigenvalue minus a candidate
+without numerical roots. For a compact matrix \(B=K/\Delta\), it first
+checks \(\lambda\tr K\ge2\Delta\); this implies
+\(1/\rho(B)<\lambda\). On the remaining branch the sign equals the sign of
+\(\Delta-\lambda\tr K+\lambda^2\delta^k\) at finite corners, or
+\(\Delta-\lambda\tr K\) at boundary corners. The trace guard is essential
+for general parameters: the larger eigenvalue need not exceed every
+integer below \(\delta^k\).
+
+The candidate filter only removes integers whose prime factors cannot
+divide \(ab\), since the determinant is a product of powers of \(a,b\).
+Repeated greatest-common-divisor division implements this filter without
+factorization. Fair cyclic splitting is the rule proved to terminate
+in Theorem~\ref{new-thm-enumeration}.
+
+\begin{lstlisting}[language=Python,caption={Complete exact enumerator for arbitrary fixed parameters and circuit count.}]
+#!/usr/bin/env python3
+"""Complete, always-halting enumeration at fixed a,b,k (delta>1).
+
+The mathematical termination proof is in the companion manuscript. There is
+no exponent cutoff or numerical tolerance. All comparisons are exact.
+The elementary reference implementation favors clarity, not large-k speed.
+The exceptional pair (2,2) has infinitely many solutions and is reported
+separately. An exponent tuple is rooted: cyclic rotations are not identified.
+"""
+import argparse
+import json
+from fractions import Fraction
+from functools import lru_cache
+from math import gcd, isqrt
+
+
+def multiply(A, B):
+    a, b, c, d = A
+    e, f, g, h = B
+    return a*e+b*g, a*f+b*h, c*e+d*g, c*f+d*h
+
+
+def smooth_in(base, value):
+    while value > 1:
+        common = gcd(base, value)
+        if common == 1:
+            return False
+        value //= common
+    return True
+
+
+def candidates(a, b, k):
+    delta = (a-1)*(b-1)
+    # An integer eigenvalue divides a power of a*b.
+    return [n for n in range(2, delta**k) if smooth_in(a*b, n)]
+
+
+def comparison_function(a, b, k, eigenvalue):
+    """Sign of (smaller eigenvalue - target), including infinity endpoints."""
+    delta = (a-1)*(b-1)
+
+    @lru_cache(maxsize=100000)
+    def compare(exponents):
+        numerator = (1, 0, 0, 1)
+        denominator = 1
+        finite = True
+        for j in range(k):
+            m, n = exponents[2*j:2*j+2]
+            U, eps = (a**m, 1) if m is not None else (1, 0)
+            V, eta = (b**n, 1) if n is not None else (1, 0)
+            finite = finite and m is not None and n is not None
+            factor = (eps*(eta+(delta-1)*V), eps*(V-eta),
+                      U*(delta-1)*(V-eta), U*(V+(delta-1)*eta))
+            numerator = multiply(numerator, factor)
+            denominator *= delta*U*V
+        trace = numerator[0] + numerator[3]
+        # rho(B)>tr(B)/2, since its two eigenvalues are distinct.
+        if eigenvalue*trace >= 2*denominator:
+            return -1
+        value = denominator - eigenvalue*trace
+        if finite:
+            value += delta**k * eigenvalue**2
+        return (value > 0) - (value < 0)
+
+    return compare
+
+
+def original_matrix(a, b, exponents):
+    A = (1, 0, 0, 1)
+    for j in range(0, len(exponents), 2):
+        U, V = a**exponents[j], b**exponents[j+1]
+        R = (U, (U-1)//(a-1), 0, 1)
+        S = (1, 0, (V-1)//(b-1), V)
+        A = multiply(multiply(A, R), S)
+    return A
+
+
+def rational_cycle(a, b, exponents, expected_small):
+    A = original_matrix(a, b, exponents)
+    aa, bb, cc, dd = A
+    trace, determinant = aa+dd, aa*dd-bb*cc
+    square = trace*trace-4*determinant
+    root = isqrt(square)
+    assert root*root == square and (trace-root) % 2 == 0
+    lower, upper = (trace-root)//2, (trace+root)//2
+    assert lower == expected_small and lower < upper
+    x0 = Fraction(upper-dd, cc)
+    x, values = x0, []
+    for j, length in enumerate(exponents):
+        for _ in range(length):
+            assert (x > 1) if j % 2 == 0 else (0 < x < 1)
+            values.append(str(x))
+            x = (x-1)/a if j % 2 == 0 else b*x/(1-x)
+    assert x == x0
+    return {'exponents': list(exponents), 'lower_eigenvalue': lower,
+            'upper_eigenvalue': upper, 'cycle': values}
+
+
+def enumerate_level(a, b, k, eigenvalue):
+    compare = comparison_function(a, b, k, eigenvalue)
+    size = 2*k
+    # (lower endpoints, fixed-coordinate bit mask, next cyclic coordinate)
+    stack = [((1,)*size, 0, 0)]
+    roots = []
+    nodes = positive = negative = 0
+    while stack:
+        lower, fixed, cursor = stack.pop()
+        nodes += 1
+        low_sign = compare(lower)
+        if low_sign == 0:
+            # Strict monotonicity makes this the sole solution in this box.
+            roots.append(rational_cycle(a, b, lower, eigenvalue))
+            continue
+        if low_sign > 0:
+            positive += 1
+            continue
+        free = [i for i in range(size) if not fixed & (1 << i)]
+        if not free:
+            negative += 1
+            continue
+        high = tuple(lower[i] if fixed & (1 << i) else None
+                     for i in range(size))
+        if compare(high) <= 0:
+            # Every finite tuple is STRICTLY below the infinite upper corner.
+            negative += 1
+            continue
+        coordinate = next((cursor+j) % size for j in range(size)
+                          if not fixed & (1 << ((cursor+j) % size)))
+        after = (coordinate+1) % size
+        advanced = list(lower)
+        advanced[coordinate] += 1
+        stack.append((tuple(advanced), fixed, after))
+        stack.append((lower, fixed | (1 << coordinate), after))
+    compare.cache_clear()
+    return {'lambda': eigenvalue, 'nodes': nodes, 'positive_boxes': positive,
+            'negative_boxes': negative, 'solutions': roots}
+
+
+def enumerate_circuits(a, b, k):
+    if a < 2 or b < 2 or k < 1:
+        raise ValueError('Require integers a,b>=2 and k>=1')
+    delta = (a-1)*(b-1)
+    if delta == 1:
+        return {'a': a, 'b': b, 'k': k, 'complete': True,
+                'infinite_family': 'every positive exponent tuple'}
+    levels = [enumerate_level(a, b, k, lam) for lam in candidates(a, b, k)]
+    return {'a': a, 'b': b, 'k': k, 'complete': True,
+            'rooted_word_count': sum(len(r['solutions']) for r in levels),
+            'total_nodes': sum(r['nodes'] for r in levels), 'levels': levels}
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('a', type=int)
+    parser.add_argument('b', type=int)
+    parser.add_argument('k', type=int)
+    parser.add_argument('--output')
+    args = parser.parse_args()
+    result = enumerate_circuits(args.a, args.b, args.k)
+    text = json.dumps(result, indent=2)
+    if args.output:
+        with open(args.output, 'w') as stream:
+            stream.write(text+'\n')
+    print(text)
+\end{lstlisting}
+
+
+\section{Complete one-circuit classifier}
+\label{app:r4-one-code}
+
+This independent finite-height implementation uses exact integer-square
+tests and rational orbit reconstruction. It also checks the completed
+product, every branch choice, and the primitive period. Running the file
+prints the complete census for coprime \(2\le a<b\le20\).
+
+\begin{lstlisting}[language=Python,caption={Complete one-circuit classification and exact census.}]
+"""Exact complete one-circuit classification for Javaheri's phi_(a,b).
+
+Completeness is supplied by the proved height bound in round4_targets_audit.md.
+All mathematical calculations below use Python integers and Fraction.
+The proof bounds the total number of discriminant tests by
+16 * (2 + log2(a) + log2(b)); no integer factorization is required.
+"""
+
+from fractions import Fraction
+from math import gcd, isqrt
+
+
+def height_bound(delta):
+    if delta < 2:
+        raise ValueError("The finite bound requires delta >= 2")
+    return delta * (delta - 1) * (delta - 2) ** 2 + (delta - 1) ** 2
+
+
+def powers_at_most(base, bound):
+    exponent, power = 1, base
+    while power <= bound:
+        yield exponent, power
+        exponent += 1
+        power *= base
+
+
+def phi(x, a, b):
+    return (x - 1) / a if x >= 1 else b * x / (1 - x)
+
+
+def one_circuits(a, b):
+    if a < 2 or b < 2:
+        raise ValueError("Integer parameters a,b >= 2 are required")
+    delta = (a - 1) * (b - 1)
+    if delta == 1:
+        raise ValueError("For (a,b)=(2,2), every exponent pair gives a cycle")
+    bound = height_bound(delta)
+    result = []
+    for m, A in powers_at_most(a, bound):
+        c = (A - 1) // (a - 1)
+        for n, B in powers_at_most(b, bound):
+            d = (B - 1) // (b - 1)
+            trace = A + B + c * d
+            discriminant = trace * trace - 4 * A * B
+            root = isqrt(discriminant)
+            if root * root != discriminant:
+                continue
+            assert (trace - root) % 2 == 0
+            low, high = (trace - root) // 2, (trace + root) // 2
+            assert 1 < low < delta
+            u = (delta - low) * A - low * (delta - 1)
+            v = (delta - low) * B - low * (delta - 1)
+            assert u > 0 and v > 0
+            assert u * v == delta * low * (low - 1) ** 2
+            x0 = Fraction(high - B, d)
+            x, cycle = x0, []
+            for j in range(m + n):
+                assert (x > 1) if j < m else (0 < x < 1)
+                cycle.append(x)
+                x = phi(x, a, b)
+            assert x == x0 and len(set(cycle)) == m + n
+            result.append({"m": m, "n": n, "lower_eigenvalue": low,
+                           "upper_eigenvalue": high, "cycle": cycle})
+    return result
+
+
+if __name__ == "__main__":
+    pair_count = cycle_count = 0
+    for a in range(2, 21):
+        for b in range(a + 1, 21):
+            if gcd(a, b) != 1 or (a, b) == (2, 3):
+                continue
+            found = one_circuits(a, b)
+            if found:
+                pair_count += 1
+                cycle_count += len(found)
+                print((a, b), [(q["m"], q["n"], q["lower_eigenvalue"],
+                                q["upper_eigenvalue"]) for q in found])
+    print("parameter pairs:", pair_count, "; primitive one-circuits:", cycle_count)
+    print("(3,20) cycle:", " -> ".join(map(str, one_circuits(3, 20)[0]["cycle"])))
+\end{lstlisting}
+
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{99}
+
+\bibitem{Javaheri2012}
+M.~Javaheri,
+\emph{A Collatz-type conjecture on the set of rational numbers},
+Journal of Number Theory \textbf{132} (2012), no.~11, 2582--2594.
+\href{https://doi.org/10.1016/j.jnt.2012.05.005}{doi:10.1016/j.jnt.2012.05.005}.
+Original preprint:
+\href{https://arxiv.org/abs/1010.3692v1}{arXiv:1010.3692v1}.
+
+\bibitem{Javaheri2026}
+M.~Javaheri,
+\emph{A Collatz-type conjecture on the set of rational numbers
+(revised and extended version)},
+\href{https://arxiv.org/abs/1010.3692v2}{arXiv:1010.3692v2},
+5 November 2026.
+Primary text:
+\url{https://arxiv.org/html/1010.3692v2}.
+
+\bibitem{MVW}
+C.~R.~Matthews, L.~N.~Vaserstein, and B.~Weisfeiler,
+\emph{Congruence properties of Zariski-dense subgroups I},
+Proceedings of the London Mathematical Society (3) \textbf{48}
+(1984), 514--532. Main theorem, p.~515, and Sections~8.1--8.4.
+\url{https://web.osu.cz/~Zusmanovich/files/weisfeiler/1984-plms.pdf}.
+
+\bibitem{SGV}
+A.~Salehi Golsefidy and P.~P.~Varj\'u,
+\emph{Expansion in perfect groups},
+Geometric and Functional Analysis \textbf{22} (2012), 1832--1891.
+Theorem~1.
+\href{https://arxiv.org/abs/1108.4900v3}{arXiv:1108.4900v3}.
+
+\bibitem{Faber}
+X.~Faber,
+\emph{Finite \(p\)-irregular subgroups of \(\operatorname{PGL}_2(k)\)},
+\href{https://arxiv.org/abs/1112.1999v4}{arXiv:1112.1999v4},
+Theorem~D. Used in the separate qualitative finite-group proof supplied
+in the verification archive; not needed for the quantitative proof above.
+
+\bibitem{Rivin}
+I.~Rivin,
+\emph{Walks on groups, counting reducible matrices, polynomials, and
+surface and free group automorphisms},
+Duke Mathematical Journal \textbf{142} (2008), 353--379.
+\href{https://arxiv.org/abs/math/0703532}{arXiv:math/0703532}.
+
+\bibitem{JKZ}
+F.~Jouve, E.~Kowalski, and D.~Zywina,
+\emph{Splitting fields of characteristic polynomials of random elements
+in arithmetic groups},
+\href{https://arxiv.org/abs/1008.3662}{arXiv:1008.3662},
+Theorem~1.1.
+
+\bibitem{LR}
+A.~Lubotzky and L.~Rosenzweig,
+\emph{The Galois group of random elements of linear groups},
+\href{https://arxiv.org/abs/1205.5290}{arXiv:1205.5290},
+Theorem~1.1 and the admissibility conditions in Section~4.
+
+\bibitem{VMRC}
+QEEDDD,
+\emph{Verifiable Mathematical Reasoning Corpus},
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}{GitHub repository},
+checked 3 December 2026. Revision:
+\texttt{bc8612e676bf82415acc2ba4ec9c03b8de58a707}.
+Methodological passages consulted: [035], \emph{Proof Transfers and
+Global Classifications}, \emph{Maximum threshold multiplicity}; [188],
+\emph{Weighted Forest Rayleigh Inequalities on Every Wheel},
+\emph{Two semigroup invariants}.
+
+\end{thebibliography}
+\end{document}

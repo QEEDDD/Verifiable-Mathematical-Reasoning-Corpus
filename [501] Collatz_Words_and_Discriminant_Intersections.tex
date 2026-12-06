@@ -1,0 +1,1019 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=27mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx,longtable,enumitem}
+\usepackage{xcolor,fancyhdr,listings}
+\usepackage[hyphens]{url}
+\definecolor{ink}{HTML}{203E51}
+\definecolor{accent}{HTML}{17635F}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,
+ pdftitle={Collatz Words and Discriminant Intersections},
+ pdfauthor={Research prepared for Keio},
+ pdfsubject={Exact resolutions, elementary bounds, and a priority audit}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}Collatz words and discriminants}
+\fancyhead[R]{\small\color{ink}Proofs and source audit}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.15em}
+\setlist{itemsep=3pt,topsep=5pt}
+\raggedbottom\allowdisplaybreaks[1]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\vTwo}{\nu_2}
+\newcommand{\Sp}{\mathcal S_q^+}
+\newcommand{\Sm}{\mathcal S_q^-}
+\newcommand{\Iq}{\mathcal I_q}
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,
+ keywordstyle=\color{ink},commentstyle=\color{black!55},
+ stringstyle=\color{accent},showstringspaces=false,
+ columns=fullflexible,keepspaces=true,breaklines=true,
+ frame=single,rulecolor=\color{black!18},framesep=5pt,
+ aboveskip=8pt,belowskip=8pt}
+\title{\color{ink}\bfseries Collatz Words and\\
+ Discriminant Intersections\\[8pt]
+ \large Exact resolutions of three conjectural statements,\\
+ a uniform two-value bound, and a priority audit}
+\author{Research prepared for Keio}
+\date{3 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give complete arguments for three statements posed in Tr\"umper's
+2014 paper on Collatz words. His Conjecture 4 is false: an actual
+odd-to-odd trajectory takes \(257\) to \(263\) with seventeen odd
+steps and twenty-seven halvings, although \(2^{27}-3^{17}>0\).
+His Conjecture 5 follows from deterministic \(2\)-adic reconstruction
+of the link numerator. The unnumbered discriminant-intersection
+conjecture in Section 7 has an elementary proof modulo \(8\).
+We also give a uniform synthesis for every odd multiplier \(q\ge3\):
+the positive value sets \(2^a-q^b\), \(b\le a\), and \(q^d-2^c\),
+\(d\le c\), have at most two common values. Their possible support
+is explicitly restricted, with exact classifications for
+\(q=3\), \(q=11\), and \(q=2^t\pm1\).
+An explicit height bound turns the minimal-complexity classification
+of strict odd-to-odd anomalies into a finite exact certificate.
+These conclusions must be separated from novelty: earlier work of
+Belaga--Mignotte, Bennett, Scott--Styer, and Rozier--Terracol already
+contains substantial antecedents or the relevant examples.
+This is a self-contained proof and source-audit note, not a claim
+to have solved a previously unresolved major problem.
+\end{abstract}
+\begingroup
+\small
+\setcounter{tocdepth}{1}
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{0em}{1.8em}}
+\makeatother
+\tableofcontents
+\endgroup
+\newpage
+
+\section{Original targets and the meaning of a resolution}
+
+Tr\"umper \cite{Trumper}, Section 9, numbers five conjectures.
+We address Conjectures 4 and 5 and the separate, unnumbered
+conjecture in Section 7. The latter is not assigned a new
+historical number here.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}p{32mm}X p{24mm}@{}}
+\toprule
+Original location & Mathematical assertion & Verdict here\\
+\midrule
+Conjecture 4 &
+For the first positive realization of every \(T\)-word,
+the endpoints satisfy \(M>N\) exactly when \(D>0\). &
+False\\
+Conjecture 5 &
+A prescribed link numerator has finitely many reconstructions,
+and two reconstructions cannot have the same odd-step count. &
+True\\
+Section 7, unnumbered &
+The positive ranges of \(2^a-3^b\) and \(3^b-2^a\),
+with \(1\le b\le a\), intersect exactly at \(1,5\). &
+True\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The verdicts concern the original statements and domains.
+They are not three claims of first discovery. In particular,
+the anomalous trajectories used against Conjecture 4 are already
+recorded by Rozier and Terracol \cite{RT}; the reconstruction
+principle has an antecedent in Belaga and Mignotte \cite{BM};
+and the discriminant assertion follows from Bennett's earlier
+classification \cite{Bennett}. Section~\ref{sec:audit} spells
+out these implications rather than inferring novelty from the
+word \emph{conjecture} in a later source.
+
+The additional all-\(q\) theorems are proved completely below.
+They extend the domain of the elementary argument within this note,
+but their methods overlap Scott and Styer \cite{SS}.
+They are not counted as additional previously named open problems.
+
+\section{Words, realizations, and the affine term}
+
+Write
+\[
+ S(n)=\frac{3n+1}{2^{\vTwo(3n+1)}}\qquad(n\text{ a positive odd integer}).
+\]
+A word \(P=(p_1,\ldots,p_k)\) consists of positive integers.
+Put
+\[
+ L_j=p_1+\cdots+p_j,\quad L_0=0,\quad L=L_k,
+ \qquad
+ A(P)=\sum_{j=0}^{k-1}3^{k-1-j}2^{L_j},
+ \qquad D(P)=2^L-3^k.
+\]
+A realization of \(P\) is a sequence of positive odd integers
+\(n_0=M,n_1,\ldots,n_k=N\) satisfying
+\[
+ 2^{p_i}n_i=3n_{i-1}+1\qquad(1\le i\le k).
+\]
+Oddness of \(n_i\) means the \(p_i\) are the exact valuations,
+not arbitrarily prescribed division counts. This is the
+\(ud^{p_1}\cdots ud^{p_k}\) convention of \cite{Trumper}.
+Our \(A\) is his link function \(L\); our \(L\) is his total
+number \(x\) of down operations; and our \(k\) is his \(y\).
+The notation separates the link numerator from the total length.
+
+\begin{lemma}[Affine identity and exact descent criterion]\label{lem:affine}
+Every realization satisfies
+\begin{equation}\label{eq:affine}
+ 2^L N=3^k M+A,\qquad
+ 2^L(N-M)=A-DM.
+\end{equation}
+Consequently,
+\begin{equation}\label{eq:criterion}
+ M>N\quad\Longleftrightarrow\quad DM>A.
+\end{equation}
+In particular \(D>0\) is necessary for strict descent, but
+its positivity alone is not sufficient.
+\end{lemma}
+\begin{proof}
+Substituting \(n_i=(3n_{i-1}+1)/2^{p_i}\) successively gives
+the first identity by induction. Subtract \(2^LM\) and use
+\(D=2^L-3^k\) to obtain the second. Its sign gives
+\eqref{eq:criterion}. Since \(A,M>0\), strict descent implies
+\(D>0\).
+\end{proof}
+
+\begin{lemma}[Realization residue]\label{lem:residue}
+If \(M_0\) realizes a word of total length \(L\), then every
+other integer realizing that word is congruent to \(M_0\)
+modulo \(2^{L+1}\). Every positive integer of the form
+\(M_0+2^{L+1}t\), \(t\ge0\), realizes the same word.
+In particular, a realization with \(0<M_0<2^{L+1}\)
+is the first positive realization.
+\end{lemma}
+\begin{proof}
+Subtract \eqref{eq:affine} for two realizations. Both endpoints
+are odd, so \(2^{L+1}\mid3^k(M-M_0)\); since \(3^k\) is odd,
+\(2^{L+1}\mid M-M_0\). Conversely, adding \(2^{L+1}t\) to
+the start adds
+\[
+ 3^j2^{L-L_j+1}t
+\]
+to its \(j\)-th odd value. These increments are even integers
+for all \(j\le k\), preserve the defining affine recurrences,
+and preserve positivity for \(t\ge0\). Thus the intermediate
+values remain odd and all prescribed valuations remain exact.
+\end{proof}
+
+\section{Conjecture 4: a strict counterexample}
+
+\begin{theorem}\label{thm:C4}
+Tr\"umper's Conjecture 4 is false even for a start coprime to \(6\),
+a word whose final exponent is \(1\), and a trajectory containing
+no occurrence of the trivial cycle.
+\end{theorem}
+\begin{proof}
+The following is an exact odd-step trajectory:
+\begin{align*}
+257&\longmapsto193\longmapsto145\longmapsto109
+ \longmapsto41\longmapsto31\\
+&\longmapsto47\longmapsto71\longmapsto107
+ \longmapsto161\longmapsto121\longmapsto91\\
+&\longmapsto137\longmapsto103\longmapsto155
+ \longmapsto233\longmapsto175\longmapsto263.
+\end{align*}
+The successive exponents are
+\[
+ P=(2,2,2,3,2,1,1,1,1,2,2,1,2,1,1,2,1).
+\]
+Checking \(3n_{i-1}+1=2^{p_i}n_i\) in each displayed pair
+verifies compatibility and exactness without an orbit assumption.
+Here
+\[
+ k=17,\quad L=27,\quad
+ D=2^{27}-3^{17}=5\,077\,565>0,
+ \qquad A=2\,110\,240\,573.
+\]
+The certificate
+\[
+ 2^{27}\cdot263=3^{17}\cdot257+2\,110\,240\,573
+\]
+also gives
+\[
+ A-257D=6\cdot2^{27}>0.
+\]
+Thus \(N=263>257=M\), despite \(D>0\).
+Because \(257<2^{28}\), Lemma~\ref{lem:residue} establishes
+the source's first-realization convention.
+\end{proof}
+
+\begin{remark}[Prior occurrence]
+Rozier--Terracol \cite{RT}, Remark 5.1, Table 1 and Appendix C,
+already treat the odd-start, odd-end setting and include the
+start \(257\) at \((L,k)=(27,17)\).
+Their table also includes \(165\), for which
+\[
+ S^{17}(165)=167,\qquad
+ A=1\,106\,233\,681,\qquad A-165D=2^{28}.
+\]
+The mathematical counterexamples therefore predate this note.
+Identifying their consequence for Tr\"umper's numbered
+statement does not make their discovery new.
+\end{remark}
+
+The useful correction to the proposed criterion is precisely
+\(DM>A\), not a condition on \(D\) alone.
+The additive term remains present even when the multiplicative
+coefficient \(3^k/2^L\) is less than one.
+
+\section{Conjecture 5: deterministic reconstruction}
+
+For \(k\ge1\), define a function of the prefix only:
+\[
+ \Lambda_k(p_1,\ldots,p_{k-1})
+   =\sum_{j=0}^{k-1}3^{k-1-j}2^{p_1+\cdots+p_j}.
+\]
+For \(k=1\), the tuple is empty and \(\Lambda_1=1\).
+The final exponent \(p_k\) is deliberately absent. The
+source also omits it in Conjecture 5: it does not affect
+the link numerator. Without this omission or a fixed
+tail convention, literal uniqueness of a full word
+would be false.
+
+\begin{theorem}[Reconstitution]\label{thm:reconstruction}
+For every positive integer \(A\) and fixed \(k\), there is
+at most one positive tuple \((p_1,\ldots,p_{k-1})\) satisfying
+\(\Lambda_k=A\). Such tuples, over all \(k\), form a finite
+set, and their different elements have different \(k\).
+An exact terminating reconstruction algorithm is given by
+successive subtraction and \(2\)-adic valuation.
+\end{theorem}
+\begin{proof}
+For \(k\ge2\), separate the first term:
+\begin{equation}\label{eq:decode}
+ \Lambda_k
+ =3^{k-1}+2^{p_1}\Lambda_{k-1}(p_2,\ldots,p_{k-1}).
+\end{equation}
+Every \(\Lambda_j\) is odd, because only its first summand
+is odd. Hence any solution forces
+\[
+ p_1=\vTwo(A-3^{k-1}),\qquad
+ A_1=\frac{A-3^{k-1}}{2^{p_1}}.
+\]
+If the difference is nonpositive, or if the forced exponent
+is not positive, no solution exists. Otherwise the remaining
+tuple must solve \(\Lambda_{k-1}=A_1\). Repeat this procedure,
+with the terminal condition \(A_{k-1}=1\).
+Every exponent is forced, so there is at most one solution.
+Conversely, whenever all tests pass, reversing
+\eqref{eq:decode} verifies the resulting tuple exactly.
+
+Since \(p_i\ge1\), the prefix sums satisfy \(L_j\ge j\).
+Therefore
+\begin{equation}\label{eq:minimum}
+ \Lambda_k\ge
+ \sum_{j=0}^{k-1}3^{k-1-j}2^j=3^k-2^k.
+\end{equation}
+This lower bound increases strictly to infinity.
+For fixed \(A\), only the finitely many \(k\) with
+\(3^k-2^k\le A\) need to be tested. This proves both
+finiteness and completeness of the algorithm.
+\end{proof}
+
+For example, \(A=5\) gives \(k=2\), prefix \((1)\);
+\(A=13\) gives none; and \(A=19\) gives exactly
+\[
+ (k,\text{prefix})=(2,(4)),\qquad(3,(1,1)).
+\]
+The theorem applies in particular to the source's
+\(\gcd(A,6)=1\) domain. Indeed every attainable numerator
+is odd, and modulo \(3\) it is congruent to a power of \(2\).
+
+\begin{remark}[Antecedent and scope]
+The valid numerator-injectivity assertion in
+Belaga--Mignotte \cite{BM}, Lemma 7.2(5), and their
+lower bound (7.9), already imply this reconstruction
+conclusion after a common final extension of two prefixes.
+The proof above avoids depending on other assertions
+bundled into that lemma. This is an explicit proof of
+the later conjecture, not a new principle of coding.
+It neither reconstructs an unbounded orbit from a fixed
+finite observation nor proves that an arbitrary integer
+is a primitive member of some \(3x+d\) cycle.
+\end{remark}
+
+\section{The original discriminant intersection}
+
+Define the value sets with the original order restrictions:
+\[
+ \mathcal S_3^+
+ =\{2^a-3^b>0:1\le b\le a\},\qquad
+ \mathcal S_3^-
+ =\{3^d-2^c>0:1\le d\le c\}.
+\]
+The variables in the two sets are independent.
+
+\begin{theorem}\label{thm:three}
+The unnumbered conjecture in Section 7 of \cite{Trumper}
+holds:
+\[
+ \mathcal S_3^+\cap\mathcal S_3^-=\{1,5\}.
+\]
+\end{theorem}
+\begin{proof}
+For a common value,
+\[
+ z=2^a-3^b=3^d-2^c>0,
+ \qquad 2^a+2^c=3^b+3^d.
+\]
+If \(a,c\ge3\), the left side is \(0\) modulo \(8\).
+Every power of \(3\) is \(1\) or \(3\) modulo \(8\),
+so the right side is \(2,4,\) or \(6\) modulo \(8\).
+Thus \(a\le2\) or \(c\le2\).
+
+If \(a\le2\), positivity and \(1\le b\le a\) force
+\((a,b)=(2,1)\), giving \(z=1\).
+If \(c\le2\), positivity and \(1\le d\le c\) leave
+only \((c,d)=(1,1),(2,2)\), giving \(z=1,5\).
+Both values occur:
+\[
+ 1=2^2-3=3-2,\qquad
+ 5=2^3-3=3^2-2^2.
+\]
+All four representations satisfy the required inequalities.
+\end{proof}
+
+The order restrictions matter. If they are removed,
+\[
+ 7=2^4-3^2=3^2-2,\qquad
+ 23=2^5-3^2=3^3-2^2
+\]
+are additional common values. Their negative-side representations
+violate \(d\le c\). Thus the proof retains the original problem
+rather than silently changing its domain.
+
+\begin{remark}[An earlier stronger theorem]
+Bennett \cite{Bennett}, Theorem 1.1, classifies the exceptional
+values for repeated representations of \(\lvert3^b-2^a\rvert\).
+The opposite-sign common values are \(1,5,7,23\);
+the domain restrictions exclude \(7,23\).
+The value \(13\), also exceptional for the absolute-value
+equation, has both representations on the same sign.
+Consequently Theorem~\ref{thm:three} already follows from
+the 2003 theorem. Its elementary proof here is a simplification
+for this restricted domain, not the first resolution of
+an actually open Diophantine problem.
+\end{remark}
+
+\section{Every odd multiplier: a uniform two-value theorem}\label{sec:general}
+
+Fix an arbitrary odd integer \(q\ge3\), without a primality
+assumption, and set
+\begin{align*}
+ \Sp&=\{2^a-q^b>0:a,b\in\N,\ 1\le b\le a\},\\
+ \Sm&=\{q^d-2^c>0:c,d\in\N,\ 1\le d\le c\},\\
+ \Iq&=\Sp\cap\Sm,\qquad s=\vTwo(q+1).
+\end{align*}
+These are explicit extensions of the original sets.
+They are not additional historical conjectures.
+
+\begin{theorem}[Uniform support and cardinality]\label{thm:uniform}
+For every odd \(q\ge3\), the following statements hold.
+\begin{enumerate}[label=(\roman*)]
+ \item The preliminary candidate restriction is
+ \[
+ \Iq\subseteq
+ \left(\{q-2\}\cup\{q^j-2^s:1\le j\le s\}\right)
+ \cap\Z_{>0}.
+ \]
+ \item If \(q=3\), then \(\Iq=\{1,5\}\).
+ \item If \(q=2^t+1\), \(t\ge2\), then
+ \(\Iq=\{q-2\}\).
+ \item If \(q\equiv3\pmod8\) and \(q>3\), then
+ \[
+ \Iq\subseteq\{q-4,q^2-4\}.
+ \]
+ \item In all other cases, \(\Iq\) is empty.
+\end{enumerate}
+In particular,
+\begin{equation}\label{eq:two}
+ \boxed{\ \lvert\Iq\rvert\le2\quad\hbox{for every odd }q\ge3.\ }
+\end{equation}
+The constant \(2\) is attained for both \(q=3\) and \(q=11\);
+specifically \(\mathcal I_{11}=\{7,117\}\).
+\end{theorem}
+
+Part (iv) is a candidate inclusion, not a claim that both
+values occur for every such \(q\). It does not solve all
+remaining exponential equations as \(q\) varies.
+
+\subsection{The two elementary obstructions}
+
+\begin{lemma}[Valuation of two odd-base powers]\label{lem:valuation}
+For nonnegative integers \(b,d\),
+\[
+ \vTwo(q^b+q^d)=
+ \begin{cases}
+  1,& b\equiv d\pmod2,\\
+  s,& b\not\equiv d\pmod2.
+ \end{cases}
+\]
+\end{lemma}
+\begin{proof}
+Factor out the odd integer \(q^{\min(b,d)}\), and let
+\(r=|b-d|\). For even \(r\), \(q^r+1\equiv2\pmod8\),
+including \(r=0\). For odd \(r\),
+\[
+ q^r+1=(q+1)(q^{r-1}-q^{r-2}+\cdots-q+1).
+\]
+The second factor is odd: modulo \(2\) it is a sum
+of an odd number of odd terms.
+\end{proof}
+
+\begin{lemma}[Modular subgroup obstruction]\label{lem:subgroup}
+If \(\Iq\ne\varnothing\), then
+\(-1\in\langle2\rangle\) in \((\Z/q\Z)^\times\).
+In particular:
+\begin{enumerate}[label=(\alph*)]
+ \item if \(q=2^t-1\) with \(t\ge3\), then \(\Iq=\varnothing\);
+ \item if \(q\equiv7\pmod8\), then \(\Iq=\varnothing\).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+A common value gives
+\begin{equation}\label{eq:collision}
+ 2^a+2^c=q^b+q^d.
+\end{equation}
+Reduction modulo \(q\) and division by \(2^c\) gives
+\(2^{a-c}\equiv-1\pmod q\).
+Negative powers are interpreted in the unit group.
+
+For (a), \(2^t\equiv1\pmod q\), so every power of \(2\)
+is represented by some \(2^r\), \(0\le r<t\).
+But
+\[
+ 2^r\le2^{t-1}<2^t-2=q-1.
+\]
+None of these residues is \(-1\).
+
+For (b), use the Jacobi symbol, valid also for composite
+odd moduli. Its supplementary laws give
+\[
+ \left(\frac2q\right)=(-1)^{(q^2-1)/8}=1,\qquad
+ \left(\frac{-1}q\right)=(-1)^{(q-1)/2}=-1
+ \quad(q\equiv7\pmod8).
+\]
+Every integral power of \(2\) therefore has Jacobi symbol
+\(1\), and cannot be congruent to \(-1\).
+This proves the obstruction. It is the same type of
+obstruction used in \cite{SS}, Observation 2.
+\end{proof}
+
+\subsection{Proof of the candidate bound}
+
+Take \(z\in\Iq\) and a representation as in
+\eqref{eq:collision}. The equality \(a=c\) is impossible,
+because then the left side is a power of \(2\) whereas
+the right side is divisible by \(q\). Thus
+\[
+ \vTwo(2^a+2^c)=\min(a,c).
+\]
+Lemma~\ref{lem:valuation} implies
+\begin{equation}\label{eq:small}
+ \min(a,c)\in\{1,s\}.
+\end{equation}
+If \(c<a\), then either \(c=1,d=1,z=q-2\), or
+\(c=s,1\le d\le s,z=q^d-2^s\). These are the candidates
+in Theorem~\ref{thm:uniform}(i).
+
+If \(a<c\), positivity gives
+\[
+ q\le q^b<2^a\le2^s\le q+1.
+\]
+Consequently \(2^a=2^s=q+1\), \(q^b=q\), and
+\(z=1\). Hence \(q=2^s-1\). Lemma~\ref{lem:subgroup}(a)
+excludes \(q\ge7\). The remaining possibility is \(q=3\),
+and \(z=1=q-2\) is already a listed candidate.
+This proves (i).
+
+\subsection{Reduction to two candidates and exact cases}
+
+If \(q\equiv1\pmod4\), then \(s=1\), so (i) leaves only
+\(z=q-2\). Its positive-side representation would imply
+\[
+ 2^a=q^b+q-2
+     =(q-1)\left(1+\sum_{i=0}^{b-1}q^i\right).
+\]
+Therefore \(q-1\) is a power of \(2\): \(q=2^t+1\),
+where \(t\ge2\). Conversely, for every such \(q\),
+\[
+ q-2=2^{t+1}-q=q-2^1
+\]
+satisfies both order restrictions. This proves (iii)
+and excludes all other \(q\equiv1\pmod4\).
+
+If \(q\equiv3\pmod8\), then \(s=2\).
+For \(q=3\), Theorem~\ref{thm:three} applies.
+For \(q>3\), candidate \(q-2\) would give
+\[
+ 2^a=q^b+q-2.
+\]
+When \(b\) is odd the right side is \(4\) modulo \(8\),
+forcing \(a=2\); when \(b\) is even it is \(2\)
+modulo \(8\), forcing \(a=1\).
+Both are impossible since \(q>3\) and the right side
+is at least \(2q-2>4\).
+Only \(q-4,q^2-4\) remain, proving (iv).
+
+The last congruence class is \(q\equiv7\pmod8\),
+already excluded by Lemma~\ref{lem:subgroup}.
+This proves (v) and the universal bound.
+For sharpness at \(q=11\), both candidates occur:
+\[
+ 7=2^7-11^2=11-2^2,\qquad
+ 117=2^7-11=11^2-2^2.
+\]
+Every exponent pair obeys the specified order restrictions.
+\hfill\(\square\)
+
+\begin{remark}[Scope and antecedents]
+The candidate restriction reduces an infinite search over four
+exponents to at most two \emph{possible values}; it does not
+decide realization of the remaining candidates in part (iv).
+Nor does it bound the number of representations of a common value.
+Scott--Styer \cite{SS}, especially the corrected Observations
+2, 4 and 8, already contain the relevant congruence mechanisms
+and substantial special-case classifications.
+The present theorem is a self-contained restricted-domain
+synthesis. We assert no new historical principle or priority.
+\end{remark}
+
+\section{A global height bound and an exact finite certificate}
+
+Here a \emph{strict anomaly} means an actual positive odd-to-odd
+trajectory with \(D>0\) and \(N>M\). Equality at the trivial
+cycle does not count. The following bound quantifies over
+all starting heights and all exponent words of a fixed
+odd-step count.
+
+\begin{lemma}[Universal height bound]\label{lem:height}
+For a word with \(k\) odd steps and \(L\) halvings,
+\[
+ A\le A_{\max}(L,k)
+ :=3^{k-1}+2^{L-k+1}(3^{k-1}-2^{k-1}).
+\]
+Let \(\ell_k\) be the least integer with \(2^{\ell_k}>3^k\).
+Every strict anomaly with \(k\) odd steps satisfies
+\begin{equation}\label{eq:height}
+ M\le B_k:=
+ \left\lfloor
+ \frac{A_{\max}(\ell_k,k)}{2^{\ell_k}-3^k}
+ \right\rfloor.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For \(1\le j\le k-1\), the remaining positive exponents give
+\(L_j\le L-k+j\). Substitution into the sum for \(A\)
+and evaluation of the geometric sum prove the first bound.
+It is attained by \((L-k+1,1,\ldots,1)\).
+
+Put \(X=2^L\), \(Q=3^k\), \(C=3^{k-1}\), and
+\(c=(3^{k-1}-2^{k-1})/2^{k-1}\ge0\). Then
+\[
+ \frac{A_{\max}(L,k)}{2^L-3^k}
+ =\frac{C+cX}{X-Q}
+ =c+\frac{C+cQ}{X-Q},
+\]
+which strictly decreases for \(X>Q\).
+An anomaly has \(M<A/D\), by Lemma~\ref{lem:affine}.
+Also \(L\ge\ell_k\). Combining these inequalities proves
+\eqref{eq:height}. Taking the floor is a valid, possibly
+slightly loose, integer bound even when the ratio is integral.
+\end{proof}
+
+\begin{theorem}[Certified minimum complexity]\label{thm:minimum}
+No strict anomaly has \(k\le16\) odd steps or \(L\le26\)
+halvings. For \(k=17,L=27\), there are exactly twelve
+strict anomalous realizations, with endpoint pairs
+\[
+\begin{gathered}
+ (165,167),(171,175),(231,233),(257,263),\\
+ (259,263),(387,395),(389,395),(391,395),\\
+ (437,445),(581,593),(587,593),(589,593).
+\end{gathered}
+\]
+Each is the first realization of its word. Every later
+realization of the same word strictly descends.
+\end{theorem}
+\begin{proof}[Proof by an exact finite certificate]
+Integer evaluation of \eqref{eq:height} gives
+\[
+\begin{array}{c|rrrrrrrrr}
+ k&1&2&3&4&5&6&7&8&9\\ \hline
+ B_k&1&1&9&7&86&23&22&82&62
+\end{array}
+\]
+and
+\[
+\begin{array}{c|rrrrrrrr}
+ k&10&11&12&13&14&15&16&17\\ \hline
+ B_k&381&175&173&538&450&2012&1219&17344.
+\end{array}
+\]
+Thus any anomaly with \(k\le16\) starts at an odd
+\(M\le2012\). The complete code in Appendix~\ref{app:code}
+checks exactly sixteen odd steps for each of these \(1006\)
+starts, testing the defining strict inequalities at each
+step. There are none. No loop waits for convergence to \(1\).
+
+If \(L\le26\) and \(D>0\), then
+\(3^k<2^L\le2^{26}<3^{17}\), so \(k\le16\).
+This proves the second exclusion.
+For \(k=17,L=27\), the bound is \(M\le17344\).
+The code checks exactly seventeen odd steps for all
+\(8672\) odd starts in this interval. Exactly the twelve
+displayed pairs have \(L=27,N>M\).
+The bounds prove that no larger start has been omitted.
+
+Every listed start is less than \(2^{28}\), so
+Lemma~\ref{lem:residue} identifies it as the first realization.
+For later realizations,
+\[
+ M_t=M_0+2^{28}t,\quad
+ N_t=N_0+2\cdot3^{17}t,\quad
+ N_t-M_t=(N_0-M_0)-2Dt.
+\]
+Here \(D=5\,077\,565\) and \(0<N_0-M_0\le12<2D\).
+For every integer \(t\ge1\), the difference is negative.
+\end{proof}
+
+This is a computationally certified theorem with an analytic
+bound covering all omitted heights, not a conjecture inferred
+from a cutoff. The twelve-case classification is already
+recorded in \cite{RT}; the code provides an independent,
+small certificate. We do not assert that \(165\) is
+the least anomalous start among words of arbitrary length.
+
+\section{Priority and the six success conditions}\label{sec:audit}
+
+The review distinguishes an exact truth-value determination
+from a new solution of an old open problem.
+The three original Tr\"umper statements all have complete
+arguments in this note, but none is established here as
+a first resolution of a genuinely unresolved problem.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}p{32mm}X@{}}
+\toprule
+Claim & Material antecedent or limitation\\
+\midrule
+Conjecture 4 &
+The strict counterexamples and twelve odd-to-odd cases
+already occur in Rozier--Terracol \cite{RT}.\\
+Conjecture 5 &
+Numerator injectivity and the length bound are already
+available in Belaga--Mignotte \cite{BM}.\\
+Section 7 intersection &
+It follows from Bennett's 2003 classification \cite{Bennett},
+before the 2014 conjectural restatement.\\
+All-odd-\(q\) synthesis &
+The proof overlaps Scott--Styer \cite{SS}; it is an explicit
+restricted-domain consequence and synthesis, with no
+verified priority claim.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{G1: pre-existing named problem.}
+Conjectures 4 and 5 are identifiable numbered targets.
+The Section 7 assertion is an explicit original conjectural
+statement, but is unnumbered. The all-\(q\) extension is a
+theorem formulated in this note, not an additional historical
+target.
+
+\paragraph{G2: original statement preserved.}
+We preserve the first-realization convention, the omission of
+the final exponent in reconstruction, and the inequalities
+\(b\le a,d\le c\) in the discriminant sets.
+No equivalence with ordinary Collatz convergence is assumed.
+
+\paragraph{G3: actually unresolved.}
+The review does not support this condition for the three
+original targets. Prior mathematical results already supply
+the relevant conclusions. A later conjectural label cannot
+override a prior theorem or counterexample.
+
+\paragraph{G4: unconditional and complete.}
+All stated theorems have proofs here. Only
+Theorem~\ref{thm:minimum} uses a finite computation;
+Lemma~\ref{lem:height} proves that the finite search is exhaustive
+for its precise assertion. It is not a claim about arbitrary
+orbit lengths.
+
+\paragraph{G5: substantive new method or range.}
+The all-\(q\) theorem has a uniform explicit range and a sharp
+two-value bound, but the arithmetic mechanisms are classical
+and have direct literature overlap. This note does not claim
+the unprecedented method required by the stronger success
+condition.
+
+\paragraph{G6: no earlier equivalent result or proof.}
+There is concrete prior overlap, not merely uncertainty caused
+by an incomplete search. No first-discovery or first-proof
+claim is made.
+
+\subsection{Why the binary-polynomial candidates were excluded}
+
+The 2026 journal version of Gallardo--Rahavandrainy
+\cite{GR26} calls the length formula for
+\[
+ (x^2+x+1)^{2^r-j}+1,\qquad 0\le j<2^{r-1},
+\]
+Conjecture 3.1. The authors' 2023 version \cite{GR23},
+Proposition 3.7, already proves that its odd-sequence
+length is \(j+1\). Thus this was not an eligible new target.
+The correctly formulated trinomial statements in the 2023
+preprint also have prior proofs: Giraudin \cite{Giraudin}
+proves them and explicitly acknowledges an earlier result
+of Choi. That note also shows that the 2026 journal
+restatement of the length formula, with its non-strict
+endpoint inequality, fails when the exponent is a power of two.
+We have not independently audited a complete Lean build
+and do not rely on a formal-verification label as a substitute
+for the mathematics.
+
+The corpus review was useful for choosing exact affine
+expansions, valuation reconstruction, and certificate-based
+arguments. Every result used here is proved directly or
+attributed to its earlier source. The repository's presence
+of a claim is not treated as proof of correctness or priority.
+
+\section{Relation to the user's global descent condition}
+
+For an actual odd orbit starting at \(N\), let \(p_i\)
+be its exact exponents and use \(L_j,A_j\) for its
+prefix length and link numerator. Then
+\[
+ S^j(N)=\frac{3^jN+A_j}{2^{L_j}}.
+\]
+Consequently the proposed inequality is exactly
+\[
+ (2^{L_j}-3^j)N>A_j
+ \quad\Longleftrightarrow\quad S^j(N)<N.
+\]
+
+\begin{proposition}\label{prop:global}
+The ordinary Collatz conjecture is equivalent to the statement
+that for every positive \(N\equiv3\pmod4\), some finite
+actual prefix satisfies
+\((2^{L_j}-3^j)N>A_j\).
+\end{proposition}
+\begin{proof}
+Convergence gives such a prefix by taking an odd iterate
+equal to \(1<N\). Conversely, use strong induction on a
+positive starting integer. Even integers immediately decrease.
+For odd \(N>1\) with \(N\equiv1\pmod4\),
+\[
+ S(N)\le(3N+1)/4<N.
+\]
+For \(N\equiv3\pmod4\), the stated property supplies a
+finite iterate smaller than \(N\). The induction hypothesis
+then gives convergence. The base case is \(N=1\).
+\end{proof}
+
+This equivalence identifies the genuinely global missing step.
+The results above do not prove the existence of that finite
+prefix for every \(N\). In particular, a bound on intersections
+of two discriminant \emph{value sets} does not control the
+link numerator along every actual integer orbit.
+Tr\"umper's false sign criterion demonstrates why
+\(2^{L_j}>3^j\) cannot replace the full inequality.
+
+\appendix
+\section{Complete exact certificate}\label{app:code}
+
+The following Python 3 code is self-contained and uses
+integer arithmetic only. It checks the explicit certificate,
+the universal bounds and twelve-case classification,
+and examples of the reconstruction algorithm.
+The mathematical proofs of reconstruction and discriminant
+separation do not depend on numerical tests.
+Run the code without Python's assertion-disabling option.
+
+\begin{lstlisting}
+"""Exact certificate for the accompanying research note; Python 3."""
+
+
+def v2(n):
+    assert n > 0
+    return (n & -n).bit_length() - 1
+
+
+def bound(k):
+    ell = (3**k).bit_length()
+    amax = 3**(k-1) + 2**(ell-k+1) * (
+        3**(k-1) - 2**(k-1))
+    return amax // (2**ell - 3**k)
+
+
+def trace(m, steps):
+    n, length, link = m, 0, 0
+    for k in range(1, steps+1):
+        z = 3*n + 1
+        p = v2(z)
+        link = 3*link + 2**length
+        length += p
+        n = z >> p
+        assert 2**length*n == 3**k*m + link
+        yield k, length, n, link
+
+
+def decode(a, k):
+    prefix = []
+    for j in range(k, 1, -1):
+        delta = a - 3**(j-1)
+        if delta <= 0:
+            return None
+        p = v2(delta)
+        if p == 0:
+            return None
+        prefix.append(p)
+        a = delta >> p
+    return tuple(prefix) if a == 1 else None
+
+
+def reconstructions(a):
+    answer, k = [], 1
+    while 3**k - 2**k <= a:
+        prefix = decode(a, k)
+        if prefix is not None:
+            answer.append((k, prefix))
+        k += 1
+    return answer
+
+
+expected_bounds = [
+    1, 1, 9, 7, 86, 23, 22, 82, 62,
+    381, 175, 173, 538, 450, 2012, 1219, 17344]
+assert [bound(k) for k in range(1, 18)] == expected_bounds
+assert max(expected_bounds[:16]) == 2012
+for m in range(1, 2013, 2):
+    for k, length, n, link in trace(m, 16):
+        assert not (2**length > 3**k and n > m)
+
+pairs = []
+for m in range(1, bound(17)+1, 2):
+    final = list(trace(m, 17))[-1]
+    k, length, n, link = final
+    if length == 27 and n > m:
+        assert 2**length > 3**k
+        residue = ((2**length-link)
+                   * pow(3**k, -1, 2**(length+1)))
+        assert residue % 2**(length+1) == m
+        assert 0 < n-m < 2*(2**length - 3**k)
+        pairs.append((m, n))
+assert pairs == [
+    (165,167), (171,175), (231,233), (257,263),
+    (259,263), (387,395), (389,395), (391,395),
+    (437,445), (581,593), (587,593), (589,593)]
+assert 2**26 < 3**17 < 2**27
+
+word = (2,2,2,3,2,1,1,1,1,2,2,1,2,1,1,2,1)
+orbit = (257,193,145,109,41,31,47,71,107,
+         161,121,91,137,103,155,233,175,263)
+for i, p in enumerate(word):
+    assert 3*orbit[i]+1 == 2**p*orbit[i+1]
+assert sum(word) == 27 and len(word) == 17
+assert list(trace(257, 17))[-1][3] == 2110240573
+
+assert reconstructions(1) == [(1, ())]
+assert reconstructions(5) == [(2, (1,))]
+assert reconstructions(13) == []
+assert reconstructions(19) == [(2, (4,)), (3, (1,1))]
+assert reconstructions(259) == [
+    (2, (8,)), (4, (3,2,1)), (5, (1,1,1,3))]
+
+# Finite regression checks only; the all-q theorem is proved in the text.
+for q in range(3, 102, 2):
+    plus, minus = set(), set()
+    for a in range(1, 19):
+        for b in range(1, a+1):
+            delta = 2**a - q**b
+            if delta > 0:
+                plus.add(delta)
+            if delta < 0:
+                minus.add(-delta)
+    common = plus & minus
+    if q == 3:
+        expected = {1, 5}
+    elif (q-1) & (q-2) == 0:
+        expected = {q-2}
+    elif q % 8 == 3:
+        expected = {q-4, q*q-4}
+    else:
+        expected = set()
+    assert common <= expected and len(common) <= 2
+    if q == 11:
+        assert common == {7, 117}
+print("All exact assertions passed.")
+print("Bounds:", expected_bounds)
+print("Complete k=17, L=27 classification:", pairs)
+\end{lstlisting}
+
+\begin{thebibliography}{99}
+\bibitem{Trumper}
+M. Tr\"umper,
+\emph{The Collatz Problem in the Light of an Infinite Free Semigroup},
+Chinese Journal of Mathematics, vol. 2014, Article 756917,
+21 pages, 2014.
+\href{https://doi.org/10.1155/2014/756917}{doi:10.1155/2014/756917}.
+
+\bibitem{BM}
+E. G. Belaga and M. Mignotte,
+\emph{Cyclic Structure of Dynamical Systems Associated with
+\(3x+d\) Extensions of Collatz Problem},
+2000 manuscript; in particular Lemma 7.2, equations (7.9), (7.14).
+\href{https://www.researchgate.net/publication/2459588_Cyclic_Structure_of_Dynamical_Systems_Associated_with_3xd_Extensions_of_Collatz_Problem}{Author-uploaded manuscript (ResearchGate)}.
+
+\bibitem{Bennett}
+M. A. Bennett,
+\emph{Pillai's conjecture revisited},
+Journal of Number Theory 98 (2003), 228--235.
+\href{https://doi.org/10.1016/S0022-314X(02)00049-5}{doi:10.1016/S0022-314X(02)00049-5}.
+Author copy: \url{https://personal.math.ubc.ca/~bennett/paper26.pdf}.
+
+\bibitem{SS}
+R. Scott and R. Styer,
+\emph{On the generalized Pillai equation \(\pm a^x\pm b^y=c\)},
+Journal of Number Theory 118 (2006), 236--265.
+\href{https://doi.org/10.1016/j.jnt.2005.09.001}{doi:10.1016/j.jnt.2005.09.001}.
+Corrected author version, revised 26 June 2009:
+\url{https://homepage.villanova.edu/robert.styer/ReeseScott/2006JNTPaper/REESE26June2009NOTHIRDSOLUTION.pdf}.
+The corrected version is used for its Observations 2, 4 and 8.
+
+\bibitem{RT}
+O. Rozier and C. Terracol,
+\emph{Paradoxical behavior in Collatz sequences},
+arXiv:2502.00948v5, 17 May 2026.
+\url{https://arxiv.org/html/2502.00948v5}.
+See Remark 5.1, Table 1 and Appendix C.
+
+\bibitem{GR23}
+L. H. Gallardo and O. Rahavandrainy,
+\emph{On Collatz Conjecture for binary polynomials},
+arXiv:2308.01181v2, 31 August 2023.
+\url{https://arxiv.org/abs/2308.01181v2}.
+See Proposition 3.7.
+
+\bibitem{GR26}
+L. H. Gallardo and O. Rahavandrainy,
+\emph{A variant of Collatz's conjecture over binary polynomials},
+Revista de la Uni\'on Matem\'atica Argentina 69(1) (2026), 295--302.
+\href{https://doi.org/10.33044/revuma.5555}{doi:10.33044/revuma.5555}.
+
+\bibitem{Giraudin}
+D. Niedbala Giraudin,
+\emph{The binary Collatz dynamics of the trinomials \(x^n+x+1\):
+an independent proof of two conjectures of Gallardo and Rahavandrainy},
+hexagon:2611.00031v2, 3 November 2026.
+\url{https://hexagonmath.org/pdf/2611.00031v2}.
+
+\bibitem{Corpus}
+QEEDDD,
+\emph{Verifiable Mathematical Reasoning Corpus},
+repository snapshot used in the associated research review,
+commit \texttt{bc8612e676bf82415acc2ba4ec9c03b8de58a707}.
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+\end{thebibliography}
+\end{document}

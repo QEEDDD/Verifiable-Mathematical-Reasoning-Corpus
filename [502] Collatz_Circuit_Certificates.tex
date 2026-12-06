@@ -1,0 +1,1306 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array}
+\usepackage{xcolor,listings,enumitem,microtype,fancyhdr,needspace}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black,breaklinks=true]{hyperref}
+\hypersetup{pdftitle={Finite Certificates for Infinite Exponent Domains in Rational Collatz Dynamics},pdfauthor={Research prepared for Keio},pdfsubject={Rational Collatz circuits, exact certificates, and conjecture counterexamples}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\dimH}{dim_H}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{15pt}
+\setlist{nosep,leftmargin=*}
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,showstringspaces=false,breaklines=true,breakatwhitespace=false,frame=single,rulecolor=\color{black!20},numbers=left,numberstyle=\tiny\color{black!55},numbersep=8pt,xleftmargin=16pt,aboveskip=10pt,belowskip=10pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Rational Collatz circuits}
+\fancyhead[R]{\small Exact certificates and counterexamples}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\emergencystretch=2em
+
+\title{\textbf{Finite Certificates for Infinite Exponent Domains\\in Rational Collatz Dynamics}\\[0.6em]\large Three- and four-circuit exclusion, real autoconjugacy limits,\\and two exact conjecture refutations}
+\author{Research manuscript prepared for Keio}
+\date{3 December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We give an exact computer-assisted proof that every mixed word
+\(R^{m_1}S^{n_1}\cdots R^{m_k}S^{n_k}\), with positive integer exponents and
+\(R=\left(\begin{smallmatrix}3&1\\0&1\end{smallmatrix}\right)\),
+\(S=\left(\begin{smallmatrix}1&0\\1&2\end{smallmatrix}\right)\), has no integer eigenvalue when \(1\le k\le4\).
+Thus Javaheri's rational Collatz map has no positive rational cycle with at most four circuits. The three-circuit case answers the explicitly posed Problem 1 in the November 2026 revision of his paper; the four-circuit case extends its range. Reciprocal exponent variables turn the characteristic equation into a multiaffine polynomial. Finite, exactly verified partitions control the entire unbounded exponent domain, including every mixed infinite tail. We also refute Edgington's general-parameter real-limit Conjecture 3 and Asli's cumulative-error Conjecture 3.1 by exact examples, and derive a complete convergence criterion and measure, category, dimension, range, and moment results for the former real-limit function. The original integer Collatz conjecture and the unrestricted rational-cycle conjecture are not settled. Historical priority is qualified by a documented, bounded literature audit.
+\end{abstract}
+
+\noindent\textbf{Verification status.} All 17 finite certificate trees were checked with exact arithmetic by two implementations using different matrix formulas. This manuscript includes the complete reference generator and verifier. The companion verification archive includes the certificate bytes, hashes, independent checker, and audit reports. No external peer review is claimed.
+
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{Original targets and exact scope}\label{sec:scope}
+
+The principal target is Javaheri's rational map
+\begin{equation}\label{eq:theta}
+\theta(x)=\begin{cases}(x-1)/3,&x\ge1,\\[1mm]2x/(1-x),&0\le x<1.\end{cases}
+\end{equation}
+A positive periodic orbit never contains 1, since \(\theta(1)=0\).
+A \emph{\(k\)-circuit} consists cyclically of \(k\) nonempty runs above 1 alternating with \(k\) nonempty runs below 1. Each run may be arbitrarily long. This terminology measures alternating run pairs, rather than the total number of iterates.
+
+The underlying rational-dynamics conjecture appeared in 2010 and was published in 2012 \cite{Javaheri2012}. Section 9, Problem 1 of the November 2026 revision explicitly asks for the three-circuit exclusion \cite{Javaheri2026}. That revision already excludes one- and two-circuits, treats all-even run lengths, and excludes an orthant in which every exponent is sufficiently large. Its direct three- and four-circuit computations have bounded exponents. The theorem here covers all mixed tails as well.
+
+\begin{theorem}[Main certificate theorem]\label{thm:main}
+Let
+\[
+R=\begin{pmatrix}3&1\\0&1\end{pmatrix},\qquad
+S=\begin{pmatrix}1&0\\1&2\end{pmatrix}.
+\]
+For every \(k\in\{1,2,3,4\}\) and every
+\((m_1,n_1,\ldots,m_k,n_k)\in\N_{\ge1}^{2k}\), the matrix
+\begin{equation}\label{eq:word}
+A=R^{m_1}S^{n_1}\cdots R^{m_k}S^{n_k}
+\end{equation}
+has no integer eigenvalue. Consequently, \(\theta\) has no positive rational \(k\)-circuit for \(1\le k\le4\).
+\end{theorem}
+
+The previously known \(k\le2\) cases are included to make the proof self-contained; they are not counted as new problem resolutions. The exact original three-circuit problem is answered, and \(k=4\) is an additional range extension. Any positive rational \(\theta\)-cycle would therefore require at least five alternating run pairs.
+
+Two other printed targets are treated separately. Edgington's Conjecture 3 quantifies over integer inputs in the general odd-parameter \(mx+r\) setting \cite{Edgington}. Its assertion of a finite real autoconjugacy limit is false. Asli's Conjecture 3.1 asserts a uniform bound for an unreduced cumulative real error along ordinary Collatz iterates \cite{Asli}. The existing cycle \(1\to4\to2\to1\) refutes it. These are two exact refutations, not additional proofs of the original Collatz conjecture.
+
+\section{From rational circuits to finitely many eigenvalues}
+
+\subsection{The map--matrix correspondence}
+
+Every positive cycle uses both branches: \(\theta(x)<x\) for \(x>1\), whereas \(\theta(x)>x\) for \(0<x<1\). The inverse branches of \eqref{eq:theta} are
+\(r(x)=3x+1\) and \(s(x)=x/(x+2)\), represented by \(R\) and \(S\) as fractional linear transformations. Their images on \([0,\infty)\) are respectively \([1,\infty)\) and \([0,1)\). A positive cycle therefore gives a positive fixed point of a mixed inverse word. Choosing a cyclic starting point groups that word in the form \eqref{eq:word}.
+
+\begin{lemma}\label{lem:rational-eigenvalue}
+A mixed word \(A\) in \eqref{eq:word} has a positive rational fixed point as a fractional linear map if and only if it has an integer eigenvalue.
+\end{lemma}
+\begin{proof}
+Write \(A=\left(\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right)\). Every entry is positive and \(\det A>0\). A fixed point \(x>0\) satisfies
+\[
+A\binom{x}{1}=(cx+d)\binom{x}{1}.
+\]
+If \(x\in\Q\), its eigenvalue is rational, hence integral by the rational-root theorem applied to the monic characteristic polynomial. The second eigenvalue is then integral as well because the trace is an integer.
+
+Conversely, if one eigenvalue is integral, both are integral. The larger eigenvalue \(\mu\) satisfies \(\mu>d\), and its positive eigenvector can be chosen as \(((\mu-d)/c,1)^T\). Thus the positive fixed point is rational. Applying inverse letters successively gives a genuine periodic orbit because their images lie in the correct branch domains. The forward implication alone suffices for circuit exclusion.
+\end{proof}
+
+\subsection{Reciprocal parameters and an unconditional spectral bound}
+
+For \(u,v\in\R\), set
+\[
+D(u)=\begin{pmatrix}u&0\\0&1\end{pmatrix},\qquad
+C(v)=\frac12\begin{pmatrix}1+v&1-v\\1-v&1+v\end{pmatrix}.
+\]
+Use the reciprocal parameters
+\begin{equation}\label{eq:reciprocals}
+u_i=3^{-m_i},\qquad v_i=2^{-n_i},\qquad
+B=\prod_{i=1}^kD(u_i)C(v_i).
+\end{equation}
+The product is ordered with increasing \(i\) from left to right.
+
+\begin{lemma}\label{lem:bound}
+The eigenvalues of \(B\) are the reciprocals of those of \(A\). If \(\lambda_-(A)\) denotes the smaller eigenvalue, then
+\begin{equation}\label{eq:bound}
+0<\lambda_-(A)<2^k.
+\end{equation}
+If \(A\) has an integer eigenvalue, then
+\begin{equation}\label{eq:candidates}
+\lambda_-(A)\in\mathcal L_k
+:=\{2^a3^b: a,b\in\Z_{\ge0},\ 2^a3^b<2^k\}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put
+\[
+P=\begin{pmatrix}1&-1\\0&2\end{pmatrix},\qquad
+J=\diag(1,-1),\qquad
+E(t)=\frac12\begin{pmatrix}t+1&t-1\\t-1&t+1\end{pmatrix}.
+\]
+Direct multiplication gives
+\[
+P^{-1}R^mP=D(3^m),\qquad P^{-1}S^nP=E(2^n),\qquad
+E(t)^{-1}=E(t^{-1}).
+\]
+Each \(D\) and \(E\) is symmetric. Taking the inverse transpose restores the original order of all factors, and conjugating by \(J\) changes \(E(v)\) into \(C(v)\). Precisely,
+\begin{equation}\label{eq:inverse-transpose}
+B=J(P^{-1}AP)^{-T}J.
+\end{equation}
+This also fixes the product-order convention.
+
+For finite positive exponents, \(D(u_i)C(v_i)\), hence \(B\), is strictly positive, and
+\(\det B=\prod_i u_iv_i>0\). Both eigenvalues are distinct positive reals: the discriminant of a positive \(2\times2\) matrix is \((B_{11}-B_{22})^2+4B_{12}B_{21}>0\), and trace and determinant are positive. The largest eigenvalue \(\rho(B)\) exceeds \(B_{22}\), whereas the term obtained by staying in the second coordinate throughout the product yields
+\[
+B_{22}\ge\prod_{i=1}^k\frac{1+v_i}{2}>2^{-k}.
+\]
+Thus \(\lambda_-(A)=1/\rho(B)\) satisfies \eqref{eq:bound}. If one eigenvalue of \(A\) is integral, both are positive integers. Their product is
+\[
+\det A=3^{m_1+\cdots+m_k}2^{n_1+\cdots+n_k}.
+\]
+Every prime divisor of either integer eigenvalue is therefore 2 or 3, proving \eqref{eq:candidates}.
+\end{proof}
+
+For the four required values of \(k\), the complete candidate sets are
+\begin{align*}
+\mathcal L_1&=\{1\},&\mathcal L_2&=\{1,2,3\},\\
+\mathcal L_3&=\{1,2,3,4,6\},&
+\mathcal L_4&=\{1,2,3,4,6,8,9,12\}.
+\end{align*}
+No congruence, parity, or symmetry restriction is imposed on the exponent tuples.
+
+\section{Finite certificates covering an infinite domain}\label{sec:cert-method}
+
+\subsection{A multiaffine characteristic equation}
+
+For a candidate \(\lambda\), define
+\begin{equation}\label{eq:F}
+F_{k,\lambda}(u_1,v_1,\ldots,u_k,v_k)
+=\det(I-\lambda B)
+=1-\lambda\tr B+\lambda^2\prod_{i=1}^k u_iv_i.
+\end{equation}
+Each variable occurs in only one matrix factor of \(B\), so the trace is affine in each variable separately. The determinant term has the same property. Hence \(F_{k,\lambda}\) is \emph{multiaffine}. By \eqref{eq:inverse-transpose}, its value at a finite exponent tuple is zero exactly when \(\lambda\) is an eigenvalue of \(A\).
+
+\begin{lemma}[Strict sign on a reciprocal tail box]\label{lem:tail-box}
+Let each exponent coordinate, of base \(b\in\{2,3\}\), be either fixed at an integer \(e\ge1\), or free to range over all integers at least \(e\). Replace a free coordinate by the closed reciprocal interval \([0,b^{-e}]\), and a fixed coordinate by the singleton \(\{b^{-e}\}\).
+
+Suppose a multiaffine polynomial has one weak sign at every vertex of this closed box. Suppose moreover that the vertex taking the positive upper endpoint in every free coordinate has that sign strictly. Then the polynomial has that strict sign at every actual finite exponent tuple in the box.
+\end{lemma}
+\begin{proof}
+Repeated one-variable affine interpolation expresses the polynomial value as a convex combination of its vertex values. For a free coordinate with actual exponent \(f\ge e\), the weight assigned to its positive endpoint is \(b^{e-f}>0\). The weight of the all-positive-endpoint vertex is the product of these positive weights, hence positive. That strict term and the weak sign of all other terms force the conclusion. The reciprocal endpoint 0 represents a limiting boundary only; it is not an actual finite exponent.
+\end{proof}
+
+\subsection{Exact partitions and exact arithmetic}
+
+The root box is \(\N_{\ge1}^{2k}\). At each internal node, choose a free coordinate with tail \(\{e,e+1,\ldots\}\) and split it into the two disjoint children
+\begin{equation}\label{eq:split}
+\{e,e+1,\ldots\}=\{e\}\ \dot\cup\ \{e+1,e+2,\ldots\}.
+\end{equation}
+A finite complete tree made from these splits partitions the full infinite exponent domain. At every leaf, check all reciprocal vertices and the strict vertex required in Lemma~\ref{lem:tail-box}. This is a finite proof of nonvanishing for every exponent tuple, provided all checks pass. A bound on the largest displayed endpoint is a statistic of the partition, not an exponent cutoff.
+
+All checks use integers. At a finite endpoint \(m_i\), set \((U_i,\epsilon_i)=(3^{m_i},1)\); at the zero reciprocal endpoint set \((U_i,\epsilon_i)=(1,0)\). Similarly use \((V_i,\eta_i)=(2^{n_i},1)\) or \((1,0)\). Then
+\[
+D(u_i)C(v_i)=\frac{1}{2U_iV_i}
+\underbrace{\begin{pmatrix}
+\epsilon_i(V_i+\eta_i)&\epsilon_i(V_i-\eta_i)\\
+U_i(V_i-\eta_i)&U_i(V_i+\eta_i)
+\end{pmatrix}}_{K_i}.
+\]
+With \(K=\prod_iK_i\) and \(\Delta=2^k\prod_iU_iV_i>0\),
+\begin{equation}\label{eq:integer-eval}
+\Delta F_{k,\lambda}
+=\Delta-\lambda\tr K+
+\begin{cases}2^k\lambda^2,&\text{every endpoint is finite},\\0,&\text{otherwise}.
+\end{cases}
+\end{equation}
+Consequently even boundary zeros are handled without numerical tolerance.
+
+\subsection{Completed certificates and proof of the main theorem}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{rrrrr}
+\toprule
+\(k\)&Tree nodes&Leaf boxes&Vertex checks&Largest endpoint\\
+\midrule
+1&1&1&4&1\\
+2&127&65&272&6\\
+3&9,579&4,792&16,474&18\\
+4&1,708,798&854,403&2,788,386&30\\
+\midrule
+Total&1,718,505&859,261&2,805,136&30\\
+\bottomrule
+\end{tabular}
+\caption{Exact finite certificates for the entire unbounded exponent domain. Vertex checks count evaluations with repetitions across leaves; they are not a count of distinct vertices.}\label{tab:summary}
+\end{table}
+
+The complete reference program in Appendix~\ref{app:certificate} generated and verified all 17 trees. Every leaf passed the all-vertex weak-sign check and the finite-corner strict-sign check. An independently written parser and evaluator also checked all trees, using the original inverse matrices rather than \eqref{eq:integer-eval}. Both obtained Table~\ref{tab:summary}. Each tree consumed exactly its full byte stream and had exact total mass 1 under the product law \(\Pr(e=j)=2^{-j}\). The tree partition identity, not a numerical mass approximation, establishes coverage.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Fix \(k\in\{1,2,3,4\}\) and positive exponents. If \(A\) had an integer eigenvalue, Lemma~\ref{lem:bound} would place its smaller eigenvalue in \(\mathcal L_k\). For each \(\lambda\in\mathcal L_k\), the corresponding complete verified tree contains the exponent tuple in exactly one leaf. Equations \eqref{eq:F} and \eqref{eq:integer-eval}, together with Lemma~\ref{lem:tail-box}, show that \(F_{k,\lambda}\ne0\) there. No candidate is possible. Lemma~\ref{lem:rational-eigenvalue} then excludes the asserted rational circuits.
+\end{proof}
+
+This is an exact computer-assisted proof with a finite, reproducible certificate. It is not a proof by checking all exponents up to 30. It also makes no termination claim for the certificate search at arbitrary \(k\). A future extension would need completed certificates or another proof for its additional range.
+
+\section{Real limits of generalized Collatz autoconjugacy}\label{sec:real}
+
+Throughout this section, \(m\ge3\) and \(r\ne0\) are odd integers. On the 2-adic integers define
+\begin{equation}\label{eq:Tmr}
+T_{m,r}(x)=\begin{cases}x/2,&x\equiv0\pmod2,\\(mx+r)/2,&x\equiv1\pmod2.\end{cases}
+\end{equation}
+Let \(t_i\in\{0,1\}\) be the parity of \(T_{m,r}^{i}(x)\), and write
+\[
+Q(x)=\sum_{i\ge0}t_i2^i,\qquad Q_k(x)=\sum_{i<k}t_i2^i,
+\qquad V(z)=-1-z.
+\]
+The parity map \(Q\) is a bijective isometry of \(\Z_2\): each length-\(k\) parity word determines exactly one residue class modulo \(2^k\), by successively reversing the even and odd affine branches. Equivalently, changing a start by \(2^k\) preserves its first \(k\) parities and changes its next parity, since all powers of \(m\) are odd. This proves the finite residue permutations and the isometry statement.
+
+The inverse \(\Phi=Q^{-1}\) is given by the generalized Bernstein series
+\begin{equation}\label{eq:Phi}
+\Phi\!\left(\sum_{j\ge0}2^{d_j}\right)
+=-r\sum_{j\ge0}\frac{2^{d_j}}{m^{j+1}},
+\qquad 0\le d_0<d_1<\cdots,
+\end{equation}
+with the finite-sum interpretation for finitely many one-bits. It follows by iterating the inverse affine branches; the residual term tends to zero 2-adically. These definitions and the inverse formula are those of Edgington \cite{Edgington}.
+
+Define
+\[
+\Omega=\Phi VQ,\qquad \Omega_k=\Phi VQ_k.
+\]
+The \(\Omega_k(x)\) are rational numbers with odd denominator. Their 2-adic limit always exists and equals \(\Omega(x)\). A finite \emph{real} limit is a separate question. We denote it by \(\widehat\Omega(x)\) when it exists.
+
+Set
+\begin{equation}\label{eq:real-notation}
+e_k=\#\{i<k:t_i=0\},\qquad W_k=\frac{2^k}{m^{e_k}},\qquad
+Y_k=-\frac{\Omega_k(x)}{r},\qquad a=\frac1{m-2}.
+\end{equation}
+If \(d_0<d_1<\cdots\) lists the zero positions of the original parity code, the complemented truncated code has one-bits at the \(d_j<k\) and at every position at least \(k\). Evaluating its geometric tail in \eqref{eq:Phi} gives the exact finite identity
+\begin{equation}\label{eq:finite-real}
+Y_k=\sum_{j<e_k}\frac{2^{d_j}}{m^{j+1}}+aW_k.
+\end{equation}
+In particular,
+\begin{equation}\label{eq:increment-real}
+Y_{k+1}-Y_k=
+\begin{cases}0,&t_k=0,\\aW_k,&t_k=1,\end{cases}
+\qquad
+Y_k=a+a\sum_{\substack{i<k\\t_i=1}}W_i.
+\end{equation}
+These are exact equalities, with no stochastic assumption on an individual orbit.
+
+\begin{theorem}[Complete real convergence criterion]\label{thm:real-criterion}
+For every \(x\in\Z_2\), the following are equivalent:
+\begin{enumerate}[label=(\roman*)]
+\item \(\widehat\Omega(x)\) is finite;
+\item \(\sum_{i:t_i=1}2^i/m^{e_i}<\infty\);
+\item the parity code has infinitely many zero bits, and
+\(\sum_{j\ge0}2^{d_j}/m^{j+1}<\infty\).
+\end{enumerate}
+When these conditions hold, \(W_k\to0\) and
+\begin{equation}\label{eq:limit-series}
+-\frac{\widehat\Omega(x)}r
+=\sum_{j\ge0}\frac{2^{d_j}}{m^{j+1}}
+=a+a\sum_{i:t_i=1}\frac{2^i}{m^{e_i}}.
+\end{equation}
+When they fail, \(Y_k\to+\infty\). Thus the real approximants do not fail through oscillation.
+\end{theorem}
+\begin{proof}
+Equivalence of (i) and (ii), and the divergence alternative, follow from the positive increment formula \eqref{eq:increment-real}. If only finitely many zeros occur, \(e_k\) is eventually constant, so \(W_k\) grows geometrically and \eqref{eq:finite-real} diverges. If infinitely many occur and \(Y_k\) is bounded, the zero-position partial sums are bounded by \(Y_k\), proving necessity of (iii).
+
+Conversely, suppose (iii) holds and put \(u_j=2^{d_j}/m^{j+1}\). Then \(u_j\to0\). Whenever \(d_j<k\le d_{j+1}\),
+\[
+0<W_k=\frac{2^k}{m^{j+1}}
+\le\frac{2^{d_{j+1}}}{m^{j+1}}=m u_{j+1}\longrightarrow0.
+\]
+The boundary term in \eqref{eq:finite-real} vanishes, yielding the required limit and \eqref{eq:limit-series}.
+\end{proof}
+
+\begin{corollary}[Eventually periodic parity]\label{cor:periodic}
+Suppose the parity code is eventually periodic with a period of length \(p\ge1\) containing \(e\) zero bits. Then
+\begin{equation}\label{eq:periodic-condition}
+\widehat\Omega(x)\text{ is finite}\quad\Longleftrightarrow\quad 2^p<m^e.
+\end{equation}
+In the convergent case, the real limit and the 2-adic value \(\Omega(x)\) are the same rational number.
+\end{corollary}
+\begin{proof}
+An all-one periodic tail has only finitely many zeros and diverges. Otherwise the zero-position series consists, after a finite prefix, of positive geometric series with ratio \(2^p/m^e\). This ratio cannot equal 1, since \(m\) is odd. Theorem~\ref{thm:real-criterion} proves \eqref{eq:periodic-condition}. The same geometric sums converge 2-adically because their ratio has positive 2-adic valuation; their rational evaluations agree with the real sums when those also converge.
+\end{proof}
+
+\section{Refutation of Edgington's general-parameter Conjecture 3}\label{sec:edgington}
+
+The printed conjecture asserts finite real limits for \(m\ge5\) and integer \(x\), with the odd parameter \(r\) retained from the general definitions \cite{Edgington}. It does not restrict \(x\) to positive integers or specialize \(r\) to 1.
+
+\begin{proposition}[A fixed-point counterexample for every odd \(m\ge5\)]\label{prop:fixed-counter}
+Take \(r=m-2>0\) and \(x=-1\). Then
+\[
+T_{m,m-2}(-1)=-1,\qquad \Omega_{k,m,m-2}(-1)=-2^k\longrightarrow-\infty
+\quad\text{in }\R.
+\]
+Thus the conjecture, in its printed general-parameter domain, is false.
+\end{proposition}
+\begin{proof}
+The orbit is all odd, so \(e_k=0\) and \(Y_k=2^k/(m-2)\) by \eqref{eq:finite-real}. Multiplying by \(-r\) proves the formula.
+\end{proof}
+
+This elementary refutation is strengthened by infinitely many nonfixed, primitive integer cycles.
+
+\begin{theorem}[Primitive nonfixed counterfamilies]\label{thm:primitive}
+Fix any odd \(m\ge5\). For every integer \(h\ge2\) satisfying \(2^{h+1}>m\), put
+\[
+p=h+1,\qquad r=m^h-2^{h+1},\qquad
+C=\frac{m^h-2^h}{m-2},\qquad x_0=-2C.
+\]
+Then \(r\) is a positive odd integer, \(x_0\) lies on an integer cycle of least period \(p\), and its parity word is \(0\,1^h\). The cycle is primitive relative to the offset: \(\gcd(x_0,r)=\gcd(m,r)=1\). Moreover, with \(\rho=2^p/m>1\),
+\begin{equation}\label{eq:primitive-Omega}
+\Omega_{np,m,r}(x_0)
+=\frac{r}{2^p-m}
+-\frac{r(2^p-2)}{(2^p-m)(m-2)}\rho^n
+\longrightarrow-\infty.
+\end{equation}
+As \(h\) varies, these give infinitely many distinct positive offsets for each fixed \(m\).
+\end{theorem}
+\begin{proof}
+The quotient defining \(C\) is an integer because \(m^h-2^h\) is divisible by \(m-2\). It is odd. Also \(m^h>2^{h+1}\) for \(m\ge5\), \(h\ge2\), so \(r>0\).
+
+After the even step \(x_0\mapsto-C\), the following explicit terms satisfy the required odd steps:
+\begin{equation}\label{eq:primitive-cycle}
+x_{j+1}=-\frac{m^h+m^j2^{h-j}-2^{h+1}}{m-2},
+\qquad 0\le j<h.
+\end{equation}
+Their numerators are divisible by \(m-2\), as substitution \(m\equiv2\pmod{m-2}\) shows. Their numerators and denominators are odd, and their values are negative. Substituting in \eqref{eq:Tmr} verifies each transition and the last transition back to \(x_0\). There is exactly one even term, so the cyclic parity word cannot be a nontrivial repetition; the least period is \(p\).
+
+Since \(r\) is odd,
+\[
+\gcd(m,r)=\gcd(m,2^{h+1})=1,\qquad
+\gcd(m^h-2^h,r)=\gcd(2^h,r)=1.
+\]
+As \(C\) divides \(m^h-2^h\), this proves \(\gcd(x_0,r)=1\). Coprimality is preserved around the cycle.
+
+The zero positions are \(0,p,2p,\ldots\), and hence
+\[
+Y_{np}=\frac1m\sum_{j=0}^{n-1}\rho^j+\frac{\rho^n}{m-2}.
+\]
+Summing the geometric series yields \eqref{eq:primitive-Omega}. Finally,
+\(r_{h+1}-r_h=m^h(m-1)-2^{h+1}>0\), and all sufficiently large \(h\) satisfy \(2^{h+1}>m\).
+\end{proof}
+
+For example, \(m=5\), \(h=2\), \(r=17\) gives
+\[
+-14\longmapsto-7\longmapsto-9\longmapsto-14,
+\qquad
+\Omega_{3n,5,17}(-14)
+=\frac{17}{3}-\frac{34}{3}\left(\frac85\right)^n.
+\]
+The real approximants diverge although their 2-adic limit is \(17/3\).
+
+\begin{remark}[Sign and parameter boundaries]
+The cycles in Theorem~\ref{thm:primitive} have negative inputs and positive offsets. Reflecting both \(x\) and \(r\) gives positive inputs with negative offsets. Neither construction asserts a positive-input, positive-offset counterexample. It also does not settle a separately restricted \(r=1\) conjecture. Edgington already discusses the rational \(m=5,r=1\) example \(-14/17\), and gives the scaling formula \(\Phi_{m,r}=r\Phi_{m,1}\); the integer example above is compatible with that prior observation. The general inverse-series method is not claimed as new.
+\end{remark}
+
+\begin{proposition}[Positive periodic inputs when \(m\ge5\) and \(r>0\)]
+Every periodic orbit of \(T_{m,r}\) contained in \(\Q_{>0}\cap\Z_2\), for odd \(m\ge5\) and positive odd \(r\), satisfies the convergence condition in Corollary~\ref{cor:periodic}.
+\end{proposition}
+\begin{proof}
+Let \(p\) be its period, with \(o\) odd steps and \(e=p-o\) even steps. It has an odd step. Multiplying the ratios of successive positive orbit terms gives
+\[
+1=2^{-p}\prod_{\text{odd steps at }z}\left(m+\frac rz\right)>2^{-p}m^o.
+\]
+Thus \(o/p<\beta:=\log_m2\), so \(e/p>1-\beta>\beta\), because \(m\ge5\) implies \(\beta<1/2\). Therefore \(m^e>2^p\).
+\end{proof}
+
+\section{Refutation of a bounded cumulative-error conjecture}\label{sec:asli}
+
+Here use the ordinary, unhalved odd-step map
+\[
+C(n)=\begin{cases}n/2,&n\text{ even},\\3n+1,&n\text{ odd},\end{cases}
+\qquad n\in\N_{\ge1}.
+\]
+Asli defines the circle coordinate \(h(n)=\{\log_6(n+1/5)\}\), the rotation number \(\alpha=\log_6 3\), and the pointwise real representative \(\varepsilon(n)\in(-1/2,1/2]\) satisfying
+\[
+h(C(n))\equiv h(n)+\alpha+\varepsilon(n)\pmod1.
+\]
+Conjecture 3.1 concerns the \emph{unreduced} real sum
+\(E_k(n)=\sum_{j<k}\varepsilon(C^j(n))\), with no restriction to times before the orbit first reaches 1 \cite{Asli}.
+
+\begin{lemma}[The exact selected error]\label{lem:error}
+For both parities and every positive integer \(n\),
+\begin{equation}\label{eq:epsilon}
+\varepsilon(n)=\log_6\!\left(\frac{5n+2}{5n+1}\right)>0.
+\end{equation}
+This function is strictly decreasing and has maximum \(\log_6(7/6)<1/2\) at \(n=1\).
+\end{lemma}
+\begin{proof}
+For odd \(n\), the ratio \((C(n)+1/5)/(3(n+1/5))\) is \((5n+2)/(5n+1)\). For even \(n\) it is \((5n+2)/(6(5n+1))\); its logarithm differs by the integer \(-1\). Thus both produce \eqref{eq:epsilon} modulo 1. Its displayed range puts it in the stipulated representative interval, proving equality there. Monotonicity follows from \((5n+2)/(5n+1)=1+1/(5n+1)\).
+\end{proof}
+
+\begin{theorem}[Exact cycle obstruction]\label{thm:asli-refutation}
+For every integer \(q\ge0\),
+\begin{equation}\label{eq:E-cycle}
+E_{3q}(1)=q\log_6(4/3).
+\end{equation}
+Consequently there is no absolute finite bound for all \(E_k(n)\), and Asli's printed Conjecture 3.1 is false.
+\end{theorem}
+\begin{proof}
+Along \(1\to4\to2\to1\), the product of the three ratios in \eqref{eq:epsilon} is
+\[
+\frac76\cdot\frac{22}{21}\cdot\frac{12}{11}=\frac43.
+\]
+Every repetition adds \(\log_6(4/3)>0\), proving \eqref{eq:E-cycle}.
+\end{proof}
+
+The same divergence holds for every start that reaches this cycle. The exact formula also corrects the asserted location of the one-step maximum; a larger numerical upper bound may remain valid, but it is not the maximum. Reducing \(E_k\) modulo 1 or stopping its sum at the first visit to 1 changes the statement and cannot repair the printed universal claim without changing the problem.
+
+\begin{proposition}[General obstruction and a convergence criterion]
+Suppose a map \(F\) has a periodic point of period \(p\), and a circle-valued function \(h\) satisfies
+\(h(Fx)\equiv h(x)+\alpha+\varepsilon(x)\pmod1\)
+with irrational \(\alpha\) and a fixed, pointwise real lift \(\varepsilon\). Then the unreduced cumulative error is unbounded along that periodic orbit.
+
+For the specific error \eqref{eq:epsilon}, the cumulative-error sequence of a given ordinary Collatz orbit converges to a finite real limit if and only if
+\begin{equation}\label{eq:reciprocal-C}
+\sum_{j\ge0}\frac1{C^j(n)}<\infty.
+\end{equation}
+In that event \(C^j(n)\to\infty\).
+\end{proposition}
+\begin{proof}
+Summing the circle relation around a period gives
+\(\sum_{j<p}\varepsilon(F^j x)=\ell-p\alpha\ne0\) for an integer \(\ell\). Repeating the fixed pointwise lift adds this nonzero constant each period.
+
+For the second assertion, \(u/(1+u)\le\log(1+u)\le u\), with \(u=1/(5z+1)\), gives
+\[
+\frac1{(5z+2)\log6}\le\varepsilon(z)\le\frac1{(5z+1)\log6}.
+\]
+For positive integers \(z\), these bounds compare \(\varepsilon(z)\) to positive constant multiples of \(1/z\). All terms are positive, so the two series converge together. Convergence of \eqref{eq:reciprocal-C} implies its terms tend to zero, hence the asserted escape to infinity.
+\end{proof}
+
+\section{Research status, originality, and remaining quantifiers}\label{sec:audit}
+
+\subsection{What the method actually adds}
+
+The change to reciprocal variables is an exact coordinate transformation. By itself, it would not answer any open problem. The additional proof ingredient is the completed finite partition with strict vertex certificates on every infinite tail. This supplies an effective nonvanishing result for the original characteristic equation over all positive integer exponents. The all-upper corner in Lemma~\ref{lem:tail-box} is essential: weak boundary signs without a strict corner would not exclude zeros.
+
+The result differs in scope from a bounded exponent search and from excluding only the region where \emph{every} exponent is large. Mixed regions, such as a fixed small \(m_1\) with all remaining exponents unbounded, are explicitly included. Multiaffine interpolation and finite exact certificates are established techniques; the claim here is their completed application to these concrete original matrix words, not invention of multiaffinity or a general solution of Collatz dynamics.
+
+The real-limit results use the existing inverse-series framework, positive-series comparisons, elementary symbolic dimension estimates, and a perpetuity recursion. Appendix~\ref{app:real-domains} gives full proofs. The entropy and moment techniques have classical antecedents \cite{Eggleston,Kesten,Goldie}. The two counterexamples correct printed assertions and do not establish a historically new general principle.
+
+\Needspace{0.50\textheight}
+\subsection{The six requested success criteria}
+
+\begin{longtable}{@{}p{0.07\textwidth}p{0.88\textwidth}@{}}
+\toprule
+Gate&Assessment for the principal three-circuit result\\
+\midrule
+G1&An explicit preexisting target is identified: Javaheri, arXiv:1010.3692v2, Section 9, Problem 1. Its numbered formulation is from November 2026; the broader conjecture is older.\\[4pt]
+G2&The original map, rational domain, and unrestricted positive run lengths are retained. Lemma~\ref{lem:rational-eigenvalue} and equation~\eqref{eq:inverse-transpose} prove the required correspondences before using them.\\[4pt]
+G3&The author's revision explicitly lists the three-circuit problem as open. No subsequent established solution was located in the bounded audit. This is source-based status evidence, not omniscient exclusion of all prior work.\\[4pt]
+G4&The certificate proof is unconditional and covers every positive exponent tuple. It uses no conjectural estimate, statistical assumption, or finite-height cutoff. Its computer-assisted component is supplied for exact reproduction.\\[4pt]
+G5&The strict-sign certificates close all mixed tails and extend circuit exclusion through four circuits. The result is not obtained merely by renaming a constant or rewriting the target.\\[4pt]
+G6&Absolute priority is not certified. No identical complete three- or four-circuit proof was found in the sources checked, but absence in a search does not prove absence in the literature.\\
+\bottomrule
+\end{longtable}
+
+The mathematical claims are verified, while historical priority remains open to further review. Thus all six gates are not certified. The \(k=4\) result is a range extension, not a second independently named problem.
+
+\subsection{Literature and corpus audit}
+
+The audit examined the primary arXiv versions, cited work, and searches by author, title, circuits, and integer eigenvalues. The complete 2012 publisher PDF could not be obtained. The accessible November 2026 revision explicitly lists the target as open \cite{Javaheri2026}.
+
+Candidate screening and comparison used the user-supplied \emph{Verifiable Mathematical Reasoning Corpus} \cite{Corpus} at commit \texttt{bc8612e676bf82415acc2ba4ec9c03b8de58a707}. Its drafts are not proof premises. The companion archive contains the audit notes. Keyword and citation searches cannot exclude every semantically equivalent prior argument.
+
+\subsection{What is not implied}
+
+Theorem~\ref{thm:main} does not exclude \(k\)-circuits for arbitrary \(k\ge5\), and does not prove that every rational \(\theta\)-orbit terminates. The map \(\theta\) branches at the real threshold 1; ordinary Collatz branches by integer parity. The map--matrix correspondence is internal to Javaheri's system and proves no equivalence with ordinary Collatz.
+
+Likewise, the refutation of Edgington's general-parameter conjecture does not determine the truth of the \(3x+1\) conjecture. Asli's conjecture is refuted by the already-known \(1,4,2\) cycle, so its falsity is compatible with the usual Collatz conclusion. The 2-adic almost-everywhere results in Appendix~\ref{app:real-domains} do not settle individual integer orbits: a countable integer set has Haar measure zero.
+
+\appendix
+\clearpage
+\section{Size, critical behavior, range, and moments of the real-limit domain}
+\label{app:real-domains}
+
+Throughout this section, \(m\ge3\) is an odd integer and \(r\ne0\) is an
+odd integer.  For \(x\in\Z_2\), write \(t_i=t_i(x)\in\{0,1\}\) for its
+\(T_{m,r}\)-parity bits, and retain the notation
+\[
+ e_k=\#\{0\le i<k:t_i=0\},\qquad
+ W_k=\frac{2^k}{m^{e_k}},\qquad
+ Y_k=-\frac{\Omega_{k,m,r}(x)}r.
+\]
+Set
+\[
+ a=\frac1{m-2},\qquad \beta=\log_m2,
+ \qquad
+ D=\{x\in\Z_2:\lim_{k\to\infty}Y_k(x)<\infty\},
+ \qquad E=\Z_2\setminus D.
+\]
+For \(x\in D\), let \(Y(x)=\lim_kY_k(x)\).  We use normalized Haar
+measure \(\mu\) on \(\Z_2\), the standard \(2\)-adic metric, and
+\[
+ h(p)=-p\log_2p-(1-p)\log_2(1-p)\quad(0<p<1),
+ \qquad h(0)=h(1)=0.
+\]
+The statements below concern the complete \(2\)-adic domain.
+In particular, an almost-everywhere assertion does not assert the
+corresponding property at any specified integer.
+
+The exact formulas \eqref{eq:finite-real} and \eqref{eq:increment-real}
+and Theorem~\ref{thm:real-criterion} will be used throughout.  In
+particular,
+\begin{equation}
+ Y_k=a+a\sum_{\substack{0\le i<k\\t_i=1}}W_i,
+ \qquad
+ x\in D\ \Longrightarrow\ W_k(x)\longrightarrow0.
+ \label{eq:app-positive-increments}
+\end{equation}
+Thus \(Y_k\) is nondecreasing and its only alternatives are a finite
+limit and divergence to \(+\infty\).
+
+\subsection{Coding, category, and Haar measure}
+
+Every prescribed string of \(k\) parity bits is realized on exactly
+one residue class modulo \(2^k\).  To see this inductively, recover the
+initial point from the next iterate using \(x=2y\) for an initial zero
+bit and \(x=(2y-r)/m\) for an initial one bit.  Since \(m\) is odd, the
+second inverse branch is well defined modulo every power of \(2\).
+The inverse-limit construction gives a bijection between bit streams
+and \(\Z_2\).  Agreement of the first \(k\) parity bits is equivalent
+to congruence modulo \(2^k\), so \(Q_{m,r}\) is an isometry.  The
+preimage of each length-\(k\) binary cylinder consequently has Haar
+measure \(2^{-k}\).  Under \(\mu\), the bits \(t_i\) are independent
+and fair.
+
+\begin{theorem}[Category and measure of the convergence domain]
+\label{thm:app-category-measure}
+For every odd \(m\ge3\), the set \(D\) is dense, meagre, and
+\(F_\sigma\), while \(E\) is a dense \(G_\delta\) set.  Moreover,
+\[
+ \begin{array}{c|cc}
+ &\mu(D)&\mu(E)\\ \hline
+ m=3&0&1\\
+ m\ge5&1&0
+ \end{array}
+\]
+\end{theorem}
+
+\begin{proof}
+Each \(Y_k\) depends on only finitely many bits and is continuous.
+Monotonicity gives
+\[
+ D=\bigcup_{M=1}^{\infty}F_M,\qquad
+ F_M=\bigcap_{k\ge0}\{x:Y_k(x)\le M\}.
+\]
+Each \(F_M\) is closed.  Any finite parity prefix can be extended by
+an all-one tail.  Along that extension the number of zero bits is
+eventually constant, \(W_k\) grows geometrically, and
+\eqref{eq:app-positive-increments} diverges.  Thus no binary cylinder
+is contained in \(F_M\), and \(F_M\) is nowhere dense.  This proves the
+meagre \(F_\sigma\) assertion.  Extending any finite prefix by an
+all-zero tail makes \(Y_k\) eventually constant, so \(D\) is dense.
+The all-one extensions also prove that \(E\) is dense, and the
+complement of an \(F_\sigma\) set is \(G_\delta\).
+
+By the strong law of large numbers, \(e_k/k\to1/2\) almost surely.
+Consequently
+\[
+ \frac{\log W_k}{k}
+ =\log2-\frac{e_k}{k}\log m
+ \longrightarrow \log2-\frac12\log m.
+\]
+For \(m\ge5\), this limit is negative.  Almost surely \(W_k\) is
+eventually bounded by an exponentially decreasing sequence, so the
+sum in \eqref{eq:app-positive-increments} converges.  This gives
+\(\mu(D)=1\).  For \(m=3\), the displayed limit is positive, so
+\(W_k\to\infty\) almost surely.  This contradicts the necessary
+condition \(W_k\to0\) for membership in \(D\), proving \(\mu(D)=0\).
+The assertions about \(E\) follow by complementation.
+\end{proof}
+
+\subsection{Exact Hausdorff dimensions}
+
+The following proof uses binary digit-frequency counts and
+fixed-weight block constructions, classical methods in the
+Besicovitch--Eggleston theory; see \cite{Eggleston}.  The needed
+counting and covering arguments are given explicitly.
+
+\begin{theorem}[Hausdorff dimensions]
+\label{thm:app-dimensions}
+With the standard \(2\)-adic metric,
+\[
+ \begin{array}{c|cc}
+ &\dim_{\rm H}D&\dim_{\rm H}E\\ \hline
+ m=3&h(\log_3 2)&1\\
+ m\ge5&1&h(\log_m2)
+ \end{array}
+\]
+\end{theorem}
+
+\begin{proof}
+We work in bit space, which is isometric to \(\Z_2\) under the coding
+above.  A length-\(k\) cylinder has diameter \(2^{-k}\).
+The binomial estimate
+\[
+ \binom{k}{j}\le 2^{\,k h(j/k)}
+ \qquad(0\le j\le k)
+\]
+follows, for \(0<j<k\), by selecting the \(j\)-th term in the
+binomial expansion of
+\((j/k+(1-j/k))^k=1\); the endpoints are immediate.
+Since \(h\) increases on \([0,1/2]\) and decreases on \([1/2,1]\),
+the number of length-\(k\) strings with at most \(qk\) zeros is at most
+\((k+1)2^{kh(q)}\) when \(q<1/2\), and the same bound applies to
+strings with at least \(qk\) zeros when \(q>1/2\).
+
+Suppose first that \(m=3\), so \(\beta>1/2\).
+The necessary condition \(W_k\to0\) implies
+\(\liminf e_k/k\ge\beta\).  Fix \(q\in(1/2,\beta)\).
+Every point of \(D\) belongs to
+\[
+ \bigcup_{K=1}^{\infty}
+ \{(t_i):e_k\ge qk\text{ for all }k\ge K\}.
+ \tag{*}
+\]
+For fixed \(K\), cover the indicated set by its eligible
+length-\(k\) cylinders, with \(k\ge K\).  For any \(s>h(q)\), their
+total \(s\)-dimensional cost is at most
+\[
+ (k+1)2^{-k(s-h(q))}\longrightarrow0.
+ \]
+Its Hausdorff dimension is therefore at most \(h(q)\).
+Taking the countable union in (*) and then letting \(q\uparrow\beta\)
+gives \(\dim_{\rm H}D\le h(\beta)\).
+
+Suppose now that \(m\ge5\), so \(\beta<1/2\).  If
+\(\liminf e_k/k>\beta\), then \(W_k\) decreases exponentially and
+the increment series converges.  Hence every point of \(E\) satisfies
+\(\liminf e_k/k\le\beta\).  Fix \(q\in(\beta,1/2)\).
+Every such point has \(e_k\le qk\) for infinitely many \(k\).
+For any \(K\), the eligible cylinders of all lengths \(k\ge K\)
+cover \(E\).  For \(s>h(q)\), their total cost is bounded by
+\[
+ \sum_{k\ge K}(k+1)2^{-k(s-h(q))},
+ \]
+which tends to zero as \(K\to\infty\).  Thus
+\(\dim_{\rm H}E\le h(q)\), and \(q\downarrow\beta\) gives the upper
+bound \(h(\beta)\).
+
+For the matching lower bounds, fix integers \(L\ge1\) and
+\(0\le q\le L\), and form the set \(\mathcal C_{L,q}\) of streams
+whose every successive block of length \(L\) contains exactly \(q\)
+zero bits.  There are \(B=\binom Lq\) choices for each block, and
+\[
+ \dim_{\rm H}\mathcal C_{L,q}=\frac{\log_2B}{L}.
+ \tag{**}
+\]
+Indeed, its \(B^n\) cylinders of length \(nL\) give the upper bound.
+For the lower bound, put equal independent mass \(1/B\) on each
+allowed block.  A cylinder of length \(\ell\) has mass at most
+\(B^{-\lfloor\ell/L\rfloor}\), which is at most
+\(B\,2^{-\ell\log_2B/L}\).  The mass distribution bound gives the
+opposite inequality in (**); the case \(B=1\) is immediate.
+
+On this set,
+\[
+ e_k=\frac qL k+O(L).
+ \]
+If \(q/L>\beta\), exponential decay of \(W_k\) gives
+\(\mathcal C_{L,q}\subset D\).  If \(q/L<\beta\), exponential growth
+of \(W_k\) excludes convergence and gives
+\(\mathcal C_{L,q}\subset E\).
+Choose \(q/L\to\beta\) from above for \(D\) when \(m=3\), and from
+below for \(E\) when \(m\ge5\).  Stirling's formula yields
+\[
+ \frac1L\log_2\binom Lq\longrightarrow h(\beta),
+ \]
+which proves the required lower bounds.
+
+Finally, a Haar-full subset of \(\Z_2\) has Hausdorff dimension \(1\):
+Haar measure assigns mass \(2^{-k}\) to every cylinder of diameter
+\(2^{-k}\), so the mass distribution bound gives the lower bound
+\(1\); the \(2^k\) cylinders of length \(k\) give the ambient upper
+bound \(1\).  The remaining two entries follow from
+Theorem~\ref{thm:app-category-measure}.
+\end{proof}
+
+\subsection{The logarithmic correction at the critical frequency}
+
+\begin{theorem}[Exact critical threshold and realizability]
+\label{thm:app-critical-log}
+Let \(c\in\R\).  If a parity stream satisfies
+\begin{equation}
+ e_k=\beta k+c\log_m k+O(1)\qquad(k\to\infty),
+ \label{eq:app-critical-frequency}
+\end{equation}
+then its real limit is finite if and only if \(c>1\).
+For every real \(c\), a parity stream, and hence a point of \(\Z_2\),
+satisfying \eqref{eq:app-critical-frequency} exists.
+\end{theorem}
+
+\begin{proof}
+Substitution into the definition of \(W_k\) gives positive constants
+\(C_1,C_2\) such that, for all sufficiently large \(k\),
+\[
+ C_1k^{-c}\le W_k\le C_2k^{-c}.
+ \]
+If \(c>1\), summability of \(k^{-c}\) and
+\eqref{eq:app-positive-increments} prove convergence.
+
+For the converse, put \(\delta=1-\beta>0\).
+The number of one bits with \(n\le i<2n\) is
+\[
+ n-(e_{2n}-e_n)=\delta n+O(1).
+ \]
+For all large \(n\), it is therefore at least \(\delta n/2\).
+On this interval, \(i^{-c}\ge 2^{-|c|}n^{-c}\).
+Consequently the sum of \(W_i\) over these one-bit positions is
+bounded below by a positive constant times \(n^{1-c}\).
+Taking disjoint dyadic intervals proves divergence when \(c\le1\),
+including a fixed positive contribution from every sufficiently late
+interval at \(c=1\).
+
+For realizability, define
+\(f(k)=\beta k+c\log_mk\) for integers \(k\ge1\).
+Since \(0<\beta<1\), there is \(K\) such that
+\[
+ 0<f(K)<K,\qquad
+ 0<f(k+1)-f(k)<1\quad(k\ge K).
+ \]
+Choose a length-\(K\) prefix containing exactly \(\lfloor f(K)\rfloor\)
+zeros, and for \(k\ge K\) prescribe \(e_k=\lfloor f(k)\rfloor\).
+The successive differences are \(0\) or \(1\), so they define valid
+bits by \(t_k=1-(e_{k+1}-e_k)\).  The coding bijection produces the
+required \(2\)-adic point.
+\end{proof}
+
+\subsection{The full real range}
+
+\begin{theorem}[Range of the normalized finite limit]
+\label{thm:app-real-range}
+For every odd \(m\ge3\) and odd nonzero \(r\),
+\[
+ Y(D)=\left[\frac1{m-2},\infty\right).
+ \]
+\end{theorem}
+
+\begin{proof}
+Equation \eqref{eq:app-positive-increments} gives \(Y(x)\ge a\).
+Conversely, fix any finite \(y_0\ge a\), and recursively choose a bit
+and a new real state by
+\[
+ (t_k,y_{k+1})=
+ \begin{cases}
+ (1,y_k/2),&y_k\ge2a,\\[2pt]
+ (0,(my_k-1)/2),&a\le y_k<2a.
+ \end{cases}
+ \]
+All states remain in the bounded interval
+\[
+ a\le y_k\le B,\qquad
+ B=\max\left\{y_0,\frac{m+2}{2}a\right\}.
+ \]
+In fact, the first branch halves a state while keeping it at least
+\(a\); the second maps \([a,2a)\) into
+\([a,(m+2)a/2)\).
+There must be infinitely many zero bits, since an eventually
+all-one tail would repeatedly halve the state below \(a\).
+
+In forward form the two identities are
+\[
+ y_k=
+ \begin{cases}
+ (1+2y_{k+1})/m,&t_k=0,\\
+ 2y_{k+1},&t_k=1.
+ \end{cases}
+ \]
+Iterating them yields
+\begin{equation}
+ y_0=\sum_{\substack{0\le i<k\\t_i=0}}\frac{W_i}{m}
+       +W_k y_k.
+ \label{eq:app-range-tail}
+\end{equation}
+The partial sums are nonnegative and bounded by \(y_0\).
+Together with infinitely many zero bits,
+Theorem~\ref{thm:real-criterion} implies that the constructed stream
+belongs to \(D\) and that \(W_k\to0\).
+The bound \(y_k\le B\) now implies \(W_ky_k\to0\).
+Taking limits in \eqref{eq:app-range-tail} and using
+\eqref{eq:finite-real} gives \(Y=y_0\).
+The coding bijection supplies a point \(x\in\Z_2\) with this stream.
+The endpoint \(a\) is also realized, by the all-zero stream.
+\end{proof}
+
+\subsection{The Haar distribution and its exact moment threshold}
+
+The distribution below is a positive affine perpetuity.  Such random
+affine recursions belong to the classical framework of
+\cite{Kesten,Goldie}.  The exact moment criterion needed here follows
+from the elementary positive-series argument given in the proof.
+
+\begin{theorem}[Distributional equation and moments]
+\label{thm:app-real-moments}
+Suppose \(m\ge5\) is odd and \(x\) is Haar distributed in \(\Z_2\).
+Then \(Y=Y(x)\) is finite almost surely and satisfies
+\[
+ Y\ \overset{\mathrm d}=\ AY'+B,\qquad
+ (A,B)=
+ \begin{cases}
+ (2/m,1/m),&\text{with probability }1/2,\\
+ (2,0),&\text{with probability }1/2,
+ \end{cases}
+ \]
+where \(Y'\) has the same distribution as \(Y\) and is independent
+of \((A,B)\).  There is a unique positive number
+\(\kappa=\kappa_m\) satisfying
+\begin{equation}
+ 2^{\kappa-1}(1+m^{-\kappa})=1,
+ \label{eq:app-moment-exponent}
+\end{equation}
+and \(0<\kappa<1\).  For every \(s>0\),
+\[
+ \mathbb E_\mu[Y^s]<\infty
+ \quad\Longleftrightarrow\quad
+ 0<s<\kappa.
+ \]
+\end{theorem}
+
+\begin{proof}
+Almost-sure finiteness follows from
+Theorem~\ref{thm:app-category-measure}.
+The first parity bit is independent of the remaining stream, and
+the remaining stream has the original fair-bit law.
+Splitting the positive inverse series according to its first bit
+gives \(Y=(1+2Y')/m\) when \(t_0=0\) and \(Y=2Y'\) when \(t_0=1\).
+This proves the distributional equation.
+
+Let
+\[
+ g(s)=\mathbb E[A^s]=2^{s-1}(1+m^{-s}).
+ \]
+It is strictly convex, with
+\[
+ g(0)=1,\qquad
+ g'(0)=\log2-\tfrac12\log m<0,\qquad
+ g(1)=1+\frac1m>1.
+ \]
+Strict convexity proves the existence and uniqueness of a positive
+solution \(\kappa\in(0,1)\) to \(g(\kappa)=1\), and
+\[
+ g(s)<1\quad\Longleftrightarrow\quad 0<s<\kappa
+ \qquad(s>0).
+ \]
+
+For the \(i\)-th bit, let \((A_i,B_i)\) take the corresponding pair
+of values in the statement.  The pairs are independent, and
+\(\prod_{i<j}A_i=W_j\).  The inverse-series criterion gives the
+almost-sure expansion
+\[
+ Y=\sum_{j\ge0}B_j\prod_{i<j}A_i.
+ \]
+If \(0<s<\kappa\), then \(s<1\).  Subadditivity for the \(s\)-th
+power of a sum of nonnegative numbers, followed by monotone
+convergence, yields
+\[
+ \mathbb E[Y^s]
+ \le\sum_{j\ge0}\mathbb E[B_j^s]
+                   \prod_{i<j}\mathbb E[A_i^s]
+ =\frac{m^{-s}/2}{1-g(s)}
+ <\infty.
+ \]
+
+Conversely, suppose \(M_s=\mathbb E[Y^s]\) is finite for some \(s>0\).
+It is strictly positive since \(Y\ge a>0\).
+The distributional equation gives
+\[
+ M_s=\mathbb E[(AY'+B)^s]
+     >\mathbb E[(AY')^s]
+     =g(s)M_s.
+ \]
+The inequality is strict because \(B=1/m>0\) with probability
+\(1/2\), and all the variables in this comparison are finite almost
+surely.  Hence \(g(s)<1\), which is equivalent to \(s<\kappa\).
+This argument also excludes a finite moment at \(s=\kappa\).
+\end{proof}
+
+\begin{remark}[Domain and methodological scope]
+\label{rem:app-domain-scope}
+The critical-frequency construction and the full-range construction
+produce points of \(\Z_2\).  They impose no assertion that these
+points are ordinary integers or rational \(2\)-adic integers.
+Likewise, a dense Haar-full finite-limit domain can fail to contain
+a prescribed integer.  These results do not resolve Edgington's
+rational-pair conjectures or the integer Collatz conjecture.
+The entropy and perpetuity methods used above are classical; the
+statements and proofs here carry no historical-priority assertion.
+\end{remark}
+
+
+\clearpage
+\section{Exact certificates and reproducibility}
+\label{app:certificate}
+
+\subsection{Certificate format and coverage of the full exponent domain}
+
+There is one certificate for each pair $(k,\lambda)$ in
+Table~\ref{tab:certificate-counts}.  Coordinates are ordered as
+$(m_1,n_1,\ldots,m_k,n_k)$.  A coordinate description consists of a
+positive integer $e$ and a flag: a fixed coordinate represents the
+singleton $\{e\}$, while a free coordinate represents the entire tail
+$\{e,e+1,e+2,\ldots\}$.  The root has $2k$ free coordinates, each
+beginning at $1$.
+
+Each tree is stored in preorder, with one byte per node.  Byte $0$
+denotes a negative leaf, byte $1$ a positive leaf, and byte $2+i$
+denotes a split of coordinate $i$, where $0\le i<2k$.  A split is
+permitted only on a free coordinate.  Its first child fixes that
+coordinate at $e$, and its second child retains the tail beginning
+at $e+1$.  Thus every internal node records the exact disjoint union
+\[
+ \{e,e+1,e+2,\ldots\}
+ =\{e\}\mathbin{\dot\cup}\{e+1,e+2,e+3,\ldots\}.
+\]
+The verifier reconstructs these boxes from the root.  It rejects an
+invalid split, a truncated tree, or surplus bytes.  Induction over
+the finite tree proves that its leaves partition all of
+$\N_{\ge1}^{2k}$.
+
+For a coordinate with base $b\in\{3,2\}$, the free exponent tail
+corresponds to reciprocal values in $(0,b^{-e}]$.  Endpoint checks
+use the closed interval $[0,b^{-e}]$.  The endpoint $0$, represented
+by \texttt{None} in the program, is a compactification boundary;
+it is never treated as an actual finite exponent.  At every leaf
+the verifier checks the prescribed weak sign at every vertex of
+the reciprocal box and the prescribed strict sign at the vertex
+using $b^{-e}$ in every free coordinate.  At an actual exponent
+tuple $(a_i)$ the interpolation weight of this latter vertex is
+\[
+ \prod_{i\in J} b_i^{\,e_i-a_i}>0,
+\]
+where $J$ is the set of free coordinates.  Multiaffine interpolation
+therefore yields a strict sign throughout the entire leaf, including
+all of its unbounded exponent tails.
+
+The generator's tests and coordinate scores are a search heuristic,
+not a proof of a leaf's validity.  The separate \texttt{verify}
+routine checks every leaf vertex and the strict finite corner
+without relying on that heuristic.  The proof uses the completed
+finite trees and these checks; it makes no claim that the generator
+terminates for arbitrary $k$.
+
+An additional exact checksum assigns mass $2^{-a}$ to exponent
+$a\ge1$, independently in every coordinate.  A fixed coordinate
+at $e$ then has mass $2^{-e}$, and a free tail beginning at $e$ has
+mass $2^{1-e}$.  The leaf masses sum to exactly $1$ in every
+certificate.  This checksum supplements the explicit disjoint
+partition verification.
+
+\Needspace{0.60\textheight}
+\subsection{Complete certificate counts}
+
+The table records the full certificates, with no symmetry quotient,
+parity restriction, congruence filter, or exponent cutoff.  Each
+node occupies one uncompressed byte.  Every leaf also undergoes
+the separate strict finite-corner check described above.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}rrrrrr@{}}
+\caption{All seventeen certificates.  The largest endpoint is a
+partition statistic, not an upper bound on the exponents.}
+\label{tab:certificate-counts}\\
+\toprule
+$k$ & $\lambda$ & \shortstack{Bytes /\\nodes} & Leaves &
+\shortstack{Vertex\\checks} & \shortstack{Largest\\endpoint}\\
+\midrule
+\endfirsthead
+\toprule
+$k$ & $\lambda$ & \shortstack{Bytes /\\nodes} & Leaves &
+\shortstack{Vertex\\checks} & \shortstack{Largest\\endpoint}\\
+\midrule
+\endhead
+1 & 1  & 1       & 1       & 4         & 1\\
+2 & 1  & 1       & 1       & 16        & 1\\
+2 & 2  & 37      & 19      & 81        & 3\\
+2 & 3  & 89      & 45      & 175       & 6\\
+\addlinespace
+3 & 1  & 1       & 1       & 64        & 1\\
+3 & 2  & 1       & 1       & 64        & 1\\
+3 & 3  & 683     & 342     & 1,378     & 6\\
+3 & 4  & 2,875   & 1,438   & 5,034     & 11\\
+3 & 6  & 6,019   & 3,010   & 9,934     & 18\\
+\addlinespace
+4 & 1  & 1       & 1       & 256       & 1\\
+4 & 2  & 1       & 1       & 256       & 1\\
+4 & 3  & 147     & 74      & 1,121     & 5\\
+4 & 4  & 4,377   & 2,189   & 10,765    & 9\\
+4 & 6  & 105,513 & 52,757  & 179,891   & 24\\
+4 & 8  & 335,111 & 167,556 & 549,001   & 25\\
+4 & 9  & 610,111 & 305,056 & 991,282   & 28\\
+4 & 12 & 653,537 & 326,769 & 1,055,814 & 30\\
+\midrule
+\multicolumn{2}{r}{Total} & 1,718,505 & 859,261 & 2,805,136 & 30\\
+\bottomrule
+\end{longtable}
+\end{center}
+
+For example, a free tail beginning at $30$ contains every exponent
+$30,31,32,\ldots$.  The table's endpoint column does not replace
+the unbounded tail tests by a finite enumeration.
+
+\subsection{Independent audit using the original inverse matrices}
+
+A second implementation checked all seventeen byte trees using a
+separately written parser and arithmetic based on the original
+matrices $R$ and $S$.  It imported neither the generator nor its
+conjugated factor evaluator.  For $U=3^m$ and $V=2^n$, it used
+\[
+ R^{-m}=\frac{1}{2U}
+ \begin{pmatrix}2&1-U\\0&2U\end{pmatrix},
+ \qquad
+ S^{-n}=\frac{1}{V}
+ \begin{pmatrix}V&0\\1-V&1\end{pmatrix}.
+\]
+At a zero reciprocal endpoint the respective factors are
+\[
+ \frac12\begin{pmatrix}0&-1\\0&2\end{pmatrix},
+ \qquad
+ \begin{pmatrix}1&0\\-1&0\end{pmatrix}.
+\]
+The factors are multiplied in inverse word order.  Write the result
+as $M/D$, with $D>0$.  At a finite tuple this is $A^{-1}$; at a
+boundary tuple it is the continuous extension of the inverse
+product.  The independent endpoint evaluator computes the integer
+\begin{align*}
+ H_\lambda
+ &=(D-\lambda M_{11})(D-\lambda M_{22})
+       -\lambda^2M_{12}M_{21}\\
+ &=D^2\det(I-\lambda M/D)=D^2F_\lambda.
+\end{align*}
+Its sign is therefore exactly the required sign, including at
+compactification boundaries.
+
+The independent parser verified every split, every leaf vertex,
+the strict finite corner of every leaf, complete consumption of
+each byte stream, and exact total geometric mass $1$.  All checks
+passed.  Its totals were exactly $1,718,505$ nodes, $859,261$ leaves,
+and $2,805,136$ vertex checks, agreeing with
+Table~\ref{tab:certificate-counts}.  The consolidated report is
+\path{javaheri_compact_independent_audit.json}; per-file hashes
+and counts are also recorded in \texttt{manifest.json}.
+
+\subsection{Runtime commands and the complete implementation}
+
+The following is the complete Python~3 program
+\path{javaheri_circuit_certificate.py}.  It requires only the
+standard library.  Run it with assertions enabled, without the
+\texttt{-O} or \texttt{-OO} options.  To regenerate and verify all
+certificates, save the listing under that filename and run
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,numbers=none]
+python javaheri_circuit_certificate.py --output javaheri_byte_certificates
+\end{lstlisting}
+To verify the supplied byte files without regenerating them, run
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,numbers=none]
+python javaheri_circuit_certificate.py --output javaheri_byte_certificates --verify-only
+\end{lstlisting}
+The program prints each verified row, writes a manifest containing
+SHA-256 hashes, and packages the byte files and manifest in
+\path{javaheri_byte_certificates.zip}.  Hashes identify the exact
+files; validity is established by the mathematical endpoint and
+partition checks.  Runtime depends on the interpreter and machine;
+no timeout or numerical stopping threshold enters the certificate.
+
+\begin{lstlisting}[language=Python,basicstyle=\ttfamily\footnotesize,
+  breaklines=true,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,numbers=left,numberstyle=\tiny,
+  numbersep=8pt,frame=single,tabsize=4,
+  caption={Complete generator and verifier for the seventeen certificates.},
+  label={lst:complete-certificate-program}]
+#!/usr/bin/env python3
+"""Unbounded-exponent certificates for Javaheri circuits with k<=4.
+
+Standard library only; exact integers and Fractions. No exponent cutoff,
+floating point, symmetry quotient or parity filter. Byte format, preorder:
+0=negative leaf; 1=positive leaf; 2+i=split coordinate i into exact e,
+then the tail >=e+1. The root has 2*k tails beginning at1.
+"""
+import argparse,hashlib,json,zipfile
+from fractions import Fraction
+from functools import lru_cache
+from itertools import product
+from pathlib import Path
+
+EXPECTED={
+ 1:{1:(1,1,4,1)},
+ 2:{1:(1,1,16,1),2:(37,19,81,3),3:(89,45,175,6)},
+ 3:{1:(1,1,64,1),2:(1,1,64,1),3:(683,342,1378,6),
+    4:(2875,1438,5034,11),6:(6019,3010,9934,18)},
+ 4:{1:(1,1,256,1),2:(1,1,256,1),3:(147,74,1121,5),
+    4:(4377,2189,10765,9),6:(105513,52757,179891,24),
+    8:(335111,167556,549001,25),9:(610111,305056,991282,28),
+    12:(653537,326769,1055814,30)}}
+
+def mul(A,B):
+    a,b,c,d=A;e,f,g,h=B
+    return a*e+b*g,a*f+b*h,c*e+d*g,c*f+d*h
+
+def candidates(k):
+    result=set();a=1
+    while a<2**k:
+        b=a
+        while b<2**k:result.add(b);b*=3
+        a*=2
+    return sorted(result)
+
+def evaluator(k,lam):
+    @lru_cache(maxsize=500000)
+    def value(ex):
+        K=(1,0,0,1);D=1;finite=True
+        for i in range(0,2*k,2):
+            m,n=ex[i:i+2]
+            U,u=(3**m,1) if m is not None else (1,0)
+            V,v=(2**n,1) if n is not None else (1,0)
+            finite=finite and m is not None and n is not None
+            K=mul(K,(u*(V+v),u*(V-v),U*(V-v),U*(V+v)))
+            D*=2*U*V
+        return D-lam*(K[0]+K[3])+(2**k*lam*lam if finite else 0)
+    return value
+
+def split(box,i):
+    assert 0<=i<len(box) and not box[i][1]
+    e=box[i][0];fixed,tail=list(box),list(box)
+    fixed[i],tail[i]=(e,True),(e+1,False)
+    return tuple(fixed),tuple(tail)
+
+def leaf_check(box,sign,value):
+    assert sign*value(tuple(e for e,fixed in box))>0
+    count=0
+    for vertex in product(*[(e,) if fixed else (None,e) for e,fixed in box]):
+        assert sign*value(tuple(vertex))>=0
+        count+=1
+    power=sum(e-int(not fixed) for e,fixed in box)
+    return count,Fraction(1,2**power)
+
+def generate(k,lam):
+    value=evaluator(k,lam)
+    stack=[tuple((1,False) for _ in range(2*k))];data=bytearray()
+    while stack:
+        box=stack.pop();low=tuple(e for e,fixed in box)
+        high=tuple(e if fixed else None for e,fixed in box)
+        a,b=value(low),value(high)
+        assert a!=0,('integer eigenvalue found',k,lam,low)
+        if a>0 or b<=0:
+            data.append(1 if a>0 else 0)
+            continue
+        scores=[]
+        for i,(e,fixed) in enumerate(box):
+            if fixed:continue
+            h,l=list(high),list(low);h[i],l[i]=e,e+1
+            score=(int(value(tuple(h))<=0)+int(value(tuple(l))>0),-e,-i)
+            scores.append((score,i))
+        assert scores
+        i=max(scores)[1];data.append(2+i)
+        fixed,tail=split(box,i);stack.append(tail);stack.append(fixed)
+    value.cache_clear()
+    return bytes(data)
+
+def verify(k,lam,data):
+    # This verifier trusts neither the generator's pruning rule nor its scores.
+    value=evaluator(k,lam)
+    stack=[tuple((1,False) for _ in range(2*k))]
+    offset=leaves=vertices=largest=0;mass=Fraction(0)
+    while stack:
+        box=stack.pop()
+        assert offset<len(data),'truncated certificate'
+        code=data[offset];offset+=1
+        largest=max(largest,max(e for e,fixed in box))
+        if code<2:
+            count,weight=leaf_check(box,2*code-1,value)
+            vertices+=count;mass+=weight;leaves+=1
+        else:
+            fixed,tail=split(box,code-2)
+            stack.append(tail);stack.append(fixed)
+    assert offset==len(data),'extra certificate bytes'
+    assert mass==1 and offset==2*leaves-1
+    assert (offset,leaves,vertices,largest)==EXPECTED[k][lam]
+    value.cache_clear()
+    return {'k':k,'lambda':lam,'bytes':offset,'leaves':leaves,
+            'vertex_checks':vertices,'maximum_endpoint':largest,
+            'mass':str(mass),'sha256':hashlib.sha256(data).hexdigest()}
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--output',default='javaheri_byte_certificates')
+    p.add_argument('--verify-only',action='store_true')
+    args=p.parse_args();directory=Path(args.output)
+    directory.mkdir(parents=True,exist_ok=True);results=[]
+    for k in sorted(EXPECTED):
+        assert candidates(k)==sorted(EXPECTED[k])
+        for lam in candidates(k):
+            path=directory/f'k{k}_lambda{lam}.bin'
+            if not args.verify_only:path.write_bytes(generate(k,lam))
+            result=verify(k,lam,path.read_bytes())
+            result['file']=path.name;results.append(result)
+            print(json.dumps(result),flush=True)
+    totals={key:sum(r[key] for r in results)
+            for key in ('bytes','leaves','vertex_checks')}
+    assert totals=={'bytes':1718505,'leaves':859261,'vertex_checks':2805136}
+    manifest={'format':'preorder-sign-split-v1','verified':True,
+              'results':results,'totals':totals}
+    (directory/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    archive=directory.with_suffix('.zip')
+    with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+        for path in sorted(directory.glob('*.bin')):z.write(path,path.name)
+        z.write(directory/'manifest.json','manifest.json')
+    print(json.dumps({'verified':True,'totals':totals,'archive':str(archive)}),flush=True)
+
+if __name__=='__main__':main()
+\end{lstlisting}
+
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem{Javaheri2012}
+M. Javaheri, \emph{A Collatz-type conjecture on the set of rational numbers},
+Journal of Number Theory \textbf{132} (2012), 2582--2594.
+\href{https://doi.org/10.1016/j.jnt.2012.05.005}{doi:10.1016/j.jnt.2012.05.005}.
+Original arXiv submission: 18 October 2010.
+
+\bibitem{Javaheri2026}
+M. Javaheri, \emph{A Collatz-type conjecture on the set of rational numbers (revised and extended version)},
+\href{https://arxiv.org/abs/1010.3692v2}{arXiv:1010.3692v2}, 5 November 2026.
+Primary target: Section 9, Problem 1. Version-specific full text:
+\url{https://arxiv.org/html/1010.3692v2}.
+
+\bibitem{Edgington}
+A. Edgington, \emph{The autoconjugacy of a generalized Collatz map},
+\href{https://arxiv.org/abs/1206.0553}{arXiv:1206.0553}, 4 June 2012.
+Primary target: Section 4, Conjecture 3.
+
+\bibitem{Asli}
+B. Honarvar Shakibaei Asli, \emph{Near-conjugacy of Collatz map to circle rotation},
+Annals of Mathematics and Computer Science \textbf{34} (2026), 1--14.
+\href{https://doi.org/10.56947/amcs.v34.812}{doi:10.56947/amcs.v34.812}.
+Primary target: Conjecture 3.1.
+
+\bibitem{BernsteinLagarias}
+D. J. Bernstein and J. C. Lagarias, \emph{The $3x+1$ conjugacy map},
+Canadian Journal of Mathematics \textbf{48} (1996), 1154--1169.
+\href{https://doi.org/10.4153/CJM-1996-060-x}{doi:10.4153/CJM-1996-060-x}.
+
+\bibitem{Eggleston}
+H. G. Eggleston, \emph{The fractional dimension of a set defined by decimal properties},
+Quarterly Journal of Mathematics, Oxford Series \textbf{20} (1949), 31--36.
+\href{https://doi.org/10.1093/qmath/os-20.1.31}{doi:10.1093/qmath/os-20.1.31}.
+
+\bibitem{Kesten}
+H. Kesten, \emph{Random difference equations and renewal theory for products of random matrices},
+Acta Mathematica \textbf{131} (1973), 207--248.
+
+\bibitem{Goldie}
+C. M. Goldie, \emph{Implicit renewal theory and tails of solutions of random equations},
+Annals of Applied Probability \textbf{1} (1991), 126--166.
+\href{https://doi.org/10.1214/aoap/1177005985}{doi:10.1214/aoap/1177005985}.
+
+\bibitem{Corpus}
+QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus}, public research repository.
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+Snapshot and use are described in Section~\ref{sec:audit}.
+\end{thebibliography}
+\end{document}

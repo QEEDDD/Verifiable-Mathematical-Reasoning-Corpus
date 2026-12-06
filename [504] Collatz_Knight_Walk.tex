@@ -1,0 +1,1423 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{xcolor,tikz}
+\usepackage{listings}
+\usepackage[hidelinks,breaklinks=true]{hyperref}
+\usepackage{xurl}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\DeclareMathOperator{\ord}{ord}
+\definecolor{pathblue}{RGB}{30,91,141}
+\hypersetup{
+ pdftitle={Collatz as a Knight Walk: Exact Encodings, Board Obstructions, and Descent Certificates},
+ pdfauthor={Research note prepared for Keio},
+ pdfsubject={Ordinary integer Collatz dynamics, knight walks, residue graphs and exact termination certificates}
+}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{0.28em}
+\raggedbottom
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,
+ keepspaces=true,showstringspaces=false,frame=single,framerule=0.3pt}
+\title{Collatz as a Knight Walk\\[3pt]
+\large Exact Encodings, Board Obstructions, and Descent Certificates}
+\author{Research note prepared for Keio}
+\date{3 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We investigate whether the ordinary positive-integer Collatz conjecture can
+be converted into a knight-tour or finite-board problem. An explicit
+construction turns each ordinary Collatz step into one legal knight move,
+with arrival at the bottom row equivalent to reaching \(1\). The construction
+is an exact reformulation, not a convergence proof. We establish two
+limitations on more restrictive encodings: exponential growth in an
+explicit convergent inverse tree prevents any injective fixed-dimensional
+lattice encoding with uniformly bounded displacement, and arbitrarily
+long increasing odd runs prevent every bounded-checkpoint rank that is
+monotone within finitely many color classes. On the positive side, an
+actual Hamiltonian traversal of a residue board certifies strict descent,
+and exact arithmetic labels support finite contraction or valuation
+certificates under stated hypotheses. All proofs are included.
+The ordinary Collatz conjecture is not proved here. No historical
+priority claim is made for the elementary constructions or certificate
+principles.
+\end{abstract}
+
+\section{The question and the retained target}
+\label{sec:question}
+
+A knight tour asks for a path visiting each square of a specified finite
+board exactly once. A closed tour is a Hamiltonian cycle in its knight
+graph. The ordinary Collatz question instead asks whether the prescribed
+orbit from \emph{every} positive integer eventually reaches \(1\).
+There are infinitely many starting states, and the next state is fixed
+arithmetically rather than chosen by a path-finding algorithm.
+The difference in quantifiers must survive any proposed transformation.
+
+We distinguish three useful tasks:
+\begin{enumerate}
+\item encode an actual orbit by geometric moves;
+\item preserve its exact arithmetic information when taking a finite quotient;
+\item prove progress for every admissible infinite execution.
+\end{enumerate}
+The first two can be completed rigorously. The third requires an additional
+estimate or well-founded resource that is not supplied merely by drawing
+a board or finding a Hamiltonian tour.
+
+Known graph and computation encodings are directly relevant.
+Laarhoven and de Weger prove that Collatz graphs modulo powers of \(2\)
+are binary de Bruijn graphs under parity coding~\cite{LDW}.
+St\'erin and Woods construct an exact square-grid quasi-cellular
+simulation using binary and ternary representations~\cite{SW}.
+Yolcu, Aaronson and Heule construct a finite string rewriting system
+whose termination is equivalent to the Collatz conjecture, and obtain
+proofs of certain weakenings rather than the full conjecture~\cite{YAH}.
+Thus the meaningful issue is not whether a geometric or finite-rule
+encoding exists, but whether it admits a complete termination argument.
+
+\paragraph{A precise global closing condition.}
+For the odd-only map \(U\) defined in the next section, let
+\(N_j=U^j(N)\), \(a_j=v_2(3N_{j-1}+1)\),
+\(L_j=a_1+\cdots+a_j\), \(L_0=0\), and
+\[
+ A_0=0,\qquad A_{j+1}=3A_j+2^{L_j}.
+\]
+Induction gives the exact identity
+\[
+ N_j=\frac{3^jN+A_j}{2^{L_j}}.
+\]
+Consequently
+\begin{equation}\label{eq:original-descent}
+ (2^{L_j}-3^j)N>A_j
+ \quad\Longleftrightarrow\quad U^j(N)<N.
+\end{equation}
+Proving that such a finite \(j\) exists for every \(N\equiv3\pmod4\)
+would indeed prove the whole positive-integer Collatz conjecture.
+An odd \(N>1\) with \(N\equiv1\pmod4\) already satisfies
+\[
+ U(N)\le\frac{3N+1}{4}<N.
+\]
+Even starting values immediately decrease under the ordinary map.
+Strong induction on the positive starting integer then closes all
+cases. Conversely, reaching \(1\) implies eventual strict descent
+from every starting integer greater than \(1\).
+This equivalence identifies the full target; it does not establish
+the required existential statement.
+
+
+\section{An exact knight-walk encoding and its limitations}
+\label{sec:knight-encoding}
+
+We distinguish three maps. The ordinary Collatz map is
+\[
+ C(n)=\begin{cases}n/2,&n\equiv0\pmod2,\\3n+1,&n\equiv1\pmod2.
+ \end{cases}
+\]
+The shortcut map is
+\[
+ T(n)=\begin{cases}n/2,&n\equiv0\pmod2,\\(3n+1)/2,&n\equiv1\pmod2,
+ \end{cases}
+\]
+whereas the odd-only map is
+\[
+ U(n)=\frac{3n+1}{2^{v_2(3n+1)}}\qquad(n\text{ positive and odd}).
+\]
+Here $v_2(a)$ is the exponent of $2$ in a positive integer $a$.
+All knight-walk steps below correspond to single applications of $C$,
+unless an odd inverse edge is explicitly specified.
+
+\subsection{The height construction}
+
+Define the integer height $h(n)$ by
+\[
+ 2^{h(n)}\le n<2^{h(n)+1};
+ \qquad h(n)=\lfloor\log_2 n\rfloor.
+\]
+For an orbit $n_t=C^t(N)$, set
+\begin{equation}\label{eq:knight-coordinates}
+ y_t=h(n_t),\qquad x_0=0,\qquad
+ x_{t+1}=x_t+3-|y_{t+1}-y_t|.
+\end{equation}
+
+\begin{proposition}[Exact knight-walk encoding]
+\label{prop:knight-height}
+The sequence $(x_t,y_t)$ is a knight walk in the upper half-plane of the
+integer lattice. Its only possible moves are
+\[
+ (2,-1),\qquad(2,1),\qquad(1,2).
+\]
+It reaches the bottom row exactly when the Collatz orbit reaches $1$.
+Every such walk is self-avoiding, whether or not its Collatz orbit
+converges.
+\end{proposition}
+\begin{proof}
+If $n$ is even, then $h(C(n))=h(n)-1$. If $n$ is odd and $h=h(n)$,
+then
+\[
+ 2^{h+1}\le3n+1<2^{h+3},
+\]
+so $h(C(n))-h(n)$ equals $1$ or $2$. Inserting these three possible
+height changes in \eqref{eq:knight-coordinates} gives precisely the
+three displayed moves, each a legal knight move. For an odd input,
+the move is $(2,1)$ when $3n+1<2^{h(n)+2}$ and $(1,2)$ otherwise.
+
+Since $n$ is a positive integer, $h(n)=0$ if and only if $n=1$.
+Finally $x_{t+1}-x_t$ is always $1$ or $2$, so the horizontal coordinate
+strictly increases. No square is revisited.
+\end{proof}
+
+This gives the exact reformulation
+\[
+ \text{Collatz conjecture}\quad\Longleftrightarrow\quad
+ \text{every arithmetically generated walk above reaches row }0.
+\]
+The qualification ``arithmetically generated'' is essential. The height
+alone does not specify the next move: $8,9,15$ all have height $3$, but
+their ordinary Collatz steps have height changes $-1,+1,+2$, respectively.
+The arithmetic state or enough path history must therefore be retained.
+A generic knight walk with these move types need not be a Collatz walk.
+For example, $h$ repetitions of $(2,-1)$ geometrically reach row $0$
+from $(0,h)$. For $N=3$, however, that first downward move is forbidden
+by the arithmetic: $C(3)=10$ has height $3$, so the actual first move
+is $(1,2)$. Geometric reachability alone does not establish arithmetic
+reachability.
+
+The standard cycle provides a useful diagnostic. Starting at $1$, the
+ordinary orbit $1\to4\to2\to1$ becomes
+\[
+ (0,0)\longrightarrow(1,2)\longrightarrow(3,1)
+       \longrightarrow(5,0).
+\]
+Continued iteration satisfies
+\[
+ (x_{t+3},y_{t+3})=(x_t+5,y_t).
+\]
+Thus the familiar cycle becomes an indefinitely translated,
+self-avoiding path. Self-avoidance of this drawing cannot imply absence
+of arithmetic cycles or convergence of other starting values.
+
+\begin{remark}[Information retained by a path prefix]
+The sign of a vertical step identifies the branch: a negative step is
+an even input, and a positive step is an odd input. If a prefix contains
+$O$ odd steps and $E$ even steps, its arithmetic composition has the form
+\[
+ C^t(N)=\frac{3^O N+A}{2^E},
+\]
+where the nonnegative integer $A$ is determined by the branch word.
+Consequently the prefix determines $N$ modulo $2^E$, because $3^O$ is
+odd. Once $E\ge h(N)$, the initial height and that residue determine at
+most one integer in $[2^{h(N)},2^{h(N)+1})$. This explains how path
+history can retain information lost by a single height coordinate.
+Odd ordinary steps cannot be consecutive, since $3n+1$ is even for
+odd $n$. Therefore the first $2h(N)$ ordinary steps already contain
+at least $h(N)$ even steps. The initial height and this short knight-path
+prefix uniquely identify the starting integer. This injectivity applies
+to a path code, not to a single board square, and provides no descent
+estimate.
+\end{remark}
+
+\subsection{A one-step obstruction from the standard cycle}
+
+A knight move changes the parity of the sum of its two coordinates.
+The knight graph on any subset of $\mathbb Z^2$ is therefore bipartite.
+The ordinary Collatz graph contains the triangle with vertices $1,4,2$.
+
+\begin{proposition}[Triangle obstruction]
+There is no assignment of one fixed board square to each positive
+integer for which every ordinary Collatz edge becomes exactly one
+knight move. This conclusion holds even without an injectivity
+assumption on the assignment.
+\end{proposition}
+\begin{proof}
+Such an assignment would send $1\to4\to2\to1$ to a closed knight walk
+of length $3$. Three changes of square color cannot return to the
+initial color, a contradiction.
+\end{proof}
+
+The trajectory-dependent horizontal coordinate in
+\eqref{eq:knight-coordinates} avoids this obstruction: revisiting an
+integer does not revisit its former square. A phase lift or subdivided
+edge can likewise remove this particular odd-cycle obstruction.
+The next result addresses a substantially larger class of encodings.
+
+\subsection{Explicit exponential growth inside the known basin of 1}
+
+Let $G_C$ denote the undirected graph whose edges join $n$ and $C(n)$.
+Its ball $B_{G_C}(1,r)$ is defined using ordinary graph distance.
+We construct a binary inverse tree entirely from integers with a
+specified finite route to $1$.
+
+\begin{lemma}[Two expanding odd predecessors]
+\label{lem:two-odd-predecessors}
+For every positive odd $m$ not divisible by $3$, consider
+\[
+ \mathcal A(m)=
+ \begin{cases}
+ \{4,6,8\},&m\equiv1\pmod3,\\
+ \{3,5,7\},&m\equiv2\pmod3.
+ \end{cases}
+\]
+Exactly two of the three numbers
+\[
+ x_a=\frac{2^a m-1}{3},\qquad a\in\mathcal A(m),
+\]
+are not divisible by $3$. Those two numbers are positive odd integers
+strictly larger than $m$, and they satisfy $U(x_a)=m$.
+\end{lemma}
+\begin{proof}
+The chosen parity of $a$ ensures $2^a m\equiv1\pmod3$, so $x_a$ is
+integral. Its numerator and denominator are odd, so it is odd. Since
+$a\ge3$,
+\[
+ x_a-m=\frac{(2^a-3)m-1}{3}>0.
+\]
+Also $3x_a+1=2^a m$ with $m$ odd, proving
+$v_2(3x_a+1)=a$ and $U(x_a)=m$.
+
+The three exponents differ successively by $2$. Their residues
+$2^a m$ modulo $9$ are the three elements $1,4,7$ in some order:
+the first belongs to this set, and multiplication by $4$ cycles it.
+Now $3\mid x_a$ if and only if $2^a m\equiv1\pmod9$. Exactly one
+of the three predecessors is excluded, leaving exactly two.
+\end{proof}
+
+At the root $m=1$, the exponents $4,6,8$ give $5,21,85$; hence the
+two retained children are explicitly $5$ and $85$.
+Apply Lemma~\ref{lem:two-odd-predecessors} recursively to every retained
+child. The resulting structure is a binary tree of distinct integers.
+Indeed, the odd-only map gives each child a unique parent, so branches
+cannot merge. Labels strictly increase away from $1$, ruling out a
+cycle or a repeated label at different depths.
+
+Every inverse-tree edge is a forward ordinary Collatz path of length
+$a+1\le9$: one odd step followed by $a$ divisions by $2$. Consequently,
+for every integer $d\ge0$,
+\begin{equation}\label{eq:collatz-exponential-ball}
+ \bigl|B_{G_C}(1,9d)\bigr|\ge2^d.
+\end{equation}
+All $2^d$ displayed depth-$d$ integers reach $1$ in at most $9d$
+ordinary steps. Thus the growth estimate uses only an explicitly
+constructed convergent family, with no assumption about undecided
+Collatz orbits.
+
+\subsection{No injective planar encoding with uniformly bounded work per edge}
+
+A finite collection of auxiliary colors or phases is represented by
+a nonempty set $F$ with $q=|F|<\infty$. Each encoded integer has a lattice
+position and one auxiliary state. An encoding with bounded work per
+ordinary edge means that a fixed constant $K$ suffices to represent
+every edge $n\to C(n)$ by at most $K$ knight moves. In particular its
+endpoint positions are at most $2K$ apart in each coordinate.
+
+\begin{theorem}[Planar growth obstruction]
+\label{thm:knight-growth-obstruction}
+There is no injective encoding
+\[
+ f:\mathbb Z_{\ge1}\longrightarrow\mathbb Z^2\times F
+\]
+with finite $F$ and a uniform finite bound $K$ on the number of knight
+moves representing each ordinary Collatz edge. The conclusion already
+holds when the domain is restricted to the explicit inverse tree above
+and the ordinary paths connecting its edges.
+\end{theorem}
+\begin{proof}
+Let the lattice position of $f(1)$ be $z$. Each of the $2^d$ distinct
+integers in the constructed depth-$d$ level is joined to $1$ by at
+most $9d$ ordinary Collatz edges. Its image therefore lies within
+coordinate distance $18Kd$ of $z$. This square contains at most
+$(36Kd+1)^2$ lattice points. With $q$ auxiliary states, injectivity
+would imply
+\[
+ 2^d\le q(36Kd+1)^2\qquad\text{for every }d\ge0.
+\]
+Exponential growth eventually exceeds this quadratic bound, which is
+impossible for fixed finite $q$ and $K$.
+\end{proof}
+
+The proof only uses bounded coordinate displacement per edge, so it
+also excludes analogous injective encodings into any fixed-dimensional
+lattice with finitely many auxiliary states. In dimension $D$ the
+capacity bound is a constant times $d^D$, still insufficient for $2^d$.
+
+Passing to the shortcut map does not remove the growth obstruction:
+each constructed inverse edge uses $a\le8$ shortcut steps, hence
+$|B_{G_T}(1,8d)|\ge2^d$ by the same proof. For the odd-only map,
+the vertex $1$ already has infinitely many distinct immediate
+predecessors $(2^{2j}-1)/3$ for $j\ge2$, so a finite-state bounded-radius
+injective encoding fails even at radius one.
+
+The theorem does not prohibit a trajectory-dependent drawing, a
+noninjective visualization with arithmetic labels, unbounded auxiliary
+memory, an unbounded number of simulated moves per Collatz edge, or a
+non-Euclidean board with exponential ball growth. These alternatives
+change the hypotheses used in the counting argument. The height walk
+in Proposition~\ref{prop:knight-height} is a concrete valid example of
+the first alternative.
+
+For a finite depth-$d$ display, the same argument gives the quantitative
+necessary condition
+\[
+ K\ge\frac{2^{d/2}/\sqrt q-1}{36d}\qquad(d\ge1),
+\]
+if $K$ bounds the simulated length of every ordinary edge used in that
+display. Thus a faithful planar representation of these finite inverse
+trees must eventually pay in edge length, stored states, or loss of
+injectivity. A Hamiltonian knight tour of a finite board by itself
+supplies none of the missing arithmetic descent information.
+
+\section{A concrete knight path}
+\label{sec:figure}
+
+For \(N=7\), the ordinary integer orbit through its first visit to \(1\) is
+\[
+\begin{split}
+7&\to22\to11\to34\to17\to52\to26\to13\\
+ &\to40\to20\to10\to5\to16\to8\to4\to2\to1.
+\end{split}
+\]
+The height encoding of Proposition~\ref{prop:knight-height} gives the
+following exact path. Horizontal and vertical grid spacings are equal.
+The labels are integer values, not step numbers.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.45cm,y=0.45cm]
+\draw[step=1,gray!35,very thin] (-0.5,-0.5) grid (28.5,5.5);
+\foreach \h in {0,...,5}
+  \node[anchor=east,font=\small] at (-0.75,\h) {\h};
+\node[rotate=90,font=\small] at (-1.7,2.5) {binary height};
+\foreach \x in {0,7,14,21,28}
+  \node[anchor=north,font=\small] at (\x,-0.7) {\x};
+\node[font=\small] at (14,-1.65) {horizontal coordinate};
+\draw[pathblue,line width=1pt]
+ (0,2)--(1,4)--(3,3)--(4,5)--(6,4)--(8,5)--(10,4)--(12,3)
+ --(13,5)--(15,4)--(17,3)--(19,2)--(20,4)--(22,3)--(24,2)--(26,1)--(28,0);
+\foreach \x/\y/\n in {0/2/7,1/4/22,3/3/11,4/5/34,6/4/17,8/5/52,
+10/4/26,12/3/13,13/5/40,15/4/20,17/3/10,19/2/5,20/4/16,
+22/3/8,24/2/4,26/1/2,28/0/1}{
+ \fill[pathblue] (\x,\y) circle[radius=1.7pt];
+ \node[above=3pt,font=\small,fill=white,inner sep=0.7pt] at (\x,\y) {\n};
+}
+\end{tikzpicture}
+\caption{Every segment is one legal knight move. Reaching row \(0\)
+is exactly reaching the positive integer \(1\). The increasing horizontal
+coordinate records history; it is not a fixed coordinate assigned to an integer.}
+\end{figure}
+
+
+% Compact self-contained fragment; assumes amsmath, amssymb, amsthm and
+% theorem/corollary/proof environments. No novelty claim is intended.
+
+\section{Residue boards, actual tours, and descent certificates}
+\label{kbd-sec-residue}
+
+Throughout this section the map is the shortened ordinary Collatz map
+\[
+ T(n)=\begin{cases}n/2,&n\text{ even},\\(3n+1)/2,&n\text{ odd},\end{cases}
+ \qquad n\in\mathbb N_{>0}.
+\]
+Reaching $1$ for every positive integer is equivalent to the usual Collatz
+conjecture with the unhalved odd step.  No rational threshold map is used.
+
+\subsection{The finite board and its exact arithmetic lift}
+
+Fix $r\ge1$ and $M=2^r$.  The residue board $G_r$ has vertices
+$0,\ldots,M-1$ and an edge $a\to b$ when some positive integer
+$n\equiv a\pmod M$ has $T(n)\equiv b\pmod M$.  Put
+$\eta=a\bmod2$ and $\alpha=1+2\eta$.  Its two outgoing neighbors are
+\[
+ \frac{\alpha a+\eta}{2}\pmod M,
+ \qquad
+ \frac{\alpha a+\eta}{2}+\frac M2\pmod M.
+\]
+Thus the board describes a two-valued relation, rather than a deterministic
+map on residues.  The parity-vector relabeling
+\[
+ Q_r(a)=\sum_{j=0}^{r-1}(T^j(n)\bmod2)2^j,
+ \qquad n>0,\quad n\equiv a\pmod M,
+\]
+identifies $G_r$ with the binary de Bruijn graph.  This is the existing
+Theorem~2.1 of Laarhoven--de Weger, \emph{Indagationes Mathematicae} 24
+(2013), 971--983, at p.~975 (arXiv:1209.3495).
+One elementary verification is that inputs differing by $2^r$ have the same
+first $r$ parities and their $r$th outputs differ by a power of $3$, hence
+an odd integer;
+the two lifts of a residue therefore give the two extensions of its parity
+word.  Iteration shifts this word and appends the next parity bit.
+
+To retain all the information, write
+\[
+ n=Mq+a,\quad 0\le a<M,\qquad q=2h+\varepsilon,
+ \quad\varepsilon\in\{0,1\}.
+\]
+Define
+\[
+ c=\left\lfloor
+ \frac{\alpha M\varepsilon+\alpha a+\eta}{2M}
+ \right\rfloor.
+\]
+Then the exact next residue and quotient are
+\begin{equation}
+\label{kbd-eq-carry}
+ \boxed{
+ a'=\frac{\alpha M\varepsilon+\alpha a+\eta}{2}-Mc,
+ \qquad q'=\alpha h+c.}
+\end{equation}
+Indeed, substitution gives $T(n)=Mq'+a'$ with $0\le a'<M$.
+When $a$ is even, $c=0$; when $a$ is odd, $c\in\{0,1,2\}$.
+The missing bit $\varepsilon$ chooses the next board edge.  Keeping this
+bit alone is insufficient for continued exact simulation, since the parity
+of the next quotient depends on a further bit of $h$.
+
+\subsection{A Hamiltonian traversal is a conditional descent certificate}
+
+\begin{theorem}[Balanced inputs and Hamiltonian descent]
+\label{kbd-thm-balanced}
+Let $n_j=T^j(n_0)>0$ for $0\le j\le L$, where $L=2m$ and $m\ge1$.
+If among the $L$ input states $n_0,\ldots,n_{L-1}$ exactly $m$ are even
+and $m$ are odd, then $n_L\le n_0$.  The inequality is strict if at least
+one of the odd input states exceeds $1$.  If every input state exceeds $1$,
+then the stronger bound holds:
+\begin{equation}
+\label{kbd-eq-five-sixths}
+ \frac{n_L}{n_0}\le\left(\frac56\right)^m.
+\end{equation}
+In particular, for $r\ge2$, any actual positive-integer trajectory whose
+first $2^r$ input residues modulo $2^r$ visit all board vertices exactly once
+satisfies $T^{2^r}(n_0)<n_0$.
+\end{theorem}
+
+\begin{proof}
+At an even input, $T(n)/n=1/2$.  At an odd input,
+\[
+ \frac{T(n)}n=\frac{3n+1}{2n}\le2,
+\]
+with equality only for $n=1$.  Multiplying the $2m$ ratios proves the first
+two assertions.  If all inputs exceed $1$, each odd input is at least $3$,
+so its ratio is at most $5/3$; multiplying gives
+$(5/3)^m(1/2)^m=(5/6)^m$.
+Finally, a traversal of every residue has equally many even and odd inputs,
+and, for $r\ge2$, it visits the odd residue $3$, whose input is greater than
+$1$.  Hence its descent is strict.
+\end{proof}
+
+\begin{corollary}[No positive-integer periodic lift of a Hamiltonian tour]
+\label{kbd-cor-no-lift}
+For $r\ge2$, a Hamiltonian cycle of $G_r$ cannot be lifted to a periodic
+positive-integer Collatz orbit with that tour as one period.
+\end{corollary}
+
+\begin{proof}
+Such a periodic lift would satisfy both
+$T^{2^r}(n_0)=n_0$ and $T^{2^r}(n_0)<n_0$.
+\end{proof}
+
+This does not exclude general positive-integer cycles: the conclusion is
+specifically about Hamiltonian residue itineraries.  Nor does Hamiltonicity
+of $G_r$ imply that every actual orbit follows a Hamiltonian traversal.
+The graph property asserts existence of an abstract tour, whereas the
+Collatz conjecture concerns the prescribed orbit from every positive integer.
+
+\subsection{The distinction between a parity cylinder and a residue tour}
+
+For every integer $q\ge0$, the start $n_0=16q+12$ has the exact trajectory
+\begin{equation}
+\label{kbd-eq-example-family}
+ 16q+12\longmapsto8q+6\longmapsto4q+3
+ \longmapsto6q+5\longmapsto9q+8.
+\end{equation}
+All members of this family have parity word $0011$, and all descend:
+$9q+8<16q+12$.  However, their five displayed residues modulo $4$ are
+\[
+ 0,\quad2,\quad3,\quad 2q+1\pmod4,\quad q\pmod4.
+\]
+Consequently the first four input residues form a Hamiltonian traversal
+exactly when $q$ is even, equivalently $n_0\equiv12\pmod{32}$.
+They follow the closed board tour
+\[
+ 0\longrightarrow2\longrightarrow3\longrightarrow1\longrightarrow0
+\]
+exactly when $q\equiv0\pmod4$, equivalently
+$n_0\equiv12\pmod{64}$.  When $q\equiv2\pmod4$, the traversal is
+Hamiltonian but its next residue is $2$, not $0$.
+
+At $q=0$, the integer trajectory is
+$12\to6\to3\to5\to8$: it returns to its starting square but not to its
+starting integer.  On the parity cylinder $n\equiv12\pmod{16}$,
+\[
+ T^4(n)=\frac{9n+20}{16},
+\]
+whose formal fixed point is $20/7$, not an integer.  The associated
+rational $2$-adic cycle has parity word $0011$, but is outside the original
+positive-integer target.  No Hamiltonian claim is made for the entire
+parity cylinder.
+
+\subsection{A finite-color obstruction to bounded-checkpoint ranks}
+
+\begin{theorem}[Arbitrary finite-color monotonicity barrier]
+\label{kbd-thm-finite-color}
+Let $\sigma:\mathbb N_{>0}\to S$ be any coloring with $|S|=s<\infty$.
+Let $R$ take values in a common ordered set, and assume
+\[
+ n<m,\quad\sigma(n)=\sigma(m)
+ \quad\Longrightarrow\quad R(n)\le R(m).
+\]
+There is no fixed $K\ge1$ such that every $n>1$ admits
+$1\le j\le K$ with $R(T^j(n))<R(n)$.
+The conclusion remains valid if a checkpoint is also allowed to succeed
+by reaching $1$, and if monotonicity on each color is only eventual.
+\end{theorem}
+
+\begin{proof}
+Put $L=sK$ and choose $q\ge2$.  Starting at $n_0=2^Lq-1$, the first $L$
+steps are odd steps and
+\[
+ T^t(n_0)=3^t2^{L-t}q-1\qquad(0\le t\le L).
+\]
+All these values exceed $1$ and strictly increase with $t$.  If the stated
+checkpoint property held, apply it successively $s$ times.  The cumulative
+times satisfy $0=t_0<t_1<\cdots<t_s\le sK=L$, while their $s+1$ ranks
+strictly decrease.  Two checkpoint states have the same color, by the
+pigeonhole principle.  Their numerical values strictly increase, so
+colorwise monotonicity forces their ranks to be nondecreasing, a contradiction.
+No state reaches $1$.  For eventual monotonicity, choose $q$ large enough
+that $n_0$ exceeds all finitely many thresholds.
+\end{proof}
+
+For an explicit residue-class witness, fix any $M,K\ge1$ and take
+$n=M2^Kq-1>1$.  Then
+\[
+ T^j(n)=3^jM2^{K-j}q-1>n,\qquad T^j(n)\equiv n\pmod M
+ \quad(1\le j\le K).
+\]
+This holds even when $M$ is odd.  It obstructs ranks that are nondecreasing
+on residue progressions.  The stronger finite-color theorem needs no
+arithmetic structure in the coloring.
+Neither statement rules out unbounded checkpoint lengths, ranks with
+unbounded oscillatory structure, or finite rule sets acting on strings of
+unbounded length.  They do not constitute a global Collatz termination proof.
+
+\section{Explicit infinite families with certified descent}
+\label{sec:knight-descent-families}
+
+Here $C(n)=n/2$ for even $n$ and $C(n)=3n+1$ for odd $n$;
+$T(n)=n/2$ for even $n$ and $T(n)=(3n+1)/2$ for odd $n$.
+The knight-walk height is $h(n)=\lfloor\log_2 n\rfloor$.
+
+This is an elementary infinite family; no historical novelty is claimed.
+The calculation supplies families with arbitrarily long
+initial ascent and a completely specified later descent. It is a partial
+descent result, not a convergence theorem for every member of a family:
+the smaller endpoint can lie outside the certified classes.
+
+\begin{proposition}[A prescribed ascent followed by descent]
+\label{prop:prescribed-ascent-descent}
+For $k\ge1$, let $r_k$ be the unique integer with
+\[
+ 1\le r_k<2^k,\qquad 3^k r_k\equiv1\pmod{2^k}.
+\]
+Suppose $N>1$ and
+\[
+ N\equiv 2^k r_k-1\pmod{4^k}.
+\]
+Then all of the first $2k$ ordinary Collatz iterates exceed $N$, while
+\begin{equation}\label{eq:prescribed-family-descent}
+ C^{3k}(N)=\frac{3^kN+3^k-2^k}{4^k}<N.
+\end{equation}
+For $k\ge3$, this endpoint is less than $N/2$, so its knight-walk height
+is strictly below the initial height.
+\end{proposition}
+\begin{proof}
+Write $N=2^kM-1$, where $M=r_k+2^kq$ is positive and odd. For
+$0\le j\le k$,
+\[
+ T^j(N)=3^j2^{k-j}M-1.
+\]
+For $j<k$ this number is odd, verifying inductively that all these
+shortcut steps use the odd branch. For $1\le j\le k$ the displayed
+number is greater than $N$. Each shortcut step consists of one ordinary
+odd step and one ordinary even step; its intermediate odd-step output
+also exceeds $N$. This proves the initial ascent assertion.
+
+After those $2k$ ordinary steps, the value is $3^kM-1$, divisible by
+$2^k$ by the defining congruence. The next $k$ steps are therefore even,
+giving \eqref{eq:prescribed-family-descent}. Set
+$D=4^k-3^k$ and $B=3^k-2^k$. We have $D>0$ and
+\[
+ D-B=4^k+2^k-2\cdot3^k\ge0,
+\]
+for example by expanding $(3+1)^k+(3-1)^k$. Thus $DN>B$ for $N>1$,
+which is exactly the strict descent inequality.
+
+For $k\ge3$, $N\ge2^k-1\ge7$, and
+\[
+ C^{3k}(N)<\left(\frac34\right)^k(N+1)
+ \le\frac{27}{64}\,\frac87N
+ =\frac{27}{56}N<\frac N2.
+\]
+The final height is therefore strictly smaller.
+\end{proof}
+
+The first four classes are
+\[
+ N\equiv1\pmod4,\quad
+ N\equiv3\pmod{16},\quad
+ N\equiv23\pmod{64},\quad
+ N\equiv15\pmod{256},
+\]
+with the exceptional start $N=1$ omitted. Their certified ordinary
+step counts are $3,6,9,12$, respectively. The classes for different $k$
+are disjoint, because every member satisfies $v_2(N+1)=k$.
+
+Their union has natural density
+\[
+ \sum_{k\ge1}4^{-k}=\frac13.
+\]
+To justify passage from finite unions to this infinite union, the tail
+with $k>K$ lies in $N\equiv-1\pmod{2^{K+1}}$, whose density tends to
+zero as $K\to\infty$. Adding the even starting integers, which descend
+in one ordinary step, gives an explicitly described descent domain of
+density $5/6$. No assertion is made here about the remaining domain or
+about repeated descent after an orbit leaves these classes.
+
+
+For arbitrarily large $k$, these explicit inputs have no descent during
+the first $2k$ ordinary steps, yet their specified $3k$-step block
+descends. Thus a bound on checkpoint length that is fixed independently
+of the input cannot cover even this certified descent family. The
+construction illustrates a valid use of input-dependent, unbounded
+blocks; it supplies no bound or descent conclusion for all remaining
+starting integers.
+
+\section{Finite arithmetic certificates attached to a board}
+\label{sec:board-certificates}
+
+A geometric drawing becomes a termination proof only when its transitions
+carry a verified progress argument.  This is the conventional role of a
+ranking function in program verification.  Size-change methods and
+monotonicity constraints provide a general framework; mixed-base rewriting
+gives an exact encoding of Collatz in that framework.\footnote{See
+A.~M.~Ben-Amram, \emph{Size-Change Termination, Monotonicity Constraints
+and Ranking Functions}, LMCS 6(3:2) (2010), corrected version at
+\url{https://lmcs.episciences.org/1001/pdf}; and E.~Yolcu, S.~Aaronson,
+M.~J.~H.~Heule, \emph{An Automated Approach to the Collatz Conjecture},
+Journal of Automated Reasoning (2023),
+\url{https://arxiv.org/pdf/2105.14697}.}
+We give two elementary, self-contained certificate mechanisms below.
+We make no historical novelty claim for these mechanisms, and do not
+assert that their hypotheses have been established for ordinary Collatz.
+
+\subsection{The exact coverage obligation}
+
+A configuration consists of a control state $s$ in a finite set $S$
+and an integer $n\ge1$. The control graph has finitely many edges as
+well as finitely many vertices. A directed edge $e:s\to t$ has a specified
+guard and an arithmetic update. The update is computable, or its
+transition relation on explicit integer pairs is decidable.
+A guard specifies exactly when the
+edge is permitted, including any integrality and domain requirements.
+Membership in both a vertex domain and an edge guard must be decidable
+for an explicitly given integer.  A maximal execution is either infinite
+or ends at a configuration with no permitted outgoing transition.
+
+For an application to an original map, one must specify a consistent
+forward simulation: an initial valid configuration and compatible
+successor configurations must represent every actual orbit until the
+designated target is reached. In particular, an orbit avoiding the target
+forever must lift to one infinite permitted path, not merely have each
+isolated transition represented by an unrelated edge. If macro-steps
+are used, each must cover a positive finite block of actual steps and
+must complete on every state for which coverage is claimed.
+This coverage condition cannot be replaced by checking finitely many
+sample inputs. A sound overapproximation suffices for a
+termination certificate; an admissible cycle in an overapproximation
+need not be a cycle of the original map unless the representation is exact.
+
+Let $\mathcal H$ be a designated halting set.  We stop upon its first
+visit and omit outgoing transitions from it.  For ordinary Collatz,
+$\mathcal H$ can be the states representing $1$, or a previously verified
+finite set from which $1$ is reached.  This convention matters: the
+legitimate cycles $1\to4\to2\to1$ for $C$ and $1\to2\to1$ for $T$
+are not counterexamples to reaching $\mathcal H$.
+
+\subsection{A certificate from contracting cycle products}
+
+Suppose every permitted nonterminal edge $e:s\to t$ satisfies
+\begin{equation}\label{eq:board-affine-bound}
+ n'\le a_e n+b_e,
+ \qquad a_e\in\mathbb Q_{>0},\quad b_e\in\mathbb Q_{\ge0}.
+\end{equation}
+Here nonterminal refers to the source configuration; transitions entering
+$\mathcal H$ are included.  The graph may be a directed multigraph,
+and self-loops are allowed.
+
+\begin{theorem}[Finite contraction certificate]
+\label{thm:board-contraction}
+Suppose that every valid configuration outside $\mathcal H$ has at least
+one permitted outgoing transition, and that every directed cycle has
+multiplier product strictly less than $1$.  Then one can compute positive rational weights $w_s$, a
+rational $q$ with $0<q<1$, and a finite set $K$ of configurations such
+that every maximal execution either reaches $\mathcal H$ or enters $K$.
+The set $K$ is forward invariant before reaching $\mathcal H$.
+Consequently, a finite check that every maximal permitted execution from $K$
+reaches $\mathcal H$ proves termination for all configurations.
+\end{theorem}
+\begin{proof}
+It is enough to check the finitely many simple directed cycles,
+including self-loops.  Choose a rational $q<1$ sufficiently close to
+$1$ that
+\[
+ \prod_{e\in\gamma}a_e<q^{|\gamma|}
+\]
+for every such cycle $\gamma$.  This choice can be found by rational
+search and exact comparisons.  If there are no cycles, choose any
+rational $0<q<1$.  Put $c_e=a_e/q$.
+
+For each $s$, let $w_s$ be the maximum product of the $c_e$ over all
+paths starting at $s$, including the empty path with product $1$.
+Every repeated cycle has product less than $1$, so deleting it increases
+the product.  Thus the maximum is attained among finitely many simple
+paths; in particular $w_s$ is positive, rational, and computable.
+For every edge $e:s\to t$, concatenation with a maximizing path at $t$
+gives
+\begin{equation}\label{eq:board-weight-inequality}
+ a_e w_t\le q w_s.
+\end{equation}
+
+Define
+\[
+ V(s,n)=w_s n,
+ \qquad
+ B=\max\bigl(\{0\}\cup\{w_t b_e:e:s\to t\}\bigr).
+\]
+Equations \eqref{eq:board-affine-bound} and
+\eqref{eq:board-weight-inequality} imply
+\begin{equation}\label{eq:board-drift}
+ V(t,n')\le qV(s,n)+B.
+\end{equation}
+Choose a rational $M>B/(1-q)$ and let
+\[
+ K=\{(s,n):n\ge1,\ w_s n\le M\},
+\]
+restricted to valid configurations.  This set is finite.  If a
+nonterminal transition starts in $K$, then
+$V(t,n')\le qM+B<M$, so it remains in $K$.
+While an execution remains outside $K$, its value of $V$ decreases by
+at least the positive constant $(1-q)M-B$.  Since $V\ge0$, it cannot
+remain outside forever.  A finite maximal execution ends in
+$\mathcal H$ by the assumed existence of an outgoing transition at
+every valid nonhalting configuration.  The stated finite check inside $K$ then proves
+the result.  For a nondeterministic guarded graph, the check must exclude
+both non-$\mathcal H$ dead ends and nonterminal directed cycles in its
+finite graph of configurations, not merely exhibit one successful path
+from each vertex.  Domain and guard decidability make this a finite
+exact check.
+\end{proof}
+
+The data of this certificate are finite rational inequalities, the
+coverage proof, and a finite reachability check.  Thus it really can
+settle infinitely many inputs when its hypotheses hold.
+
+For the shortcut Collatz map, however, the residue
+$-1\pmod{2^k}$ has a self-edge for every $k\ge1$, witnessed by
+$n\equiv-1\pmod{2^{k+1}}$.  This edge has multiplier $3/2$.
+Consequently no fixed-modulus residue graph satisfies the cycle-product
+hypothesis with the actual branch multipliers.  Refining the modulus
+does not remove this obstruction.
+
+\subsection{Valuation certificates for increasing loops}
+
+An increasing integer value need not prevent termination.  A loop may
+consume a divisibility resource instead.  For a nonzero rational number
+$x$, write $v_2(x)$ for its exponent of $2$; for an integer this means
+the exponent dividing its absolute value.
+
+\begin{lemma}[Exact loop resource]
+\label{lem:board-loop-valuation}
+Let
+\[
+ F(n)=\frac{An+B}{2^L},
+ \qquad A\text{ a positive odd integer},\quad B\in\mathbb Z,
+ \quad L\ge1.
+\]
+Its unique fixed point is
+\[
+ z=\frac{B}{2^L-A}.
+\]
+This rational number has odd denominator after reduction.
+If $n\in\mathbb Z$ and $n\ne z$, then any $j$ successive iterations
+of $F$ whose resulting values are all integers satisfy
+\begin{equation}\label{eq:board-loop-valuation}
+ v_2(F^j(n)-z)=v_2(n-z)-jL\ge0.
+\end{equation}
+In particular there can be no infinite integer execution of this
+single affine loop unless its initial value is the fixed point $z$.
+\end{lemma}
+\begin{proof}
+Since $A$ is odd and $L\ge1$, $2^L-A$ is odd and nonzero.
+Direct subtraction gives
+\[
+ F(n)-z=\frac{A}{2^L}(n-z).
+\]
+Iteration gives the equality in \eqref{eq:board-loop-valuation}.
+If $m$ is an integer, then $m-z$ has odd denominator, so its valuation
+is nonnegative whenever it is nonzero.  Moreover $F^j(n)\ne z$ when
+$n\ne z$, because the affine multiplier is nonzero.  The inequality
+therefore holds at every integer iterate.  It is incompatible with
+arbitrarily large $j$.
+\end{proof}
+
+\begin{corollary}[Bound on repetitions of a fixed parity word]
+\label{cor:board-word-repeat}
+Fix a nonempty parity word of length $L$ for the shortcut map $T$.
+Let $r$ be its number of odd steps.  Its affine composition is
+\[
+ F(n)=\frac{3^r n+B}{2^L},\qquad B\in\mathbb Z_{\ge0},
+ \qquad z=\frac{B}{2^L-3^r}.
+\]
+For any ordinary integer $n\ne z$, the number of complete consecutive
+repetitions of this same word in an integer orbit starting at $n$
+is at most
+\[
+ \left\lfloor\frac{v_2(n-z)}{L}\right\rfloor.
+\]
+\end{corollary}
+\begin{proof}
+If the odd positions are $0\le d_0<\cdots<d_{r-1}<L$, direct affine
+composition gives
+\[
+ B=\sum_{i=0}^{r-1}3^{r-1-i}2^{d_i},
+\]
+with $B=0$ when $r=0$.  After $j$ complete repetitions, the orbit
+value equals $F^j(n)$ and is an integer.  Apply
+Lemma~\ref{lem:board-loop-valuation} to obtain
+$0\le v_2(n-z)-jL$, which is the stated bound.
+\end{proof}
+
+Here $L$ counts shortcut steps.  For an ordinary-$C$ word the same
+argument uses its number of divisions by $2$ as the denominator
+exponent, provided that number is positive.  The exceptional case
+$n=z$ must still be tested for actual positive-integral and parity
+admissibility.  The bound depends on $n$ and on the fixed word;
+switching among different words is not controlled by it.
+
+The distinction between ordinary integers and $2$-adic integers is
+essential.  The fixed point $z$ always belongs to $\mathbb Z_2$, but it
+need not be an ordinary integer, a positive integer, or an admissible
+input for the loop.  If $z=p/q$ with $q$ odd, the finite resource above
+is simply $v_2(qn-p)$.  A rational $2$-adic fixed point alone does not
+give a positive integer cycle.
+
+\begin{theorem}[Finite certificate for simple cyclic components]
+\label{thm:board-simple-components}
+Suppose a finite guarded control graph has exact edge updates
+\[
+ n'=\frac{a_e n+b_e}{2^{\ell_e}},
+ \qquad a_e\text{ a positive odd integer},\quad b_e\in\mathbb Z,
+ \quad\ell_e\ge0.
+\]
+Assume that each strongly connected component is either a singleton
+without an internal edge or a single directed cycle, and that the sum
+of the $\ell_e$ along every such cycle is positive.
+Then every infinite execution is eventually an admissible periodic
+execution arising from one of finitely many explicitly computable
+rational fixed points.  If none of these candidates is an admissible
+positive integer cycle outside $\mathcal H$, every execution terminates.
+\end{theorem}
+\begin{proof}
+The condensation graph of strongly connected components is finite and
+acyclic.  An infinite execution must therefore eventually remain in
+one component.  It cannot remain in a singleton without an internal
+edge.  In a cyclic component the internal successor edge is unique,
+so the execution must repeat that directed cycle indefinitely.
+
+Choose one vertex of the cycle.  Composing its successive affine
+updates gives
+\[
+ F(n)=\frac{An+B}{2^L},
+ \qquad A=\prod a_e\text{ odd},\quad L=\sum\ell_e>0,
+ \quad B\in\mathbb Z.
+\]
+Lemma~\ref{lem:board-loop-valuation} forces the integer value at this
+vertex to equal $z=B/(2^L-A)$.  There are finitely many components, so
+there are finitely many such candidates.  For each candidate, first
+test whether $z$ is a positive integer in the vertex domain.  If it is,
+evaluate one full circuit with exact arithmetic, checking the
+integrality, positivity, domain, and guard at every intermediate step.
+Any visit to $\mathcal H$ halts and thus rejects a nonterminal cycle.
+Only a candidate passing every test can support the infinite execution.
+If all candidates are rejected, no infinite execution exists.
+\end{proof}
+
+A singleton with exactly one self-loop is included in the theorem.
+A singleton with two internal self-loops is not: the choice of loops
+introduces switching that the proof does not control.  The same
+restriction applies to parallel internal edges.  Outgoing edges from
+a cyclic component to a different component are allowed.
+
+To infer that every orbit of an original total map reaches
+$\mathcal H$, combine the theorem with the coverage obligation: an
+orbit avoiding $\mathcal H$ would produce an infinite guarded
+execution.  If $\mathcal H$ is a verified finite core, its separately
+checked route to the desired final value completes the argument.
+
+For example, the known partial map $W(n)=3n/2$ on even positive
+integers, halting on odd integers, has a one-state self-loop.
+Its fixed point is $0$, outside the input domain.  More directly,
+\[
+ W^j(2^k u)=3^j2^{k-j}u
+ \qquad(u\text{ odd},\ 0\le j\le k),
+\]
+so it halts after exactly $k$ active steps although its value increases
+at each step.  This is the elementary example discussed in
+Yolcu--Aaronson--Heule; it is not a new Collatz result.
+
+\subsection{The remaining global obstruction}
+
+For an odd shortcut Collatz input,
+\[
+ T(n)+1=\frac32(n+1),
+ \qquad v_2(T(n)+1)=v_2(n+1)-1.
+\]
+This certifies exit from an all-odd run.  It does not certify the full
+orbit.  An even step can reset the same resource by an arbitrarily
+large amount: for $j\ge1$ and odd $u\ge1$, put
+$n=2(2^j u-1)$.  Then
+\[
+ v_2(n+1)=0,
+ \qquad v_2(T(n)+1)=j.
+\]
+The finite residue graph is strongly connected and has branching;
+indeed its parity coding identifies it with a binary de Bruijn
+graph.\footnote{T.~Laarhoven and B.~de Weger,
+\emph{The Collatz conjecture and De Bruijn graphs},
+Indagationes Mathematicae 24 (2013), 971--983, Theorems 2.1 and 5.1;
+\url{https://doi.org/10.1016/j.indag.2013.03.003}.}
+It therefore also fails the simple-component hypothesis.
+
+These are exact limitations of the stated certificates.  They do not
+exclude more expressive ranks, unbounded symbolic states, or a
+finite proof using induction.  The substantive task is to control
+resource resets across different arithmetic branches while maintaining
+complete coverage of all positive integers.  A geometric drawing,
+a finite collection of successful paths, or the exclusion of finitely
+many periodic words does not supply that missing argument.
+
+\section{What can be transferred from the corpus?}
+\label{sec:corpus-transfer}
+
+The supplied corpus snapshot contains manuscripts on de Bruijn cycles
+and discrepancy. In particular, manuscript [218] studies extremal tours
+and discrepancy, while [328] constructs cycles through signed heights on
+register-orbit trees and switching of successor pairs~\cite{Corpus}.
+Those are relevant methodological suggestions. The elementary arguments
+in this note do not assume the unverified general claims of those
+manuscripts.
+
+The useful transfer is to attach a potential or a divisibility resource
+to arithmetic transitions and prove its behavior exactly.
+There is also a precise restriction. A de Bruijn construction is allowed
+to choose or switch successors in order to create a desired tour.
+The original Collatz map permits no such choice: the omitted quotient
+in~\eqref{kbd-eq-carry} determines the next edge. Replacing that edge by
+a successor selected for good discrepancy changes the original problem.
+An admissible transfer must prove the required estimate on \emph{all
+actual} transitions, or on a sound graph that contains them.
+
+\subsection{Why unlabeled board shape cannot decide convergence}
+
+Theorem~5.1 of Laarhoven and de Weger extends the same de Bruijn graph
+shape to
+\[
+ T_{a,b}(n)=
+ \begin{cases}
+ n/2,&n\text{ even},\\
+ (an+b)/2,&n\text{ odd},
+ \end{cases}
+ \qquad a,b\text{ odd}.
+\]
+The arithmetic labels therefore carry essential information.
+For \(a=b=1\), every \(n>1\) strictly decreases and reaches \(1\).
+For \(a=5,b=1\), direct substitution gives the positive cycle
+\[
+ 13\to33\to83\to208\to104\to52\to26\to13,
+\]
+which avoids \(1\). The unlabeled finite graph isomorphism type is the
+same in these two cases, despite this different convergence behavior.
+This rules out a conclusion based solely on the shared unlabeled
+shape or Hamiltonicity, not a conclusion using exact arithmetic
+labels, domains, or quotient information.
+
+\subsection{Finite patterns versus a single infinite integer orbit}
+
+For each \(r\), parity coding is a bijection between residues modulo
+\(2^r\) and binary words of length \(r\). One direct induction proves
+this. If two inputs differ by \(2^r\), then for the first \(r\) iterates
+their difference is a power of \(3\) times \(2^{r-j}\) after \(j\)
+steps. Thus their first \(r\) parities agree, while the parity after
+step \(r\) is opposite. Each residue therefore has exactly one of its
+two lifts realizing either chosen next bit.
+Every finite parity word is consequently realized by infinitely many
+positive integers in one residue class.
+
+This does not imply that an arbitrary infinite parity word is realized
+by a positive integer. For the all-odd word, the required nested
+congruences are
+\[
+ n\equiv-1\pmod{2^r}\qquad\text{for every }r.
+\]
+Their \(2\)-adic solution is \(-1\), and no positive ordinary integer
+can satisfy them all. Passing from a family of increasingly long
+finite trajectories to one positive infinite trajectory requires a
+valid arithmetic argument; ordinary finite-board compactness does not
+provide it.
+
+\subsection{A productive, but incomplete, proof architecture}
+
+A candidate board proof can retain a finite control state and unbounded
+integer data, group actual steps into arithmetically verified blocks,
+and attach a well-founded progress certificate to those blocks.
+The contraction and valuation theorems in Section~\ref{sec:board-certificates}
+give two fully proved mechanisms when their respective hypotheses hold.
+The fixed-modulus Collatz graph satisfies neither mechanism directly.
+In particular, handling one increasing loop does not control arbitrary
+switching among loops, because later steps can replenish the consumed
+divisibility.
+
+No claim that this remaining switching problem is solved is made.
+Nor do the obstruction theorems exclude every finite-rule approach:
+a finite alphabet can encode integers by words of unbounded length,
+and a finite program can maintain an unbounded stack or counter.
+Those models lie outside fixed finite-memory state encodings and
+outside the bounded-checkpoint monotonicity hypotheses.
+
+\section{Outcome and verification scope}
+\label{sec:outcome}
+
+The mathematical outcomes are exact knight encodings, restricted
+impossibility theorems, an infinite family of descent certificates,
+and complete termination criteria for explicitly stated classes of
+arithmetic control graphs. They do not constitute a proof of the
+ordinary Collatz conjecture or a claim that a previously open named
+conjecture has been settled.
+
+The original positive-integer target is maintained throughout.
+The global conclusion would follow from~\eqref{eq:original-descent}
+for every \(N\equiv3\pmod4\), or from another complete progress proof
+covering all actual trajectories. That conclusion is still missing.
+Accordingly the user's full G1--G6 success criterion is not met:
+the original named target and its statement are preserved, but
+unconditional global closure and historical originality have not
+been established. The finite experiments below check exact formulas
+and catch implementation errors; they do not replace the proofs.
+
+The companion verification program uses only Python's standard library
+and exact integer arithmetic. It checks one-step knight displacements,
+short path-code uniqueness, the explicit binary inverse tree, exact
+residue and quotient transitions, the distinction between the modulo
+\(16\), \(32\), and \(64\) families, and arbitrary-length odd-run formulas
+on finite witnesses. The program and its machine-readable report are
+included in the companion archive.
+
+\begin{thebibliography}{9}
+\bibitem{LDW}
+T.~Laarhoven and B.~de Weger,
+\emph{The Collatz conjecture and De Bruijn graphs},
+Indagationes Mathematicae 24 (2013), 971--983.
+\url{https://doi.org/10.1016/j.indag.2013.03.003}.
+Preprint: \url{https://arxiv.org/abs/1209.3495}.
+
+\bibitem{SW}
+T.~St\'erin and D.~Woods,
+\emph{The Collatz process embeds a base conversion algorithm},
+arXiv:2007.06979, version 4, 2022.
+\url{https://arxiv.org/abs/2007.06979}.
+
+\bibitem{YAH}
+E.~Yolcu, S.~Aaronson and M.~J.~H.~Heule,
+\emph{An Automated Approach to the Collatz Conjecture},
+Journal of Automated Reasoning (2023).
+Preprint arXiv:2105.14697, version 3.
+\url{https://arxiv.org/abs/2105.14697}.
+
+\bibitem{BenAmram}
+A.~M.~Ben-Amram,
+\emph{Size-Change Termination, Monotonicity Constraints and Ranking Functions},
+Logical Methods in Computer Science 6(3:2) (2010).
+\url{https://lmcs.episciences.org/1001/pdf}.
+
+\bibitem{Corpus}
+QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus},
+snapshot \texttt{bc8612e676bf82415acc2ba4ec9c03b8de58a707}.
+Manuscript [218], \emph{Discrepancy of De Bruijn Cycles:
+Extremal Tours, Probability, and Greedy Constructions}
+(20 November 2026); manuscript [328],
+\emph{Prescribing the discrepancy of de Bruijn cycles}
+(28 November 2026).
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+These are supplied research manuscripts, not assumed established results.
+\end{thebibliography}
+
+\appendix
+\section{Exact verification program}
+\label{sec:verification-code}
+The following listing is part of this single \LaTeX{} source.
+It can be copied to a Python file and run independently. Its checks are
+finite diagnostics of identities proved in the main text.
+
+
+\begin{lstlisting}[language=Python]
+#!/usr/bin/env python3
+"""Exact implementation checks for the Collatz/knight note.
+
+These finite checks are not an enumeration proof of the Collatz conjecture.
+The general statements follow from the algebraic arguments in the note.
+Standard library only. Run without Python -O or -OO.
+"""
+import hashlib
+import json
+from pathlib import Path
+
+
+def C(n):
+    return n//2 if n%2==0 else 3*n+1
+
+
+def T(n):
+    return n//2 if n%2==0 else (3*n+1)//2
+
+
+def height(n):
+    assert n>0
+    return n.bit_length()-1
+
+
+def v2(n):
+    assert n>0
+    return (n & -n).bit_length()-1
+
+
+def knight_move(n):
+    dy=height(C(n))-height(n)
+    return 3-abs(dy),dy
+
+
+def children(m):
+    assert m>0 and m%2 and m%3
+    exponents=(4,6,8) if m%3==1 else (3,5,7)
+    triples=[((2**a*m-1)//3,a) for a in exponents]
+    assert all(2**a*m%3==1 for a in exponents)
+    assert sum(x%3==0 for x,a in triples)==1
+    result=[(x,a) for x,a in triples if x%3]
+    assert len(result)==2
+    return result
+
+
+def quotient_transition(q,r,M):
+    """T(M*q+r)=M*q_next+r_next, with 0<=r_next<M."""
+    a,b=(1,0) if r%2==0 else (3,1)
+    z=(a*r+b)//2+(M//2)*(q%2)
+    return (a*q)//2+z//M,z%M
+
+
+def iterate(f,n,steps):
+    values=[n]
+    for _ in range(steps):
+        n=f(n);values.append(n)
+    return values
+
+
+def main():
+    if not __debug__:
+        raise RuntimeError('Assertions must be enabled; do not use -O/-OO.')
+    report={'status':'passed',
+        'purpose':'Finite exact implementation checks; not a proof by enumeration.',
+        'arithmetic':'Python arbitrary-precision integers; no floating point.'}
+    allowed={(2,-1),(2,1),(1,2)}
+    moves={str(m):0 for m in sorted(allowed)}
+    for n in range(1,100001):
+        move=knight_move(n)
+        assert move in allowed
+        assert sorted(map(abs,move))==[1,2]
+        assert (move[1]<0)==(n%2==0)
+        assert (height(n)==0)==(n==1)
+        moves[str(move)]+=1
+    cycle=iterate(C,1,9);x=0;positions=[(0,height(1))]
+    for n in cycle[:-1]:
+        dx,dy=knight_move(n);x+=dx
+        positions.append((x,height(C(n))))
+    assert positions[:4]==[(0,0),(1,2),(3,1),(5,0)]
+    assert len(set(positions))==len(positions)
+    assert all(positions[t+3]==(positions[t][0]+5,positions[t][1])
+               for t in range(7))
+    report['one_step_knight']={'inputs':100000,'move_counts':moves,
+        'cycle_positions':positions,'cycle_horizontal_drift':5}
+
+    prefix_rows=[]
+    for h in range(11):
+        codes=set()
+        for N in range(2**h,2**(h+1)):
+            n=N;code=[];A=O=E=0
+            for _ in range(2*h):
+                dx,dy=knight_move(n);code.append((dx,dy))
+                if dy>0:
+                    A=3*A+2**E;O+=1
+                else:E+=1
+                n=C(n)
+            assert E>=h and 2**E*n==3**O*N+A
+            modulus=2**E
+            residue=(-A*pow(3**O,-1,modulus))%modulus
+            low=2**h
+            recovered=residue+((low-residue+modulus-1)//modulus)*modulus
+            assert recovered==N
+            code=tuple(code)
+            assert code not in codes
+            codes.add(code)
+        assert len(codes)==2**h
+        prefix_rows.append({'height':h,'prefix_length':2*h,'unique_codes':len(codes)})
+    report['prefix_uniqueness']={'rows':prefix_rows,'total_starts':2047}
+
+    assert [x for x,a in children(1)]==[5,85]
+    seen={1};level=[1];route_lengths={1:0};level_counts=[1]
+    ordinary_steps=0
+    for depth in range(1,13):
+        next_level=[]
+        for m in level:
+            for child,a in children(m):
+                assert child>m and child%2 and child%3
+                assert v2(3*child+1)==a
+                assert (3*child+1)//2**a==m
+                route=iterate(C,child,a+1)
+                assert route[-1]==m
+                ordinary_steps+=a+1
+                assert child not in seen
+                seen.add(child);next_level.append(child)
+                route_lengths[child]=route_lengths[m]+a+1
+                assert route_lengths[child]<=9*depth
+        assert len(next_level)==2**depth
+        level=next_level;level_counts.append(len(level))
+    assert len(seen)==8191
+    report['inverse_tree']={'depth':12,'vertices':len(seen),'edges':len(seen)-1,
+        'level_counts':level_counts,'root_children':[5,85],
+        'ordinary_edge_steps_checked':ordinary_steps,
+        'maximum_certified_route_length':max(route_lengths.values()),
+        'largest_integer':str(max(seen)),
+        'route_verification':'Each exact edge route plus inductive parent route.'}
+
+    residues=[]
+    for p in range(1,9):
+        M=2**p
+        for n in range(1,10001):
+            q,r=divmod(n,M)
+            q1,r1=quotient_transition(q,r,M)
+            assert (q1,r1)==divmod(T(n),M)
+            assert 0<=r1<M and M*q1+r1==T(n)
+        residues.append({'modulus':M,'checked_inputs':10000})
+    report['residue_quotient']={'moduli':residues,'total_checks':80000}
+
+    q_values=list(range(64))+[2**32-1,2**64+1,2**127+3]
+    closed16=0
+    for q in q_values:
+        n=16*q+12
+        values=iterate(T,n,4)
+        assert values==[16*q+12,8*q+6,4*q+3,6*q+5,9*q+8]
+        assert values[-1]<n and 16*values[-1]==9*n+20
+        assert iterate(C,n,6)[-1]==values[-1]
+        board=tuple(v%4 for v in values)
+        assert board==(0,2,3,(2*q+1)%4,q%4)
+        closes=board==(0,2,3,1,0)
+        assert closes==(q%4==0)
+        closed16+=closes
+        n=64*q+12;values=iterate(T,n,4)
+        assert values==[64*q+12,32*q+6,16*q+3,24*q+5,36*q+8]
+        assert tuple(v%4 for v in values)==(0,2,3,1,0)
+        assert values[-1]<n and n-values[-1]==28*q+4
+        assert n//4==16*q+3 and values[-1]//4==9*q+2
+        assert iterate(C,n,6)[-1]==values[-1]
+    counter=iterate(T,28,4)
+    assert counter==[28,14,7,11,17]
+    assert [n%4 for n in counter]==[0,2,3,3,1]
+    report['affine_families']={'samples_per_family':len(q_values),
+        'family_16q12_descends':True,'family_16q12_closed_samples':closed16,
+        'family_16q12_board_cycle_condition':'q congruent0 modulo4',
+        'family_16q12_non_tour_example':counter,
+        'family_16q12_non_tour_residues':[n%4 for n in counter],
+        'family_64q12_exact_cycle':[0,2,3,1,0],
+        'shortcut_steps':4,'ordinary_steps':6}
+
+    lengths=(1,2,3,4,8,16,32,64,128,256);odd_cases=[]
+    for L in lengths:
+        N=2**L-1;n=N
+        for j in range(L):
+            assert n==3**j*2**(L-j)-1 and n%2
+            first=C(n);second=C(first)
+            assert first>N and second>N
+            assert second==T(n)==3**(j+1)*2**(L-j-1)-1
+            n=second
+        assert n==3**L-1 and n%2==0
+        odd_cases.append({'L':L,'ordinary_prefix_steps':2*L,
+            'initial':str(N),'endpoint':str(n)})
+    report['all_odd_prefixes']={'cases':odd_cases,'maximum_L':256,
+        'L1_note':'The L=1 test uses the unhalted 1->4->2 prefix; starts above1 use L>=2.',
+        'scope':'Only the exact ascending prefixes are checked; no orbit fate is inferred.'}
+
+    offsets=(0,1,2,7,2**32+1);family_starts=set();family_rows=[]
+    excluded_one=family_ordinary_steps=0
+    for k in range(1,65):
+        r=pow(3**k,-1,2**k);residue=2**k*r-1;modulus=4**k
+        assert 1<=r<2**k and (3**k*r)%2**k==1
+        assert 0<residue<modulus
+        tested=0
+        for offset in offsets:
+            N=residue+modulus*offset
+            assert v2(N+1)==k and N not in family_starts
+            family_starts.add(N)
+            values=iterate(C,N,3*k)
+            family_ordinary_steps+=3*k
+            assert all(v>N for v in values[1:2*k+1])
+            assert all(values[2*j]%2 for j in range(k))
+            assert all(values[t]%2==0 for t in range(2*k,3*k))
+            endpoint=values[-1]
+            assert modulus*endpoint==3**k*N+3**k-2**k
+            if N==1:
+                assert k==1 and offset==0 and endpoint==1
+                excluded_one+=1
+                continue
+            assert endpoint<N
+            if k>=3:
+                assert 2*endpoint<N and height(endpoint)<height(N)
+            tested+=1
+        family_rows.append({'k':k,'residue':str(residue),
+            'modulus':str(modulus),'N_above_one_cases':tested})
+    assert excluded_one==1 and len(family_starts)==320
+    report['ascent_descent_families']={'maximum_k':64,
+        'offsets':[str(q) for q in offsets],'N_above_one_cases':319,
+        'excluded_N1_diagnostics':excluded_one,
+        'ordinary_steps_checked':family_ordinary_steps,'classes':family_rows,
+        'density':'1/3, proved by disjoint progressions and a dyadic tail bound in the note.',
+        'scope':'Strict finite descent only; convergence after leaving the class is not asserted.'}
+    source=Path(__file__)
+    report['source_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()
+    destination=source.with_suffix('.json')
+    destination.write_text(json.dumps(report,indent=2)+'\n')
+    print(json.dumps({'status':'passed','report':str(destination),
+        'one_step_inputs':100000,'prefix_starts':2047,'inverse_tree_vertices':8191,
+        'residue_quotient_checks':80000,'largest_all_odd_L':256,
+        'ascent_descent_family_cases':319,'largest_family_k':64}))
+
+
+if __name__=='__main__':main()
+
+\end{lstlisting}
+\end{document}
