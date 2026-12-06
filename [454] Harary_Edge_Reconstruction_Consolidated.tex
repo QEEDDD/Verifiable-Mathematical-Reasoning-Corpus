@@ -1,0 +1,2324 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=25mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array,tabularx,enumitem}
+\usepackage{xcolor,tikz,fancyhdr,listings,xurl}
+\definecolor{ink}{HTML}{173449}
+\definecolor{accent}{HTML}{087E8B}
+\definecolor{soft}{HTML}{F0F5F7}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,
+ pdftitle={Harary Edge Reconstruction: Exact Bounds and Structural Criteria},
+ pdfauthor={Research manuscript prepared for Keio}]{hyperref}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}Harary edge reconstruction: bounds and structure}
+\fancyhead[R]{\small 2 December 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{1.1em}
+\setlength{\emergencystretch}{2em}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{itemsep=3pt,topsep=5pt}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\N}{\mathbb N}
+\newcommand{\normone}[1]{\lVert #1\rVert_1}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert_1}
+\newcommand{\DE}{\mathcal D_E}
+\newcommand{\DV}{\mathcal D_V}
+\newcommand{\dd}{\bar d}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\Stab}{Stab}
+\DeclareMathOperator{\Comp}{Comp}
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,
+ backgroundcolor=\color{soft},frame=single,rulecolor=\color{soft},
+ columns=fullflexible,keepspaces=true,showstringspaces=false,
+ breaklines=true,tabsize=4,keywordstyle=\color{ink}\bfseries,
+ commentstyle=\color{accent},aboveskip=8pt,belowskip=8pt}
+\title{\color{ink}\LARGE\bfseries Harary Edge Reconstruction:\\[3pt]
+Sparse Repairs, Dense Bounds, and Deck Information\\[8pt]
+\large A consolidated proof manuscript}
+\author{Research manuscript prepared for Keio}
+\date{2 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We continue a four-corpus investigation with Harary's original edge
+reconstruction conjecture fixed as the target. The dense, sparse and deck-information arguments are developed together. First, a homogeneous polynomial of degree $N$ annihilated by
+the diagonal derivative satisfies
+$|[x^v]P|\le2^{-N/(t+1)}\|P\|_1$ whenever the distinguished exponent
+vector has maximum entry $t$; no common exponent profile is required.
+Second, highest-weight dominance yields reconstruction criteria from
+the multiplicities of neighborhood-decorated low-degree components and
+from open-twin classes on quotient automorphism orbits. These criteria
+have no density hypothesis; their graph reductions and polynomial proofs
+are included. Third, combining the coefficient bounds with specified
+structural lemmas of the public Cogentic manuscript gives a complete
+scalar propagation from its stated $m\ge1000n$ threshold to $m\ge150n$.
+For a hypothetical counterexample of average degree $d\ge300$, the same
+entropy is forced to exceed $0.308m$ and to be less than $0.221m$.
+Every scalar inequality is proved throughout its infinite parameter
+range. At minimum degree two, a separate forced-repair proof gives
+reconstruction for $m\le37n/27$, including graphs with bridges,
+and reaches $m\le11n/8$ for the center-free subclass. For graphs without a 5-cycle, it
+reaches average degree $D_0+(D_0+1)/(D_0+2)$ at minimum degree $D_0$. Exact
+nonnegative slack identities yield stronger degree-sensitive tests
+at every minimum degree at least two. A degree-marked counting
+criterion and a rank-two anchor criterion show how additional
+card information distinguishes repairs; an explicit infinite family
+shows why spectral cards alone cannot replace isomorphism types. The density argument explicitly cites its external graph-lemma
+dependencies and records the proof-audit scope; it is not presented as a
+new independently compiled Lean development. The unrestricted conjecture
+for all graphs with at least four edges remains unresolved by this work,
+and historical priority for the new formulations is not established.
+\end{abstract}
+
+\tableofcontents
+\section{The unchanged target and the scope of the advance}
+For a finite simple graph $G$, write
+\[
+ \mathcal D_E(G)=\{\!\{[G-e]:e\in E(G)\}\!\},
+ \qquad \mathcal D_V(G)=\{\!\{[G-v]:v\in V(G)\}\!\}.
+\]
+An edge card retains all vertices, including vertices that become
+isolated. The target remains
+\[
+ \boxed{|E(G)|\ge4,\quad\mathcal D_E(G)=\mathcal D_E(H)
+          \quad\Longrightarrow\quad G\cong H.}
+\]
+Harary posed this problem in 1964 \cite{Harary}. No density condition or
+newly defined invariant replaces that statement in this paper.
+
+The public Cogentic manuscript \cite{Cogentic} states a result for
+$m\ge1000n$. Its analytic coefficient estimate is a useful input to
+replace, but a factor improvement in that input cannot simply be applied
+to its final density constant. We instead track the coefficient classes,
+the dyadic sums, the graph-group counting budgets, the sampling step,
+and the final contradiction separately.
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}P{31mm}Y Y@{}}
+\toprule
+Result & Exact conclusion & Proof scope\\
+\midrule
+Mixed-profile coefficient bound & $|c_v|\le2^{-N/(t+1)}\|P\|_1$ for all
+homogeneous $DP=0$ & Full elementary proof included.\\
+Component multiplicities & A violation of the required multiplicity
+staircase forces edge reconstructibility & Full deck-to-polynomial
+reduction and dominance proof included.\\
+Open-twin multiplicities & The staircase condition is necessary on every
+quotient automorphism orbit when twin redundancy is at least two & Full
+quotient-recognition and operator proof included; Bondy's classical
+separation theorem is proved directly.\\
+Density propagation & $m\ge150n$; in particular, minimum degree at least
+$300$ suffices,
+using the identified Cogentic graph lemmas & Full replacement scalar
+proof included; external structural dependencies are listed precisely.\\
+Sparse repairs & $m\le37n/27$ for minimum degree two;
+$m\le11n/8$ if no center occurs & Forced repairs, bridge symmetry, and degree sums.\\
+Card information & Degree-marked local counts, two-edge anchor,
+and an infinite obstruction for weakened spectral decks & Complete
+arguments, with the Laplacian invariant cited.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The source investigation also examined the official OpenAI and Anthropic
+mathematical repositories and the supplied VMRC snapshot
+\cite{OpenAI,Anthropic,VMRC}. This follow-up
+uses the effective mathematical inputs, rather than treating the
+existence of a repository as a correctness assumption. In particular,
+exact rank certificates from a corpus do not imply that the edge-deletion
+matrix has full column rank. A small exact counterexample to that stronger
+linear claim is given below.
+
+The algebraic results from the preceding study are reproduced so their
+role can be checked in this single source. They use classical tensor and
+determinant structures. No priority assertion follows from a targeted
+search failing to locate an identical formula.
+\section{Exact norms and a uniform coefficient theorem}
+For a polynomial $P=\sum_u c_u x^u$ over $\mathbb C$, write
+$\normone P=\sum_u|c_u|$. A polynomial is diagonally translation invariant if
+$P(x_1+z,\ldots,x_M+z)=P(x_1,\ldots,x_M)$ for every $z\in\mathbb C$.
+In characteristic zero this is equivalent to $DP=0$, where
+$D=\sum_{i=1}^M\partial/\partial x_i$. A single exponent profile means that
+every exponent vector in the support is a permutation of a fixed vector $v$.
+
+\begin{theorem}[Single-profile coefficient bound]\label{thm:bound}
+Let $P\ne0$ be a diagonally translation-invariant polynomial supported on one
+exponent profile $v\in\{0,\ldots,t\}^M$, with $t\ge1$ and
+$N=\sum_i v_i>0$. Then
+\[
+       |c_v|\le (t+1)^{-N/t}\normone P.
+\]
+The same statement holds for every coefficient on that profile. For each fixed
+$t$, the exponential base $(t+1)^{1/t}$ in the lower bound for
+$\normone P/|c_v|$ cannot be uniformly increased.
+\end{theorem}
+
+We give all of the ingredients. Let $r=t+1$ and
+$n_j=\#\{i:v_i=j\}$ for $0\le j<r$. We may omit trailing zero levels and use
+the actual maximum exponent; the claimed bound for a larger $t$ then follows
+because $\log(t+1)/t$ decreases for $t>0$.
+
+Identify the monomial coefficient vector with
+\[
+ C=\sum_u c_u\,e_{u_1}\otimes\cdots\otimes e_{u_M}
+       \in(\mathbb C^r)^{\otimes M},
+\]
+where the word tensors are an orthonormal basis. For $0\le a,b<r$, let $E_{ab}$
+be the sum over tensor positions of the map sending $e_b$ to $e_a$ and all
+other basis vectors to zero. These operators obey
+\[
+ [E_{ab},E_{cd}]=\delta_{bc}E_{ad}-\delta_{da}E_{cb},
+ \qquad E_{ab}^*=E_{ba}.
+\]
+Both identities follow by applying the operators to a basis word: terms in
+different tensor positions commute, and the one-position identities are those
+of matrix units.
+
+\begin{lemma}[Raising identities and dominance]\label{lem:raising}
+We have $E_{ab}C=0$ for every $a<b$, and
+$n_0\ge n_1\ge\cdots\ge n_{r-1}$.
+\end{lemma}
+\begin{proof}
+In $DP$, the terms obtained by lowering an exponent $j$ to $j-1$ have profile
+$(n_0,\ldots,n_{r-1})+\mathbf e_{j-1}-\mathbf e_j$. These output profiles are
+distinct for different $j$. Since $DP=0$, each profile component vanishes
+separately. The component for $j$ is exactly $jE_{j-1,j}C$ in the word basis.
+Thus $E_{j-1,j}C=0$. Iterated commutators give $E_{ab}C=0$ for all $a<b$.
+Set $A=E_{j-1,j}$. On $C$, the operator
+$[A,A^*]=E_{j-1,j-1}-E_{jj}$ acts by $n_{j-1}-n_j$. Therefore
+\[
+ (n_{j-1}-n_j)\lVert C\rVert_2^2
+  =\langle[A,A^*]C,C\rangle
+  =\lVert A^*C\rVert_2^2-\lVert AC\rVert_2^2\ge0.
+\]
+Since $C\ne0$, the dominance inequalities follow.
+\end{proof}
+
+For an $r\times r$ matrix $Z=(Z_{ab})_{0\le a,b<r}$ of independent variables,
+define the aggregate matrix polynomial
+\[
+ \mathcal F_v(P;Z)=\sum_u c_u\prod_{i=1}^M Z_{v_i,u_i}.
+\]
+Write $\Delta_s(Z)=\det Z_{\{0,\ldots,s-1\},\{0,\ldots,s-1\}}$ for its
+leading principal minors, and put $n_r=0$.
+
+\begin{lemma}[Exact principal-minor identity]\label{lem:identity}
+For every complex matrix $Z$,
+\[
+ \mathcal F_v(P;Z)
+       =c_v\prod_{s=1}^{r}\Delta_s(Z)^{n_{s-1}-n_s}.
+\]
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:raising} says that the coefficient tensor is fixed by every
+upper unitriangular matrix, acting in every tensor position. Consequently
+$\mathcal F_v(P;ZU)=\mathcal F_v(P;Z)$ for every such $U$. This can also be
+checked directly for $U=I+z e_{ab}$, $a<b$, by differentiating with respect to
+$z$: the derivative is the contraction with $E_{ab}C$, which is zero.
+
+Suppose first that every leading principal minor of $Z$ is nonzero. Gaussian
+elimination gives $Z=L\operatorname{diag}(d_0,\ldots,d_{r-1})U$, where $L$
+and $U$ are lower and upper unitriangular, respectively. The invariance just
+proved removes $U$. In a nonzero term of $\mathcal F_v(P;L\operatorname{diag}d)$,
+lower triangularity forces $u_i\le v_i$ for every $i$. Since
+$\sum_i u_i=\sum_i v_i$, this forces $u=v$. Hence the expression is
+$c_v\prod_jd_j^{n_j}$. Since
+$d_j=\Delta_{j+1}/\Delta_j$ with $\Delta_0=1$, it is the claimed product.
+All exponents in that product are nonnegative by Lemma~\ref{lem:raising}.
+Thus both sides are polynomials agreeing on a nonempty open set, and the
+identity holds for all $Z$.
+\end{proof}
+
+\begin{theorem}[Exact coefficient norm on one profile]\label{thm:exact}
+Let $v$ have multiplicity counts $n_0,\ldots,n_t$ with
+$n_0\ge\cdots\ge n_t>0$, put $n_{t+1}=0$, and define
+\[
+ Q_n(Z)=\prod_{s=1}^{t+1}\Delta_s(Z)^{n_{s-1}-n_s},
+ \qquad K(n)=\normone{Q_n}.
+\]
+Among all diagonally translation-invariant complex polynomials $P$
+supported on the profile of $v$ and normalized by $c_v=1$, the minimum of
+$\normone P$ is exactly $K(n)$. Such a nonzero polynomial exists if and
+only if the multiplicity counts are nonincreasing.
+\end{theorem}
+\begin{proof}
+Aggregation only sums coefficients of $P$, so
+$\normone{\mathcal F_v(P;Z)}\le\normone P$. Lemma~\ref{lem:identity}
+therefore gives the lower bound $K(n)$.
+
+For the reverse inequality, arrange the variables in rows $j=0,\ldots,t$,
+with $n_j$ variables in row $j$, so that their target exponents are $j$.
+Because the row lengths are nonincreasing, these variables form a Ferrers
+array whose columns have heights $s$ repeated $n_{s-1}-n_s$ times.
+In each column of height $s$, multiply the Vandermonde
+$\prod_{0\le a<b<s}(x_b-x_a)$ in its variables; call the product $B$.
+Every monomial has the desired profile, $B$ is translation invariant,
+and its target coefficient is one. Let $H=\prod_{j=0}^t S_{n_j}$ permute
+the variables within each row, and set $P=|H|^{-1}\sum_{h\in H}hB$.
+The target coefficient is still one, and aggregation gives
+$\mathcal F_v(P;Z)=Q_n(Z)$.
+
+Two exponent words are combined into the same aggregate monomial exactly
+when, in each fixed target row, they have the same number of occurrences
+of every exponent. This is exactly the condition for belonging to one
+$H$-orbit. Since $P$ is $H$-invariant, its coefficients are constant on
+each such fiber. Therefore aggregation causes no cancellation and
+$\normone P=\normone{Q_n}=K(n)$. This constructs a minimizer and proves
+existence. Necessity of the dominance condition is Lemma~\ref{lem:raising}.
+\end{proof}
+
+\begin{lemma}[A nested Vandermonde bound]\label{lem:flag}
+The $r$th roots of unity can be ordered $z_0,\ldots,z_{r-1}$ so that
+\[
+ \left|\prod_{0\le i<j<s}(z_j-z_i)\right|
+      \ge r^{s(s-1)/(2(r-1))}\qquad(1\le s\le r).
+\]
+\end{lemma}
+\begin{proof}
+On the complete graph of the $r$ roots, assign edge weight
+$w_{ij}=\log|z_i-z_j|$. For a subset $S$ write $W(S)$ for its total edge
+weight. If $|S|=q\ge3$, some vertex has weighted degree at most $2W(S)/q$.
+Deleting that vertex gives a $(q-1)$-element subset $S'$ with
+\[
+ W(S')\ge\frac{q-2}{q}W(S),\qquad
+ \frac{W(S')}{\binom{q-1}{2}}\ge\frac{W(S)}{\binom q2}.
+\]
+This argument does not require the individual weights to be nonnegative.
+The full Fourier Vandermonde matrix has orthogonal rows of squared norm $r$,
+so its determinant has modulus $r^{r/2}$. Thus the initial total edge weight
+is $\tfrac r2\log r$. Repeated deletion constructs nested subsets of every
+size whose average edge weight is at least $(\log r)/(r-1)$. Ordering the
+roots in reverse deletion order gives the result, including the trivial
+case $s=1$.
+\end{proof}
+
+\begin{proof}[Proof of the inequality in Theorem~\ref{thm:bound}]
+Use the ordering in Lemma~\ref{lem:flag} and set $Z_{ab}=z_b^a$.
+All entries have modulus one. Hence
+$|\mathcal F_v(P;Z)|\le\normone P$. By Lemma~\ref{lem:identity},
+\[
+ \normone P\ge |c_v|\prod_{s=1}^r
+       r^{(n_{s-1}-n_s)s(s-1)/(2(r-1))}
+       =|c_v|r^{N/(r-1)},
+\]
+because telescoping gives
+$\sum_{s=1}^r(n_{s-1}-n_s)s(s-1)/2=\sum_{j=0}^{r-1}j n_j=N$.
+\end{proof}
+
+\subsection{Optimality of the exponential rate}\label{sec:optimality}
+Fix $r\ge2$. For $k\ge1$ use variables $x_{j,\ell}$ with
+$0\le j<r$, $1\le\ell\le k$, and target exponents $v_{j,\ell}=j$.
+Set
+\[
+ B_k=\prod_{\ell=1}^k\prod_{0\le a<b<r}
+        (x_{b,\ell}-x_{a,\ell}).
+\]
+The target coefficient of $B_k$ is one. Let $P_k$ be the average of $B_k$
+over the group $H=(S_k)^r$ permuting variables separately within each fixed
+$j$-row. Then $P_k$ is translation invariant, has the required profile, and
+$c_v(P_k)=1$.
+
+The aggregate polynomial is
+$\mathcal F_v(P_k;Z)=(\det Z)^k$. Indeed this is immediate for $B_k$, and
+the row permutations do not change the aggregate. Since $P_k$ is constant
+on each row-permutation orbit of exponent words, all coefficients combined
+into one aggregate coefficient are equal. Thus no cancellation occurs
+within that aggregation, and
+\[
+ \normone{P_k}=\normone{(\det Z)^k}.
+\]
+There are at most $(k+1)^{r^2}$ monomials in $(\det Z)^k$. Parseval on the
+torus and Hadamard's determinant inequality give
+\[
+ \normone{(\det Z)^k}
+ \le (k+1)^{r^2/2}\left(\sum_\alpha|[Z^\alpha](\det Z)^k|^2\right)^{1/2}
+ \le (k+1)^{r^2/2}r^{rk/2}.
+\]
+On the other hand Theorem~\ref{thm:bound}, or evaluation at the Fourier
+matrix, gives the lower bound $r^{rk/2}$. With
+$N_k=kr(r-1)/2$, it follows that
+\[
+ \lim_{k\to\infty}\normone{P_k}^{1/N_k}=r^{1/(r-1)}.
+\]
+This proves the sharpness of the uniform exponential rate. The uniform
+exponential bound need not be attained for a given finite profile;
+Theorem~\ref{thm:exact} gives its exact optimum.
+
+
+
+\begin{remark}[Zero coordinates]
+The count $n_0$ includes every zero exponent in the chosen finite
+variable universe. Adding unused variables only multiplies $Q_n$
+by a power of $\Delta_1(Z)=Z_{00}$, so it leaves $K(n)$ unchanged.
+For an empty or entirely zero profile we use $K(n)=1$.
+\end{remark}
+\subsection{Localization with its hypotheses proved}
+
+The preceding theorem is stronger than the generic estimate in
+Cogentic's Theorem 4.2 on the single-profile class. To make the
+application explicit, we prove the localization step used there
+\cite[Lemma 4.3]{Cogentic}.
+
+\begin{lemma}[Profile-preserving band localization]\label{lem:band}
+Let \(R=\sum_u c_u y^u\) be translation invariant and supported on
+permutations of \(v\), and assume \(c_v\ne0\). Fix integers
+\(0\le t_0<t_1\). Partition the indices into
+\[
+ I_{\rm lo}=\{i:v_i<t_0\},\quad
+ I_{\rm mid}=\{i:t_0\le v_i\le t_1\},\quad
+ I_{\rm hi}=\{i:v_i>t_1\}.
+\]
+There is a translation-invariant polynomial \(F\) in the middle
+variables with target exponent \(v_i-t_0\), the same target
+coefficient \(c_v\), only permutations of that target profile in its
+support, and \(\|F\|_1\le\|R\|_1\).
+\end{lemma}
+\begin{proof}
+Set \(w_i=v_i\) on \(I_{\rm lo}\) and \(w_i=t_0\) elsewhere, and put
+\[
+ H_w=\prod_i\frac1{w_i!}\partial_{y_i}^{w_i},\qquad
+ C_0=\prod_{i\notin I_{\rm lo}}\binom{v_i}{t_0},\qquad
+ \gamma=(v_i-t_0)_{i\in I_{\rm hi}}.
+\]
+Define
+\[
+ F=\frac1{C_0}[y_{I_{\rm hi}}^\gamma]\,H_wR.
+\]
+For a surviving monomial, \(u_i\ge w_i\). Every exponent below \(t_0\)
+must therefore occur in \(I_{\rm lo}\). There are exactly as many such
+exponents as low coordinates, so their multiset there is fixed.
+The inequalities \(u_i\ge v_i\) on the low coordinates then force
+equality at each coordinate. Hence \(H_wR\) is independent of them.
+On the other coordinates the product of Hasse binomial weights is
+constant and equal to \(C_0\), because their exponent multiset is fixed.
+
+The high-coordinate extraction forces \(u_i=v_i\) on \(I_{\rm hi}\).
+The remaining exponents are exactly a permutation of the middle
+profile. Each retained coefficient is consequently the original
+coefficient \(c_u\), with no combining of distinct words. This proves
+the coefficient and norm assertions.
+
+Finally \(H_w\) commutes with the sum of first derivatives. The highest
+possible total degree in the high variables of \(H_wR\) is
+\(\sum_{i\in I_{\rm hi}}(v_i-t_0)=|\gamma|\), because the target high
+coordinates contain the largest \(|I_{\rm hi}|\) exponents.
+Thus extracting \(y^\gamma_{I_{\rm hi}}\) from a derivative in a high
+variable gives zero. Extracting from
+\((D_{\rm mid}+D_{\rm hi})H_wR=0\) leaves \(D_{\rm mid}F=0\), as required.
+\end{proof}
+
+\begin{corollary}[The improved band estimate]\label{cor:band}
+With the notation above, put
+\[
+ t=t_1-t_0,\qquad N_{\rm mid}=\sum_{i\in I_{\rm mid}}(v_i-t_0).
+\]
+Then
+\begin{equation}\label{eq:band-bound}
+ N_{\rm mid}\le
+ \frac{t}{\log_2(t+1)}
+ \log_2\left(\frac{\|R\|_1}{|c_v|}\right).
+\end{equation}
+For an empty or all-zero exponent profile, use the convention \(K=1\).
+More precisely, if \(n'_j\) are the occupancy counts in the shifted
+middle profile, then
+\[
+ K(n')\le\frac{\|R\|_1}{|c_v|}.
+\]
+\end{corollary}
+\begin{proof}
+Apply Theorems~\ref{thm:bound} and \ref{thm:exact} to \(F\).
+The degree-zero case is immediate, since its coefficient norm is the
+modulus of its sole coefficient.
+\end{proof}
+
+% Independent proof audit, 2 December 2026.
+% This fragment is self-contained after standard amsmath/amsthm declarations.
+% No historical-priority assertion is made.
+\section{A uniform coefficient estimate without a profile hypothesis}\label{sec:mixed}
+
+\begin{theorem}[Coefficient bound with arbitrary support]\label{thm:mixed}
+Let $P=\sum_{|u|=N}c_u x^u\in\mathbb C[x_1,\ldots,x_M]$ be homogeneous
+of degree $N\ge1$, and suppose
+\[
+ D P=0,\qquad D=\sum_{i=1}^M\partial_{x_i}.
+\]
+For a target multi-index $v\in\mathbb Z_{\ge0}^M$ with $|v|=N$, put
+$t=\max_i v_i\ge1$ and $\|P\|_1=\sum_u|c_u|$.
+Then
+\begin{equation}\label{eq:uniform-coeff-audited}
+ \boxed{\displaystyle |c_v|\le 2^{-N/(t+1)}\|P\|_1.}
+\end{equation}
+The support may contain arbitrary exponent profiles.
+\end{theorem}
+The next three subsections prove the theorem.
+
+\subsection{Coefficient duality}
+For a multi-index $a$, write
+$u^{\underline a}=\prod_i u_i(u_i-1)\cdots(u_i-a_i+1)$, with an empty
+product equal to one. If $|a|<N$, then $\partial^aP$ is homogeneous of
+positive degree and is annihilated by $D$. Hence it is unchanged by a
+simultaneous translation of all coordinates, so
+\[
+ \sum_u c_u u^{\underline a}
+   =(\partial^aP)(1,\ldots,1)
+   =(\partial^aP)(0,\ldots,0)=0.
+\]
+The products of falling factorials form a basis of polynomials in $u$;
+therefore $\sum_uc_u R(u)=0$ for every polynomial $R$ of total degree
+less than $N$.
+
+Choose any monic univariate polynomials $q_d$ of degree $d$, including
+$q_0=1$. The difference
+\[
+ \prod_iq_{v_i}(u_i)-u^{\underline v}
+\]
+has total degree less than $N$. Since $|u|=|v|$, the product
+$u^{\underline v}$ vanishes unless $u=v$. Consequently
+\begin{equation}\label{eq:monic-duality-audited}
+ c_v\prod_i v_i!=\sum_u c_u\prod_iq_{v_i}(u_i).
+\end{equation}
+
+\subsection{A one-variable estimate}
+Set
+\[
+ \alpha=2^{-1/(t+1)},\qquad \delta=1-\alpha,
+ \qquad r=\frac\alpha\delta,
+ \qquad Q_d(k)=\sum_{j=0}^d\binom{k}{j}(-\delta)^{d-j}.
+\]
+As a polynomial in $k$, $q_d(k)=d!Q_d(k)$ is monic of degree $d$.
+We claim that, for all integers $0\le d\le t$ and $k\ge0$,
+\begin{equation}\label{eq:Q-audited}
+ |Q_d(k)|r^{d-k}\le\alpha^d.
+\end{equation}
+
+If $0\le k\le d$, the binomial theorem gives
+\[
+ Q_d(k)=(-\delta)^{d-k}(1-\delta)^k
+        =(-\delta)^{d-k}\alpha^k,
+\]
+so equality holds in \eqref{eq:Q-audited}.
+At $k=d+1$ the same theorem, with its last term separated, gives
+\[
+ Q_d(d+1)=\frac{1-\alpha^{d+1}}\delta,
+ \qquad Q_d(d+1)r^{-1}=\frac{1-\alpha^{d+1}}\alpha\le\alpha^d.
+\]
+The inequality is equivalent to $2\alpha^{d+1}\ge1$, which follows
+from $d\le t$ and $\alpha^{t+1}=1/2$.
+
+For $k\ge d+1$ there is a positive expansion
+\begin{equation}\label{eq:positive-Q-audited}
+ Q_d(k)=[z^d]\frac{(1+z)^k}{1+\delta z}
+       =\sum_{j=0}^d\alpha^j\binom{k-1-j}{d-j}.
+\end{equation}
+Indeed, expand
+\[
+ \frac{(1+z)^k}{1+\delta z}
+ =\frac{(1+z)^{k-1}}{1-\alpha z/(1+z)}
+ =\sum_{j\ge0}\alpha^j z^j(1+z)^{k-1-j}
+\]
+as a formal power series and extract $z^d$.
+For each term of \eqref{eq:positive-Q-audited}, its ratio upon replacing
+$k$ by $k+1$ is
+\[
+ \frac{\binom{k-j}{d-j}}{\binom{k-1-j}{d-j}}
+ =\frac{k-j}{k-d}\le\frac{k}{k-d}\le d+1.
+\]
+All denominators and summands are positive in the indicated range.
+Thus $Q_d(k+1)\le(d+1)Q_d(k)$.
+The binomial theorem gives
+\[
+ \left(1+\frac1{t+1}\right)^{t+1}\ge2,
+\]
+which is equivalent to $r\ge t+1$. Therefore
+\[
+ Q_d(k+1)r^{d-k-1}\le Q_d(k)r^{d-k}
+\]
+for $k\ge d+1$. Together with the value at $d+1$, this proves
+\eqref{eq:Q-audited} for every $k\ge0$ and every $0\le d\le t$,
+including $d=0$. No separate low-$t$ argument is needed.
+
+\subsection{Completion of the proof}
+Use $q_d=d!Q_d$ in \eqref{eq:monic-duality-audited} and divide by
+$\prod_i v_i!$. For every $u$ of degree $N$, equation
+\eqref{eq:Q-audited} gives
+\[
+ \prod_i|Q_{v_i}(u_i)|
+ =\prod_i\bigl(|Q_{v_i}(u_i)|r^{v_i-u_i}\bigr)
+ \le\prod_i\alpha^{v_i}=\alpha^N,
+\]
+because $\sum_i(v_i-u_i)=0$. Consequently
+\[
+ |c_v|=\left|\sum_u c_u\prod_iQ_{v_i}(u_i)\right|
+       \le\alpha^N\sum_u|c_u|,
+\]
+which is \eqref{eq:uniform-coeff-audited}.
+
+\paragraph{Scope.}
+For $t=1$ this gives $2^{-N/2}$, and for $t=2$ it gives $2^{-N/3}$.
+This provides an additional bound without a profile hypothesis.
+In particular, the $t=2$ estimate is stronger than the cited Cogentic
+bound $3^{-N/400}$. It is not uniformly stronger than
+$(t+1)^{-N/(200t)}$ for arbitrarily large $t$, because that older bound
+has a logarithmic factor in its exponent. Both bounds may be retained.
+This is an independently checked proof of the inequality, not a claim
+that its statement or method has never appeared previously. A graph
+reconstruction consequence still requires the actual graph-to-polynomial
+reduction and its remaining quantitative estimates.
+
+\subsection{A defect-sensitive squarefree estimate}\label{sec:defect-new}
+The exponent of the general squarefree estimate cannot be improved
+uniformly by changing the numerical constants alone. It can be
+improved when the coefficients with unsuitable supports carry
+substantial mass. Here is an explicit test of that mass, independent
+of all graph-structural inputs.
+
+\begin{proposition}\label{prop:defect-new}
+Let \(P=\sum_u c_u x^u\) be homogeneous of degree \(N\ge1\) and
+satisfy \(DP=0\). Fix a squarefree \(v\) with support \(S\) and
+\(|S|=N\), and set \(q=4\sqrt2-5\). Define
+\[
+ \beta(u)=|\{i\in S:u_i\ge3\}|+|\{i\notin S:u_i>0\}|.
+\]
+Then
+\begin{equation}\label{eq:defect-new}
+ |c_v|\le2^{-N/2}\sum_u |c_u|q^{\beta(u)}.
+\end{equation}
+If all nonzero terms other than \(c_vx^v\) have \(\beta(u)\ge B_0\),
+then
+\[
+ \frac{|c_v|}{\normone P}\le
+ \frac{2^{-N/2}q^{B_0}}{1-2^{-N/2}+2^{-N/2}q^{B_0}} .
+\]
+The unrestricted bound is sharp for every even \(N\).
+\end{proposition}
+\begin{proof}
+Use the coefficient identity from the proof of
+Theorem~\ref{thm:mixed}, with \(t=1\), \(\alpha=1/\sqrt2\),
+\(\delta=1-\alpha\), and \(r=\alpha/\delta=1+\sqrt2\).
+For \(i\in S\) the normalized absolute weight is
+\(f(k)=\alpha^{-1}|k-\delta|r^{1-k}\). Its values at \(0,1,2\)
+are all 1. At \(3\) it equals \(4\sqrt2-5\), and from \(k=3\)
+onward the ratio \((k+1-\delta)/(r(k-\delta))\) is less than 1.
+For \(i\notin S\) the absolute weight is \(r^{-k}\), bounded by
+\(r^{-1}=\sqrt2-1<q\) for \(k>0\). Products of the factors \(r^{v_i-u_i}\)
+cancel because the degrees coincide. The triangle inequality now gives
+\eqref{eq:defect-new}; separating the \(u=v\) term proves the ratio.
+For \(N=2j\), the polynomial
+\(\prod_{\ell=1}^j(x_{2\ell-1}-x_{2\ell})^2\)
+is diagonally translation invariant, with squarefree coefficient
+\((-2)^j\) and coefficient norm \(4^j\).
+\end{proof}
+
+No bound on the defect mass of polynomials arising from a putative
+Harary counterexample is proved here. Thus this sharpness calculation
+identifies a specific additional input for improving the dense
+argument but does not lower the \(150n\) threshold.
+
+
+\section{Elementary reconstruction facts}
+The graph-polynomial mechanisms below adapt
+\cite[Lemmas 6.1, 6.2, 7.1]{Cogentic}; their full local reductions are
+proved here without a density assumption. The algebraic inputs are
+Lemma~\ref{lem:raising} and Theorem~\ref{thm:exact}.
+Graphs with equal edge decks will be called edge hypomorphic.
+
+
+\begin{lemma}[Degree sequence]\label{lem:degrees}
+The edge deck of a simple graph with $m\ge4$ edges determines its degree sequence, including its number of isolated vertices.
+\end{lemma}
+\begin{proof}
+First, $K_{1,m}$ with any fixed number of isolated vertices is recognizable. Its cards are all $K_{1,m-1}$ with isolated vertices. Conversely, suppose all cards of $H$ have this form. Fix an edge $e$ and let $x$ be the center of $H-e$. If $e$ is incident with $x$, then $H$ is the required star. Otherwise, delete one of the $m-1$ spokes at $x$. The resulting card retains at least $m-2\ge2$ spokes at $x$, forcing the center of any star card to be $x$, but it also retains the nonincident edge $e$. This is impossible.
+
+Any graph with a degree-$m$ vertex is such a star with isolated vertices. After handling that case, let $n_d$ be the number of degree-$d$ vertices; then $n_m=0$. The deck determines $T_d$, the sum of the numbers of degree-$d$ vertices over all cards, and
+\[
+ T_d=(m-d)n_d+(d+1)n_{d+1}.
+\]
+Starting at $d=m-1$ and descending to $0$ recovers each $n_d$, since $m-d>0$.
+\end{proof}
+
+\begin{lemma}[Disconnected nontrivial part]\label{lem:disconnected}
+A simple graph with at least four edges and at least two connected components containing edges is edge reconstructible.
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:degrees}, remove the known number of original isolated vertices from every card; this gives the edge deck of the graph with its original isolates removed. Thus assume $G$ has no isolated vertices, and suppose $H$ has its edge deck. Then $H$ also has none.
+
+The graph $H$ cannot be connected and contain a cycle: deleting a cycle edge would give a connected card, whereas every spanning edge-deleted card of $G$ is disconnected. Nor can $H$ be a tree. In that case $m=|V(G)|-1$, and since $G$ has at least two components and no isolated vertices, $G$ contains a cycle. Deleting an edge in another component leaves a cyclic card, while every card of $H$ is a forest. Hence $H$ also has at least two nontrivial components.
+
+All component types are now recovered in decreasing order of their number of edges. The greatest number of edges $q$ in a component is visible among the cards: deleting an edge outside a greatest component preserves it. For any connected graph $C$ with $q_C\ge1$ edges, let $n_C$ be its number of components in $G$, and let $S_C$ be the sum of its component counts over all cards. Then
+\[
+ S_C=(m-q_C)n_C+
+ \sum_{D:\,|E(D)|>q_C}n_D\sum_{e\in E(D)}c_C(D-e),
+\]
+where $c_C(F)$ counts components of $F$ isomorphic to $C$. The larger-component terms have already been determined, and $m-q_C>0$. Thus all $n_C$ are determined. Together with the original isolate count, they determine $G$.
+\end{proof}
+
+\begin{lemma}[Recovering the vertex deck without isolated vertices]\label{lem:vertexdeck}
+If a simple graph with at least four edges has no isolated vertices, then its edge deck determines its vertex deck.
+\end{lemma}
+\begin{proof}
+For each graph $F$ on $n-1$ vertices, let $a_F$ be its multiplicity in the unknown vertex deck, and let $B_F$ be its multiplicity among all vertex-deleted subcards of all edge cards. The latter is known. If $k=|E(F)|$, then
+\[
+ B_F=(m-k)a_F+
+ \sum_{J:\,|E(J)|=k+1}a_J\,d_{J,F},
+ \qquad d_{J,F}=|\{e\in E(J):J-e\cong F\}|.
+\]
+Indeed, deleting a vertex $v$ and an edge incident with $v$ gives $G-v$ in $d_G(v)=m-|E(G-v)|$ ways. A nonincident edge instead deletes one edge from $G-v$. Since $G$ has no isolates, every vertex card has at most $m-1$ edges. Descending from $k=m-1$ to $0$ solves the displayed triangular system, because $m-k>0$. This is an elementary version of the classical edge-to-vertex-deck recovery mechanism.
+\end{proof}
+
+\section{Forced repairs at low density}\label{sec:sparse-new}
+
+In this section let \(D_0\ge2\) be the minimum degree, \(m\ge4\), and
+\(n_d=|\{v:d_G(v)=d\}|\). We use Hoffman's necessary condition, as stated
+in \cite[Lemma 1]{Zhao}: in a non-edge-reconstructible graph, a vertex
+of degree \(d\) has at most \(d-D_0\) neighbors of degree \(D_0\).
+In particular the minimum-degree vertices are independent. A vertex
+of degree \(D_0\) is called low; all other vertices are high. A high
+vertex is \emph{tight} if it attains Hoffman's cap. A \emph{satellite}
+in the counts below is a tight vertex of degree \(D_0+1\); it has one
+low neighbor. A \emph{center} is a nontight vertex of degree \(D_0+1\)
+whose \(D_0+1\) neighbors are all satellites. A satellite is
+\emph{marked} if it has at least two nontight high neighbors.
+
+Suppose for contradiction that \(G\) has a nonisomorphic mate.
+Both graphs satisfy Hoffman's cap and have the same degree sequence
+by Lemma~\ref{lem:degrees}. We may assume connectedness by
+Lemma~\ref{lem:disconnected}.
+
+\begin{lemma}[Forced repair of a satellite]\label{lem:forced-sat}
+Every satellite has a nontight high neighbor. Every center has
+a marked satellite.
+\end{lemma}
+\begin{proof}
+Let \(a\) be a satellite with low neighbor \(x\). In the card \(G-ax\),
+\(x\) is the only vertex of degree \(D_0-1\). To restore the known degree
+sequence, a nonisomorphic mate must add \(xw\), with \(w\ne a\) a
+vertex that was low in \(G\). Indeed the other endpoint must have
+degree \(D_0\) in the card, as can also be seen by comparing the numbers
+of vertices of degree \(D_0\) before and after the addition. Any tight
+high neighbor of \(a\) becomes adjacent to the new low vertex \(a\);
+it must therefore have \(w\) as neighbor to compensate for this gain.
+If all \(D_0\) high neighbors of \(a\) were tight, the card neighborhoods
+of \(a\) and \(w\) would be identical. Transposing them would give an
+isomorphic repair. This proves the first statement and applies to all
+hypomorphic mates as well.
+
+Now let \(z\) be a center and suppose no satellite of \(z\) is marked.
+Write \(S=N_G(z)\). For each \(a\in S\), let \(A_a\) be the \(D_0-1\)
+tight high neighbors of \(a\) other than \(z\).
+Delete \(ax\) as before. On repairing at \(w\), \(z\) becomes tight:
+it gains \(a\) as low neighbor and cannot lose \(w\), since it had no
+low neighbor. The new tight vertex \(z\) must have a nontight high
+neighbor \(b\in S\setminus\{a\}\). Only a satellite adjacent to \(w\)
+and not in \(A_a\) can change to nontight. Thus
+\(N_G(w)=A_a\cup\{b\}\), and every satellite of \(z\) except \(a,b\)
+remains tight. Each of those now needs \(b\) as a nontight neighbor:
+its only original nontight high neighbor was \(z\), and \(w\), newly
+high, is tight because its low neighbor is \(x\).
+Hence \(b\) is nonadjacent to \(a\) and adjacent to all other vertices
+of \(S\setminus\{a,b\}\). The complement of \(G[S]\) thus gives every
+vertex a neighbor of degree one, so it is 1-regular (the neighbor
+of a degree-one vertex must itself have degree one). For each \(a\),
+\(A_a\) now contains all the other satellites except \(b\), and all
+of \(S\setminus\{a\}\) share \(w\) as low neighbor. For \(D_0\ge2\)
+these sets intersect pairwise, and each satellite has just one low
+neighbor. All \(D_0+1\) satellites would share a degree-\(D_0\)
+neighbor, an impossibility.
+\end{proof}
+
+Let \(s,u\) count the tight and nontight degree-\((D_0+1)\) vertices,
+\(U\) the centers, \(t=n_{D_0}\), and \(L\) the edges from low vertices
+to vertices of degree at least \(D_0+2\). For each satellite count
+its incident nontight high neighbors beyond its first; let \(b\) be
+the sum of these excesses. Let \(h\) count tight vertices of degree
+at least \(D_0+2\). Define \(Q=\sum_{d\ge D_0+2}(d-D_0)n_d-L\).
+The receiving capacity for edges from satellites to nontight high
+vertices is
+\[
+ D_0 u + U + \sum_{d\ge D_0+2}d n_d - L-D_0h.
+\]
+Indeed a noncenter of degree \(D_0+1\) receives at most \(D_0\) such
+edges, and a tight vertex of degree \(d\ge D_0+2\) has exactly \(D_0\)
+non-low neighbors and receives no such edges. Write \(R\ge0\) for
+the capacity minus the actual count \(s+b\). The low degree sum
+gives \(D_0t=s+L\), and \(Q\ge0\) by Hoffman's cap. Lemma~\ref{lem:forced-sat}
+also gives \(b\ge U/2\): a marked satellite with \(k\ge2\) nontight
+neighbors can account for at most \(k\le2(k-1)\) centers.
+
+\begin{theorem}[Degree-sensitive reconstruction test]\label{thm:sparse-general}
+Put \(A=2D_0^2+5D_0+1\) and \(B=D_0(2D_0+3)\).
+Every counterexample satisfies
+\begin{equation}\label{eq:general-slack}
+\begin{split}
+ A(2m-D_0n)-Bn
+  &=\sum_{d\ge D_0+2}\bigl[B(d-D_0-1)-2d\bigr]n_d\\
+  &\quad+2D_0h+(2D_0+1)Q+(u-U)+2(b-U/2)+2R .
+\end{split}
+\end{equation}
+All terms on the right are nonnegative. In particular \(G\) is
+reconstructible if \(2m/n\le D_0+B/A\), or if it violates the inequality
+formed by retaining any nonnegative terms on the right.
+\end{theorem}
+\begin{proof}
+By the degree sum, the left side equals
+\[
+ -B t+(A-B)(s+u)+\sum_{d\ge D_0+2}[A(d-D_0)-B]n_d.
+\]
+Use \(D_0t=s+L\), \(A-B=2D_0+1\), and
+\(s+b=D_0u+U+\sum dn_d-L-D_0h-R\). Then replace
+\(L\) by \(\sum (d-D_0)n_d-Q\), giving \eqref{eq:general-slack}.
+Each summand coefficient is positive for \(d\ge D_0+2\), since
+\(B-2(D_0+2)>0\) and the slope is \(B-2>0\). If none of those
+degrees occurs, the graph is regular or bidegreed and reconstructible
+by \cite{Myrvold} (the regular case also follows immediately from
+the two degree deficits in a card).
+\end{proof}
+
+\subsection{The nine-vertex obstruction at minimum degree two}
+
+For \(D_0=2\), a marked satellite has exactly two nontight high
+neighbors and contributes one to \(b\).
+
+\begin{lemma}[A shared mark cannot be the only mark twice]\label{lem:double-mark}
+A marked satellite cannot be the sole marked satellite of two centers.
+\end{lemma}
+\begin{proof}
+Suppose \(y\) is the sole marked satellite of centers \(z,z'\).
+Denote their other satellites by \(a,b_1\) and \(c,d\), respectively,
+all distinct: another shared satellite would be marked. For
+\(p\in\{a,b_1,c,d\}\), denote its low neighbor by \(x_p\) and its tight
+high neighbor by \(A_p\).
+
+Delete \(a x_a\). In a nonisomorphic repair at \(w\), \(w\) must
+neighbor \(A_a\), which stays tight. Now \(z\) is tight and must have
+a nontight high neighbor among \(y,b_1\). If \(y\) became nontight,
+the neighbors of \(w\) would be \(y,A_a\), and \(b_1\) would still be
+tight, even if \(b_1=A_a\). Both high neighbors of \(b_1\) would now be
+tight: \(z\) has just become tight, and its original tight neighbor
+cannot become nontight unless it loses \(w\) without gaining \(a\).
+The only such high vertex is \(y\), which is not a neighbor of
+\(b_1\): its high neighbors are \(z,z'\). This contradicts
+Lemma~\ref{lem:forced-sat}. Thus \(b_1\) must become nontight and
+\(N_G(x_{b_1})=\{b_1,A_a\}\). Deleting the corresponding edges at
+each of the other three unmarked satellites similarly yields
+\[
+ N_G(x_a)=\{a,A_{b_1}\},\qquad
+ N_G(x_c)=\{c,A_d\},\qquad N_G(x_d)=\{d,A_c\}.
+\]
+
+Next delete the low edge \(yx_y\). Both \(z,z'\) become tight, and
+each needs a newly nontight high neighbor. Thus the repair site \(w\)
+has one neighbor from each pair of unmarked satellites; say \(a,c\).
+So \(w=x_a=x_c\), \(A_{b_1}=c\), \(A_d=a\), and the resulting
+high-high edges \(b_1c,da\) force \(A_c=b_1\), \(A_a=d\).
+Consequently \(x_{b_1}=x_d\), with neighbors \(b_1,d\).
+The six vertices in the cyclic order \(z,a,d,z',c,b_1\) form a cycle,
+and the three antipodal pairs are joined by two-edge paths through
+\(y,x_a,x_{b_1}\). All degrees of this nine-vertex block are exhausted
+except for \(yx_y\). In particular \(yx_y\) is a bridge; after its
+deletion the block is a whole component. Every mate must be
+connected, since the original deck has a connected card. To reconnect
+the two components and restore the degrees, \(x_y\) must be joined
+to one of the three degree-two vertices of the block. A one-step
+rotation of the cycle permutes these three transitively and fixes the
+rest of the card. All three repairs are isomorphic, a contradiction.
+\end{proof}
+
+A center with \(k\) marked satellites sends a weight \(1/k\) to each.
+Each marked satellite receives at most two charges and cannot get
+two charges equal to 1, by Lemma~\ref{lem:double-mark}. Thus \(b\ge2U/3\).
+
+\begin{theorem}[Minimum degree two: improved bound with explicit slack]\label{thm:37}
+Every simple graph of minimum degree two with \(m\ge4\) and
+\(m\le37n/27\) is edge reconstructible. More precisely, a counterexample
+satisfies
+\begin{equation}\label{eq:slack37}
+\begin{split}
+ 27m-37n
+    &=\sum_{d\ge4}(17d/2-30)n_d+
+       3h+\tfrac72 Q+\tfrac12(u-U)+\tfrac32(b-2U/3)+\tfrac32 R .
+\end{split}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Expand \(27m-37n=-10t+\tfrac72(s+u)+
+\sum_{d\ge4}(\tfrac{27}2d-37)n_d\). Substitute \(2t=s+L\),
+the receiving-capacity identity, and \(L=\sum_{d\ge4}(d-2)n_d-Q\).
+This gives \eqref{eq:slack37}. All slack terms are nonnegative,
+and all coefficients of \(n_d\) for \(d\ge4\) are strictly positive.
+If \(n_d=0\) for all \(d\ge4\), use the regular or bidegreed case.
+\end{proof}
+
+\begin{corollary}[The center-free class reaches \(11n/8\)]\label{cor:11}
+Suppose \(G\) has minimum degree two, at least four edges, and no
+degree-three vertex with three tight degree-three neighbors.
+Then \(G\) is edge reconstructible whenever \(8m\le11n\).
+The sufficient region extends further: a counterexample in this
+class has
+\[
+ 8m-11n=\sum_{d\ge4}(5d/2-9)n_d+h+Q+(b+R)/2 .
+\]
+\end{corollary}
+\begin{proof}
+The stated restriction implies \(U=0\). Start from
+\(8m-11n=-3t+s+u+\sum_{d\ge4}(4d-11)n_d\),
+and use \(2t=s+L\) and the receiving-capacity identity with \(U=0\),
+then substitute for \(L\). Positivity and the known bidegreed case
+give the result. The \(11/8\) threshold is for a structural subclass;
+it does not replace \(37/27\) in Theorem~\ref{thm:37}.
+\end{proof}
+
+
+For example, start with the circular prism \(C_k\square K_2\), for
+\(k\ge17\) with \(k\equiv2\pmod3\). Subdivide \(t=(2k+8)/3\) consecutive
+rungs once, and add an edge between two nonadjacent vertices of the
+same cycle at unsubdivided rungs. Such vertices exist because the
+unsubdivided arc has \(k-t=(k-8)/3\ge3\) vertices.
+Every degree-three vertex either has a degree-two neighbor, or
+has an unsubdivided rung to an endpoint that is not a tight
+degree-three vertex. Thus there is no center. Here
+\[
+ n=2k+t,\qquad m=3k+t+1,\qquad m/n=11/8>37/27.
+\]
+These examples illustrate the distinction between the two scalar
+thresholds; no claim is made that they evade all older
+reconstruction criteria.
+
+\subsection{A stronger bound at every minimum degree when there is no 5-cycle}
+\begin{theorem}[Five-cycle-free graphs]\label{thm:C5-new}
+Let \(G\) be a finite simple graph, with minimum degree \(D_0\ge2\),
+at least four edges, and no cycle of length five, whether induced or
+not. Then \(G\) is edge reconstructible if
+\[
+ \frac{2m}{n}\le D_0+\frac{D_0+1}{D_0+2}.
+\]
+Moreover, putting \(A'=D_0(D_0+2)\) and \(B'=D_0(D_0+1)\), every
+counterexample in this class satisfies
+\[
+ A'(2m-D_0 n)-B'n\ge
+ \sum_{d\ge D_0+2}[B'(d-D_0-1)-d]n_d
+   +D_0 h+D_0 Q+\frac{D_0-1}{2}U+R .
+\]
+In particular this applies to bipartite graphs and gives thresholds
+\(m/n\le11/8\) at \(D_0=2\) and \(m/n\le19/10\) at \(D_0=3\).
+\end{theorem}
+\begin{proof}
+Suppose \(z\) is a center with an unmarked satellite \(a\).
+Delete the edge from \(a\) to its low neighbor \(x\).
+The alternative repair site \(w\) must neighbor every member of
+the set \(A_a\) of the other \(D_0-1\) high neighbors of \(a\),
+all tight. To supply \(z\) with a nontight high neighbor after it
+becomes tight, \(w\) must also neighbor a satellite
+\(b_2\in N_G(z)\setminus(\{a\}\cup A_a)\).
+Choose \(v\in A_a\), possible since \(D_0\ge2\). Then
+\(a,v,w,b_2,z,a\) is a cycle of length five in \(G\).
+All five vertices are distinct: \(w\) is low while the others are
+high, and \(b_2\notin A_a\cup\{a\}\) and \(z\notin A_a\).
+This is impossible, so \emph{every} satellite of a center is marked.
+A satellite with \(k\ge2\) nontight neighbors contributes \(k-1\) to
+\(b\) and can be a satellite of at most \(k\le2(k-1)\) centers.
+Counting the \((D_0+1)U\) center incidences gives
+\(b\ge(D_0+1)U/2\).
+
+Now expand \(A'(2m-D_0n)-B'n\) as a degree sum and use
+\(D_0t=s+L\); the coefficients of \(s,u,L\) become
+\(-1,D_0,-(D_0+1)\), respectively. Substitute the
+receiving-capacity identity and the definition of \(Q\). The result
+is
+\[
+ \sum_{d\ge D_0+2}[B'(d-D_0-1)-d]n_d
+       +D_0h+D_0Q+(b-U)+R .
+\]
+Insert the new bound on \(b\). All summand coefficients in the sum
+are strictly positive, since the first one is \(B'-(D_0+2)>0\).
+As before, if the sum is empty the regular or bidegreed case applies.
+This proves the claim, including equality at the threshold.
+\end{proof}
+
+The exclusion of a 5-cycle is a condition on the proposed original
+graph. The argument does not require an alternative repair to
+preserve it: only the satellite lemma, valid for all
+non-edge-reconstructible mates, is applied to a repaired graph.
+
+\begin{corollary}[An explicit cost for each 5-cycle]\label{cor:C5-count}
+Let \(c_5(G)\) count the copies of a 5-cycle as an edge subgraph
+(with chords permitted). Without assuming \(c_5(G)=0\), any
+counterexample of minimum degree \(D_0\ge2\) satisfies
+\[
+ A'(2m-D_0 n)-B'n+\tfrac12c_5(G)\ \ge\
+ \sum_{d\ge D_0+2}[B'(d-D_0-1)-d]n_d
+ +D_0h+D_0Q+\tfrac{D_0-1}{2}U+R .
+\]
+The cycle count is itself determined by the edge deck.
+\end{corollary}
+\begin{proof}
+Associate the cycle \(a,v,w,b_2,z,a\) from the preceding proof to
+each center--unmarked-satellite incidence \((z,a)\), making an
+arbitrary choice when a repair or \(v\) is not unique. This map
+is injective: the cycle has exactly one low vertex \(w\), and
+its two vertices at cycle distance two from \(w\) are \(z,a\).
+Of those two, \(z\) is nontight and \(a\) is tight, so the cycle
+recovers the ordered incidence irrespective of chords. Thus there
+are at most \(c_5(G)\) unmarked incidences, and
+\(2b\ge (D_0+1)U-c_5(G)\). Substitute in the last identity of
+the preceding proof. When \(m>5\) the cycle count is recovered
+by Kelly's identity; when \(m<5\) it vanishes. When \(m=5\) a
+5-cycle occurs if and only if the degree sequence has five
+vertices of degree two and all remaining vertices isolated.
+This proves deck invariance in all cases.
+\end{proof}
+
+
+\section{Colored components below a degree threshold}
+\label{sec:components}
+
+Fix an integer $\Delta\ge1$ and put
+\[
+ A=\{a\in V(G):d_G(a)\ge\Delta\},\qquad B=V(G)\setminus A.
+\]
+Color each $b\in B$ by the subset $\chi(b)=N_G(b)\cap A$. For a connected uncolored graph $C$ containing an edge, let $\mathcal T_C(A)$ be the finite set of isomorphism types of copies of $C$ whose vertices are colored by subsets of $A$. An isomorphism in this definition fixes the colors themselves. Write $\mu_G(T)$ for the number of components of $(G[B],\chi)$ of colored type $T$.
+
+\begin{theorem}[Component multiplicity obstruction]\label{thm:components}
+Let $G$ be a simple graph with at least four edges. Suppose, for some $\Delta$, that $G[B]$ has at least four edges and at least two components containing edges. Let $C$ be a connected graph with an edge occurring $n_C\ge3$ times as an uncolored component of $G[B]$. Put
+\[
+ h_j=|\{T\in\mathcal T_C(A):\mu_G(T)=j\}|\qquad(j\ge0).
+\]
+If $G$ has a nonisomorphic edge-hypomorphic mate, then
+\[
+ h_0\ge h_1\ge h_2\ge\cdots.
+\]
+Consequently, any violation of $h_j\ge h_{j+1}$ proves that $G$ is edge reconstructible. In particular, a violation with $j\ge1$ can be checked using only colored types that actually occur.
+\end{theorem}
+
+\begin{proof}
+Assume $H$ is a nonisomorphic edge-hypomorphic mate. We construct a nonzero single-profile polynomial in the variables for $C$ and apply Lemma~\ref{lem:raising}.
+
+\paragraph{Identifying the internal-edge cards.}
+For any graph $F$, define
+\[
+ \Phi_\Delta(F)=\sum_{v\in V(F)}\max(0,d_F(v)-\Delta+1).
+\]
+The degree sequences of $G$ and $H$ agree by Lemma~\ref{lem:degrees}. Deleting an edge decreases $\Phi_\Delta$ by exactly the number of its endpoints that originally had degree at least $\Delta$. Thus the cards produced by edges inside $B$ are recognizable as exactly those with no decrease in $\Phi_\Delta$. Their multiset agrees with the corresponding internal-edge subdeck of $H$.
+
+On such a card, the vertices of degree at least $\Delta$ are exactly the original set $A$. Every matching card isomorphism therefore preserves the high and low parts, the induced graph on the high part, and the graph obtained by deleting all low--low edges. Its restriction to the low part matches the edge decks of $G[B]$ and $H[B_H]$. Lemma~\ref{lem:disconnected} applies to these internal graphs. They have the same uncolored component multiset. Use one matching card isomorphism to identify the vertex sets so that $A=A_H$, $B=B_H$, $G[A]=H[A]$, and the high--low adjacencies agree. In particular, $\chi$ is the same for both graphs.
+
+\paragraph{The full colored-component polynomial.}
+Let $\mathcal T$ be the finite universe of all neighborhood-colored connected graphs containing an edge and having at most $|B|$ vertices. Let $\mu_G,\mu_H\in\mathbb Z_{\ge0}^{\mathcal T}$ be the nontrivial component vectors. Define
+\[
+ \Gamma=\left\{\pi\in\Aut(G[A]):
+ |\chi^{-1}(\pi X)|=|\chi^{-1}(X)|\text{ for every }X\subseteq A\right\},
+\]
+which acts on colored types by permuting their colors. Set
+\[
+ P(x)=\sum_{\pi\in\Gamma}\bigl(x^{\pi\mu_G}-x^{\pi\mu_H}\bigr).
+\]
+The two $\Gamma$-orbits are disjoint. Indeed, the numbers of isolated low vertices of each color $X$ are determined from $|\chi^{-1}(X)|$ by subtracting the numbers of color-$X$ vertices in the nontrivial components. Equality of the nontrivial component vectors up to $\pi$ would therefore match all colored components and extend $\pi$ to a graph isomorphism $G\cong H$.
+
+Writing $S=\Stab_\Gamma(\mu_G)$, we have
+\[
+ [x^{\mu_G}]P=|S|>0,\qquad \norm{P}=2|\Gamma|.
+\]
+Moreover, $P$ is multihomogeneous of degree $n_{C'}$ in the variables belonging to each uncolored connected shape $C'$.
+
+\paragraph{Independent translation invariance for each shape.}
+For a colored type $T$ represented by $(C_T,\chi_T)$ and an edge $e\in E(C_T)$, let $\delta(T,e)$ record the nontrivial colored components of $C_T-e$. Ignore the isolated components in this vector. For every shape $C'$, put
+\[
+ L_{C'}=\sum_{T\in\mathcal T_{C'}(A)}
+          \sum_{e\in E(C_T)}x^{\delta(T,e)}\partial_{x_T},
+ \qquad D_{C'}=\sum_{T\in\mathcal T_{C'}(A)}\partial_{x_T}.
+\]
+Matching the internal-edge cards and reindexing the sum over $\Gamma$ gives
+\[
+ \sum_{C'}L_{C'}P=0.
+\]
+Every monomial of $L_{C'}P$ has $C'$-degree $n_{C'}-1$ and degree at least $n_{C''}$ in every other shape $C''$. These support descriptions are disjoint for distinct deleted shapes. Hence $L_{C'}P=0$ separately for every $C'$.
+
+We prove $D_{C'}P=0$ by induction on $q=|E(C')|$. For $q=1$, deletion leaves no nontrivial component, and $L_{K_2}=D_{K_2}$. For $q\ge2$, deleting an edge leaves either one or two nontrivial components, each with fewer than $q$ edges. Write $L_{C'}=L_{C'}^{(1)}+L_{C'}^{(2)}$ accordingly. These two operators preserve or increase the total component degree by one, respectively. Homogeneity implies that each annihilates $P$ separately.
+
+Let $D_{<q}$ be the sum of the already obtained derivatives for smaller shapes. If $a_r$ is the number of edges of $C'$ leaving $r$ nontrivial components, then $a_1+a_2=q$. The coefficients of the deletion operators give
+\[
+ [D_{<q},L_{C'}^{(1)}]=a_1D_{C'},\qquad
+ [D_{<q},[D_{<q},L_{C'}^{(2)}]]=2a_2D_{C'}.
+\]
+These are identities of operators: differentiating one lower-shape factor gives $1$, and differentiating a product of two gives $2$ on the second application, including when the factors coincide. Applying the identities to $P$ proves $D_{C'}P=0$, since at least one of $a_1,a_2$ is positive.
+
+\paragraph{Recovering the profile for the chosen shape.}
+Write $q_C=|E(C)|$ and $n=n_C\ge3$. An internal-edge card has exactly $n-1$ components of shape $C$ if and only if its deleted edge belonged to a $C$-component: deleting another shape retains all $n$ copies. Thus the subdeck of $C$-edge deletions is recognizable. For $F\in\{G,H\}$ put
+\[
+ S_r(F)=\sum_{T\in\mathcal T_C(A)}\binom{\mu_F(T)}r.
+\]
+This quantity is unchanged by a core-color permutation. Summing its card version over all $q_Cn$ deletions in $C$-components yields, for $1\le r\le n-1$,
+\begin{align*}
+ \sum_Tq_C\left[
+ \mu_F(T)\binom{\mu_F(T)-1}r+
+ (n-\mu_F(T))\binom{\mu_F(T)}r\right]
+ &=q_C(n-r)S_r(F).
+\end{align*}
+The card sums agree, so $S_r(G)=S_r(H)$ for these $r$. The top moment $S_n(F)$ is $1$ precisely when the entire multiplicity partition is $(n)$, in which case $S_{n-1}(F)=n$. For every other partition, at most one part can equal $n-1$ because $n\ge3$, and hence $S_{n-1}(F)\le1$. The top moment is therefore determined too. Inverting the triangular system
+\[
+ S_r(F)=\sum_{j\ge r}\binom jr h_j(F)
+\]
+recovers all positive $h_j$. The finite universe $\mathcal T_C(A)$ is the same, so $h_0$ agrees as well.
+
+\paragraph{Freezing every other shape.}
+Let $\mu=\mu_G$, write $I=\mathcal T_C(A)$ and $J=\mathcal T\setminus I$, and take the coefficient
+\[
+ R(x_I)=[x_J^{\mu|_J}]P(x).
+\]
+The target coefficient is still $[x_I^{\mu|_I}]R=|S|>0$: this is exactly the original coefficient $[x^\mu]P$. The operator $D_C$ differentiates only variables in $I$, so it commutes with this extraction; consequently $D_CR=0$. The polynomial $R$ is homogeneous of positive degree $n$. Every surviving positive monomial is a coordinate permutation of $\mu_G|_I$, and every surviving negative monomial has the same profile because the preceding step proved equality of the $G$ and $H$ profiles. Hence $R$ satisfies all hypotheses of Lemma~\ref{lem:raising}, with $(n_0,n_1,\ldots)=(h_0,h_1,\ldots)$. This gives the asserted inequalities.
+\end{proof}
+
+\begin{corollary}[Exact local-index obstruction]\label{cor:componentindex}
+In the situation of Theorem~\ref{thm:components}, let $\mu=\mu_G$, let $S=\Stab_\Gamma(\mu)$, and define the subgroup
+\[
+ \Gamma_0=\{\pi\in\Gamma:(\pi\mu)(T)=\mu(T)
+                  \text{ for every }T\notin\mathcal T_C(A)\}.
+\]
+If $G$ has a nonisomorphic edge-hypomorphic mate, then its profile is dominant and
+\[
+ K(h)\le 2[\Gamma_0:S].
+\]
+Thus strict failure of this inequality is a second unconditional reconstruction criterion.
+\end{corollary}
+\begin{proof}
+In the extracted polynomial $R$ from the theorem, the positive coefficient mass is exactly $|\Gamma_0|$. Its positive and negative supports are disjoint, as equality would put the full vectors $\mu_G,\mu_H$ in the same $\Gamma$-orbit. Because $D_CR=0$ and $R$ has positive degree, translation invariance gives $R(\mathbf1)=R(\mathbf0)=0$. Thus its negative coefficient mass is also $|\Gamma_0|$, and $\norm{R}=2|\Gamma_0|$. Theorem~\ref{thm:exact}, with target coefficient $|S|$, gives the result. Adding unused zero colored types changes neither the profile norm nor the conclusion.
+\end{proof}
+
+\begin{remark}[Why the hypothesis $n_C\ge3$ is retained]
+For total multiplicity two, deleting one component does not distinguish the partitions $(2)$ and $(1,1)$. Algebraically, $(x-y)^2=x^2+y^2-2xy$ is translation invariant but mixes those profiles. Applying profile dominance to its square terms alone would be invalid. The proof above does not assume equality of a multiplicity profile before deriving it from the appropriate card subdeck.
+\end{remark}
+
+\section{Open twins and quotient-orbit obstructions}
+\label{sec:twins}
+
+Two vertices are open twins when their open neighborhoods are equal. The equivalence classes are independent sets. Their quotient $Q$ has one vertex for each class and an edge for each complete adjacency between classes. It is open-twin-free. Write $\nu_i\ge1$ for the class sizes, $s=|V(Q)|$, and $r=|V(G)|-s=\sum_i(\nu_i-1)$ for the twin redundancy.
+
+\begin{lemma}[Bondy's separation and a twin-free card]\label{lem:bondy}
+For $n$ distinct subsets of an $n$-element set, some coordinate can be deleted while keeping all subsets distinct. Consequently an open-twin-free graph on $n$ vertices has a vertex-deleted card that is open-twin-free.
+\end{lemma}
+\begin{proof}
+For each coordinate that is the singleton symmetric difference of two of the subsets, choose one such pair and join their corresponding rows by an edge labeled by that coordinate. The selected edges have distinct labels. They form a forest: along a cycle the symmetric difference of successive row differences must be empty, whereas distinct singleton labels have nonempty symmetric difference. There are therefore at most $n-1$ selected coordinates. Deleting an unselected coordinate preserves distinctness of all rows. Apply this to the $n$ distinct open neighborhoods of a twin-free graph, and then also remove the row of the deleted vertex. This is the classical induced-subsets theorem of Bondy \cite{Bondy}; a modern treatment is \cite{ShahAli}.
+\end{proof}
+
+\begin{lemma}[Recognizing the twin quotient at redundancy two]\label{lem:quotient}
+Let $G,H$ have the same vertex deck, on $n$ vertices, and suppose $r(G)\ge2$. Then $s(G)=s(H)$, both graphs have a nontrivial open-twin class, and their open-twin quotients are isomorphic.
+\end{lemma}
+\begin{proof}
+We first record a no-merging fact. If a vertex $x$ is deleted from a twin class containing another vertex $x'$, the other classes do not merge. Indeed, equality of neighborhoods after deletion gives equal adjacency to $x'$, and adjacency to $x'$ determines adjacency to $x$ because $x,x'$ are twins. Thus equal neighborhoods after deletion were equal before deletion. The quotient is unchanged, and the number of classes remains $s(G)$. Deletion of a singleton class, on the other hand, leaves at most $s(G)-1$ classes.
+
+Since $r(G)\ge2$, the largest number of twin classes among its vertex cards is $s(G)\le n-2$. If $H$ were twin-free, Lemma~\ref{lem:bondy} would give it a twin-free card with $n-1$ classes, contrary to the common deck. Thus $H$ also has a nontrivial class. The no-merging fact implies that the maximum numbers of classes in the two decks are $s(G)$ and $s(H)$, so these agree. The subdeck attaining this maximum consists precisely of deletions from nontrivial classes. Each such card has the original quotient, identifying the two quotients.
+\end{proof}
+
+\begin{theorem}[Twin-size obstruction within quotient orbits]\label{thm:twins}
+Let $G$ be a simple graph with at least four edges. Remove its isolated vertices and call the result $G^+$. Let $Q$ be the open-twin quotient of $G^+$, let $\nu$ be its class-size vector, and assume
+\[
+ r=|V(G^+)|-|V(Q)|\ge2.
+\]
+For each orbit $O$ of $\Gamma=\Aut(Q)$, put
+\[
+ b_j(O)=|\{i\in O:\nu_i=j\}|\qquad(j\ge1).
+\]
+If $G$ has a nonisomorphic edge-hypomorphic mate, then, for every such orbit,
+\[
+ b_1(O)\ge b_2(O)\ge b_3(O)\ge\cdots.
+\]
+Therefore a violation in any quotient orbit proves edge reconstructibility. Summing over orbits gives the weaker global criterion using the counts of all twin classes of each size.
+\end{theorem}
+
+\begin{proof}
+The number of isolated vertices is known from Lemma~\ref{lem:degrees}. Removing that many isolates from every card reduces the claim to $G=G^+$ with no isolates. If $H$ is an edge-hypomorphic mate, it also has no isolates and has the same vertex deck by Lemma~\ref{lem:vertexdeck}. Lemma~\ref{lem:quotient} identifies their common quotient $Q$ on $[s]$.
+
+Put $w_G=\nu_G-\mathbf1$, $w_H=\nu_H-\mathbf1$, and $N=|w_G|=|w_H|=r\ge2$. With $\Gamma=\Aut(Q)$ define
+\[
+ P_G=\sum_{\pi\in\Gamma}y^{\pi w_G},\qquad
+ P_H=\sum_{\pi\in\Gamma}y^{\pi w_H},\qquad P=P_G-P_H.
+\]
+Nonisomorphism of the graphs is exactly disjointness of these two weight orbits, so $P\ne0$ and $[y^{w_G}]P=|\Stab_\Gamma(w_G)|>0$.
+
+\paragraph{The two deletion operators.}
+The maximum-class-count subdeck consists of deletions from classes with $\nu_i\ge2$. Deleting from such a class has multiplicity $\nu_i=w_i+1$ and reduces $w_i$ by one. Hence
+\[
+ D_+P=0,\qquad
+ D_+(y^u)=\sum_{i:u_i>0}(u_i+1)y^{u-e_i}.
+\]
+Let $D=\sum_i\partial_{y_i}$ and define the diagonal linear map
+\[
+ \Lambda(y^u)=\left(\prod_i(u_i+1)\right)y^u.
+\]
+Direct calculation gives $D\Lambda=\Lambda D_+$. Thus $D\Lambda P=0$. The value of the diagonal multiplier is constant on each of the two orbits, so
+\[
+ \Lambda P=\alpha_G P_G-\alpha_H P_H,\qquad
+ \alpha_F=\prod_i\nu_F(i).
+\]
+Since $N>0$, translation invariance gives $(\Lambda P)(\mathbf1)=(\Lambda P)(\mathbf0)=0$. Both orbit sums have $|\Gamma|$ terms, and consequently $\alpha_G=\alpha_H>0$. It follows that $DP=0$ as well.
+
+\paragraph{Separating quotient orbits.}
+Fix an orbit $O$, and put $g=\sum_{i\in O}w_G(i)$ and $h=\sum_{i\in O}w_H(i)$. Suppose $g>h$. In $DP=0$, the only terms of $O$-degree $g$ come from $D_{[s]\setminus O}P_G$. Its coefficients are nonnegative, so it must vanish, forcing $g=N$. The terms of $O$-degree $N-1$ from $D_OP_G$ have coefficient sum $|\Gamma|N$. To cancel them requires $h=N-1$ and terms from $D_{[s]\setminus O}P_H$, whose coefficient sum is only $|\Gamma|$. This contradicts $N\ge2$. Interchanging $G,H$ rules out $h>g$. Thus their degrees $d_O$ agree on every quotient orbit.
+
+Different orbit derivatives now have different multidegrees. Consequently both identities split separately:
+\[
+ D_OP=0,\qquad D_{+,O}P=0\qquad\text{for every orbit }O.
+\]
+
+\paragraph{Freezing the other orbits and identifying the profile.}
+If $d_O=0$, every class in $O$ has size one and the desired inequalities are automatic. Suppose $d=d_O>0$. Extract
+\[
+ R_O(y_O)=[y_{[s]\setminus O}^{\,w_G|_{[s]\setminus O}}]P.
+\]
+It is nonzero with target coefficient $|\Stab_\Gamma(w_G)|$, and both $D_O$ and $D_{+,O}$ annihilate it. Since $R_O$ has positive degree, $R_O(\mathbf1)=0$; hence a negative monomial survives. Replacing $w_H$ by a suitable $\Gamma$-translate, we may arrange $w_H=w_G$ outside $O$. Put
+\[
+ \Gamma_0=\Stab_\Gamma(w_G|_{[s]\setminus O}).
+\]
+Because $O$ and its complement are $\Gamma$-invariant, the extracted polynomial is exactly
+\[
+ R_O=\sum_{\pi\in\Gamma_0}
+   \left(y_O^{\pi(w_G|_O)}-y_O^{\pi(w_H|_O)}\right).
+\]
+Evaluating $(D_{+,O}-D_O)R_O=0$ at $\mathbf1$ shows that $w_G|_O$ and $w_H|_O$ have the same number of positive coordinates.
+
+For $1\le k\le d-1$, apply to $D_OR_O=0$ the linear functional sending a degree-$(d-1)$ monomial $y^u$ to $\sum_{i\in O}\binom{u_i}k$. For a degree-$d$ monomial,
+\[
+ L_k(D_Oy^u)=(d-k)\sum_{i\in O}\binom{u_i}k.
+\]
+Indeed, the contribution for a fixed coordinate $i$ is
+\[
+ (d-u_i)\binom{u_i}k+u_i\binom{u_i-1}k
+ =(d-k)\binom{u_i}k.
+\]
+Thus all binomial moments of orders $1,\ldots,d-1$ agree. The moment of order $d$ is $1$ if there is just one positive coordinate and $0$ otherwise, so it agrees too. Triangular inversion recovers the full positive-coordinate histogram, and the zero count agrees because the number of coordinates $|O|$ is fixed. This argument also covers $d=1$, when the middle range of moments is empty.
+
+Every monomial of $R_O$ therefore has a single common profile, with exponent-$j$ multiplicity $b_{j+1}(O)$. Applying Lemma~\ref{lem:raising} yields
+$b_1(O)\ge b_2(O)\ge\cdots$, as required.
+\end{proof}
+
+\begin{corollary}[Twin-quotient local-index bound]\label{cor:twinindex}
+Under the hypotheses of Theorem~\ref{thm:twins}, fix an orbit $O$ with $d_O=\sum_{i\in O}(\nu_i-1)>0$. Let $S=\Stab_\Gamma(\nu)$ and $\Gamma_0=\Stab_\Gamma(\nu|_{[s]\setminus O})$. A nonisomorphic edge-hypomorphic mate requires
+\[
+ K\bigl(b_1(O),b_2(O),\ldots\bigr)\le2[\Gamma_0:S].
+\]
+\end{corollary}
+\begin{proof}
+In the proof above, $R_O$ has target coefficient $|S|$ and disjoint positive and negative supports. Each part has coefficient mass $|\Gamma_0|$, so $\norm{R_O}=2|\Gamma_0|$. Apply Theorem~\ref{thm:exact}.
+\end{proof}
+
+\begin{remark}[The redundancy condition is not silently dropped]
+For redundancy one, the maximum number of twin classes in a vertex card is $n-1$, which is also possible for a twin-free graph. The quotient-recognition argument above therefore does not cover that case. Global histogram violations cannot occur when redundancy is at most one, but an orbitwise statement could have a nonvacuous antecedent there. The theorem retains $r\ge2$ rather than claiming that extension.
+\end{remark}
+
+\section{Sparse examples and the remaining gap}
+
+\subsection{A two-connected, open-twin-free family of density tending to two}\label{sec:sparseexample}
+
+For each $h\ge9$, take a core with vertices $0,1,\ldots,h-1$. Start with the square $C_h^2$ of the $h$-cycle, joining vertices whose cyclic distance is one or two, and add the chord $\{5,8\}$. Add four disjoint edges $p_iq_i$, $1\le i\le4$. For $i=1,2,3$, join both $p_i,q_i$ to core vertices $0,1$; join both $p_4,q_4$ to core vertices $2,3$. Add no other edges.
+
+The graph has
+\[
+ n=h+8,\qquad m=2h+21,\qquad \frac mn\longrightarrow2.
+\]
+The low vertices have degree $3$. Core vertices $0,1$ have degree $10$; vertices $2,3$ have degree $6$; vertices $5,8$ have degree $5$; the remaining core vertices have degree $4$. Therefore the threshold $\Delta=4$ identifies exactly the chosen core. The internal low graph is $4K_2$. Its two colored $K_2$ types have multiplicities $3$ and $1$, so
+\[
+ h_1=1,\quad h_2=0,\quad h_3=1.
+\]
+Theorem~\ref{thm:components} proves edge reconstructibility for every $h\ge9$.
+
+Here are structural checks independent of the reconstruction argument. The core remains connected after any one vertex is deleted; each added edge is attached to two distinct core vertices. Deleting any one vertex from the whole graph therefore leaves it connected. Thus the graph is two-connected. It has no open twins: low vertices have distinct partner vertices in their neighborhoods, and core and low vertices have different degrees. Each of the repeated higher-degree core groups $\{0,1\}$, $\{2,3\}$, and $\{5,8\}$ consists of an adjacent pair; adjacent vertices cannot be open twins. The remaining degree-four core vertices retain their original $C_h^2$ neighborhoods, which are distinct: two nonadjacent vertices of $C_h^2$, for $h\ge9$, have at most two common neighbors, fewer than four. Finally, deleting the pair $\{0,1\}$ separates the first three added edges from the surviving core, giving at least four components. The necessary Hamiltonian condition $c(G-S)\le|S|$ fails, so the family is non-Hamiltonian.
+
+The degree set is $\{3,4,5,6,10\}$, so the family does not satisfy
+the sufficient condition of having no three consecutive degrees
+\cite{Myrvold}. Nevertheless, \emph{this family is already covered by
+classical reconstruction theory}. Brignall--Georgiou--Waters
+\cite[Theorem 4.1]{Brignall} applies to its prime modular skeleton.
+Appendix~\ref{app:coverage} verifies the maximal intervals and all
+hypotheses for every $h\ge9$. Thus the family illustrates the
+multiplicity criterion; it is not a newly settled graph family.
+
+\subsection{A second illustration with cycle components}
+
+Take a $K_4$ core on $a,b,c,d$ and four disjoint copies of $C_s$, $s\ge5$. Attach every vertex of two cycles to $a,b$, and every vertex of the other two to $c,d$. The threshold $\Delta=5$ yields a colored-component profile $(2,2)$, violating $h_1\ge h_2$. Alternatively attach three cycles to $a,b$ and one to $c,d$, giving profile $(3,1)$ and violating $h_2\ge h_3$. Both variants are two-connected, have $4s+4$ vertices and $12s+6$ edges, and are covered by Theorem~\ref{thm:components}.
+
+The $(2,2)$ variant is bidegreed and is already covered by the classical bidegreed edge-reconstruction theorem \cite{Myrvold}. It is included solely to make the multiplicity obstruction transparent, not as a historically new reconstructed family.
+
+\subsection{What these arguments do not prove}
+
+The criteria detect forbidden local multiplicity profiles or an excessive principal-minor norm compared with a local automorphism index. They do not prove that every hypothetical edge-deck collision must have one of those features. For example, a connected regular open-twin-free graph has no applicable degree threshold for the component theorem: the low part is either empty or the whole connected graph. Such graphs are reconstructible by other classical arguments, but this example shows that the new criteria are not formally exhaustive.
+
+More generally, a profile with sufficiently many multiplicity-one types can satisfy every dominance inequality. The exact coefficient norm can also remain within its permitted group index. No argument above excludes all such cases. The unrestricted Harary conjecture therefore remains an explicit, unclosed target. The proofs provide unconditional sufficient conditions for the original operation; they do not meet the user's requirement of a complete proof of the whole named conjecture.
+
+
+\section{Density 150: complete propagation through the structural argument}
+\label{sec:density150}
+This section uses the non-scalar combinatorial and finite-group lemmas
+of \cite{Cogentic}, with precise locations listed at its end. Their
+proofs were reviewed as described in the verification statement; they
+are not all reprinted here. The following is a complete reconstruction
+of the quantitative argument at the smaller threshold. It does not
+assume the source's final $1000n$ conclusion. Every use of the source's
+old coefficient estimates is replaced by the proved estimates above.
+The word ``source'' below always refers to \cite{Cogentic}.
+\subsection{Setup and the entropy that must be contradicted}
+
+Assume a counterexample pair has been reduced to connected, nonisomorphic,
+isolate-free graphs $G,H$ on $n$ vertices with $m$ edges and the same edge
+and vertex decks. Put $\dd=2m/n\ge300$ and define
+\[
+ a=\dd/8,\quad T=2^a,\quad
+ \Delta_0=\lceil2^{\dd/16}\rceil,\quad
+ \Delta_k=2^k\Delta_0,\quad
+ L_k=\log_2(4\Delta_k),\quad
+ k_* = \min\{k:2\Delta_k>T\}.
+\]
+Let $L$ be the first index with $\Delta_L>\Delta(G)$ and write
+$H_k=V_{\ge\Delta_k}(G)$. The Kruskal tree, non-bridge component classes
+$\mathcal F_k$, and their multiplicities $\widetilde w_C$ are exactly those
+of the source, without changing a threshold definition.
+
+We will use the following elementary facts, with their original proofs:
+\begin{align}
+ &L_0>20,\quad \Delta_0>2^{18},\quad k_*\ge2,
+       \quad \Delta_{L-1}<n,\label{eq:basic}\\
+ &2^{a-2}<\Delta_{k_*-1}\le2^{a-1},\qquad
+       2^{a-1}<\Delta_{k_*}\le2^a,\label{eq:minscale}\\
+ &\sum_{k=0}^{L-1}\Delta_k|H_k|\le4m,
+       \qquad\sum_{k=0}^{L-1}\Delta_k<2n=4m/\dd.\label{eq:mass}
+\end{align}
+Indeed, Lemmas 2.2 and 2.3 of the source give
+$\log_2 n>\dd/2$ and $\Delta(G)>2^{\dd/2-2}$.
+Thus all of these scales exist. The positive entropy conclusion below
+also implies $k_*\le L-1$.
+
+The proof, rather than just the weaker printed statement, of source
+Lemma 3.1(3) gives
+\begin{equation}
+ \mathsf S_1+\mathsf S_2>0.308m.\label{eq:entropy}
+\end{equation}
+Here $\mathsf S_1$ sums
+$\widetilde w_C\log_2(2\Delta_k/\widetilde w_C)$ over non-bridge
+components with at least two vertices and
+$\widetilde w_C<2\Delta_k/T$, and $\mathsf S_2$ is the corresponding
+sum over isolated components of degrees
+$2\le r<100\log_2(2\Delta_k)$.
+The five losses in that proof, for every $\dd\ge300$, are
+$0.252m,0.01m,0.16m,0.25m,0.02m$; their sum is $0.692m$.
+Source Lemma 3.2 further gives
+\begin{equation}
+ \mathsf S_2\le \frac{4L_0}{\Delta_0}m+
+ \sum_{k=k_*}^{L-1}E_k+\sum_{k=k_*}^{L-1}|W_k|\log_2(2\Delta_k),
+ \label{eq:split}
+\end{equation}
+where $E_k$ is the size-at-least-three open-twin contribution and $W_k$
+is the union of the remaining size-one and size-two leaf-twin classes.
+Since $x\mapsto\log_2(4x)/x$ decreases for $x\ge2^{18}$,
+\begin{equation}
+ 4L_0/\Delta_0<80/2^{18}<0.001.\label{eq:error}
+\end{equation}
+
+\subsection{Two scalar lemmas with their full ranges}
+
+\begin{lemma}[Dyadic prefix sum]
+For the above scales,
+\begin{equation}
+ \sum_{p=0}^{q}\frac{\Delta_p}{L_p}
+ \le \frac{11}{5}\frac{\Delta_q}{L_q}\qquad(q\ge0).
+ \label{eq:dyadic}
+\end{equation}
+Consequently $\sum_p\Delta_p/L_p<(11/5)n/\log_2(4n)$.
+\end{lemma}
+\begin{proof}
+Write $D=11/5$ and normalize the left side by $\Delta_q/L_q$.
+The normalized sum $b_q$ satisfies $b_0=1$ and
+$b_q=1+(L_q/(2L_{q-1}))b_{q-1}$.
+As $L_{q-1}\ge20$, the coefficient is at most $21/40$, and
+$1+(21/40)D=431/200<D$.
+The last assertion follows from $\Delta_{L-1}<n$ and monotonicity of
+$x/\log_2(4x)$ on $[1,\infty)$.
+\end{proof}
+
+\begin{lemma}[The summation estimate needs no $A\ge40$ hypothesis]
+For every integer $J\ge4$ and every real $A>J+2$,
+\begin{equation}
+ S(J,A):=\sum_{j=4}^{J}\frac{2^j}{j-1}(A-j)
+ \le6\frac{2^J}{J}(A-J+1).\label{eq:S}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Split at $J_0=\lfloor J/2\rfloor$. The lower half is empty when
+$J\le7$. When $J\ge8$, it is less than $(2/3)A2^{J/2}$.
+Since $A/(A-J+1)\le(J+2)/3$ and
+$J(J+2)\le6\,2^{J/2}$ for every $J\ge8$, this is at most
+$(4/3)(2^J/J)(A-J+1)$. To verify the displayed auxiliary inequality,
+check $J=8$ and note that the logarithmic derivative of
+$2^{x/2}/(x(x+2))$ is
+$(\log_e2)/2-1/x-1/(x+2)>0$ for $x\ge8$.
+On the upper half, $j-1\ge3J/7$. Setting $t=J-j$ and extending to
+$t\ge0$ bounds that half by
+\[
+ \frac7{3J}2^J\sum_{t\ge0}2^{-t}(A-J+t)
+ =\frac{14}{3}\frac{2^J}{J}(A-J+1).
+\]
+Adding proves the claim. This is the source proof with its unnecessary
+$A\ge40$ restriction removed.
+\end{proof}
+
+\subsection{Correct coefficient substitutions}
+
+The following are the coefficient results proved independently of the
+source's Charlier integral estimates.
+\begin{enumerate}
+\item If a nonzero homogeneous translation-invariant polynomial of
+degree $N$ is supported on permutations of a single exponent vector
+whose largest entry is $t$, then
+\[
+ |c_v|\le(t+1)^{-N/t}\|P\|_1.
+\]
+\item For an arbitrary homogeneous translation-invariant polynomial
+with a distinguished exponent vector whose entries are at most $t$,
+\[
+ |c_v|\le2^{-N/(t+1)}\|P\|_1.
+\]
+In particular, a squarefree distinguished coefficient has exponent
+$N/2$, and a distinguished coefficient with entries at most two has
+exponent $N/3$. There is no support-profile hypothesis in this item.
+\item If the whole polynomial is multilinear, the first item at $t=1$
+gives the stronger exponent $N$.
+\end{enumerate}
+In item 2 one direct proof uses
+$\alpha=2^{-1/(t+1)}$, $\delta=1-\alpha$, $r=\alpha/\delta$, and
+\[
+ Q_j(k)=\sum_{i=0}^j\binom{k}{i}(-\delta)^{j-i}.
+\]
+The weighted estimates $|Q_j(k)|r^{j-k}\le\alpha^j$ for
+$0\le j\le t$ and $k\ge0$, together with the vanishing of
+degree-less-than-$N$ exponent moments of $P$, give the assertion.
+For $k\le j$ the weighted estimate is an equality. For $k\ge j+1$,
+use the positive expansion
+$Q_j(k)=\sum_{i=0}^j\alpha^i\binom{k-1-i}{j-i}$;
+the weighted tail decreases since its successive unweighted ratios
+are at most $j+1\le t+1\le r$. At $k=j+1$ the estimate follows from
+$\alpha^{j+1}\ge1/2$. These statements include $j=0$.
+
+It follows that source Lemma 6.2(3), with exactly its original bands,
+can use the constants
+\[
+ \frac{3\cdot2^j}{2(j-1)},\qquad \frac{14}{3}<5,\qquad 1
+\]
+in place of $300\cdot2^j/(j-1)$, $934$, and $5$ respectively.
+The first two applications are same-profile; the last polynomial is
+globally multilinear after differentiation.
+The polynomial $Q_{\le2}$ of source Lemma 6.3 is \emph{not} known to
+be same-profile. Item 2 gives its bound with constant $3$; to keep a
+conservative numerical margin we retain the original weaker constant
+$253$. Thus no estimate in this note needs the source's analytic
+Section 4.
+
+Let $\Lambda_k\ge1$ be the source's bridge-normalized logarithmic index.
+Exactly its argument now gives, for $1\le\Theta<\Delta_k$,
+\begin{align}
+ E_k^{\ge2}(\Theta)
+ &:={\sum_{C\in\mathcal F_k^{\ge2}:\,\widetilde w_C\le\Theta}}
+       \widetilde w_C\log_2\frac{2e\Delta_k}{\widetilde w_C}\notag\\
+ &\le3|H_k|\log_2(2e\Delta_k)
+     +260\Lambda_k\log_2(2e\Delta_k)\notag\\
+ &\hspace{12mm}+\mathbf1_{\Theta>4}\,36\Lambda_k
+        \frac{\Theta}{\log_2(2\Theta)}
+        \log_2\frac{8e\Delta_k}{\Theta}.
+ \label{eq:localE}
+\end{align}
+Here $253+1+5<260$, and the dyadic sum multiplier is
+$(3/2)\cdot6\cdot4=36$, using \eqref{eq:S}.
+The degenerate-level argument is unchanged.
+
+For the twin-quotient polynomials in source Lemma 7.2, both the
+band polynomial and the subsequent fixed-outside extraction are
+same-profile. Its bounds become
+\begin{equation}
+ \sum_{3\le\nu(i)\le8}\nu(i)\le8+6.5U_k,
+ \qquad
+ \sum_{2^{j-1}<\nu(i)\le2^j}\nu(i)
+ \le2^j+\frac{3\cdot2^j}{2(j-1)}U_k\quad(j\ge4).
+ \label{eq:twinbands}
+\end{equation}
+Indeed $18/\log_2 7<6.5$, since $7^5>2^{14}$.
+
+In the induced-deck polynomial of Section 8, the distinguished
+coefficient is squarefree but other coefficients need not be.
+Consequently source Lemma 8.3(3) becomes
+\begin{equation}
+ |W_0|\le2\log_2\frac{2|R(W_0)|}{|\Aut(G)|_{H_{k-1}}|}.
+ \label{eq:squarefree}
+\end{equation}
+Using the exponent $N$ here would be unjustified.
+
+\subsection{The top-down contraction at the lower initial scale}
+
+Put $\beta_k=\Delta_k\Lambda_k/L_k$, $C=10^6$, and, for
+$p<q$, set $d=q-p$ and
+\[
+ F(p,q)=C\Delta_p L_p\min(d^2,\Delta_p),\qquad
+ \Theta_{q,p}=\Delta_q/F(p,q).
+\]
+For $\Theta_{q,p}\ge1$ define
+\begin{align*}
+ c_1(p,q)&=260\frac{\Delta_pL_q}{L_p\Delta_q}
+                     \log_2(2e\Delta_q),\\
+ c_2(p,q)&=\mathbf1_{\Theta_{q,p}>4}
+       36\frac{\Delta_pL_q}{L_p\Delta_q}
+       \frac{\Theta_{q,p}}{\log_2(2\Theta_{q,p})}
+       \log_2\frac{8e\Delta_q}{\Theta_{q,p}},\qquad c=c_1+c_2.
+\end{align*}
+The only changes from the source recurrence are its coefficient constants.
+Write $\kappa=41/40=1.025$. For every $L_p\ge20$,
+\begin{align}
+ \log_2(2e\Delta_p)&<\kappa L_p,\label{eq:kappa}\\
+ \log_2(8eF(p,q))&<3.3L_p.\label{eq:Fbound}
+\end{align}
+For the latter, $8eC<2^{25}$ and
+$\min(d^2,\Delta_p)\le\Delta_p$ give
+$\log_2(8eF)<21+2L_p+\log_2 L_p\le3.3L_p$.
+The final inequality holds at $L_p=20$ and remains true since
+$(21+\log_2 x)/x$ decreases there.
+
+\begin{lemma}[Column contraction]
+For every $q\ge1$,
+\begin{equation}
+ \sum_{p<q:\,\Theta_{q,p}\ge1}c(p,q)<0.01.
+ \label{eq:column}
+\end{equation}
+\end{lemma}
+\begin{proof}
+We give a bound below $0.003$, so there is numerical slack.
+
+First suppose $d^2\le\Delta_p$. The condition $\Theta\ge1$ gives
+$2^d/d^2\ge CL_p\ge2\cdot10^7$. Hence $d\ge35$:
+among integers $1\le d\le34$, the maximum of $2^d/d^2$ is at $34$
+(apart from the smaller value at $1$), and
+$2^{34}/34^2<2\cdot10^7$.
+Using $L_p\le2^d/(Cd^2)$ and
+$2d+d^2/L_p<2d^2$,
+\[
+ c_1<\frac{266.5}{Cd^2}+533\frac{d^2}{2^d}<\frac{0.025}{d^2}.
+\]
+For the last inequality, $d^4/2^d$ decreases for $d\ge35$,
+$533\cdot35^4/2^{35}<0.024$, and $266.5/C<0.001$.
+If $\Theta>4$, \eqref{eq:Fbound} gives
+\[
+ c_2<\frac{36\cdot3.3}{C d^2}
+       \frac{L_p+d}{L_p\log_2(2\Theta)}.
+\]
+When $d\le4L_p$, the last ratio is less than $5/3$.
+When $d>4L_p$, use
+$\log_2(CL_p)<1.3L_p$ and
+$2\log_2d\le L_p-2$ to get
+$\log_2(2\Theta)>d-2.3L_p>0.425d$.
+Then the last ratio is at most $1.25/(0.425L_p)<5/3$ as well.
+Thus $c_2<0.001/d^2$. Summing this case gives
+$0.026\sum_{d\ge35}d^{-2}<0.026/34<0.001$.
+
+Now suppose $d^2>\Delta_p$. Since $L_p\ge20$,
+$d>\sqrt{\Delta_p}\ge2^9=512$ and $d>10L_p$.
+The latter follows from $2^{(x-2)/2}>10x$ for $x\ge20$.
+Thus $L_q<1.1d$, and
+\[
+ c_1<\frac{266.5\cdot1.21}{20}\frac{d^2}{2^d}<\frac1{d^2},
+\]
+using $2^d>d^5$ for $d\ge23$ and $d>512$.
+Also $\log_2(C\Delta_pL_p)<2.3L_p<0.23d$, so
+$\log_2(2\Theta)>0.77d$. Formula \eqref{eq:Fbound} now gives
+$c_2<1/\Delta_p$ (in fact the multiplier is below $10^{-5}$).
+Therefore this case sums to less than
+$1/512+2/\Delta_0<1/512+2^{-17}<0.002$.
+Together the cases prove \eqref{eq:column}.
+\end{proof}
+
+The graph-theoretic pruned-core bounds, source Lemma 3.4 and Proposition
+6.4(2), and \eqref{eq:localE} now give
+\begin{align}
+ \frac{\Delta_p}{L_p}
+ \sum_{q>p}\sum_{C\in\mathcal F_q^{(p),\ge2}}
+       \widetilde w_C\log_2\frac{2e\Delta_q}{\widetilde w_C}
+ &\le6.6\Delta_p|H_p|
+ +\frac{\Delta_p}{L_p}\sum_{q>p}3|H_q|\log_2(2e\Delta_q)
+ +\sum_{q>p:\Theta_{q,p}\ge1}c(p,q)\beta_q.
+ \label{eq:cross}
+\end{align}
+Indeed the classes with $\widetilde w_C>\Theta_{q,p}$ have total
+multiplicity at most $2|H_p|$ and logarithm at most $3.3L_p$;
+the remaining classes are bounded by \eqref{eq:localE}.
+
+\begin{proposition}[All three global budgets]
+For the source's quantities $\beta_k,U_k,V_p$,
+\begin{equation}
+ \sum_k\beta_k<77m,\qquad
+ \sum_{k=k_*}^{L-1}\frac{\Delta_k}{L_k}U_k<660m,\qquad
+ \sum_{p=0}^{L-1}\frac{\Delta_p}{L_p}V_p<88m.
+ \label{eq:budgets}
+\end{equation}
+\end{proposition}
+\begin{proof}
+For clarity, all budget entries are displayed; none uses $\dd\ge2000$.
+Put $D=11/5$. Equations \eqref{eq:mass}, \eqref{eq:dyadic}, and
+\eqref{eq:kappa} imply
+\begin{align*}
+ \sum_p\frac{\Delta_p}{L_p}(1+\log_2n)&<Dn\le(4.4/300)m<0.015m,\\
+ \sum_p\frac{\Delta_p}{L_p}|H_p|\log_2(16\Delta_p)&\le4.4m,\\
+ \sum_p\frac{\Delta_p}{L_p}\sum_{q\ge p}2|H_q|\log_2(2\Delta_q)&\le17.6m,\\
+ \sum_p6.6\Delta_p|H_p|&\le26.4m,\\
+ \sum_p\frac{\Delta_p}{L_p}\sum_{q>p}3|H_q|\log_2(2e\Delta_q)&\le27.06m.
+\end{align*}
+The bridge bound in the second line uses
+$\log_2(16\Delta_p)/L_p=1+2/L_p\le1.1$.
+Source Proposition 6.4(2), \eqref{eq:cross}, and
+\eqref{eq:column} therefore give
+\[
+ 0.99\sum_k\beta_k
+ <(0.015+4.4+17.6+26.4+27.06)m=75.475m,
+\]
+which proves the first assertion.
+In particular, the sum over $p$ of the left side of \eqref{eq:cross}
+is less than $(26.4+27.06+0.01\cdot77)m=54.23m$.
+
+For completeness the source's definitions are
+\begin{align*}
+ U_{p+2}&=1+\log_2n+5\sum_{q\ge p}|H_q|\log_2(2\Delta_q)
+ +3\sum_{q>p}\sum_{C\in\mathcal F_q^{(p),\ge2}}
+       \widetilde w_C\log_2\frac{2e\Delta_q}{\widetilde w_C},\\
+ V_p&=1+\log_2n+4|H_p|\log_2(2\Delta_p)
+ +2\sum_{q\ge p}|H_q|\log_2(2\Delta_q)
+ +\sum_{q>p}\sum_{C\in\mathcal F_q^{(p),\ge2}}
+       \widetilde w_C\log_2\frac{2e\Delta_q}{\widetilde w_C}.
+\end{align*}
+Thus the $\Delta_p/L_p$-weighted $U_{p+2}$ sum is less than
+$(0.015+44+3\cdot54.23)m=162.705m<163m$.
+Since $\Delta_{p+2}=4\Delta_p$ and $L_{p+2}>L_p$, the required
+$U_k$ sum is less than $652m<660m$.
+The analogous $V_p$ sum is less than
+$(0.015+16+17.6+54.23)m=87.845m<88m$.
+\end{proof}
+
+\subsection{The three low-multiplicity tails}
+
+We first record two pointwise inequalities valid for $k\ge k_*$:
+\begin{equation}
+ \frac{L_k}{\Delta_k}<\frac{2\dd}{7T},\qquad
+ \frac{L_k^2}{\Delta_k}<\frac{\dd^2}{30T}.
+ \label{eq:pointwise}
+\end{equation}
+They follow by monotonicity of
+$\log_2(4x)^j/x$ for $x\ge2^{a-1}$ and $j=1,2$.
+At that endpoint the expressions are $2(a+1)/T$ and
+$2(a+1)^2/T$. The assertions reduce to
+$a+1\le\dd/7$ and $60(a+1)^2<\dd^2$; the latter holds at
+$\dd=300$ because $88935<90000$, and its normalized left side decreases.
+
+\begin{lemma}[Multi-vertex components]
+\begin{equation}
+ \mathsf S_1<750\,\frac{\dd^2}{T}m.\label{eq:tail1}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Apply \eqref{eq:localE} with $\Theta=2\Delta_k/T$ and sum over
+$k\ge k_*$. The first term is at most $4\dd m/T$ by
+\eqref{eq:mass}, \eqref{eq:kappa}, and \eqref{eq:pointwise}.
+The second is less than
+\[
+ \frac{260\kappa\cdot77}{30}\frac{\dd^2}{T}m
+ <685\frac{\dd^2}{T}m.
+\]
+For the third term, only $\Theta>4$ contributes. Then
+$\log_2(2\Theta)=L_k-a>3$ and
+\[
+ \frac{L_k}{\log_2(2\Theta)}<1+\dd/24\le\dd/22,
+ \qquad
+ \log_2\frac{8e\Delta_k}{\Theta}
+ =a+\log_2(4e)<\dd/7.
+\]
+As $\Lambda_k\Theta=2\beta_kL_k/T$, this third sum is less than
+$72\cdot77\,\dd^2/(22\cdot7T)m=36\dd^2m/T$.
+The three bounds together are less than the stated constant $750$.
+\end{proof}
+
+\begin{lemma}[Open twins of size at least three]
+\begin{equation}
+ \sum_{k=k_*}^{L-1}E_k<400\,\frac{\dd^2}{T}m.
+ \label{eq:tail2}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Set $J_k=\lceil\log_2(4\Delta_k/T)\rceil=\lceil L_k-a\rceil$.
+The source's group-chain bound is
+\[
+ \log_2(2[\Gamma_{\mathrm{hi\ ratio}}(k,j):S])\le U_k.
+\]
+Its proof remains valid here: $p=k-2\ge0$, and its numerical
+inequality $3\log_2(2\Delta_p)+10<5\log_2(2\Delta_p)$ only needs
+$\log_2(2\Delta_p)>5$, which follows from $L_p\ge20$.
+Using \eqref{eq:twinbands},
+\[
+ E_k\le(8+6.5U_k)L_k+\mathbf1_{J_k\ge4}
+ \left\{\sum_{j=4}^{J_k}2^j(L_k-j)+1.5U_kS(J_k,L_k)\right\}.
+\]
+The $8L_k$ sum is less than $10m/T$, by \eqref{eq:mass} and
+\eqref{eq:pointwise}. The $6.5U_kL_k$ sum is less than
+$6.5\cdot660\,\dd^2/(30T)m=143\dd^2m/T$.
+
+Since $2^{J_k}<8\Delta_k/T$ and
+$L_k-J_k+1\le a+1\le\dd/7$, a geometric sum gives
+\[
+ \sum_{j=4}^{J_k}2^j(L_k-j)
+ <\frac{16\dd}{7T}\Delta_k.
+\]
+Summing and using \eqref{eq:mass} bounds this part by $10m/T$.
+Finally \eqref{eq:S}, and, when $J_k\ge4$,
+$L_k/J_k\le1+a/4\le\dd/28$, give
+\[
+ 1.5U_kS(J_k,L_k)
+ <\frac{72\dd^2}{7\cdot28T}\frac{\Delta_k}{L_k}U_k.
+\]
+Its sum is less than $(11880/49)\dd^2m/T<243\dd^2m/T$.
+Together these bounds are less than $400\dd^2m/T$.
+\end{proof}
+
+\begin{lemma}[Open twins of size one or two]
+\begin{equation}
+ \sum_{k=k_*}^{L-1}|W_k|\log_2(2\Delta_k)
+ <1513\,\frac{\dd^3}{T}m.\label{eq:tail3}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Fix a source slice $W^*=W_{k,r}^{(t)}$, $t\in\{1,2\}$.
+For $x=\Delta_{k-1}$, \eqref{eq:minscale} gives
+$x>2^{a-2}\ge2^{35.5}>2^{35}$.
+The source's sampling proof needs
+$2\cdot10^6\log_2(4x)<x$, not $x\ge2^{125}$ itself.
+That inequality holds at $x=2^{35}$ because
+$74{,}000{,}000<34{,}359{,}738{,}368$, and persists by monotonicity
+of $x/\log_2(4x)$.
+Hence its conditions $20000r<x$, $40000r<\Delta_k$, and
+$200r<2\Delta_{k-1}$ all hold.
+
+The unchanged sampling argument chooses at least $3/8$ of the twin
+classes: writing $I^*$ for the classes in the slice, it gives
+$J\subset I^*$, $|J|\ge3|I^*|/8$, a twin-closed set
+$W_0=\bigsqcup_{i\in J}V_i$ of size at most $2|J|$, and a transversal
+$W_{\mathrm{tr}}$ of size $|J|$.
+The source's decision tree and degree-excess identity give
+\[
+ \log_2\frac{2|R(W_{\mathrm{tr}})|}{|\Aut(G)|_{H_{k-1}}|}
+ <V_{k-1}+\frac{|W_0|}{200\ln2}.
+\]
+Using \eqref{eq:squarefree} and $\ln2>0.693$,
+\[
+ |J|<2V_{k-1}+\frac{|J|}{50\ln2}
+ <2V_{k-1}+0.03|J|.
+\]
+Since $|W^*|\le2|I^*|\le16|J|/3$ and
+$(97/100)(3/16)\,11=3201/1600>2$, this proves
+\begin{equation}
+ |W_{k,r}^{(t)}|<11V_{k-1}.\label{eq:11}
+\end{equation}
+There are fewer than $200\log_2(2\Delta_k)=200L_{k-1}$ such slices,
+and $\log_2(2\Delta_k)=L_{k-1}$. Thus
+\[
+ |W_k|\log_2(2\Delta_k)
+ <2200\frac{L_{k-1}^3}{\Delta_{k-1}}
+       \frac{\Delta_{k-1}}{L_{k-1}}V_{k-1}.
+\]
+The function $\log_2(4x)^3/x$ decreases on $x\ge2^{35}$, and
+$\Delta_{k-1}>2^{a-2}$, so
+$L_{k-1}^3/\Delta_{k-1}<a^3/2^{a-2}=\dd^3/(128T)$.
+The $V$ budget in \eqref{eq:budgets} gives the final multiplier
+$2200\cdot88/128=1512.5<1513$.
+\end{proof}
+
+\subsection{Uniform scalar contradiction and the resulting graph statement}
+
+Equations \eqref{eq:split}, \eqref{eq:error}, and
+\eqref{eq:tail1}--\eqref{eq:tail3} imply
+\begin{equation}
+ \mathsf S_1+\mathsf S_2
+ <\left(0.001+\frac{1150\dd^2+1513\dd^3}{2^{\dd/8}}\right)m
+ <0.221m\qquad(\dd\ge300).\label{eq:contradiction}
+\end{equation}
+Here is an analytic certificate for the last, global inequality.
+For $j=2,3$, the logarithmic derivative of
+$x^j2^{-x/8}$ is $j/x-(\ln2)/8<0$ for $x\ge300$.
+Therefore it suffices to bound the expression at $300$.
+Its numerator is exactly
+$1150\cdot300^2+1513\cdot300^3=40{,}954{,}500{,}000$.
+Since $\sqrt2>7/5$,
+$2^{37.5}>(7/5)2^{37}$; the ratio of this integer numerator to
+$(7/5)2^{37}$ is less than $0.22$, since
+\[
+250\cdot40{,}954{,}500{,}000
+=10{,}238{,}625{,}000{,}000
+<77\cdot2^{37}=10{,}582{,}799{,}417{,}344.
+\]
+This proves \eqref{eq:contradiction}, contradicting \eqref{eq:entropy}.
+
+\begin{corollary}[Graph consequence with dependencies exposed]
+Using the non-scalar graph lemmas of \cite{Cogentic} itemized below, every finite simple graph $G_0$ on at least four vertices with
+$|E(G_0)|\ge150|V(G_0)|$ is edge-reconstructible.
+In particular the same is true when its minimum degree is at least $300$.
+\end{corollary}
+\begin{proof}
+A counterexample reduces by source Lemma 2.3 to the above pair, with
+$\dd\ge300$. Equations \eqref{eq:entropy} and
+\eqref{eq:contradiction} are incompatible. The minimum-degree statement
+follows from the handshaking identity.
+\end{proof}
+
+\subsection{Non-scalar dependencies and source restrictions checked}
+
+The result imports the following specific mathematical arguments, not
+the source's final density theorem or a claim of Lean verification.
+\begin{center}\small
+\begin{tabular}{p{.20\linewidth}p{.73\linewidth}}
+\toprule
+Source locations & Required mathematical content\\
+\midrule
+2.1--2.3, pp.7--11 & Kelly counting, parity counting, degree-sequence and
+isolate-free edge-to-vertex-deck reductions.\\
+3.1--3.2, pp.13--18 & Simultaneous Kruskal rigidity, component-factorial
+cancellation, the entropy lower bound for $\dd\ge300$, and its twin split.\\
+3.4, pp.19--21 & Pruned core trees and injectivity of the product-restriction
+map for component permutation groups.\\
+5.1, pp.26--27 & Bounded-degree stabilizer restriction and single-bridge
+rigidity, with bound $(16\Delta)^R$.\\
+6.1--6.4, pp.27--32 & Degree-functional selection of internal-edge cards,
+component shift invariance, profile identification when a component shape
+appears at least three times, and bridge-index encoding.\\
+7.1--7.3(1), pp.35--39 & Twin-quotient identification, orbitwise shift
+invariance, high-ratio invariant bands, and the cumulative-base group chain.\\
+8.1--8.3, pp.40--43 & Normalized induced-deck polynomial, degree-stratum
+locking, and cancellation of twin and kernel stabilizers.\\
+8.4(1)--(2), pp.43--45 & Half-degree class sampling, pruned decision-tree
+encoding, and the exact degree-excess identity.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Some source statements formally inherit the setup of its Lemma 3.3.
+We use the proofs of Lemma 3.4 and Sections 6--8 under the weaker
+hypotheses checked here, rather than invoking that inherited setup
+literally. The pruned-tree proof requires only connectedness, the
+degree-ordered Kruskal tree, increasing thresholds, nonempty $H_p$,
+and $\Delta_L>\Delta(G)$. Lemma 3.2 is already stated for
+$\dd\ge300$ with exactly our $\Delta_0$ and gives
+$r+1<\Delta_{k-1}$ for the degree strata used in Section 8.
+Lemmas 8.1--8.2 have no density hypothesis. The proofs of 8.3(2)--(3)
+then require the degree-stratum and half-degree-preservation properties
+verified in the sampling step above. The source's blanket $m\ge4000$
+restriction is automatic: simplicity and $m\ge150n_0$ imply
+$n_0\ge301$ and $m\ge45150$.
+
+All uses of $\dd\ge2000$ in the source's scalar bookkeeping are replaced
+above. In particular:
+\begin{itemize}
+\item Its $L_0\ge127$ conditions are replaced by $L_0\ge20$ in the
+contraction proof, and its factor-six dyadic prefix bound is strengthened
+to $11/5$.
+\item The $A\ge40$ restriction on the dyadic band sum is removed with
+a proof valid throughout its actual range $A>J+2$.
+\item The high-ratio group-chain argument only needs $k_*\ge2$ and
+$\log_2(2\Delta_p)>5$, both verified here.
+\item The sampling proof's displayed $2^{125}$ and $2^{248}$ lower bounds
+are replaced by $\Delta_{k-1}>2^{35.5}$, which is more than sufficient
+for its actual inequalities. For the optional singleton sampling in
+Lemma 8.3(1), its condition $\Delta_{k-1}>72000$ also holds.
+\item None of the $10^{-34}$, $10^{-50}$, or $10^{-60}$ tail estimates is
+imported. The new contradiction uses the explicit margin $0.221<0.308$.
+\end{itemize}
+
+\paragraph{What this does not establish.}
+This is not a proof of Harary's conjecture for all graphs with four or
+more edges. No priority claim is certified by this calculation. The $150n$ consequence uses exactly the listed non-scalar proofs,
+with the audit scope recorded in the final assessment. A flaw in any such imported graph argument would remain a flaw
+in that graph consequence, even though the numerical propagation here
+would still be valid as an implication.
+
+
+\section{A precise transfer of finite-difference and rank methods}
+This section identifies what the corpus's exact-cancellation and
+rank-certificate mechanisms can legitimately contribute. The distinctions
+are mathematical, rather than a proposal to assume an unproved
+injectivity statement.
+
+\subsection{Proper-subgraph deletion identities}
+Use variables indexed by the unordered pairs of an $n$-vertex set and
+write $x^E=\prod_{e\in E}x_e$. Let
+\[
+ \Phi_G=\sum_{\sigma\in S_n}x^{\sigma E(G)},\qquad
+ P=\Phi_G-\Phi_H,\qquad D=\sum_e\partial_{x_e}.
+\]
+Equal edge decks imply $DP=0$. If $I$ is an edge-reconstructible invariant
+on the graphs under consideration, let $M_Ix^E=I(E)x^E$. Then
+$M_IP=I(G)P$, and for every integer $r\ge1$,
+\[
+ (\operatorname{ad}_D)^r(M_I)P=0,
+ \qquad \operatorname{ad}_D(A)=DA-AD.
+\]
+Indeed, expand the iterated commutator as
+$\sum_{j=0}^r(-1)^j\binom rjD^{r-j}M_ID^j$; each term with
+$j\ge1$ annihilates $P$, and the remaining term does too.
+On a graph monomial the exact formula is
+\[
+ (\operatorname{ad}_D)^r(M_I)x^E
+ =r!\sum_{\substack{S\subseteq E\\|S|=r}}
+ \left(\sum_{T\subseteq S}(-1)^{|T|}I(E\setminus T)\right)x^{E\setminus S}.
+\]
+To verify it, expand $D^j$ as an ordered deletion sum. Each pair
+$T\subseteq S$, $|T|=j$, appears with coefficient
+$\binom rj j!(r-j)!=r!$.
+
+If $I$ counts copies of a fixed graph $F$ without isolated vertices
+and with $1\le r<m$ edges, the
+edge-Kelly identity
+\[
+ \sum_{e\in E(G)}I(G-e)=(m-r)I(G)
+\]
+makes $I$ edge reconstructible. In the alternating sum above, a copy
+$R$ of $F$ survives exactly when $R\cap T=\varnothing$. Its contribution
+is $(1-1)^{|S\setminus R|}$, which is one precisely when $S=R$, since
+$|R|=|S|=r$. Thus deletion of all copies of every proper fixed subgraph
+also annihilates $P$. These identities are consequences of classical
+subgraph counting; we do not claim them as new reconstructible data.
+Using $F=G$ would require the very invariant whose reconstructibility is
+at issue.
+
+\subsection{Why the full deletion kernel is not the conjecture}
+Let $T_5$ be the tree with edges $01,02,03,34$ and degree sequence
+$(3,2,1,1,1)$. With rows ordered as
+$K_{1,3}\sqcup K_1$, $P_4\sqcup K_1$, and $P_3\sqcup K_2$, the
+edge-deck columns of four five-vertex graphs are
+\[
+\begin{array}{c|rrrr}
+ &K_{1,4}&C_4\sqcup K_1&P_5&T_5\\\hline
+ K_{1,3}\sqcup K_1&4&0&0&1\\
+ P_4\sqcup K_1&0&4&2&2\\
+ P_3\sqcup K_2&0&0&2&1
+\end{array}.
+\]
+Every column is distinct, yet
+\[
+ \boxed{\mathcal D_E(K_{1,4})+\mathcal D_E(C_4\sqcup K_1)
+          +2\mathcal D_E(P_5)=4\mathcal D_E(T_5).}
+\]
+Here addition means addition of multiset multiplicities. The identity
+is verified by the three rows, and is not a pair of nonisomorphic graphs
+with equal decks. It shows that a nonzero integer kernel can coexist
+with injectivity on individual graph classes. The required exclusion is
+a two-column difference, not an arbitrary signed combination. This
+distinction has explicit antecedents in Calle--Gould's treatment of
+generalized reconstruction \cite{CalleGould}; the displayed matrix is an
+elementary certificate of it.
+
+There is another relevant limitation. Pyber \cite{Pyber} constructed
+infinitely many graphs of superlinear edge count satisfying all
+parity-compatible \emph{existence} conditions for self-intersections
+$E(G)\cap E(G^\sigma)$. Thus that weakened necessary condition alone
+cannot force a fixed linear density threshold. The full multiplicity
+identities and the structural polynomial constraints used here contain
+additional information; Pyber's statement does not refute those methods.
+
+\section{What information distinguishes candidate repairs?}\label{sec:align-new}
+
+An edge deck determines the count of every (not necessarily induced)
+subgraph type with fewer than \(m\) edges, also with isolated vertices
+included in the type. Every copy with \(j\) edges survives in exactly
+\(m-j\) cards. This is the edge version of Kelly's counting identity.
+
+\begin{proposition}[Degree-marked induced counts]\label{prop:marked-new}
+Let \(\tau(G)\) be the minimum size of a vertex cover. It is determined
+by the edge deck. If \(k<\tau(G)\), then the edge deck determines
+the count of every induced \(k\)-vertex graph with the ambient degree
+of each vertex prescribed.
+\end{proposition}
+\begin{proof}
+For a set of vertices to be independent, every edge whose endpoints
+it contains must be absent from its induced graph. Inclusion--exclusion
+gives the number of independent \(k\)-sets as
+\[
+ \sum_{F\subseteq E(G)}(-1)^{|F|}
+   {n-|V(F)|\choose k-|V(F)|},
+\]
+where \(V(F)\) is the set of endpoints in the edge set \(F\), and
+out-of-range binomial coefficients are zero. Group all proper
+supports \(F\) by subgraph type and apply Kelly's identity. The
+single full-support term uses the number of nonisolated vertices,
+known from Lemma~\ref{lem:degrees}. Since the maximum independent
+set has size \(n-\tau(G)\), this recovers \(\tau(G)\).
+
+For the marked count, sum over injective assignments of the \(k\)
+root labels to vertices of \(G\). For each required internal edge
+include its indicator, and for each required internal nonedge
+include one minus its edge indicator. Weight degrees by a variable
+\(z_i\) for root \(i\): multiply factors \(1+(z_i-1)I_{i,w}\) over
+the possible neighbors \(w\) of root \(i\). The resulting coefficient
+of \(\prod_i z_i^{d_i}\) is the prescribed marked count, up to the
+known automorphism factor if unlabelled copies are desired.
+Expand the products and reduce repeated indicators by \(I_e^2=I_e\).
+Every edge support in every term has the \(k\) roots as a cover.
+It is therefore a proper support, and its injection count,
+including isolated roots or roles, is given by Kelly's identity.
+\end{proof}
+
+\begin{corollary}[A canonical neighborhood test]\label{cor:balls-new}
+Fix an integer \(r\ge1\). Suppose all rooted induced radius-\(r\)
+balls have distinct rooted isomorphism types, every such ball has
+at most \(B_1\) vertices, and \(\tau(G)>2B_1\). Then \(G\) is edge
+reconstructible.
+\end{corollary}
+\begin{proof}
+Size bounds here can be used on competing reconstructions as well.
+In a degree-marked induced candidate ball, an interior vertex
+(at distance less than \(r\)) has all its ambient neighbors in the
+pattern exactly when its pattern degree equals its mark. This
+certifies that there is no missing vertex of the ball; conversely a
+full induced ball satisfies this condition. Consequently the deck
+recovers the multiset of marked rooted ball types of sizes at most
+\(B_1\) by Proposition~\ref{prop:marked-new}. Every vertex contributes
+exactly one ball, so a graph with the same deck also has all balls
+of size at most \(B_1\). For each possible marked union of two
+balls with adjacent distinguished centers, both balls can be
+located and certified inside the union by the same interior test.
+The marked union has size at most \(2B_1\); its count therefore
+recovers which pairs of ball types occur at adjacent centers.
+Since the ball types uniquely label the vertices, this recovers
+the whole edge set.
+\end{proof}
+
+\begin{proposition}[A two-edge anchor and its cross term]\label{prop:anchor-new}
+Suppose a spanning \((m-2)\)-edge graph \(F\) occurs just once as
+an edge subset of \(G\), where \(m\ge4\). Fix the two containing cards
+as copies of \(F+a\) and \(F+b\), typing the new edges by
+\(\operatorname{Aut}(F)\)-orbits. For unordered pairs \(\{a',b'\}\)
+of distinct missing edges of \(F\) in these respective orbits, set
+\(x_{uv}=\mathbf e_u-\mathbf e_v\) and
+\(R_z=(zI-L_F)^{-1}\). If the rational function
+\((x_{a'}^{\mathsf T}R_z x_{b'})^2\) separates the unordered pair
+orbits under \(\operatorname{Aut}(F)\), then \(G\) is edge
+reconstructible.
+\end{proposition}
+\begin{proof}
+The occurrence count is deck invariant by Kelly's identity.
+Every containing card has only one copy of the anchor, because its
+edge subsets are edge subsets of the parent. The two occurrences
+in the deck, counted with multiplicity, identify the two separate
+orbits. The Laplacian characteristic polynomial of the parent is
+edge-deck determined by \cite{Zhang}. The rank-two determinant lemma
+gives the ratio of that polynomial to \(\det(zI-L_F)\) as
+\[
+ (1-x_{a'}^{\mathsf T}R_zx_{a'})(1-x_{b'}^{\mathsf T}R_zx_{b'})
+       -(x_{a'}^{\mathsf T}R_zx_{b'})^2 .
+\]
+The first two factors are fixed by the separate orbits. The
+remaining rational function identifies the pair orbit under the
+hypothesis, giving isomorphic parent graphs. Orientations of
+\(a',b'\) do not affect the squared term.
+\end{proof}
+
+\subsection{A limitation of spectral edge cards}
+The next family concerns a strictly weaker deck, not the original
+edge deck. On each card we keep the simultaneous orthogonal
+similarity class of its adjacency matrix and diagonal degree
+matrix. In particular this determines all Laplacian spectra of the
+cards, but does not encode their isomorphism types.
+
+\begin{proposition}\label{prop:obstruction-new}
+For every integer \(l\ge2\) there are nonisomorphic graphs with
+\(m=129+2l\) edges, the same ordinary degree sequence, one common
+edge card, and equal multisets of simultaneous adjacency--degree
+similarity classes of the edge cards. Their ordinary subgraph
+counts agree for all types with at most \(l+1\) edges. One type
+with \(l+8\) edges distinguishes them.
+\end{proposition}
+\begin{proof}
+Take disjoint copies of the \(4\times4\) rook graph and the
+Shrikhande graph, each strongly regular with parameters
+\((16,6,2,2)\) \cite{Shrikhande}. Choose a root in each. Add a
+vertex \(o\) adjacent to all 32 vertices; from each root attach a
+separate path of length \(l\) ending in a tip. Call the result
+\(F\). The two parents add an edge from \(o\) to different tips.
+Deleting that edge gives the common card, and the degree
+sequences coincide.
+
+On each of the two modules, the orthogonal spectral projections
+of the module adjacency matrix lie in the span of \(I,A,J\),
+where \(J\) is all ones: the strongly regular identity is
+\(A^2=4I+2J\), with \(A\mathbf 1=6\mathbf 1\). Thus the Gram
+matrices of the projected root, specified endpoint basis
+vectors, and \(\mathbf 1\) agree between the two modules whenever
+the specified vertices have matching equalities and adjacencies.
+On each eigenspace the isometry between the specified vectors
+extends to the whole eigenspace (the dimensions agree by the
+shared parameters). Combining these maps gives an intertwiner
+fixing the constant vector and respecting the chosen basis
+vectors. Exchange the two module spaces this way, exchange
+the paths by depth, and fix \(o\). This maps the original
+adjacency and degree pair of one parent to that of the other.
+
+For card-by-card equality, choose matching deleted edges and
+include their endpoint basis vectors in the preceding construction.
+Paths and the new edge are matched by the path exchange. For
+edges between \(o\) and a module, the counts by root status are
+\(1,6,9\). For edges inside a module, the counts are \(6\) incident
+to the root, \(6\) between two neighbors of the root, \(18\) between
+a neighbor and a nonneighbor (excluding the root), and \(18\)
+between two nonneighbors. These follow from the parameter
+\(\lambda=2\) and the total of 48 edges. For a matched edge the
+additional basis vectors make the two adjacency deletions and
+the two diagonal degree changes intertwine. This constructs a
+bijection of deletions with the required similarity.
+
+It remains to compare ordinary subgraph counts. For a connected
+pattern with at most \(l+1\) edges, embeddings avoiding the new edge
+count equally through \(F\). If a distinguished pattern edge maps
+to the new edge, it must be a bridge in the pattern. Otherwise
+\(F\) would contain an \(o\)-to-tip path of length at most \(l\),
+whereas that distance is \(l+1\). The two rooted components after
+deleting the pattern bridge can be embedded independently:
+an overlap would also give an \(o\)-to-tip walk of length at most
+\(l\). The component rooted at the tip sees only the attached
+path out to distance \(l\), including the root only at its last
+step. Its counts agree for the two tips. For disconnected types,
+multiply injective counts of components and subtract colliding
+tuples. Each collision is counted by an injective count of a
+quotient with fewer vertices and no more edges, so induction
+gives equality, including types with isolated vertices.
+
+For a distinguishing type take a cycle of length \(l+2\) with a
+\(K_4\) attached at a single vertex. The new edge cannot lie in
+a clique of order four, and the only cycle of length \(l+2\)
+using it follows the full chosen path via the root to \(o\).
+The joining vertex for the clique is either \(o\) or the root.
+The cliques at \(o\) count triangles in the modules avoiding the
+chosen root; these counts agree, since triangle counts through a
+root and in the whole modules are determined by the parameters.
+Cliques at the root must avoid \(o\). The rook graph has exactly
+two through its root, one row and one column. The Shrikhande
+graph has none, since each neighborhood induces a 6-cycle.
+The numbers of copies differ by two. The type has \(l+8<m\)
+edges, so Kelly's identity also proves that the original edge
+decks differ.
+\end{proof}
+
+
+\section{Assessment against the original success conditions}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}P{10mm}P{35mm}Y@{}}
+\toprule
+Gate&Status&Reason\\\midrule
+G1&Original named target retained&Harary's 1964 problem and its original
+four-edge threshold are specified.\\
+G2&Original statement retained&The dense range and the structural
+criteria are stated as sufficient conditions, not renamed as the full
+conjecture.\\
+G3&Open full target in the reviewed sources&The public source states
+a density-restricted result. The literature audit distinguishes that
+claim from the full conjecture.\\
+G4&Not achieved for the full target&No proof covers every graph with at
+least four edges. The new scalar proof and structural criteria have
+their displayed full parameter ranges.\\
+G5&Substantive proof inputs and applications&The general mixed-profile
+bound, density-150 propagation, and graph-specific multiplicity tests
+are more than a coordinate change.\\
+G6&Not established&Classical representation, reconstruction and
+modular-decomposition antecedents remain relevant. Search absence is
+not a priority certificate.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Verification scope.}
+The uniform coefficient proof and every stage of the density scalar
+calculation were independently checked in separate reasoning branches.
+The component and twin reductions were checked separately from the
+density bookkeeping. The inherited non-scalar arguments reviewed for
+the density consequence comprise the Kruskal and pruned-core
+constructions, the bounded-degree stabilizer bound, internal-edge-card
+selection, component shift invariance, twin-quotient recovery and
+high-ratio orbit freezing, the cumulative-base chain, and the
+induced-deck, degree-locking, sampling and decision-tree arguments.
+No remaining gap was identified in those checks. This describes an
+internal proof review, not external peer review or an independently
+compiled Lean formalization. The density proof retains explicit
+citations to the external structural arguments rather than concealing
+those dependencies.
+
+\paragraph{The remaining mathematical obstruction.}
+The full conjecture still requires excluding the remaining sparse
+two-orbit differences. The component and twin criteria eliminate
+specified multiplicity patterns; a graph with no applicable decorated
+component pattern and no violating twin profile is not settled merely
+by passing those tests. The uniform density result leaves the range
+$4\le m<150n$ to be addressed by structural arguments or a further
+theorem. No stopping rule based only on numerical agreement is used.
+\appendix\section{An exact prior-coverage certificate}\label{app:coverage}
+The family in Section~\ref{sec:sparseexample} is already edge reconstructible by a classical
+modular-decomposition theorem. Here is a full verification, so the
+example is not presented as a newly settled graph family.
+
+Let $M$ be the six vertices of the first three added edges and let $N$
+be the two vertices of the fourth. Collapse $M$ to a vertex $u$ and $N$
+to a vertex $v$. The resulting graph $K_h$ consists of the core
+$C_h^2+\{5,8\}$ together with
+\[
+ N_{K_h}(u)=\{0,1\},\qquad N_{K_h}(v)=\{2,3\}.
+\]
+A \emph{module} is a vertex set $I$ such that each vertex outside $I$
+is adjacent either to every vertex of $I$ or to none. A graph is
+\emph{prime} when its only modules are the empty set, singletons, and
+the full vertex set.
+
+\begin{lemma}\label{lem:sparse-prime}
+For every integer $h\ge9$, the quotient $K_h$ is prime.
+\end{lemma}
+\begin{proof}
+Suppose that $I$ is a proper module with $|I|\ge2$.
+First suppose $u\in I$. If $0,1\notin I$, the two outside vertices
+force $I\subseteq\{u,2,h-1\}$. The outside vertex $3$ distinguishes
+$u$ from $2$, and $h-2$ distinguishes $u$ from $h-1$, leaving only
+$I=\{u\}$, a contradiction. If $0\in I$ and $1\notin I$, then
+$h-2$ must belong to $I$, because it distinguishes $0$ from $u$;
+but the outside vertex $1$ distinguishes $u$ from $h-2$. If
+$1\in I$ and $0\notin I$, the same argument first forces $3\in I$
+and then uses $0$ to distinguish $u$ from $3$. Finally, if
+$0,1\in I$, connectivity of the core forces every core vertex into
+$I$: any core edge crossing from $I$ to its complement would have
+an outside endpoint adjacent to a vertex of $I$ but not to $u$.
+The outside vertex $v$ would then distinguish $u$ from $2$, so $v$
+also belongs to $I$, contradicting properness.
+
+Thus $u\notin I$. The analogous argument for $v$ can be checked
+without any symmetry assumption on the added chord. If $2,3\notin I$
+but $v\in I$, then $I\subseteq\{v,1,4\}$; the outside vertices
+$0$ and $5$ distinguish $v$ from $1$ and $4$, respectively.
+If exactly $2$ lies in $I$, vertex $0$ is forced into $I$, after
+which the outside vertex $3$ distinguishes it from $v$.
+If exactly $3$ lies in $I$, vertex $5$ is forced into $I$, after
+which $2$ distinguishes it from $v$. If both $2,3$ lie in $I$,
+connectivity forces the whole core and then $u$ into $I$.
+Consequently $v\notin I$ as well.
+
+Since $u$ is outside $I$, either $I$ avoids $\{0,1\}$ or
+$I\subseteq\{0,1\}$. The latter possibility would give
+$I=\{0,1\}$, distinguished by $h-2$. Thus $0,1\notin I$.
+Using $v$ and the distinguishing vertex $0$ similarly gives
+$2,3\notin I$. Vertex $1$ now has at most one neighbor still
+eligible to lie in $I$, namely $h-1$. Because $|I|\ge2$, this
+excludes $h-1$. Vertex $0$ then excludes $h-2$. In turn, vertices
+$2$, $3$, and $4$ exclude $4$, $5$, and $6$.
+
+For $h=9$ these exclusions already cover the entire core. For
+$h\ge10$, continue with $j=h-3,h-4,\ldots,7$. The already excluded
+vertex $j+2$ has at most the single eligible neighbor $j$:
+its other cycle-square neighbors have greater indices or are
+$0,1$, all already excluded. Moreover $j+2\ge9$, so it is neither
+endpoint of the extra chord $\{5,8\}$ and has no adjacency to $u,v$.
+It therefore excludes $j$. This exhausts every vertex and proves
+the contradiction. All distinguishing adjacencies used above remain
+valid at $h=9$, including when $h-1=8$ is a chord endpoint.
+\end{proof}
+
+The original graph is the inflation of this prime skeleton $K_h$ by
+the intervals $3K_2$ at $u$, $K_2$ at $v$, and singletons elsewhere.
+By the uniqueness of modular decomposition, these are precisely its
+maximal proper intervals. Deleting any vertex of $3K_2$ gives
+$2K_2+K_1$, which has five vertices and is therefore absent among
+all the interval types, whose sizes are $6$, $2$, and $1$.
+Furthermore $|K_h|=h+2\le(h+8)-2$.
+Theorem~4.1 of Brignall--Georgiou--Waters \cite{Brignall} therefore
+proves vertex reconstructibility for every member of the family.
+These graphs have no isolated vertices, so
+Lemma~\ref{lem:vertexdeck} transfers that conclusion to edge
+reconstructibility. The family illustrates the multiplicity
+criterion, but its reconstruction is already covered by this
+earlier theorem.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{Harary} F. Harary, On the reconstruction of a graph from a
+collection of subgraphs, in \emph{Theory of Graphs and its Applications},
+Prague symposium, 1964, pp. 47--52.
+\bibitem{Cogentic} Cogentic, \emph{Unconditional Edge Reconstruction of
+Simple Graphs of Linear Density}, Google Research public manuscript,
+25 November 2026, 47 pp. Directory revision
+\par\noindent\texttt{3f540f420bfae7e6ce48365a68d0ae003feb2f87}.
+\url{https://github.com/google-research/google-research/tree/3f540f420bfae7e6ce48365a68d0ae003feb2f87/cogentic_research_papers/edge_reconstruction}.
+The repository licenses this paper under CC-BY-4.0. The present work
+adapts and tightens specified coefficient and scalar arguments, credits
+the unchanged structural constructions, and does not claim that its
+announced companion formalization was independently compiled.
+\bibitem{Zhao} Y. Zhao, A note on the edge reconstruction conjecture,
+\emph{Ars Combinatoria} \textbf{38} (1994), Lemma~1 (attributed to Hoffman).
+\url{https://combinatorialpress.com/article/ars/Volume%20038/volume-38-paper-18.pdf}.
+\bibitem{Zhang} J. Zhang, X. Jin, W. Yan and Q. Liu,
+On the edge reconstruction of the characteristic and permanental
+polynomials of a simple graph, arXiv:2310.07104 (2023).
+\url{https://arxiv.org/abs/2310.07104}.
+\bibitem{Shrikhande} S. S. Shrikhande, The uniqueness of the
+$L_2$ association scheme, \emph{Annals of Mathematical Statistics}
+\textbf{30} (1959), 781--798.
+\url{https://doi.org/10.1214/aoms/1177706207}.
+\bibitem{Myrvold} W. J. Myrvold, M. N. Ellingham and D. G. Hoffman,
+Bidegreed graphs are edge reconstructible,
+\emph{Journal of Graph Theory} \textbf{11} (1987), 281--302.
+\url{https://doi.org/10.1002/jgt.3190110304}.
+The stated generalization covers graphs with no three consecutive
+integers in their degree sequence.
+\bibitem{Bondy} J. A. Bondy, Induced subsets,
+\emph{Journal of Combinatorial Theory, Series B} \textbf{12} (1972),
+201--202. \url{https://doi.org/10.1016/0095-8956(72)90025-1}.
+\bibitem{ShahAli} H. A. ShahAli, Two proofs of Bondy's theorem on induced
+subsets and two related questions, \emph{Elemente der Mathematik},
+DOI 10.4171/EM/486, online publication 2022.
+\url{https://ems.press/content/serial-article-files/45800}.
+\bibitem{Pyber} L. Pyber, Dense graphs and edge reconstruction,
+\emph{Combinatorica} \textbf{16} (1996), 521--525.
+\url{https://doi.org/10.1007/BF01271270}.
+\bibitem{CalleGould} M. E. Calle and J. J. Gould,
+A combinatorial $K$-theory perspective on the edge reconstruction
+conjecture in graph theory, arXiv:2402.14986v2, Section 3.2.
+\url{https://arxiv.org/html/2402.14986v2}.
+\bibitem{Skums} P. V. Skums and R. I. Tyshkevich,
+Reconstruction of graphs with special homogeneous sets,
+\emph{Electronic Notes in Discrete Mathematics} \textbf{27} (2006),
+97--98. \url{https://doi.org/10.1016/j.endm.2006.08.073}.
+This bibliographic antecedent was located, but its theorem text was not
+obtained; it remains part of the unresolved priority investigation.
+\bibitem{Brignall} R. Brignall, N. Georgiou and R. J. Waters,
+\emph{Modular decomposition and the Reconstruction Conjecture},
+arXiv:1112.1509v2, 27 February 2012, especially Lemma 3.3 and
+Theorem 4.1. \url{https://arxiv.org/pdf/1112.1509}.
+\bibitem{VMRC} QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus},
+revision \par\noindent\texttt{407c48d73c6902bc96d2af46a61c111a922fd1f9},
+30 November 2026. \url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+The inspected snapshot contains 336 TEX sources and a README. Relevant
+source mechanisms include [013] exact minor and divisibility
+certificates, [178] polynomial rigidity, [194] local antisymmetric
+cancellation, and [294] orbit divisibility. These manuscript labels do
+not certify the correctness of every claim in the corpus.
+\bibitem{OpenAI} OpenAI, public mathematical repository,
+revision \par\noindent\texttt{3344da59991ed94f9ba711217b29c1d760badfa6}.
+\url{https://github.com/openai/math}.
+\bibitem{Anthropic} Anthropic, \emph{formal-math},
+revision \par\noindent\texttt{487d55985d80f85f6b749248c513ec43eae38336}.
+\url{https://github.com/anthropics/formal-math}.
+\end{thebibliography}
+\end{document}

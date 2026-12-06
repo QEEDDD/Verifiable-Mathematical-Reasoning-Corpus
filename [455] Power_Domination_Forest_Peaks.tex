@@ -1,0 +1,1324 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,mathtools}
+\usepackage[top=24mm,bottom=25mm,left=26mm,right=26mm,headheight=15pt]{geometry}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{xcolor,graphicx,fancyhdr,enumitem,listings,tikz,float,hyperref}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\definecolor{ink}{HTML}{173448}
+\definecolor{accent}{HTML}{007F86}
+\definecolor{muted}{HTML}{526572}
+\definecolor{pale}{HTML}{EFF6F6}
+\definecolor{linegray}{HTML}{CBD8DE}
+\hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
+  pdftitle={Forest Expansions and Deep Coefficient Valleys in Power Domination},
+  pdfauthor={Research manuscript prepared for Keio}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\PP}{\mathcal P}
+\newcommand{\II}{\mathcal I}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Bin}{\operatorname{Bin}}
+\newcommand{\coeff}{\mathrel{\geq_{\mathrm{coeff}}}}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{3pt}
+\setlist{topsep=4pt,itemsep=2pt,leftmargin=*}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Forest expansions and power domination}
+\fancyhead[R]{\small\color{muted}30 November 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\raggedbottom
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{accent}\bfseries,commentstyle=\color{muted},
+  stringstyle=\color{ink},numbers=left,numberstyle=\tiny\color{muted},
+  numbersep=7pt,xleftmargin=15pt,breaklines=true,columns=fullflexible,
+  keepspaces=true,showstringspaces=false,frame=single,rulecolor=\color{linegray},
+  aboveskip=8pt,belowskip=8pt,tabsize=4}
+
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\small\sffamily\color{accent}COMBINATORICS \quad / \quad RESEARCH MANUSCRIPT}\par
+\vspace{9pt}
+{\LARGE\bfseries\color{ink}Forest Expansions and Deep Coefficient\\[4pt]
+Valleys in Power Domination}\par
+\vspace{10pt}
+{\large A negative answer to the unimodality question of\\[2pt]
+Brimkov, Patel, Suriyanarayana, and Teich}\par
+\vspace{9pt}
+{\small Prepared for Keio \qquad 30 November 2026}
+\end{center}
+
+\begin{abstract}
+We construct connected split graphs whose power-domination polynomials have
+arbitrarily many high coefficients separated by deep valleys. This gives a
+negative answer to Question~1 in Brimkov, Patel, Suriyanarayana, and Teich
+(2018), for the original polynomial and observation rule. The forcing-specific
+step is an exact expansion over forests: in a repeated-edge-marker graph,
+the unobserved markers can be forced precisely when their residual edge set
+is a forest. A quantitative repair bound controls the total contribution of
+initial sets whose selected core vertices are not a vertex cover. Combining
+that bound with a fully reproved equal-phase construction from VMRC item~245
+preserves separated coefficient peaks. One explicitly specified finite graph
+has two coefficients exceeding an intervening coefficient by a factor greater
+than $2^{100}$. More generally, for each fixed $r$, along an unbounded sequence of orders
+$N$, graphs have $r$ high coefficients with contrast at least $\exp(c_rN^{1/5})$, simultaneously
+for a growing range of generalized forcing capacities. All mathematical
+dependencies used in the construction are proved here. Two standard-library
+Python verifiers are included in this single source. The manuscript is an
+unrefereed proof and does not certify worldwide novelty or priority.
+\end{abstract}
+
+\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{
+\small\textbf{Scope of the claim.} The named mathematical question is answered
+by the construction and proofs below. The provenance audit distinguishes this
+from a historical-first claim: no earlier resolution was located in the
+reviewed sources, but gates G3 and G6 are not certified by search absence.
+}}
+
+\section{The original question and the result}
+
+For a finite simple graph $G$, an initially selected vertex set first observes
+its closed neighborhood. Thereafter, an observed vertex with exactly one
+unobserved neighbor observes that neighbor. A set is \emph{power dominating}
+if this process eventually observes every vertex. Write $p(G,t)$ for the
+number of such sets of size $t$, and
+\[
+ \PP(G;x)=\sum_{t=0}^{|V(G)|}p(G,t)x^t.
+\]
+For a nonempty graph the coefficient at $t=0$ is zero. Including this zero
+does not change the polynomial or unimodality convention of the original
+source.
+
+In Section~6, Question~1 of their 2018 paper, Brimkov, Patel, Suriyanarayana,
+and Teich ask whether $\PP(G;x)$ is unimodal for every graph~\cite{bpst}.
+A sequence is unimodal when it is weakly nondecreasing up to one position
+and weakly nonincreasing thereafter. Consequently,
+\begin{equation}\label{eq:valley-test}
+ a<b<c,\qquad p(G,a)>p(G,b)<p(G,c)
+\end{equation}
+is enough to give a negative answer. The target here is exactly that question,
+without changing the polynomial, its coefficients, or the observation rule.
+
+\clearpage
+\begin{theorem}[Arbitrarily deep separated coefficients]\label{thm:main}
+For every integer $r\ge2$ there are a constant $c_r>0$ and connected split
+graphs $G$ of unbounded orders $N$ with integers
+\[
+ a_1<b_1<a_2<b_2<\cdots<b_{r-1}<a_r
+\]
+such that
+\begin{equation}\label{eq:main-contrast}
+ \min_{1\le i\le r}p(G,a_i)
+ >\exp(c_rN^{1/5})\max_{1\le j<r}p(G,b_j).
+\end{equation}
+In particular the power-domination polynomial need not be unimodal.
+\end{theorem}
+
+The high indices in this theorem need not be strict one-site local maxima.
+The inequalities imply at least $r$ separated peak regions, allowing plateaus.
+This is the only sense of ``many peaks'' used in the manuscript.
+
+\begin{theorem}[An explicit finite counterexample]\label{thm:finite-intro}
+The connected split graph specified in Section~\ref{sec:finite-witness} has
+\[
+ N=228\,013\,448\,133\,345\,280
+\]
+vertices and indices $a<\ell<c$ such that
+\[
+ p(G,a)>2^{100}p(G,\ell),\qquad
+ p(G,c)>2^{100}p(G,\ell).
+\]
+Its midpoint $\ell$ and two finite windows containing $a,c$ are specified
+by exact integers. No search over graphs or extrapolation is part of its proof.
+\end{theorem}
+
+The large order is a consequence of deliberately generous analytic bounds;
+no minimality claim is made. The general theorem also holds simultaneously
+for several observation rules, as stated precisely in
+Theorem~\ref{thm:uniform}.
+
+\subsection{What is inherited and what is added}
+
+The equal-mass phase construction and its path of cells come from
+VMRC item~245~\cite{vmrc}, with a general precedent in the independent-set
+work of Bhattacharyya and Kahn~\cite{bk}. We reproduce the necessary
+construction and counting argument, so no unverified conclusion elsewhere
+in the corpus is a premise. Forts are standard and appear in the original
+power-domination paper~\cite[Proposition~7]{bpst}. Split-graph incidence
+reductions for power domination also predate this work~\cite{gnr}.
+
+The additional work is the exact residual-forest characterization,
+the forcing-capacity error estimate, and the proof that these estimates
+preserve deep coefficient valleys, even while the permitted capacity grows.
+The first two points connect an auxiliary enumeration problem to the
+unchanged named question. We do not claim that phase separation, forests,
+forts, or the underlying graph operation are historically new concepts.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+ box/.style={draw=linegray,rounded corners=2pt,fill=pale,align=center,
+  text width=5.7cm,minimum height=10mm,font=\small},
+ arr/.style={-{Latex[length=2mm]},thick,draw=accent},node distance=7mm and 10mm]
+\node[box] (graph) {Repeated edge markers\\original power-observation rule};
+\node[box,right=of graph] (phase) {Equal-mass phase host\\construction from \mbox{VMRC 245}, reproved};
+\node[box,below=of graph] (forest) {Exact forest expansion\\and bounded propagation surplus};
+\node[box,below=of phase] (mass) {Separated means\\and exponentially small mixed mass};
+\node[box,below=9mm of $(forest)!0.5!(mass)$,text width=10cm] (end)
+{Coefficient comparison for the original $\PP(G;x)$\\
+arbitrarily many valleys and an explicit finite counterexample};
+\draw[arr] (graph)--(forest);
+\draw[arr] (phase)--(mass);
+\draw[arr] (forest.south)--(end.north west);
+\draw[arr] (mass.south)--(end.north east);
+\end{tikzpicture}
+\caption{Proof dependencies. The two branches are justified independently
+before the coefficient comparison.}
+\end{figure}
+
+\clearpage
+\section{Definitions and the repeated-marker graph}
+
+All graphs used as input or output are finite and simple. Multigraphs arise
+only as auxiliary descriptions of remaining unobserved markers. A graph is
+\emph{split} if its vertices partition into a clique and an independent set.
+
+For an integer $k\ge0$, the generalized rule allows an observed vertex with
+at most $k$ unobserved neighbors to observe all those neighbors. The initial
+closed-neighborhood step is unchanged. This is the standard generalized
+power-domination rule~\cite{chang}. Let $\PP_k(G;x)$ count successful initial
+sets by size. Thus $\PP_1=\PP$, and $\PP_0$ is the ordinary domination
+polynomial. Only $k=1$ is needed to answer the original question.
+
+Let $H=(V,E)$ have $n$ vertices and $m\ge1$ edges. For an integer $h\ge1$,
+form $\Gamma_h(H)$ as follows:
+\begin{enumerate}
+\item Make the original vertices $V$ into a clique, called the core.
+\item For every edge $e=uv$ of $H$, add a set $W_e$ of $h$ new vertices.
+Every member of $W_e$ is adjacent exactly to $u$ and $v$.
+\item Add no edges between marker vertices.
+\end{enumerate}
+There are $M=hm$ markers and $N=n+M$ output vertices. The output is connected
+and split. The original edges of $H$ only specify marker incidences; the
+core of the output contains all possible edges.
+
+For $A\subseteq V$, let $e_H(A)=|E(H[A])|$. Let
+\[
+ I(H;x)=\sum_{J\subseteq V\,\mathrm{independent}}x^{|J|}
+\]
+be the independence polynomial, including the empty set. Define
+\begin{equation}\label{eq:baseline}
+ B_{H,h}(x)=(1+x)^M x^n I(H;1/x)
+ =\sum_{J\,\mathrm{independent}}x^{n-|J|}(1+x)^M.
+\end{equation}
+The second expression shows directly that this is a polynomial. The
+reciprocal substitution is justified by the complement bijection between
+independent sets and vertex covers, and does not replace the target problem.
+
+\begin{lemma}[The cover contribution]\label{lem:cover}
+For every $k\ge0$, the polynomial $B_{H,h}$ counts exactly the successful
+initial sets whose selected core vertices form a vertex cover of $H$.
+In particular $\PP_k(\Gamma_h(H);x)\coeff B_{H,h}(x)$.
+\end{lemma}
+\begin{proof}
+A vertex cover is nonempty because $m\ge1$. A selected core cover observes
+the entire core, since it is a clique, and all markers, since every marker
+has a selected endpoint. Therefore every choice of initially selected
+markers is allowed. A cover complementary to $J$ contributes
+$x^{n-|J|}(1+x)^M$. Different initial sets are counted once.
+\end{proof}
+
+\section{An exact expansion over forests}
+
+The auxiliary problem is to count precisely how many initial sets become
+successful through propagation although their selected core is not a cover.
+It is this extra contribution that can otherwise erase a coefficient valley.
+
+\begin{lemma}[The marker obstruction]\label{lem:fort}
+Suppose $S$ is a successful initial set for capacity $k$, and
+$A=V\setminus(S\cap V)$. For every $e\in E(H[A])$, at most $k$ members
+of $W_e$ are outside $S$.
+\end{lemma}
+\begin{proof}
+If a set $F\subseteq W_e\setminus S$ has $k+1$ vertices, none is observed
+in the initial step: neither endpoint of $e$ belongs to $S$. Every vertex
+outside $F$ is adjacent either to all $k+1$ members of $F$ or to none of
+them. Before the first alleged observation of a member of $F$, a vertex
+capable of observing it would still have at least $k+1$ unobserved
+neighbors. This contradicts the rule. Thus no such first observation is
+possible. For $k=1$ this is the familiar fort obstruction.
+\end{proof}
+
+For a graph $K$ put
+\[
+ \Phi(K;z)=\sum_{F\subseteq E(K)\,\mathrm{acyclic}}z^{|F|},
+\]
+where all vertices are retained and the empty edge set is allowed. This is
+the usual generating polynomial of forests, or of independent edge sets
+in the graphic matroid.
+
+\begin{theorem}[Forest expansion]\label{thm:forest}
+If $H$ has no isolated vertices and $h\ge2$, then
+\begin{equation}\label{eq:forest}
+ \PP(\Gamma_h(H);x)=
+ \sum_{A\subseteq V}
+ x^{n-|A|+he_H(A)}(1+x)^{h(m-e_H(A))}
+ \Phi(H[A];h/x).
+\end{equation}
+Equivalently, the inner forest sum is
+$\sum_F h^{|F|}x^{he_H(A)-|F|}$; all its exponents are nonnegative.
+\end{theorem}
+\begin{proof}
+Fix the selected core $V\setminus A$. Markers whose edge has a selected
+endpoint are observed in the initial step; choosing them initially is
+optional and contributes $(1+x)^{h(m-e_H(A))}$.
+
+For an internal edge of $H[A]$, Lemma~\ref{lem:fort} permits either zero
+or one initially unselected marker. The choices have weights $x^h$ and
+$h x^{h-1}$, respectively. Once these necessary conditions hold, every
+core vertex is observed after the initial step. If some core vertex is
+selected, the clique proves this. If no core vertex is selected, every
+edge has at least $h-1\ge1$ selected markers; since $H$ has no isolated
+vertices, their neighborhoods cover the core. This also proves that the
+term $A=V$ has been treated, not omitted.
+
+Let $F$ be the set of internal edges with one unselected marker.
+The remaining unobserved vertices correspond exactly to the edges of $F$.
+An observed core vertex has as many unobserved neighbors as its degree
+in the current residual $F$. Observed markers have no unobserved core
+neighbors. Thus every forcing step deletes a leaf edge of $F$, and each
+leaf edge can be deleted. A forest loses all its edges by this process.
+If $F$ contains a cycle, no edge on that cycle can be the first cycle
+edge deleted, since each of its endpoints has at least two incident
+cycle edges. Therefore the process succeeds exactly for forests.
+
+For a forest $F$, select its one omitted marker in $h^{|F|}$ ways.
+The selected core contributes $x^{n-|A|}$, and the selected markers
+on internal edges contribute $x^{he_H(A)-|F|}$. Summing gives the formula.
+\end{proof}
+
+\begin{remark}[Propagation is a genuine extra contribution]\label{rem:not-D}
+For $h\ge2$, the output polynomial is not the ordinary domination polynomial.
+Choose an edge $uv$ of $H$ and a marker $w\in W_{uv}$. The set
+$V(\Gamma_h(H))\setminus\{u,v,w\}$ does not dominate $w$, but it does
+power dominate: another selected marker in $W_{uv}$ observes both $u,v$,
+after which $w$ is the only unobserved vertex and is forced.
+Theorem~\ref{thm:forest} counts these and more complicated propagation
+contributions rather than identifying two different graph polynomials.
+\end{remark}
+
+\section{A quantitative propagation bound}
+
+For $0\le k<h$ define
+\begin{equation}\label{eq:q}
+ q_{h,k}=2^{-h}\sum_{j=0}^k\binom hj.
+\end{equation}
+This is at most one, and for the original rule it is
+$q_{h,1}=(h+1)2^{-h}$.
+
+\begin{theorem}[Repair estimate]\label{thm:repair}
+For every input $H$ with $m\ge1$, without any restriction on isolated
+vertices, and every $0\le k<h$, there is a polynomial $R_k$ with
+nonnegative integer coefficients such that
+\begin{equation}\label{eq:repair}
+ \PP_k(\Gamma_h(H);x)=B_{H,h}(x)+R_k(x),\qquad
+ \frac{R_k(1)}{B_{H,h}(1)}\le(1+q_{h,k})^n-1.
+\end{equation}
+In particular, for ordinary power domination and $h\ge2$,
+\begin{equation}\label{eq:repair-one}
+ \frac{R_1(1)}{B_{H,h}(1)}
+ \le\left(1+\frac{h+1}{2^h}\right)^n-1.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Lemma~\ref{lem:cover} proves the decomposition. Fix an omitted core
+$A$ with $e_H(A)>0$. On each uncovered edge the marker obstruction
+permits at most $\sum_{j=0}^k\binom hj$ initial selections; on every other
+edge there are at most $2^h$ selections. Additional cycle or propagation
+obstructions only decrease this count. Thus
+\[
+ 2^{-M}R_k(1)\le\sum_{A:e_H(A)>0}q_{h,k}^{e_H(A)}.
+\]
+
+Fix a total order of the core vertices. Let $U(A)$ contain the smaller
+endpoint of every edge induced by $A$, and put $J(A)=A\setminus U(A)$.
+Then $J(A)$ is independent, $1\le |U(A)|\le e_H(A)$, and the map
+$A\mapsto(J(A),U(A))$ is injective because $A=J(A)\cup U(A)$.
+Since $0\le q_{h,k}\le1$, it follows that
+\begin{align*}
+ \sum_{A:e_H(A)>0}q_{h,k}^{e_H(A)}
+ &\le\sum_{J\,\mathrm{independent}}
+       \sum_{\varnothing\ne U\subseteq V}q_{h,k}^{|U|}\\
+ &=I(H;1)\big((1+q_{h,k})^n-1\big).
+\end{align*}
+Allowing pairs $(J,U)$ that do not arise from an $A$ only enlarges the
+upper bound. Finally $B_{H,h}(1)=2^M I(H;1)$.
+\end{proof}
+
+\begin{corollary}[Coefficient transfer]\label{cor:transfer}
+For any $Z>0$ and any index $t$,
+\[
+ \frac{[x^t]B_{H,h}}Z\le\frac{[x^t]\PP_k(\Gamma_h(H);x)}Z
+ \le\frac{[x^t]B_{H,h}}Z+
+ \frac{B_{H,h}(1)}Z\big((1+q_{h,k})^n-1\big).
+\]
+\end{corollary}
+\begin{proof}
+Every coefficient of a nonnegative polynomial is at most its value at one.
+Apply this to $R_k$.
+\end{proof}
+
+The bound is the substantive estimate needed for the application: a known
+valley in a smaller counting family would not on its own imply a valley
+in $\PP_k$. Equation~\eqref{eq:repair} bounds all additional successful
+sets at once, uniformly in their sizes.
+
+\section{Concentration estimates used below}
+
+We include the elementary probability estimates to make the analytic
+part of the proof self-contained. Probability is used only to count
+finite families; the constructed graphs and the conclusions are deterministic.
+
+\begin{lemma}\label{lem:concentration}
+Let $v\ge1$ and $Y=c+\sum_{i=1}^vX_i$, where the $X_i$ are independent and each is
+supported in an interval of length at most one. Then
+\[
+ \Var(Y)\le v/4,\qquad
+ \Prb(|Y-\E Y|\ge t)\le2\exp(-2t^2/v)\quad(t>0).
+\]
+Also $\Prb(|Y-\E Y|\ge t)\le\Var(Y)/t^2$.
+\end{lemma}
+\begin{proof}
+For a variable supported on an interval of length one, its variance is
+at most $1/4$: subtract the interval midpoint and use that the variance
+is at most the second moment about this midpoint. Independence adds
+variances. The last assertion follows by applying Markov's inequality to
+$(Y-\E Y)^2$.
+
+For the exponential assertion put
+$f(u)=\log\E\exp(u(X_i-\E X_i))$. Under exponential reweighting, the
+support interval is unchanged, so $f''(u)$, the variance in that
+reweighted distribution, is at most $1/4$. Since $f(0)=f'(0)=0$,
+integration gives $f(u)\le u^2/8$ for every real $u$. Multiplication of
+independent moment generating functions and Markov's inequality give
+$\Prb(Y-\E Y\ge t)\le\exp(-ut+vu^2/8)$ for $u>0$.
+Use $u=4t/v$ and repeat for $-Y$.
+\end{proof}
+
+We will also use, for $0\le t<1$,
+\begin{equation}\label{eq:elementary-exp}
+ e^t-1\le\frac{t}{1-t},\qquad (1+z)^a\le e^{az}
+ \quad(z\ge0,\ a\ge0).
+\end{equation}
+The first follows term by term from the power series, and the second
+from $\log(1+z)\le z$.
+
+\section{A host with balanced, separated phases}\label{sec:phases}
+
+This section reproves the part of VMRC item~245 needed here~\cite{vmrc}.
+Fix $r\ge2$. Let $s$ be a positive multiple of $1,\ldots,r$, and put
+\[
+ b=s^2,\qquad L=bs=s^3,\qquad t_j=2^j-1\quad(1\le j\le r).
+\]
+Place $b$ cells on a path. Block $j$ of each cell contains $s/j$ disjoint
+cliques of order $t_j$. Join every pair of vertices with different block
+labels when they are in the same cell or in two consecutive cells.
+There are no additional edges. Call this graph $H=H_{r,s}$.
+
+For fixed $r$, define the positive constants
+\[
+ C_r=\sum_{j=1}^r\frac{t_j}{j},\qquad
+ D_r=\sum_{1\le j<\ell\le r}\frac{t_jt_\ell}{j\ell},\qquad
+ E_r=\sum_{j=1}^r\frac1j\binom{t_j}{2}.
+\]
+Direct counting yields
+\begin{equation}\label{eq:host-size}
+ n=C_r s^3,\qquad
+ m=(3b-2)D_rs^2+E_rs^3.
+\end{equation}
+Indeed, within each cell there is one complete join for each unordered
+pair of block labels; between consecutive cells there are two such joins.
+The remaining edges lie inside the cliques. Because $r\ge2$, every
+vertex has a neighbor of another block label in its own cell, so $H$
+has no isolated vertices. In particular $m\ge1$.
+
+\begin{lemma}[Equal phase masses]\label{lem:phases}
+Independent sets confined to block label $j$ across the entire path form
+a family of size $2^L$. Under its uniform distribution, the set size is
+\[
+ X_j\sim\Bin(L/j,1-2^{-j}).
+\]
+If an independent set uses more than one block label, call it mixed.
+The number of mixed independent sets is at most $2^L\eta_{r,s}$, where
+\begin{equation}\label{eq:eta}
+ \eta_{r,s}=r\big[(1+r2^{-s})^b-1\big].
+\end{equation}
+Consequently $I(H;1)/2^L\le r+\eta_{r,s}$.
+\end{lemma}
+\begin{proof}
+A clique of order $2^j-1$ has $2^j$ independent subsets, namely the
+empty set and its singletons. There are $L/j$ such cliques within one
+label. Choices are independent, their total number is $2^L$, and each
+clique is occupied with probability $1-2^{-j}$.
+
+An occupied cell of any independent set uses a unique label, because
+different labels in the same cell are completely joined. Consecutive
+occupied cells must have the same label for the same reason. A mixed
+set must therefore have at least one empty cell. With $u\ge1$ empty
+cells, there are at most $\binom bu$ choices of their positions and at
+most $r^{u+1}$ choices of labels on the runs between them. Each occupied
+cell permits at most $2^s$ independent choices. The mixed count, divided
+by $2^L$, is therefore at most
+\[
+ \sum_{u=1}^b\binom bu r^{u+1}2^{-su}
+ =r\big[(1+r2^{-s})^b-1\big].
+\]
+This is an upper bound, so counting some nonmixed sets or empty runs
+again causes no problem. The pure families overlap only in the empty
+independent set; ignoring that overlap also gives an upper bound.
+\end{proof}
+
+For arbitrary marker multiplicity $h$, write $M=hm$ and
+$Z=2^{M+L}$. The contribution to $B_{H,h}/Z$ from phase $j$ is the
+probability mass function of
+\begin{equation}\label{eq:Y}
+ Y_j=n+B-X_j,\qquad B\sim\Bin(M,1/2),
+\end{equation}
+where $B$ and $X_j$ are independent. Let
+\begin{equation}\label{eq:means}
+ g_j=\frac{1-2^{-j}}j,\qquad
+ \mu_j=n+M/2-Lg_j.
+\end{equation}
+The means are strictly increasing, since
+\[
+ g_j-g_{j+1}=
+ \frac{1-(j+2)/2^{j+1}}{j(j+1)}>0.
+\]
+Define $\delta_r=\min_{1\le j<r}(g_j-g_{j+1})>0$.
+
+The following coefficient comparisons avoid any ambiguity from the
+empty set shared by the pure phases:
+\begin{equation}\label{eq:phase-sandwich}
+ \Prb(Y_j=t)\le\frac{[x^t]B_{H,h}}Z
+ \le\sum_{i=1}^r\Prb(Y_i=t)+\eta_{r,s}.
+\end{equation}
+For the lower bound, one pure family is a subset of all independent sets.
+For the upper bound, the sum of all pure contributions may overcount
+the empty set, which only increases the right side.
+
+\section{Proof of the global coefficient theorem}\label{sec:global-proof}
+
+\begin{theorem}[Common valleys for a growing capacity range]\label{thm:uniform}
+Fix $r\ge2$. There are $s_r\in\N$ and $c_r>0$ such that the following
+holds for every $s\ge s_r$ divisible by $4$ and by $1,\ldots,r$.
+Let $H=H_{r,s}$ and $G_s=\Gamma_s(H)$, and let $N_s=|V(G_s)|$.
+There are indices
+\[
+ a_1<b_1<a_2<\cdots<b_{r-1}<a_r
+\]
+that work simultaneously for every integer $0\le k\le s/4$, in the sense
+that
+\begin{equation}\label{eq:uniform}
+ \min_i[x^{a_i}]\PP_k(G_s;x)
+ >\exp(c_r N_s^{1/5})\max_j[x^{b_j}]\PP_k(G_s;x).
+\end{equation}
+\end{theorem}
+\begin{proof}
+All constants in this proof depend only on $r$. Set
+\[
+ K_r=3D_r+E_r,\qquad V=M+L,
+\]
+with $h=s$. Equation~\eqref{eq:host-size} gives
+\begin{equation}\label{eq:growth}
+ D_rs^4\le m\le K_rs^4,\qquad
+ V\le(K_r+1)s^5,\qquad
+ N_s\le(C_r+K_r)s^5.
+\end{equation}
+Thus the graph orders are unbounded.
+
+For each phase, Lemma~\ref{lem:concentration} gives
+$\Var(Y_i)\le V/4$. At least $3/4$ of its mass lies within distance
+$\sqrt V$ of $\mu_i$. The number of integers in that open interval is
+at most $2\sqrt V+1\le3\sqrt V$ for $V\ge1$. There is therefore an
+integer $a_i$ in it with
+\begin{equation}\label{eq:high}
+ \Prb(Y_i=a_i)\ge\frac1{4\sqrt V}.
+\end{equation}
+These choices depend only on the phase distributions, not on $k$.
+The windows are disjoint and ordered for sufficiently large $s$, because
+successive means are at least $\delta_r s^3$ apart whereas
+$\sqrt V=O_r(s^{5/2})$.
+
+For each consecutive pair of means choose an integer $b_j$ nearest to
+their midpoint. Once $\delta_rL\ge2$, its distance from every phase mean
+is at least $\delta_rL/4$. Equations~\eqref{eq:Y} and
+\eqref{eq:growth}, with Lemma~\ref{lem:concentration}, imply
+\begin{equation}\label{eq:phase-tail}
+ \sum_i\Prb(Y_i=b_j)
+ \le2r\exp\left(-\frac{\delta_r^2L^2}{8V}\right)
+ \le2r e^{-\alpha_rs},\qquad
+ \alpha_r=\frac{\delta_r^2}{8(K_r+1)}>0.
+\end{equation}
+For sufficiently large $s$, each $b_j$ also lies strictly between
+the adjacent high windows.
+
+From \eqref{eq:eta} and \eqref{eq:elementary-exp}, if
+$rs^2 2^{-s}\le1/2$, then
+\begin{equation}\label{eq:mixed-small}
+ \eta_{r,s}\le2r^2s^2 2^{-s}.
+\end{equation}
+For $0\le k\le s/4$, apply the one-sided estimate in the proof of
+Lemma~\ref{lem:concentration} to $\Bin(s,1/2)$. It gives
+\begin{equation}\label{eq:q-small}
+ q_{s,k}\le\Prb(\Bin(s,1/2)\le s/4)\le e^{-s/8}.
+\end{equation}
+For large enough $s$, $nq_{s,k}\le C_rs^3e^{-s/8}\le1/2$ and
+$\eta_{r,s}\le1$. The repair theorem and
+\eqref{eq:elementary-exp} then give, uniformly in $k$,
+\begin{equation}\label{eq:repair-small}
+ \frac{R_k(1)}Z
+ \le(r+1)\big(e^{nq_{s,k}}-1\big)
+ \le2(r+1)C_rs^3e^{-s/8}.
+\end{equation}
+
+Combining the coefficient transfer, \eqref{eq:phase-sandwich}, and
+\eqref{eq:phase-tail}--\eqref{eq:repair-small}, every normalized valley
+coefficient is at most
+\begin{equation}\label{eq:valley-bound}
+ 2r e^{-\alpha_rs}+2r^2s^2 2^{-s}
+ +2(r+1)C_rs^3e^{-s/8}.
+\end{equation}
+Every normalized high coefficient is at least $1/(4\sqrt V)$, by
+\eqref{eq:high} and the lower half of \eqref{eq:phase-sandwich}.
+Let
+$d_r=\tfrac12\min\{\alpha_r,\log2,1/8\}>0$.
+The bound \eqref{eq:valley-bound} is at most $e^{-d_rs}$ for all
+sufficiently large $s$. The polynomial factor in $4\sqrt V$ is
+eventually at most $e^{d_rs/2}$, so the ratio of every high lower bound
+to every valley upper bound exceeds $e^{d_rs/2}$ after increasing the
+threshold once more. Using \eqref{eq:growth}, any positive constant
+strictly smaller than
+\[
+ \frac{d_r}{2(C_r+K_r)^{1/5}}
+\]
+works for $c_r$ in \eqref{eq:uniform}. Every threshold just invoked
+compares a specified polynomial with an exponential of a fixed positive
+rate. Such a threshold exists, and all subsequent admissible $s$ work.
+This proves the stated quantifiers, including the simultaneous capacity
+range and common indices.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Use $k=1$ in Theorem~\ref{thm:uniform}; it is allowed whenever $s\ge4$.
+The high and valley inequalities give \eqref{eq:valley-test} when $r=2$.
+\end{proof}
+
+\section{The exact generalized expansion}
+
+The forest identity has an exact extension explaining the larger capacity
+range. A multigraph is called $k$-degenerate if every nonempty induced
+subgraph has a vertex of degree at most $k$, counting edge multiplicities.
+Equivalently, repeated deletion of vertices of current degree at most $k$
+removes the graph; isolated vertices may always be deleted.
+
+\begin{theorem}[Residual multigraph expansion]\label{thm:degenerate}
+Suppose $H$ has no isolated vertices and $h>k\ge0$. For
+$A\subseteq V(H)$ and integers $0\le j_e\le k$ on
+$e\in E(H[A])$, let $H[A]_{\boldsymbol j}$ have $j_e$ parallel copies
+of edge $e$. Then
+\begin{align}\label{eq:degenerate}
+ \PP_k(\Gamma_h(H);x)
+ ={}&\sum_{A\subseteq V(H)}x^{n-|A|}(1+x)^{h(m-e_H(A))}\nonumber\\
+ &\quad\times
+ \sum_{\substack{0\le j_e\le k\ (e\in E(H[A]))\\
+                 H[A]_{\boldsymbol j}\ \mathrm{is}\ k\text{-degenerate}}}
+ \prod_{e\in E(H[A])}\binom h{j_e}x^{h-j_e}.
+\end{align}
+\end{theorem}
+\begin{proof}
+The obstruction lemma is necessary. Under its constraints, every internal
+edge has at least $h-k\ge1$ initially selected markers. As in the proof
+of Theorem~\ref{thm:forest}, all core vertices are therefore initially
+observed, including when the selected core is empty. The remaining
+unobserved markers have multiplicities $j_e$.
+
+A core vertex can force exactly when its current incident multiplicity
+is between one and $k$; it then removes all those incident marker edges.
+It cannot help again after they are gone, so this is equivalent to deleting
+a vertex of current degree at most $k$ and its incident edges. Conversely
+each nontrivial deletion of that type is a permitted forcing step. The
+process succeeds exactly when the residual multigraph is $k$-degenerate.
+For each edge, choose the $j_e$ unselected markers in $\binom h{j_e}$
+ways. The remaining weights give \eqref{eq:degenerate}.
+\end{proof}
+
+For $k=1$ a loopless multigraph is $1$-degenerate precisely when it is
+a simple forest, recovering Theorem~\ref{thm:forest}. For $k=0$ only
+the empty residual multigraph is admitted. These cases also show why
+degree must count multiplicity: two residual markers on the same edge
+already obstruct capacity one.
+
+\section{A fully specified finite counterexample}
+\label{sec:finite-witness}
+
+The preceding asymptotic construction can be made finite without computing
+an entire coefficient sequence.  We give a graph with a specified middle
+coefficient and two specified intervals, each of which contains a much
+larger coefficient.  All estimates below are numerical inequalities between
+explicit integers or rational numbers, apart from the stated elementary
+concentration inequalities.
+
+Set
+\[
+ s=4096=2^{12},\qquad b=s^2=2^{24},\qquad
+ L=bs=2^{36},\qquad h=180.
+\]
+Construct a simple graph $H$ as follows.  Its $b$ cells are indexed by
+$1,\ldots,b$.  In each cell, block~1 is an independent set of order $s$,
+and block~2 is a disjoint union of $s/2$ triangles.  Retain the edges of
+these triangles.  Add every edge whose endpoints lie in different blocks
+of the same cell, and every edge whose endpoints lie in different blocks
+of consecutive cells.  No other edges belong to $H$.
+
+Every cell is connected, consecutive cells are joined, and $H$ has no
+isolated vertices.  The vertex and edge counts are
+\begin{align*}
+ n&=\frac52L=171\,798\,691\,840,\\
+ m&=\left(\frac92b-3\right)s^2+\frac32L
+   =1\,266\,740\,424\,081\,408.
+\end{align*}
+Indeed, triangles contribute $3L/2$ edges, cross-block edges inside cells
+contribute $3bs^2/2$, and edges between consecutive cells contribute
+$3(b-1)s^2$.
+
+Form $G=\Gamma_h(H)$ by making $V(H)$ a clique and adjoining, for each edge of
+$H$, $h$ independent marker vertices adjacent precisely to its endpoints.
+The marker count and the total order are
+\begin{align*}
+ M=hm&=228\,013\,276\,334\,653\,440,\\
+ N=n+M&=228\,013\,448\,133\,345\,280.
+\end{align*}
+Write
+\[
+ \mathcal P(G;x)=\sum_k p_kx^k,\qquad
+ Z=2^{M+L},\qquad
+ V=M+L=228\,013\,345\,054\,130\,176<2^{58}.
+\]
+
+\begin{theorem}\label{thm:finite-power-witness}
+For the explicitly specified connected split graph $G$ above, put
+\begin{align*}
+ \mu_1&=114\,006\,775\,606\,280\,192,\\
+ \ell&=114\,006\,779\,901\,247\,488,\\
+ \mu_2&=114\,006\,784\,196\,214\,784,
+ \qquad W=2^{29}.
+\end{align*}
+For $j\in\{1,2\}$ let
+\[
+ \mathcal W_j=\{k\in\mathbb Z:|k-\mu_j|<W\},\qquad
+ k_j=\min\operatorname*{arg\,max}_{k\in\mathcal W_j}p_k.
+\]
+The $\mathcal W_j$ are finite, nonempty intervals of valid coefficient indices, and
+\[
+ k_1<\ell<k_2,\qquad
+ p_{k_1}>2^{-32}Z,\quad p_{k_2}>2^{-32}Z,\quad
+ p_\ell<2^{-132}Z.
+\]
+In particular,
+\[
+ p_{k_1}>2^{100}p_\ell,\qquad
+ p_{k_2}>2^{100}p_\ell,
+\]
+and the power domination polynomial of $G$ is not unimodal.
+\end{theorem}
+
+\begin{proof}
+We give separately the contributions of the two principal families, of
+mixed independent sets, and of the additional power dominating sets.
+
+\paragraph{The two principal families.}
+Let $\mathcal I_j$ be the independent sets of $H$ contained entirely in
+block~$j$ across all cells.  Each family has $2^L$ members.  Under the
+uniform distribution on $\mathcal I_1$, the size is
+$X_1\sim\operatorname{Bin}(L,1/2)$.  Under the uniform distribution on
+$\mathcal I_2$, the size is
+$X_2\sim\operatorname{Bin}(L/2,3/4)$: each triangle has four independent
+sets, one empty and three singletons.
+
+For any independent set $A$ of $H$, selecting the core vertices
+$V(H)\setminus A$ and an arbitrary subset of the $M$ markers gives a
+dominating set of $G$, hence a power dominating set.  The generating
+polynomial for all these choices is
+\[
+ B(x)=(1+x)^M x^n I(H;1/x).
+\]
+Let $T\sim\operatorname{Bin}(M,1/2)$ be independent of $X_j$.  The
+normalized contribution of family $\mathcal I_j$ to its coefficient at
+$k$ is exactly $\Pr(Y_j=k)$, where
+\[
+ Y_j=n+T-X_j.
+\]
+The two means are
+\[
+ \mathbb EY_1=n+M/2-L/2=\mu_1,\qquad
+ \mathbb EY_2=n+M/2-3L/8=\mu_2.
+\]
+They and their midpoint $\ell$ are integers.  Moreover,
+\[
+ \ell-\mu_1=\mu_2-\ell=2^{32}=:d>W.
+\]
+This proves that every index of $\mathcal W_1$ precedes $\ell$, and
+every index of $\mathcal W_2$ follows it.  The displayed numerical
+values also place both windows inside $[0,N]$.
+
+Each variance is at most $V/4$.  Since $W^2=2^{58}>V$, Chebyshev's
+inequality gives
+\[
+ \Pr(|Y_j-\mu_j|<W)
+ \ge 1-\frac{\operatorname{Var}(Y_j)}{W^2}>\frac34.
+\]
+The interval contains $2W-1<2^{30}$ integers.  Consequently it contains
+an index $k$ for which
+\[
+ \Pr(Y_j=k)>\frac{3}{4(2W-1)}>2^{-32}.
+\]
+The actual power domination coefficient at that index is at least
+$Z\Pr(Y_j=k)$.  Maximizing the actual coefficient over the same window
+therefore proves $p_{k_j}>2^{-32}Z$.  This argument does not double-count
+anything: each individual family consists of genuine power dominating
+sets, and only one family is used for each lower bound.
+
+For the midpoint upper bound, each $Y_j$ is a constant plus a sum of
+independent variables of range one, with at most $V$ summands.
+Hoeffding's inequality yields
+\[
+ \Pr(Y_j=\ell)
+ \le\Pr(|Y_j-\mu_j|\ge d)
+ \le 2\exp(-2d^2/V)<2e^{-128}.
+\]
+Thus the two principal families contribute, after division by $Z$, less
+than $4e^{-128}<2^{-180}$.  The last numerical comparison follows
+entirely in rational arithmetic from
+\[
+ e>\sum_{i=0}^{5}\frac1{i!}=\frac{163}{60},\qquad
+ 4\left(\frac{60}{163}\right)^{128}<2^{-180}.
+\]
+The empty independent set lies in both principal families; counting it
+twice only enlarges this upper bound.
+
+\paragraph{Mixed independent sets.}
+An occupied cell of an independent set uses just one block.  Adjacent
+occupied cells must use the same block, because different blocks in
+consecutive cells are completely joined.  Hence an independent set
+using both block indices has at least one empty cell.  If precisely
+$u$ cells are empty, the remaining cells have at most $u+1$ nonempty
+runs.  There are at most $\binom bu$ choices for the empty cells and
+$2^{u+1}$ choices for the block labels of their runs.  Each occupied
+cell allows at most $2^s$ choices of independent set within its block.
+Therefore the number of mixed independent sets, divided by $2^L$, is
+at most
+\[
+ \eta:=2\bigl[(1+2^{1-s})^b-1\bigr].
+\]
+Put $x_0=b2^{1-s}=2^{-4071}$.  The inequality
+$\binom bj\le b^j$ and the geometric series give
+\[
+ \eta\le\frac{2x_0}{1-x_0}<4x_0=2^{-4069}.
+\]
+Every such independent set has $2^M$ associated marker choices, so its
+entire normalized coefficient mass is at most $\eta$.  In particular
+its contribution to any single coefficient is at most $\eta$.
+The same estimate gives
+\[
+ \frac{I(H;1)}{2^L}
+ =2-2^{-L}+\frac{\#\{\text{mixed independent sets}\}}{2^L}
+ <3.
+\]
+
+\paragraph{The power domination correction.}
+Write $\mathcal P(G;x)=B(x)+R(x)$, where $R$ has nonnegative
+coefficients.  The marker repair bound gives
+\[
+ \frac{R(1)}{B(1)}\le(1+q)^n-1,
+ \qquad q=\frac{h+1}{2^h}=\frac{181}{2^{180}}.
+\]
+Here
+\[
+ t=nq=\frac{905}{2^{145}}<\frac14.
+\]
+Again using $\binom nj\le n^j$, followed by the geometric series,
+we obtain
+\[
+ \frac{R(1)}{Z}
+ <3\bigl((1+q)^n-1\bigr)
+ \le\frac{3t}{1-t}<4t
+ =\frac{3620}{2^{145}}<2^{-133}.
+\]
+Every individual coefficient of $R/Z$ is bounded by this total mass.
+
+Adding the three upper bounds proves
+\[
+ \frac{p_\ell}{Z}
+ <2^{-180}+2^{-4069}+2^{-133}<2^{-132}.
+\]
+Together with the two lower bounds, this gives the claimed contrast.
+A unimodal sequence cannot have a coefficient strictly smaller than
+an earlier coefficient and a later coefficient.  Thus these
+inequalities disprove unimodality for the originally defined power
+domination polynomial.
+\end{proof}
+
+\paragraph{What the finite certificate specifies.}
+The graph, the midpoint, and the two search intervals are explicit.  The
+indices $k_j$ are defined unambiguously as the least maximizers on those
+finite intervals; their numerical values have not been computed.  Their
+existence and the stated coefficient inequalities follow from the proof,
+so no exhaustive search remains as a premise.  The rational-arithmetic
+verification code in the appendix checks every finite constant above;
+it neither constructs this enormous graph nor enumerates its subsets.
+
+\begin{proof}[Proof of Theorem~\ref{thm:finite-intro}]
+Apply Theorem~\ref{thm:finite-power-witness}, with $a=k_1$ and $c=k_2$.
+\end{proof}
+
+
+\section{Provenance, literature status, and the six gates}\label{sec:provenance}
+
+\subsection{A bounded literature assessment}
+
+The primary target is the 2018 Question~1 of Brimkov et al.~\cite{bpst}.
+The reviewed version reports computations for all graphs with fewer than
+ten vertices. Its Proposition~7 supplies the standard fort viewpoint, and
+its Theorem~12 characterizes when power and ordinary domination polynomials
+coincide. We neither claim those facts as new nor rely on an unproved
+equivalence between the two polynomials. Remark~\ref{rem:not-D} explicitly
+shows a propagation surplus in our graph family.
+
+The source used from the corpus is item 245, headed
+\emph{Roots and coefficient peaks of graph polynomials}~\cite{vmrc}.
+The exact file and inspected Git snapshot are
+\begin{quote}\small\ttfamily
+[245] Graph\_Polynomial\_Roots\_and\_Peaks.tex\\[2pt]
+407c48d73c6902bc96d2af46a61c111a922fd1f9
+\end{quote}
+Its equal-phase construction, mixed-set count, cover-repair injection,
+and finite parameters are inherited and acknowledged. The argument above
+reproves precisely those ingredients. It adds a forcing analysis and
+estimates for the additional successful initial sets, not a relabeling
+of that manuscript's ordinary, connected, or total domination results.
+
+Ordinary domination and zero forcing are related but distinct counting
+problems. Public ordinary-domination counterexample manuscripts and
+Newton--Brimkov's November 2026 zero-forcing result were located during
+the review~\cite{ordinary,nb}. Their existence is a reason to identify
+the present target precisely; it is not evidence that they resolve
+the power-domination question. The phase principle itself is older,
+as the independent-set work of Bhattacharyya and Kahn illustrates~\cite{bk}.
+
+Searches through 30 November 2026 used combinations of ``power domination
+polynomial'' with ``unimodal'', ``unimodality'', ``non-unimodal'',
+``counterexample'', ``forest'', and ``Tutte''. The original paper and
+related results were inspected. No prior power-domination unimodality
+resolution or matching forest-transfer theorem was located in that
+bounded review. This statement is not a proof of absence, and does not
+establish worldwide priority. The exact scope of any unindexed manuscript,
+later revision, or unpublished result remains outside that certification.
+
+\subsection{Gate-by-gate accounting}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{8mm}>{\raggedright\arraybackslash}p{32mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Gate & Requirement & Status of this manuscript\\
+\midrule
+G1 & Pre-existing named problem & Identified: Brimkov--Patel--Suriyanarayana--Teich
+2018, Section 6, Question 1.\\
+G2 & Original statement retained & Yes. The original $\PP(G;x)$ and its ordinary
+power-observation rule are used; $k=1$ is the stated answer.\\
+G3 & Previously unresolved & No earlier resolution was located in the reviewed
+literature. This is bounded evidence, not an exhaustive historical certificate.\\
+G4 & Unconditional complete proof & The forest and repair lemmas, global family,
+and finite witness are proved without conjectural inputs. Numerical checks
+are supplementary.\\
+G5 & Substantive extension & The propagation surplus is bounded, the residual
+forest/multigraph rule is proved, and a growing capacity range shares the
+same coefficient valleys. Inherited constructions are credited.\\
+G6 & No prior equivalent solution & Unverified as a universal priority claim.
+No identical resolution was found, but search absence alone does not pass
+this gate.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Thus this document offers a self-contained mathematical negative answer
+with a reproducible analytic certificate. It does not assert that all six
+historical and mathematical gates have been certified. No comparative
+ranking above all other corpus results, and no calibrated probability of
+research success, is implied.
+
+\section{Reproducibility and review boundaries}
+
+Appendix~\ref{app:finite-code} checks the integer and rational inequalities
+for the specified large graph. It does not build that graph or calculate
+its enormous coefficients. The finite existence argument is completed in
+Section~\ref{sec:finite-witness} by concentration and the pigeonhole principle.
+
+Appendix~\ref{app:small-code} independently compares the exact forest
+formula with the original observation dynamics. It checks all labeled
+isolate-free simple input graphs with two, three, or four vertices at
+$h=2$, and two further cases at $h=3$. This is 48 cases, totaling
+252,048 enumerated initial subsets; the largest output has 16 vertices.
+Every coefficient, the coefficientwise cover bound, and the exact rational
+repair inequality agree. For example, for $H=C_4$ and $h=2$, the output is
+\[
+ (p(G,0),\ldots,p(G,12))=
+ (0,0,2,44,221,572,812,760,491,220,66,12,1).
+\]
+The tests exercise cycle obstruction, disconnected inputs without isolates,
+and the empty selected core. They do not replace the proofs for arbitrary
+graphs or certify novelty. The draft has been checked by separate counting
+implementations and internal proof review; it has not been externally
+peer reviewed or formalized in a proof assistant.
+
+The complete deliverable consists of this PDF and one self-contained
+\LaTeX{} source. Figures, references, and both Python listings are embedded;
+no external bibliography, image, or source-code file is required to compile
+the document. To run either listing, copy its contents into a Python file
+and execute it with Python 3.10 or later. No third-party Python package is
+needed.
+
+\begin{thebibliography}{99}\small\raggedright
+\bibitem{bpst}
+B. Brimkov, R. Patel, V. Suriyanarayana, and A. Teich,
+\emph{Power domination polynomials of graphs}, 2018,
+arXiv:1805.10984v1. Section 6, Question 1; Proposition 7; Theorem 12.
+\href{https://arxiv.org/abs/1805.10984}{Primary record};
+\href{https://arxiv.org/html/1805.10984v1}{full text}.
+
+\bibitem{chang}
+G. J. Chang, P. Dorbec, M. Montassier, and A. Raspaud,
+\emph{Generalized power domination of graphs}, Discrete Applied
+Mathematics \textbf{160} (2012), 1691--1698.
+\href{https://doi.org/10.1016/j.dam.2012.03.007}{doi:10.1016/j.dam.2012.03.007}.
+
+\bibitem{gnr}
+J. Guo, R. Niedermeier, and D. Raible,
+\emph{Improved algorithms and complexity results for power domination
+in graphs}, Algorithmica \textbf{52} (2008), 177--202.
+\href{https://doi.org/10.1007/s00453-007-9147-x}{doi:10.1007/s00453-007-9147-x}.
+
+\bibitem{bk}
+A. Bhattacharyya and J. Kahn,
+\emph{A bipartite graph with non-unimodal independent set sequence},
+Electronic Journal of Combinatorics \textbf{20}(4) (2013), P11.
+\href{https://doi.org/10.37236/3034}{doi:10.37236/3034};
+\href{https://arxiv.org/abs/1301.1752}{arXiv:1301.1752}.
+
+\bibitem{vmrc}
+QEEDDD, \emph{Verifiable-Mathematical-Reasoning-Corpus}, item 245,
+\emph{Roots and coefficient peaks of graph polynomials}, manuscript
+headed 21 November 2026, file
+\texttt{[245] Graph\_Polynomial\_Roots\_and\_Peaks.tex}.
+Repository snapshot \texttt{407c48d} (full identifier in Section~\ref{sec:provenance}),
+accessed 30 November 2026.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}{Repository}.
+The repository describes itself as an unrefereed research draft. Its relevant
+construction and estimates are reproved here.
+
+\bibitem{ordinary}
+\emph{Domination polynomials with many peaks: counterexamples to the
+Alikhani--Peng conjecture and the minimum-degree scale for a central mode},
+public unrefereed research candidate, 24 November 2026.
+\href{https://evidencepress.org/releases/domination-polynomial-unimodality-counterexamples/}{Research release};
+\href{https://doi.org/10.5281/zenodo.24511988}{doi:10.5281/zenodo.24511988}.
+Used only for nearby-problem provenance, not as a proof input.
+
+\bibitem{nb}
+T. Newton and B. Brimkov,
+\emph{Zero forcing is not unimodal}, arXiv:2611.11352, 8 November 2026.
+\href{https://arxiv.org/abs/2611.11352}{Primary record}.
+This concerns zero forcing, connected forcing, and total forcing;
+it is not used as a power-domination theorem.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Exact finite-parameter certificate}\label{app:finite-code}
+
+This listing uses integer and rational arithmetic only. Its exponential
+comparison uses the proved bound $e>163/60$, rather than floating-point
+evaluation. The displayed high indices are windows; the actual high
+coefficients are not computed by this script.
+
+\begin{lstlisting}[caption={Exact finite witness certificate}]
+"""Exact inequalities for the specified power-domination counterexample.
+
+This checks the finite constants used in an analytic proof. It does not
+construct the enormous graph or replace the forest/repair lemmas.
+Only the Python standard library and rational/integer arithmetic are used.
+"""
+from fractions import Fraction
+from math import factorial
+
+
+def require(condition, label):
+    if not condition:
+        raise RuntimeError(label)
+
+
+s = 2**12
+b = s*s
+L = b*s
+h = 180
+n = 5*L//2
+m = (9*b//2 - 3)*s*s + 3*L//2
+M = h*m
+N = n+M
+V = M+L
+mu1 = n + M//2 - L//2
+mu2 = n + M//2 - 3*L//8
+ell = (mu1+mu2)//2
+W = 2**29
+d = 2**32
+require(N == 228013448133345280, 'order')
+require(M % 2 == 0 and (mu1+mu2) % 2 == 0, 'integer means/midpoint')
+require(ell-mu1 == d == mu2-ell, 'midpoint distances')
+require(V < 2**58, 'variance proxy')
+require(W < d, 'separated peak windows')
+
+# Chebyshev puts >3/4 of each pure-phase law on fewer than 2**30 points.
+require(Fraction(V, 4*W*W) < Fraction(1, 4), 'Chebyshev tail')
+require(2*W-1 < 2**30, 'peak window size')
+require(Fraction(3, 4*(2*W-1)) > Fraction(1, 2**32), 'peak height')
+
+# Hoeffding gives a sum of at most 4 exp(-128) for the two pure phases.
+require(Fraction(2*d*d, V) > 128, 'Hoeffding exponent')
+e_lower = sum((Fraction(1, factorial(j)) for j in range(6)), Fraction())
+require(e_lower == Fraction(163, 60), 'Taylor lower bound for e')
+require(4 / e_lower**128 < Fraction(1, 2**180), 'pure valley bound')
+
+# Mixed independent sets: eta <= 2 x/(1-x) < 4x, x=b*2**(1-s).
+x = Fraction(b, 2**(s-1))
+require(x == Fraction(1, 2**4071), 'mixed-set x')
+require(x < Fraction(1, 2), 'mixed-set geometric bound')
+eta_upper = 4*x
+require(eta_upper == Fraction(1, 2**4069), 'mixed-set mass')
+require(2+eta_upper < 3, 'independent-set normalisation')
+
+# Power leakage: q=(h+1)/2**h; R/Z < 3*t/(1-t) < 4*t.
+q = Fraction(h+1, 2**h)
+t = n*q
+require(t == Fraction(905, 2**145), 'repair t')
+require(t < Fraction(1, 4), 'repair geometric bound')
+require(3*t/(1-t) < 4*t, 'repair bound')
+require(4*t < Fraction(1, 2**133), 'repair mass')
+
+valley_upper = Fraction(1, 2**180) + eta_upper + Fraction(1, 2**133)
+require(valley_upper < Fraction(1, 2**132), 'total valley')
+require(Fraction(1, 2**32)/valley_upper > 2**100, 'peak-valley contrast')
+
+for key, value in [('s',s),('b',b),('L',L),('h',h),('n',n),('m',m),
+                   ('M',M),('N',N),('mu1',mu1),('midpoint',ell),('mu2',mu2)]:
+    print(f'{key} = {value}')
+print('left peak window:',mu1-W+1,mu1+W-1)
+print('right peak window:',mu2-W+1,mu2+W-1)
+print('normalising exponent M+L =',V)
+print('Certified: each window contains a coefficient > 2^(-32) * 2^(M+L).')
+print('Certified: midpoint coefficient < 2^(-132) * 2^(M+L).')
+print('Certified: peak-to-valley contrast > 2^100.')
+\end{lstlisting}
+
+
+\clearpage
+\section{Independent forest-identity verifier}\label{app:small-code}
+
+The dynamics implementation observes vertices using the original rule.
+The second implementation evaluates the forest expansion using a disjoint-set
+cycle test. The cover contribution and repair comparison are also computed
+independently with exact arithmetic.
+
+\begin{lstlisting}[caption={Independent forest enumeration}]
+#!/usr/bin/env python3
+"""Exact independent checks for a power-domination forest identity.
+
+Python 3 standard library only.  Run:
+    python3 verify_forest_identity.py --output forest_verification.json
+
+The dynamics checker uses the definition of power domination, with no
+reference to the proposed identity.  The second checker enumerates edge
+subsets and tests them for cycles with a disjoint-set data structure.
+All integer counts and the error-bound comparison are exact.
+"""
+
+import argparse
+from fractions import Fraction
+from itertools import combinations
+import json
+from math import comb
+from pathlib import Path
+
+
+def marker_graph(n, edges, h):
+    """Core clique; h pairwise nonadjacent degree-two markers per H-edge."""
+    if h < 2:
+        raise ValueError("This identity is stated only for h >= 2")
+    covered = {v for edge in edges for v in edge}
+    if covered != set(range(n)):
+        raise ValueError("H must have no isolated vertices")
+    order = n + h * len(edges)
+    adjacency = [0] * order
+    for u, v in combinations(range(n), 2):
+        adjacency[u] |= 1 << v
+        adjacency[v] |= 1 << u
+    for index, (u, v) in enumerate(edges):
+        for copy in range(h):
+            w = n + h * index + copy
+            adjacency[w] = (1 << u) | (1 << v)
+            adjacency[u] |= 1 << w
+            adjacency[v] |= 1 << w
+    return adjacency
+
+
+def direct_polynomial(adjacency):
+    """Count by the original observation and unique-white-neighbor rules."""
+    order = len(adjacency)
+    full = (1 << order) - 1
+    coefficients = [0] * (order + 1)
+    for selected in range(1 << order):
+        observed = selected
+        remaining = selected
+        while remaining:
+            bit = remaining & -remaining
+            remaining -= bit
+            observed |= adjacency[bit.bit_length() - 1]
+        while True:
+            before = observed
+            blue = observed
+            while blue:
+                bit = blue & -blue
+                blue -= bit
+                white_neighbors = adjacency[bit.bit_length() - 1] & ~observed
+                if white_neighbors and not white_neighbors & (white_neighbors - 1):
+                    observed |= white_neighbors
+            if observed == before:
+                break
+        if observed == full:
+            coefficients[selected.bit_count()] += 1
+    return coefficients
+
+
+def is_forest(n, edges, mask):
+    parent = list(range(n))
+
+    def root(v):
+        while parent[v] != v:
+            v = parent[v]
+        return v
+
+    for index, (u, v) in enumerate(edges):
+        if mask >> index & 1:
+            ru, rv = root(u), root(v)
+            if ru == rv:
+                return False
+            parent[ru] = rv
+    return True
+
+
+def formula_polynomial(n, edges, h):
+    """Evaluate the sum over omitted core sets and residual forests."""
+    m = len(edges)
+    coefficients = [0] * (n + h * m + 1)
+    for omitted in range(1 << n):
+        internal = [(u, v) for u, v in edges
+                    if omitted >> u & 1 and omitted >> v & 1]
+        for mask in range(1 << len(internal)):
+            if not is_forest(n, internal, mask):
+                continue
+            forest_size = mask.bit_count()
+            shift = n - omitted.bit_count() + h * len(internal) - forest_size
+            free = h * (m - len(internal))
+            multiplicity = h ** forest_size
+            for k in range(free + 1):
+                coefficients[shift + k] += multiplicity * comb(free, k)
+    return coefficients
+
+
+def cover_polynomial(n, edges, h):
+    """Independently enumerate core vertex covers, then free markers."""
+    m = len(edges)
+    coefficients = [0] * (n + h * m + 1)
+    for chosen in range(1 << n):
+        if all((chosen >> u & 1) or (chosen >> v & 1) for u, v in edges):
+            shift = chosen.bit_count()
+            for k in range(h * m + 1):
+                coefficients[shift + k] += comb(h * m, k)
+    return coefficients
+
+
+def check(n, edges, h, name):
+    adjacency = marker_graph(n, edges, h)
+    direct = direct_polynomial(adjacency)
+    formula = formula_polynomial(n, edges, h)
+    cover = cover_polynomial(n, edges, h)
+    assert direct == formula, (name, "forest identity", direct, formula)
+    remainder = [p - b for p, b in zip(direct, cover)]
+    assert all(r >= 0 for r in remainder), (name, "coefficientwise lower bound")
+    epsilon = Fraction(h + 1, 2 ** h)
+    observed_ratio = Fraction(sum(remainder), sum(cover))
+    bound = (1 + epsilon) ** n - 1
+    assert observed_ratio <= bound, (name, "repair bound")
+    return {
+        "name": name, "core_order": n, "core_edges": edges,
+        "h": h, "order": len(adjacency), "subsets_checked": 1 << len(adjacency),
+        "coefficients": direct,
+        "identity_exact": True, "cover_lower_bound_exact": True,
+        "remainder_ratio": str(observed_ratio), "remainder_bound": str(bound),
+        "repair_bound_exact": True,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", default="forest_verification.json")
+    args = parser.parse_args()
+    results = []
+    for n in (2, 3, 4):
+        possible = list(combinations(range(n), 2))
+        for mask in range(1 << len(possible)):
+            edges = [edge for i, edge in enumerate(possible) if mask >> i & 1]
+            if {v for edge in edges for v in edge} != set(range(n)):
+                continue
+            results.append(check(n, edges, 2, f"labeled_n{n}_mask{mask}_h2"))
+    results.append(check(3, [(0, 1), (1, 2)], 3, "path3_h3"))
+    results.append(check(4, [(0, 1), (0, 2), (0, 3)], 3, "star3_h3"))
+    summary = {
+        "description": "All labeled isolate-free simple H of order 2..4, h=2; two h=3 checks",
+        "cases": len(results),
+        "subsets_checked": sum(r["subsets_checked"] for r in results),
+        "max_order": max(r["order"] for r in results),
+        "all_passed": True,
+        "results": results,
+    }
+    Path(args.output).write_text(json.dumps(summary, indent=2) + "\n")
+    print(json.dumps({k: v for k, v in summary.items() if k != "results"}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+
+\end{document}
