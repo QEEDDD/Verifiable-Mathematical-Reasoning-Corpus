@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage[colorlinks,allcolors=blue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\title{Prime-allocation stability near the Brocard boundary}
+\author{Round 1 supplement for Keio}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+For hypothetical large Brocard--Ramanujan solutions, a least odd-side prime near its maximal asymptotic value forces an essentially unique prime allocation in every fixed window at scale $\sqrt n$. We quantify the allowed exceptions, and give a finite integer certificate that does not require finding a square root of the factorial. This is a necessary condition, not a global resolution.
+\end{abstract}
+
+\section{The stability theorem}
+Suppose $m^2=n!+1$ with $n\ge4$, and write $E,O$ for the even and odd integers among $(m-1)/2,(m+1)/2$. Then $\gcd(E,O)=1$, $EO=n!/4$, and $|E-O|=1$. Both factors grow like $\sqrt{n!}/2$. Put $c=e^{\gamma-1/2}$, and let $s$ be the least prime divisor of $O$ where $O>1$.
+\begin{theorem}
+Along any sequence of such solutions with $n\to\infty$ and $s/\sqrt n\to d>0$, necessarily $d\le c$ and
+\[
+ \frac1n \log \prod_{\substack{p\mid E\\p\ge s}}p^{v_p(E)}
+    \longrightarrow\log(c/d). \tag{1}
+\]
+For fixed $0<a<b$, let $M_n(a,b)$ count primes dividing $E$ that are at least $s$ and in $[a\sqrt n,b\sqrt n]$. Then
+\[
+ \limsup_{n\to\infty}\frac{M_n(a,b)}{\sqrt n/\log n}
+ \le 2\min\bigl\{(b-\max(a,d))_+,\,b(1-d/c)\bigr\}. \tag{2}
+\]
+In particular, when $d=c$, every prime below $(c-\epsilon)\sqrt n$ divides $E$ for each fixed $0<\epsilon<c$ and all but $o(\sqrt n/\log n)$ primes in any fixed band $[a\sqrt n,b\sqrt n]$ with $c<a<b$ divide $O$.
+\end{theorem}
+\begin{proof}
+All factorial prime-power blocks with $p<s$ are forced into $E$. Put $A_n(z)=\prod_{p<z}p^{v_p(n!/4)}$. Uniformly for $z/\sqrt n$ in a compact subinterval of $(0,\infty)$,
+\[
+ \frac1n\log A_n(z)=\sum_{p<z}\frac{\log p}{p-1}+o(1)
+                    =\log z-\gamma+o(1).
+\]
+For the first step, Legendre's formula incurs $O(\log n)$ per prime in the logarithm, with $O(\sqrt n/\log n)$ primes. For the second, $\sum_{j\le z}\Lambda(j)/j=\log z-\gamma+o(1)$ follows from $\log(\lfloor z\rfloor!)=\sum_{j\le\lfloor z\rfloor}\Lambda(j)\lfloor\lfloor z\rfloor/j\rfloor$, Stirling, and the prime number theorem applied to the bounded Riemann-integrable function $\{1/t\}$ on $[0,1]$, whose integral is $1-\gamma$. Extending the prime-power sum to complete geometric series costs $o(1)$, by separating $p\le\sqrt z$ and $p>\sqrt z$. The strict rather than inclusive cutoff changes the sum by at most $o(1)$. Now $\log E/n=\frac12(\log n-1)+o(1)$; subtracting $\log A_n(s)/n$ proves (1), and its left side is nonnegative.
+ 
+For (2), the number of eligible primes gives the first upper bound by the prime number theorem. For the second, suppose a subsequence has normalized count converging to $2w>0$. If $0<w'<w$, at least as many primes occur as in the interval $[(b-w')\sqrt n,b\sqrt n]$, by the prime number theorem. The decreasing weights $\log p/(p-1)$ give the lowest possible mass by taking the largest primes up to $b\sqrt n$. On the eligible band, the actual normalized block weights differ in total from these weights by $o(1)$ by Legendre's formula. Therefore the contribution to (1) is at least $\log(b/(b-w'))+o(1)$. Taking $w'\uparrow w$ and comparing with (1) yields $w\le b(1-d/c)$.
+\end{proof}
+The same prefix comparison implies $\limsup s/\sqrt n\le c$ directly, because any fixed prefix ending beyond $(c+\epsilon)\sqrt n$ exceeds $E$ in size. If $K=\max_{p\mid O}v_p(O)$, Legendre's formula gives $K\ge v_s(n!)\ge n/(s-1)-O(\log n)$, so $K/\sqrt n\to1/c$ forces $s/\sqrt n\to c$. Thus the theorem applies at the quadratic $k$-free boundary: if $O$ is $k$-free and $k/\sqrt n\to1/c$, then the forced allocation holds. It gives no contradiction for unrestricted $K$ or for the boundary.
+
+\section{Exact finite filter}
+\begin{proposition}
+If $P=\prod_{p\le y}p^{v_p(n!/4)}$ satisfies $4P(P-1)>n!$, then a solution at index $n$ must have some odd prime $s\le y$ in $O$. In particular its largest prime exponent in $O$ is at least $v_s(n!)\ge v_{p_*}(n!)$, where $p_*$ is the largest prime at most $y$.
+\end{proposition}
+\begin{proof}
+Otherwise $P$ divides $E$. But $E\le(\sqrt{n!+1}+1)/2$, which is smaller than $P$ by the exact inequality. The exponent comparison follows termwise in Legendre's formula.
+\end{proof}
+The first violating prime cutoffs at $n=100,1000,10000,100000$ are $7,29,101,317$, giving hypothetical odd-side exponent lower bounds $16,35,99,315$ respectively. These are necessary conditions at individual indices, not assertions of existence or exclusion of the unrestricted original equation. Here is a reproducible exact check.
+\begin{verbatim}
+from math import factorial, isqrt
+def check(n):
+    prime = bytearray(b'\1') * (n+1)
+    prime[:2] = b'\0\0'
+    for i in range(2,isqrt(n)+1):
+        if prime[i]:
+            prime[i*i::i] = b'\0'*((n-i*i)//i+1)
+    F, P = factorial(n), 1
+    for p in range(2,n+1):
+        if not prime[p]: continue
+        a, z = 0, n
+        while z:
+            z //= p
+            a += z
+        P *= p**(a - 2*(p==2))
+        if 4*P*(P-1) > F: return p,a
+assert [check(n) for n in (100,1000,10000,100000)] == [
+    (7,16),(29,35),(101,99),(317,315)]
+\end{verbatim}
+\noindent\textbf{Context.} Compare A.~M.~Naciri, \href{https://math.colgate.edu/~integers/z71/z71.pdf}{Integers 25 (2025), A71}, for fixed power-free conditions; B.~C.~Berndt and W.~F.~Galway, \href{https://doi.org/10.1023/A:1009873805276}{Ramanujan J. 4 (2000), 41--42}, for finite searches. No priority or full proof of the 1876 problem is claimed.
+\end{document}

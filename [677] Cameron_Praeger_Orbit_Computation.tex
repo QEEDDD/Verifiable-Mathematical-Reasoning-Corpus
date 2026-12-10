@@ -1,0 +1,213 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref,listings}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,showstringspaces=false}
+\title{Two Computable Orbit Tests for the Cameron--Praeger Problem}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\noindent
+This supplement extends the binary affine exclusion through dimension
+$140$ and computes two distinct characteristic-two projective six-point
+statistics. These are finite exclusions and necessary conditions; the
+Cameron--Praeger conjecture at arbitrary parameters is not proved.
+
+\section{Affine arithmetic}
+Put $v=2^d$ and write $(k)_r=k(k-1)\cdots(k-r+1)$. Taking complements,
+we may suppose $7\le k\le v/2$; the complement of a simple design is a
+design, and if its block size is at most six it is complete. Counting
+affine planes and the six-sets contained in affine three-flats gives
+\[
+ v-3\mid\binom{k}{4},\qquad
+ (v-3)(v-5)\mid(k)_6 .
+\]
+Indeed an ambient four-set is a plane with probability $1/(v-3)$, and
+an ambient six-set spans a three-flat with probability
+$15/((v-3)(v-5))$. In a block-transitive design each invariant count is
+constant on blocks, hence equals the count averaged over all size-$k$
+sets. Integrality gives the displayed tests.
+
+For $75\le d\le140$ except $d=137$, write $M=v-3$.
+Its prime divisors exceed three, so each full prime power divisor
+requires $k$ to be $0,1,2$ or $3$ modulo that prime power. The CRT gives
+$32{,}940$ candidates over these dimensions, all rejected by the
+second test. For $d=137$ let
+\[
+ P=19358285762613388143694199889451702696163=(2^{137}-5)/9 .
+\]
+This is prime, by the Lucas certification in the verifier.
+Since $P>5$ and $P\mid(k)_6$, $k$ is congruent to one of $0$ through $5$
+modulo $P$. This leaves exactly $24$ candidates, all rejected by the
+first test. Combined with the earlier $d\le74$ check this excludes
+the full affine branch through $d=140$.
+
+\section{Projective arithmetic through a planar curve}
+Let $q=2^m$. Use the projective representation
+$\operatorname{Sym}^2(V)\otimes V^{(r)}$, $r=4$ or $8$, with $V$ the two-dimensional
+natural module and $(r)$ denoting Frobenius twist.
+At finite $t$ its columns can be written as
+$(1,t,t^2,t^r,t^{r+1},t^{r+2})$. The column at infinity is the final basis
+vector. The condition that a six-set have dependent columns is
+invariant under projective semilinear transformations.
+Normalize a triple to $\infty,0,1$. Remove the first and last
+coordinates, divide each remaining row at finite nonzero $t$ by $t$,
+and subtract the row at $1$. With $z=t+1$ the resulting rank test
+is collinearity of three points
+\[
+  (U_r(z),V_r(z))=
+  \left(\frac{z^{r-1}+1}{z+1},\ z^{r-1}\right),
+  \qquad z\in\mathbb F_q\setminus\{0,1\}.
+\]
+Repeated images count automatically as dependent; the code below
+separates them from genuinely distinct collinear triples.
+Thus all normalized six-sets can be counted by sorting directions
+from each image point, in quadratic rather than cubic time.
+The rank tests at $r=4,8$ are disjoint: for the four remaining
+finite nonzero points let $X^4+aX^3+bX^2+cX+d$ be their root polynomial.
+The $r=4$ determinant vanishes exactly if $b=0$. In that case the
+$r=8$ determinant, divided by the Vandermonde determinant, is
+$d(c^2+a^2d)$, as is seen by reducing $X^7,X^8$ modulo the root
+polynomial. Simultaneous vanishing would factor the root polynomial
+as $(X^2+s)(X^2+aX+s)$, with $s^2=d$, giving a repeated root.
+
+Let $R_r$ denote the computed count with the ordered triple fixed.
+A $k$-block of a block-transitive $6$-design must contain exactly
+$R_r\binom{k}{6}/\binom{q-2}{3}$ six-sets of type $r$ for each $r$.
+The following are sample exact computations:
+\[
+\begin{array}{r|rr|r}
+q&R_4&R_8&\text{joint divisor of }\binom{k}{6}\\\hline
+32&120&120&203\\
+128&2520&2940&775\\
+2048&695640&689700&6478969\\
+4096&2790744&2848160&2857024511\\
+8192&11171160&11143080&117340181\\
+16384&44717400&44777460&134176771\\
+32768&178902360&179261900&293122577203
+\end{array}
+\]
+For $q=32768$, the first test by itself only forces the divisor
+$53675623$; the two together force the larger divisor displayed.
+The new divisibility is not a proof of a uniform obstruction in $m$.
+
+\section*{References and provenance}
+The group reduction and orbit incidence framework come from
+\href{https://doi.org/10.1017/CBO9780511526336.012}{Cameron--Praeger}.
+See also
+\href{https://arxiv.org/abs/2010.09448}{Ding--Tang--Tonchev}
+for projective codes and
+\href{https://www.cse.ust.hk/faculty/cding/JOURNALS/it211.pdf}{Tang--Ding}
+for the related BCH six-point class. No priority claim is made.
+\section*{Affine verifier (Python 3; GNU factor)}
+\begin{lstlisting}[language=Python]
+from itertools import product
+from collections import Counter
+from functools import cache
+from concurrent.futures import ThreadPoolExecutor
+from subprocess import run, TimeoutExpired
+from math import prod, gcd
+@cache
+def fac(n):
+    try:
+        a=run(['factor',str(n)],capture_output=True,text=True,timeout=30,check=True)
+        f=list(map(int,a.stdout.split(':')[1].split()))
+        assert prod(f)==n
+        return Counter(f)
+    except TimeoutExpired: return None
+def det64(p):
+    if p<3 or not p%2:return p==2
+    d=p-1;s=0
+    while not d%2:d//=2;s+=1
+    for a in [2,325,9375,28178,450775,9780504,1795265022]:
+        if not a%p: continue
+        x=pow(a,d,p)
+        for _ in range(s):
+            if x==p-1:break
+            if _==0 and x==1:break
+            x=x*x%p
+        else:return False
+    return True
+@cache
+def cert(p):
+    if p < (1<<64): return det64(p)
+    F=fac(p-1)
+    if F is None or not all(cert(q) for q in F): return False
+    return any(pow(a,p-1,p)==1 and all(gcd(pow(a,(p-1)//r,p)-1,p)==1 for r in F) for a in range(2,150))
+def row(d):
+    v=1<<d;M=v-3;F=fac(M)
+    if F is None or not all(cert(p) for p in F): return d,None,None,None
+    z=[p**a for p,a in F.items()]
+    G=[(M//s)*pow(M//s,-1,s) for s in z]
+    rs=0;surv=[]
+    for c in product(range(4),repeat=len(G)):
+        k=sum(x*y for x,y in zip(c,G))%M
+        if 7<=k<=v//2:
+            rs+=1
+            if prod(k-i for i in range(6))%(M*(v-5))==0: surv.append(str(k))
+    return d,rs,surv,[(str(p),a) for p,a in F.items()]
+with ThreadPoolExecutor(max_workers=8) as e:
+    rows=list(e.map(row,(d for d in range(75,141) if d!=137)))
+assert all(n is not None and not s for d,n,s,F in rows)
+assert sum(n for d,n,s,F in rows)==32940
+v=1<<137
+P=(v-5)//9
+assert 9*P==v-5 and cert(P)
+R=[j*P+i for j in range(5) for i in range(6)
+   if 7<=j*P+i<=v//2]
+assert 5*P>v//2 and len(R)==24
+assert all(prod(k-i for i in range(4))%(v-3) for k in R)
+\end{lstlisting}
+In the affine verifier, the seven Miller--Rabin bases implement the
+deterministic unsigned 64-bit test. Larger primes are verified via the
+complete factorization of $p-1$ and a Lucas witness. GNU factor is used
+only to propose factorizations; their factors and product are checked.
+
+\section*{Projective verifier (C++17; run separately for each exponent)}
+\begin{lstlisting}[language=C++]
+#include <algorithm>
+#include <cstdint>
+#include <iostream>
+#include <map>
+#include <vector>
+using namespace std;
+using ll=long long;
+struct Pt{int x,y,w;};
+int main(int argc,char** argv){
+ int m=stoi(argv[1]), q=1<<m;
+ auto direct=[&](int a,int b,int p){int z=0;while(b){if(b&1)z^=a;b>>=1;a<<=1;if(a&q)a^=p;}return z;};
+ int pv=0;vector<int> log(q), ep(2*q);
+ for(int p=q+1;p<2*q;p+=2){
+  fill(log.begin(),log.end(),-1);int t=1,i=0;
+  for(;i<q-1&&t&&log[t]<0;i++){ep[i]=t;log[t]=i;t=direct(t,2,p);}
+  if(i==q-1&&t==1){pv=p;break;}
+ }
+ if(!pv)return 2;
+ for(int i=q-1;i<2*q;i++)ep[i]=ep[i-(q-1)];
+ for(int e:{3,7}){
+  map<int,int>K;
+  for(int z=2;z<q;z++){
+   int y=ep[e*log[z]%(q-1)];
+   int x=(y==1)?0:ep[log[y^1]+q-1-log[z^1]];
+   ++K[x*q+y];
+  }
+  vector<Pt> D;for(auto [s,w]:K)D.push_back({s/q,s%q,w});
+  ll base=0,total=0;vector<int> hist(q+1);
+  for(auto a:D){
+   base+=a.w*(a.w-1)*(a.w-2)/6LL + a.w*(a.w-1)/2LL*(q-2-a.w);
+   fill(hist.begin(),hist.end(),0);
+   ll v=0;
+   for(auto b:D){
+    int dx=a.x^b.x, dy=a.y^b.y;
+    if(!(dx|dy))continue;
+    int sl=dx==0?q:dy==0?0:ep[log[dy]+q-1-log[dx]];
+    v+=b.w*hist[sl]; hist[sl]+=b.w;
+   }
+   total+=a.w*v;
+  }
+  if(total%3)return 3;
+  cout<<m<<" "<<pv<<" "<<e+1<<" "<<base+total/3<<" "<<base<<endl;
+ }
+}
+\end{lstlisting}
+\end{document}
