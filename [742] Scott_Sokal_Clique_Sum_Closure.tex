@@ -1,0 +1,1107 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=26mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable,enumitem}
+\usepackage{xcolor,fancyhdr,listings}
+\usepackage[hyphens]{url}
+\definecolor{ink}{HTML}{193B50}
+\definecolor{accent}{HTML}{17695D}
+\definecolor{papergray}{HTML}{F6F8FA}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent]{hyperref}
+\hypersetup{pdftitle={Clique-Sum Closure for Inverse Powers of Spanning-Tree Polynomials},
+ pdfauthor={Research manuscript prepared for Keio},
+ pdfsubject={A complete proof of the Scott--Sokal triangle-gluing assertion and its extension to arbitrary cliques}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Clique-sum closure and complete monotonicity}
+\fancyhead[R]{\small 12 December 2026}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{3pt}
+\setlist{topsep=4pt,itemsep=3pt,leftmargin=*}
+\allowdisplaybreaks[1]
+\raggedbottom
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{problem}[theorem]{Problem}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\tw}{tw}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\CM}{\mathrm{CM}}
+\newcommand{\Gb}{\mathcal G_\beta}
+\newcommand{\Spec}{\mathcal A}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\dd}{\,d}
+\newcommand{\one}{\mathbf 1}
+\numberwithin{equation}{section}
+\lstset{language=Python,basicstyle=\ttfamily\fontsize{7.6}{9.2}\selectfont,
+ keywordstyle=\color{ink}\bfseries,commentstyle=\color{black!55},
+ stringstyle=\color{accent},columns=fullflexible,keepspaces=true,
+ breaklines=true,showstringspaces=false,frame=single,
+ backgroundcolor=\color{papergray},rulecolor=\color{black!20},
+ xleftmargin=4pt,xrightmargin=4pt,aboveskip=8pt,belowskip=8pt}
+
+\title{\color{ink}\bfseries Clique-Sum Closure for Inverse Powers\\
+of Spanning-Tree Polynomials\\[0.6em]
+\large A proof of the Scott--Sokal triangle-gluing assertion\\
+and an exact intersection law for admissible exponents}
+\author{Research manuscript prepared for Keio}
+\date{12 December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+For every real $\beta\ge0$, we prove that the class of finite graphs whose
+inverse spanning-tree power $T_G^{-\beta}$ is completely monotone is closed
+under gluing along a complete graph of arbitrary finite order. This gives
+an affirmative answer to the triangle-gluing question posed by Scott and
+Sokal in Section 7.1 of their 2014 paper. If the shared clique is retained,
+the admissible exponent set of the union is exactly the intersection of
+those of its summands. Subsequent deletion of shared edges preserves
+membership.
+
+The argument combines a conditional-Laplace composition over a common
+measure with a Schur complement of the graph
+Laplacian. Joint complete monotonicity forces every signed derivative of
+each conditional kernel to be nonnegative on the entire support of one
+common separator measure. The kernels can therefore be multiplied
+without changing the exponent. The proof applies to arbitrary summands
+and includes singular representing measures, empty interiors, parallel
+edges, and disconnected outputs. Its analytic and graph-theoretic
+steps are proved below; a finite exact-arithmetic check verifies the
+algebraic identities independently but is not used to establish the
+theorem. The literature comparison distinguishes the general closure
+result from its scalar predecessors and from known bounded-treewidth
+consequences.
+\end{abstract}
+\setcounter{tocdepth}{1}
+\tableofcontents
+\clearpage
+
+\section{The historical question and the main result}
+\subsection{Definitions and the unchanged target}
+
+For a finite connected graph $G=(V,E)$, with one positive variable $x_e$
+for each edge, let
+\begin{equation}\label{eq:tree}
+ T_G(x)=\sum_{\substack{F\subseteq E\\F\text{ is a spanning tree}}}
+              \prod_{e\in F}x_e .
+\end{equation}
+Loops do not occur in a tree, and parallel edges retain distinct variables.
+For a disconnected graph we use the convention of Scott and Sokal:
+$T_G$ is the product of the spanning-tree polynomials of its connected
+components. Equivalently, it enumerates spanning forests with one tree
+in each component. An isolated vertex contributes $1$.
+In particular, $T_G(x)>0$ throughout the positive edge orthant.
+
+A smooth function $f:(0,\infty)^n\to\R$ is \emph{completely monotone} if
+\begin{equation}\label{eq:CM}
+ (-1)^{|\alpha|}\partial^\alpha f(x)\ge0
+ \qquad\text{for every }\alpha\in\N^n
+ \text{ and every }x\in(0,\infty)^n.
+\end{equation}
+Here $\N=\{0,1,2,\ldots\}$.
+An empty variable block is interpreted as a one-point domain, with
+only the derivative of order zero; this includes graphs with no edges.
+Define
+\begin{equation}\label{eq:classes}
+ \Gb=\{G:T_G^{-\beta}\in\CM\},\qquad
+ \Spec(G)=\{\beta\ge0:T_G^{-\beta}\in\CM\}.
+\end{equation}
+The exponent $0$ belongs to every $\Spec(G)$.
+
+Scott and Sokal ask, in \cite[Section~7.1, Remark~2 after
+Proposition~7.4]{SS}, whether these graph classes are
+\emph{also closed under 3-sums (gluing along triangles)}.
+The same passage gives $K_5-e$, obtained from two copies of $K_4$ sharing
+a triangle, as a test case. We address the closure question for arbitrary
+input graphs, with exactly the property \eqref{eq:CM} and the original
+spanning-tree polynomial. No change of constant, surrogate invariant,
+or restriction to finitely many derivatives is involved.
+
+\begin{definition}[Clique union and clique sum]\label{def:clique}
+Choose a copy of $K_s$ in each of two graphs $G_1,G_2$. Identify the
+selected vertices and the selected clique edges through an isomorphism,
+and keep every other edge distinct. Their union with all shared
+clique edges retained is denoted $G_1\cup_{K_s}G_2$.
+A \emph{clique sum} here also permits deletion of any subset of these
+shared edges after the identification.
+The case $s=0$ is disjoint union.
+\end{definition}
+
+For multigraphs the selected copy has one designated edge for each pair
+of clique vertices. Additional parallel edges remain private to their
+summands. Thus Definition~\ref{def:clique} is unambiguous in that setting.
+It includes both the retained-triangle operation in the original
+Scott--Sokal example and the convention in which the triangle edges
+are deleted.
+
+\begin{theorem}[Clique-sum closure]\label{thm:main}
+Let $\beta\ge0$, let $s\ge0$ be an integer, and let $G_1,G_2$ be arbitrary
+finite graphs in $\Gb$ with selected copies of $K_s$.
+Then
+\[
+       G_1\cup_{K_s}G_2\in\Gb .
+\]
+Every graph obtained by deleting any subset of the shared clique edges
+also belongs to $\Gb$.
+\end{theorem}
+
+\begin{theorem}[Exact exponent intersection]\label{thm:spectrum}
+For a clique union $H=G_1\cup_{K_s}G_2$ with the shared clique retained,
+\begin{equation}\label{eq:spectrum}
+             \Spec(H)=\Spec(G_1)\cap\Spec(G_2).
+\end{equation}
+The same statement holds for any finite iterated clique union.
+\end{theorem}
+
+Theorem~\ref{thm:main} with $s=3$ proves the original assertion. Its
+hypothesis that each summand belongs to $\Gb$ is precisely the
+hypothesis of a closure question; it does not assume any unproved
+classification of $\Gb$. Graph order, clique order, edge weights,
+derivative order, and the admissible real exponent are all unrestricted.
+
+\subsection{The contribution in relation to earlier methods}
+
+The analytic ancestors of the proof are explicit. Scott--Sokal
+\cite[Lemma~3.2]{SS} already give multivariate conditional Laplace
+positivity. Their Lemma~3.3 and Proposition~3.5 implement conditional
+kernel extraction and multiplication in a scalar boundary variable.
+Kozhasov, Micha{\l}ek and Sturmfels
+\cite[Lemmas~6.1 and~6.3]{KMS} develop a related scalar kernel
+composition. We combine these principles over a common clique
+separator and verify positivity on the support of its representing measure.
+We do not claim that the Bernstein theorem, Laplace-transform uniqueness,
+or conditional inversion is a new result.
+
+The second ingredient is classical Kron reduction
+\cite{DB}. Its role here is to put \emph{arbitrary} summands over the
+same clique polynomial. This allows their conditional kernels to be
+multiplied with no additional exponent or representation hypothesis.
+
+The supplied corpus contains a relevant predecessor
+\cite[entry~607, section on spanning-tree polynomials and 3-sums]{VMRC}.
+That argument imposes $K/T\in\mathcal G_{\beta-1}$ on an attached network.
+The present proof needs only membership of each original summand in
+$\Gb$, as required in the historical question. It also works for
+every clique size. All ingredients needed for this extension are
+proved in Sections~\ref{sec:analytic}--\ref{sec:proof}; no unverified
+corpus theorem is used as a premise.
+
+Salazar's bounded-treewidth result \cite{Salazar} already covers the
+partial-$3$-tree examples $K_5-e$ and $W_4$ in the relevant interval.
+Those examples and the bounded-treewidth threshold are therefore
+consequences to be recovered, not novelty claims of this manuscript.
+The general arbitrary-summand closure and the intersection law
+\eqref{eq:spectrum} are the statements at issue.
+
+\section{Conditional kernels and a common Laplace measure}\label{sec:analytic}
+\subsection{The representation theorem and signed uniqueness}
+
+We use the standard multivariate Bernstein--Hausdorff--Widder theorem
+in its orthant form \cite[Theorem~2.2]{SS}: a function $h$ is completely
+monotone on $(0,\infty)^m$ if and only if it has a representation
+\begin{equation}\label{eq:BHWC}
+ h(t)=\int_{[0,\infty)^m} e^{-\ip{t}{\eta}}\,\mu(d\eta)
+       <\infty\qquad(t>0)
+\end{equation}
+for a positive Borel measure $\mu$. The measure need not be finite and
+need not have a Lebesgue density. The uniqueness needed for signed
+derivatives is recorded with a proof.
+
+\begin{lemma}[Exponentially weighted uniqueness]\label{lem:unique}
+Let $\sigma,\nu$ be locally finite signed Radon measures on
+$[0,\infty)^m$ such that
+\[
+ \int e^{-\ip{t}{\eta}}\,|\sigma|(d\eta)<\infty,\qquad
+ \int e^{-\ip{t}{\eta}}\,|\nu|(d\eta)<\infty
+ \quad(t>0).
+\]
+If their Laplace transforms agree for every $t>0$, then $\sigma=\nu$.
+\end{lemma}
+
+\begin{proof}
+Fix $t_0>0$ and let
+$d\lambda=e^{-\ip{t_0}{\eta}}d(\sigma-\nu)$.
+This is a finite signed measure. Push it forward by the homeomorphism
+\[
+ \eta\longmapsto(e^{-\eta_1},\ldots,e^{-\eta_m})
+\]
+from $[0,\infty)^m$ onto $(0,1]^m$, and regard the resulting measure as
+a measure on $[0,1]^m$, assigning zero mass to the complement of
+$(0,1]^m$.
+For every $n\in\N^m$, its moment against $u^n$ equals the difference
+of the original Laplace transforms at $t_0+n$, hence is zero.
+Polynomials are uniformly dense in the continuous functions on the
+compact cube by Stone--Weierstrass. The pushforward finite signed
+measure is therefore zero. The map is a Borel isomorphism onto its
+image, so $\lambda=0$. Multiplication by the strictly positive
+weight $e^{-\ip{t_0}{\eta}}$ is injective on measures. This gives
+$\sigma-\nu=0$.
+\end{proof}
+
+The measure $\mu$ in \eqref{eq:BHWC} is locally finite: on a compact set
+the exponential has a strictly positive lower bound. Hence it is a
+Radon measure on the closed orthant. Its support is understood in the
+relative topology, and the complement of its support has $\mu$-measure
+zero. One may see the latter directly using a countable base of the
+orthant.
+
+\subsection{A conditional-positivity lemma}
+
+The following explicit form keeps track of singular measures and every
+quantifier needed for the graph application.
+
+\begin{lemma}[Conditional positivity on the support]\label{lem:conditional}
+Let $h>0$ be completely monotone on $(0,\infty)^m$, with representing
+measure $\mu$ as in \eqref{eq:BHWC}. Let
+\[
+ a:(0,\infty)^n\to(0,\infty),\qquad
+ b:(0,\infty)^n\to[0,\infty)^m
+\]
+be $C^\infty$, and set
+\[
+ K(x,\eta)=a(x)e^{-\ip{b(x)}{\eta}},\qquad
+ F(x,t)=a(x)h(t+b(x)).
+\]
+Then $F$ is jointly completely monotone in $(x,t)$ if and only if
+$K(\,\cdot\,,\eta)$ is completely monotone in $x$ for every
+$\eta\in\supp\mu$.
+\end{lemma}
+
+\begin{proof}
+For a multi-index $\alpha$, the product and chain rules give
+\begin{equation}\label{eq:poly}
+ \partial_x^\alpha K(x,\eta)
+ =e^{-\ip{b(x)}{\eta}}
+   \sum_{|\delta|\le|\alpha|}c_{\alpha,\delta}(x)\eta^\delta ,
+\end{equation}
+where the coefficient functions are continuous, indeed smooth.
+On a compact set $A\subset(0,\infty)^n$, they are bounded.
+Since $b(x)\ge0$ coordinatewise,
+\begin{equation}\label{eq:bound}
+ \sup_{x\in A}|\partial_x^\alpha K(x,\eta)|
+       \le C_{A,\alpha}(1+|\eta|_1)^{|\alpha|}.
+\end{equation}
+For every $t>0$ and integer $N\ge0$ there is a finite constant
+$C_{t,N}$ such that
+\begin{equation}\label{eq:absorb}
+ (1+|\eta|_1)^N e^{-\ip{t}{\eta}}
+       \le C_{t,N}e^{-\ip{t/2}{\eta}} .
+\end{equation}
+The right-hand side is $\mu$-integrable by \eqref{eq:BHWC}.
+These bounds are uniform when $t$ ranges in a compact positive set.
+They justify all differentiations below by dominated convergence.
+
+The definition of $F$ and \eqref{eq:BHWC} give
+\begin{equation}\label{eq:conditionalintegral}
+ F(x,t)=\int e^{-\ip{t}{\eta}}K(x,\eta)\,\mu(d\eta).
+\end{equation}
+Suppose first that $F$ is jointly completely monotone. Fix an
+arbitrary $x>0$ and an arbitrary multi-index $\alpha$. The function
+\[
+ g_{x,\alpha}(t)=(-1)^{|\alpha|}\partial_x^\alpha F(x,t)
+\]
+is completely monotone in $t$, because each of its signed $t$-derivatives
+is a signed mixed derivative of $F$.
+It consequently has a positive representing measure
+$\nu_{x,\alpha}$ by \eqref{eq:BHWC}.
+On the other hand, differentiation of \eqref{eq:conditionalintegral}
+represents it as the Laplace transform of the signed measure
+\[
+ q_{x,\alpha}(\eta)\,\mu(d\eta),\qquad
+ q_{x,\alpha}(\eta)=(-1)^{|\alpha|}
+                         \partial_x^\alpha K(x,\eta).
+\]
+The hypotheses of Lemma~\ref{lem:unique} hold by
+\eqref{eq:bound}--\eqref{eq:absorb}. Therefore
+\[
+       \nu_{x,\alpha}=q_{x,\alpha}\mu .
+\]
+The positivity of $\nu_{x,\alpha}$ implies
+$q_{x,\alpha}\ge0$ $\mu$-almost everywhere.
+
+For these fixed but arbitrary $x,\alpha$, the function
+$q_{x,\alpha}$ is continuous in $\eta$ by \eqref{eq:poly}.
+If it were negative at a point of $\supp\mu$, it would be negative
+on a relative open neighborhood of positive $\mu$-measure, a
+contradiction. Thus it is nonnegative on \emph{all} of $\supp\mu$.
+Since $x$ and $\alpha$ were arbitrary, we have proved
+\begin{equation}\label{eq:allquantifiers}
+ \forall\eta\in\supp\mu\quad
+ \forall x>0\quad\forall\alpha\in\N^n,\qquad
+ (-1)^{|\alpha|}\partial_x^\alpha K(x,\eta)\ge0 .
+\end{equation}
+In particular, no intersection over an uncountable family of
+almost-everywhere statements is being taken.
+
+Conversely, assume \eqref{eq:allquantifiers}. Differentiating
+\eqref{eq:conditionalintegral}, for $\gamma\in\N^m$ we obtain
+\begin{align}
+ &(-1)^{|\alpha|+|\gamma|}
+       \partial_x^\alpha\partial_t^\gamma F(x,t) \notag\\
+ &\qquad =
+ \int \eta^\gamma e^{-\ip{t}{\eta}}
+       \bigl((-1)^{|\alpha|}\partial_x^\alpha K(x,\eta)\bigr)
+       \,\mu(d\eta)\ge0.\label{eq:converse}
+\end{align}
+The integral is finite by the same bounds, and $\mu$ is supported
+on $\supp\mu$. This proves joint complete monotonicity.
+\end{proof}
+
+\begin{remark}\label{rem:singular}
+Neither the lemma nor its proof requires an explicit formula for $\mu$,
+absolute continuity, strict positivity of the coordinates of $b$, or
+complete monotonicity of $e^{-\ip{b(x)}{\eta}}$ by itself.
+It is the full kernel $a(x)e^{-\ip{b(x)}{\eta}}$ whose signed
+derivatives are recovered from the given joint complete monotonicity.
+Singular measures, including measures supported on lower-dimensional
+sets, are included without a limiting argument in $\beta$.
+\end{remark}
+
+\subsection{The composition problem and its solution}
+
+The auxiliary problem suggested by the corpus is the following.
+Given several jointly completely monotone functions sharing the
+same shifted base $h$, can their amplitudes be multiplied and their
+shifts added? This is a methodological question, not a replacement
+for the historical graph problem.
+
+\begin{theorem}[Composition over a common base]\label{thm:composition}
+Let $h>0$ be completely monotone on $(0,\infty)^m$.
+For $1\le i\le r$, let $x_i$ range over a positive orthant and let
+$a_i>0$ and $b_i\ge0$ be smooth functions of $x_i$, with $b_i$
+taking values in $[0,\infty)^m$.
+If each function
+\[
+             F_i(x_i,t)=a_i(x_i)h(t+b_i(x_i))
+\]
+is jointly completely monotone, then
+\begin{equation}\label{eq:composition}
+ F(x_1,\ldots,x_r,t)
+   =\left(\prod_{i=1}^r a_i(x_i)\right)
+        h\left(t+\sum_{i=1}^r b_i(x_i)\right)
+\end{equation}
+is jointly completely monotone.
+\end{theorem}
+
+\begin{proof}
+Let $\mu$ be the positive representing measure of $h$, and put
+$K_i(x_i,\eta)=a_i(x_i)e^{-\ip{b_i(x_i)}{\eta}}$.
+Lemma~\ref{lem:conditional} says that every $K_i(\,\cdot\,,\eta)$
+is completely monotone for every $\eta\in\supp\mu$.
+The formula
+\begin{equation}\label{eq:gluedintegral}
+ F(x_1,\ldots,x_r,t)
+       =\int e^{-\ip{t}{\eta}}\prod_{i=1}^r K_i(x_i,\eta)\,
+                       \mu(d\eta)
+\end{equation}
+follows directly from \eqref{eq:BHWC}.
+It is finite, since all shifts are nonnegative and $h(t)<\infty$.
+For arbitrary multi-indices $\alpha_i$ and $\gamma$, its signed
+mixed derivative is
+\begin{align}
+ &(-1)^{|\gamma|+\sum_i|\alpha_i|}
+      \partial_t^\gamma\prod_{i=1}^r\partial_{x_i}^{\alpha_i}F
+       \notag\\
+ &\quad =
+ \int \eta^\gamma e^{-\ip{t}{\eta}}
+       \prod_{i=1}^r
+       \bigl((-1)^{|\alpha_i|}
+                    \partial_{x_i}^{\alpha_i}K_i(x_i,\eta)\bigr)
+       \,\mu(d\eta)\ge0.\label{eq:fullmixed}
+\end{align}
+The product of the bounds \eqref{eq:bound} is still a polynomial
+bound in $\eta$ on compact sets, so \eqref{eq:absorb} justifies
+every derivative in \eqref{eq:fullmixed}.
+\end{proof}
+
+This theorem formulates composition over a common multivariate base,
+using the conditional-positivity principle and scalar precedents
+in \cite{SS,KMS}. The graph application depends on an additional
+fact: its boundary reduction has a \emph{common base} and
+\emph{nonnegative additive shifts}. Those facts are established next.
+
+\section{Graph Laplacians and clique boundary reduction}\label{sec:kron}
+\subsection{Minor closure, including disconnected graphs}
+
+\begin{lemma}[Minor closure]\label{lem:minors}
+For every $\beta\ge0$, the class $\Gb$ is closed under taking graph
+minors. It is also closed under disjoint unions and gluing at one
+vertex.
+\end{lemma}
+
+\begin{proof}
+This is \cite[Proposition~7.2]{SS}; the details are included to fix
+the disconnected convention. For an edge $e$ that is neither a loop
+nor a bridge, deletion--contraction gives
+\[
+             T_G=T_{G\setminus e}+x_eT_{G/e}.
+\]
+Fixing $x_e=u>0$, the function $T_G(x,u)^{-\beta}$ is completely
+monotone in the remaining variables. Sending $u\downarrow0$ gives
+$T_{G\setminus e}^{-\beta}$, and sending $u\to\infty$ after multiplication
+by $u^\beta$ gives $T_{G/e}^{-\beta}$.
+Every remaining-variable derivative converges in these limits:
+the polynomials $T_G(x,u)$ as $u\downarrow0$, and the normalized
+polynomials $T_G(x,u)/u$ as $u\to\infty$, converge together with
+all their remaining-variable derivatives. Their limiting values
+on the positive orthant are positive.
+Thus all signed derivative inequalities pass to the limit.
+
+For a bridge, $T_G=x_eT_{G/e}$, and under the component-product
+convention $T_{G\setminus e}=T_{G/e}$. Fixing $x_e=1$ handles
+both operations. Loops and isolated vertices have no effect.
+Finally, disjoint union and gluing at a single vertex multiply the
+tree polynomials in disjoint variable blocks. Products of completely
+monotone functions are completely monotone.
+\end{proof}
+
+\subsection{Eliminating the interior vertices}
+
+Let a graph $K$ have vertices $I\sqcup S$, with $S\ne\varnothing$,
+and positive edge weights $x$. Assume that every vertex of $I$
+is connected to $S$ in $K$. The graph on $I$ need not be connected,
+and $K$ need not connect different boundary vertices to one another.
+Write its weighted Laplacian as
+\begin{equation}\label{eq:lapblocks}
+ L_K(x)=
+ \begin{pmatrix}
+    C(x)&B(x)\\
+    B(x)^T&A(x)
+ \end{pmatrix},
+\end{equation}
+where the first block is indexed by $I$.
+
+\begin{lemma}[Positive boundary conductances]\label{lem:kron}
+In this setting $C$ is positive definite, $C^{-1}$ is entrywise
+nonnegative, and
+\begin{equation}\label{eq:response}
+             R(x)=A(x)-B(x)^TC(x)^{-1}B(x)
+\end{equation}
+is the Laplacian of a network on $S$ with conductances
+\[
+             \kappa_{ab}(x)=-R_{ab}(x)\ge0
+                       \qquad(a,b\in S,\ a\ne b).
+\]
+All these functions are smooth on the positive edge orthant.
+If $I=\varnothing$, set $\det C=1$ and $R=A$.
+\end{lemma}
+
+\begin{proof}
+Extend $u\in\R^I$ by zero on $S$. Its energy is
+\[
+ u^TCu=\sum_{ab\in E(K)}x_{ab}(u_a-u_b)^2.
+\]
+If this vanishes, $u$ is constant along every edge and is zero
+on every component meeting $S$. The assumption forces $u=0$.
+Thus $C$ is positive definite.
+
+To prove inverse nonnegativity, let $Cu=f\ge0$ and again give
+the boundary values zero. If $u$ had a negative minimum,
+at a vertex attaining that minimum every term in the corresponding
+Laplacian equation would be nonpositive. Equality with $f\ge0$
+would force every such term to vanish. Minimum vertices would
+therefore propagate along a path to the zero boundary, which is
+impossible. Hence $u\ge0$. Taking $f$ to be each coordinate
+vector proves that $C^{-1}$ is entrywise nonnegative.
+
+Every entry of $B$ is nonpositive, so $B^TC^{-1}B$ is entrywise
+nonnegative. The off-diagonal entries of $A$ are nonpositive.
+It follows that $R_{ab}\le0$ for $a\ne b$.
+The identity $L_K\one=0$ gives
+$C\one_I+B\one_S=0$ and
+$B^T\one_I+A\one_S=0$, and consequently $R\one_S=0$.
+These facts characterize a weighted Laplacian with the stated
+nonnegative conductances. Smoothness follows from $\det C>0$.
+The empty-interior case satisfies all assertions directly.
+\end{proof}
+
+\subsection{The exact polynomial identities}
+
+Suppose now that $G_i$ is connected and contains the selected clique
+$K_s$ on $S$, where $s\ge2$. Give the selected clique edges the
+variables
+\[
+               t=(t_{ab})_{\{a,b\}\subseteq S},
+\]
+and all other edges of $G_i$ the private variables $x_i$.
+Let $K_i=G_i\setminus E(K_s)$, retaining every vertex, and let
+$I_i=V(G_i)\setminus S$. Every vertex of $I_i$ is connected to
+$S$ in $K_i$: a path to its first boundary vertex uses no clique
+edge. Lemma~\ref{lem:kron} applies.
+Write
+\[
+               D_i(x_i)=\det C_i(x_i)>0,
+               \qquad \kappa_i(x_i)\ge0.
+\]
+
+\begin{proposition}[A common clique polynomial]\label{prop:identities}
+With these definitions,
+\begin{equation}\label{eq:individual}
+ T_{G_i}(x_i,t)
+       =D_i(x_i)\,T_{K_s}\bigl(t+\kappa_i(x_i)\bigr).
+\end{equation}
+For the full clique union $H=G_1\cup_{K_s}G_2$,
+\begin{equation}\label{eq:union}
+ T_H(x_1,x_2,t)
+ =D_1(x_1)D_2(x_2)\,
+     T_{K_s}\bigl(t+\kappa_1(x_1)+\kappa_2(x_2)\bigr).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Choose a root vertex $r\in S$. Kirchhoff's matrix-tree theorem
+expresses $T_{G_i}$ as the determinant of the Laplacian with
+the row and column of $r$ removed. Its interior block is $C_i$.
+Taking its Schur complement yields
+\[
+ \det C_i\,
+ \det\bigl(L_{K_s}(t)^{(r)}+R_i(x_i)^{(r)}\bigr).
+\]
+Here a superscript $(r)$ means that the boundary row and column
+of $r$ have been removed. By Lemma~\ref{lem:kron},
+$R_i=L_{K_s}(\kappa_i)$, with zero conductances permitted.
+Laplacians are linear in conductances, so another application of
+the matrix-tree theorem gives \eqref{eq:individual}.
+
+In the union, the two interior sets are disjoint and there are no
+edges between them. The combined interior block is
+$\diag(C_1,C_2)$.
+Its determinant is $D_1D_2$, and its boundary Schur complement
+is
+\[
+              L_{K_s}(t)+R_1(x_1)+R_2(x_2).
+\]
+The clique Laplacian is counted exactly once. Applying the same
+determinant argument proves \eqref{eq:union}.
+\end{proof}
+
+Private parallel edges between boundary vertices cause no difficulty:
+they already appear in $A_i$ and hence in $\kappa_i$.
+Loops contribute nothing to the Laplacian or the tree polynomial.
+These observations verify the multigraph conventions in
+Definition~\ref{def:clique}.
+
+\section{Proof of the global closure and intersection laws}\label{sec:proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+For $\beta=0$ every function is the constant $1$. Assume $\beta>0$.
+The cases $s=0,1$ follow from Lemma~\ref{lem:minors}.
+Initially suppose that the two summands are connected and $s\ge2$.
+
+The selected $K_s$ is a minor of $G_1$; equivalently, it can be obtained
+by deleting all private edges and then the resulting isolated vertices.
+Thus Lemma~\ref{lem:minors} shows that
+\begin{equation}\label{eq:base}
+                  h(t)=T_{K_s}(t)^{-\beta}
+\end{equation}
+is completely monotone. No classification of the exponents for this
+complete graph is needed.
+
+The hypothesis $G_i\in\Gb$, together with \eqref{eq:individual},
+says that
+\[
+ F_i(x_i,t)=D_i(x_i)^{-\beta}
+                 h(t+\kappa_i(x_i))
+\]
+is jointly completely monotone. The functions $D_i^{-\beta}$
+are positive and smooth, and $\kappa_i$ is smooth and coordinatewise
+nonnegative by Lemma~\ref{lem:kron}. Every hypothesis of
+Theorem~\ref{thm:composition} therefore holds. Its conclusion is
+complete monotonicity of
+\[
+ D_1(x_1)^{-\beta}D_2(x_2)^{-\beta}
+ h(t+\kappa_1(x_1)+\kappa_2(x_2))
+                  =T_H(x_1,x_2,t)^{-\beta},
+\]
+where the equality is \eqref{eq:union}.
+This proves the assertion for the retained clique.
+
+If an input graph is disconnected, all vertices of its selected
+clique lie in one component. Membership of each component in $\Gb$
+follows by fixing the variables of the other components; their
+inverse tree powers become a positive constant factor.
+Apply the preceding argument to the components containing the clique,
+and multiply by the remaining component factors.
+
+Finally, delete any desired subset of shared clique edges and apply
+Lemma~\ref{lem:minors}. Its component-product convention explicitly
+handles any bridge deletion or disconnection.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:spectrum}]
+If $\beta\in\Spec(G_1)\cap\Spec(G_2)$, Theorem~\ref{thm:main}
+gives $\beta\in\Spec(H)$.
+Conversely, each $G_i$ is a minor of the retained union $H$:
+delete the other summand's private edges and its now-isolated
+private vertices. Hence $\beta\in\Spec(H)$ implies
+$\beta\in\Spec(G_i)$ by Lemma~\ref{lem:minors}.
+This proves equality. Iteration proves the finite-family statement.
+\end{proof}
+
+\begin{remark}[The all-derivative certificate]\label{rem:certificate}
+For clarity, the actual certificate supplied by the proof is
+\[
+ T_H^{-\beta}
+   =\int e^{-\ip{t}{\eta}}
+       \prod_{i=1}^2
+       \left(D_i^{-\beta}e^{-\ip{\kappa_i}{\eta}}\right)\mu(d\eta),
+\]
+where $\mu$ represents \eqref{eq:base}.
+For every $\eta\in\supp\mu$, each parenthesized function is
+completely monotone in all private variables.
+Equation~\eqref{eq:fullmixed} is therefore a nonnegative integral
+for \emph{each} signed mixed derivative of \emph{each} order,
+at \emph{every} positive edge weighting. The proof requires no
+finite derivative cutoff, numerical nonnegativity assumption,
+or limiting conjecture.
+\end{remark}
+
+\section{Consequences and the role of the clique hypothesis}
+\subsection{Reduction along clique separators}
+
+If a graph is recursively split along clique separators into graphs
+$H_1,\ldots,H_r$, retaining the separator edges in each piece, repeated
+use of Theorem~\ref{thm:spectrum} gives
+\begin{equation}\label{eq:atoms}
+                    \Spec(G)=\bigcap_{i=1}^r\Spec(H_i).
+\end{equation}
+The pieces need not be chordal, have bounded treewidth, or belong to
+any otherwise classified family. Equation~\eqref{eq:atoms} is an
+exact structural reduction even when the spectra of the pieces are
+not individually known.
+
+For multigraphs, induced separator pieces may contain additional
+parallel copies of a separator edge. The union in
+Definition~\ref{def:clique} can duplicate those additional copies.
+Delete the duplicates after gluing: minor closure gives membership
+of the original graph whenever all its pieces have membership.
+Conversely, each induced piece is a minor of the original graph.
+These two implications prove \eqref{eq:atoms} in this case as well.
+
+\begin{corollary}\label{cor:excluded}
+For a fixed $\beta>0$, a minor-minimal graph outside $\Gb$ has
+no nontrivial clique separator.
+\end{corollary}
+
+\begin{proof}
+If $S$ were such a separator, divide the components of $G-S$
+into two nonempty groups. The induced graphs on each group
+together with $S$ are proper minors of $G$, so both belong
+to $\Gb$. Their selected common clique is $S$.
+Their clique union is $G$ after any additional parallel separator
+edges duplicated by gluing are deleted, as just described.
+Theorem~\ref{thm:main} and minor closure then give $G\in\Gb$,
+a contradiction.
+\end{proof}
+
+\subsection{Chordal graphs: a recovered sharp spectrum}
+
+For $r\ge2$, the established complete-graph criterion is
+\begin{equation}\label{eq:wallach}
+ \Spec(K_r)=
+    \left\{\frac j2:j\in\N\right\}
+       \,\cup\,\left[\frac{r-2}{2},\infty\right);
+\end{equation}
+see \cite[Corollary~1.5 and Proposition~7.9(a)]{SS}.
+Also $\Spec(K_1)=[0,\infty)$.
+
+A chordal graph is a clique union of its maximal cliques along
+complete intersections; the corresponding perfect-elimination
+construction is also used in \cite[Section~4]{Salazar}.
+Consequently \eqref{eq:spectrum} gives, for a chordal graph
+with clique number $\omega\ge2$,
+\begin{equation}\label{eq:chordal}
+ \Spec(G)=\Spec(K_\omega)
+   =\left\{\frac j2:j\in\N\right\}
+        \cup\left[\frac{\omega-2}{2},\infty\right).
+\end{equation}
+This recovers the known bounded-clique threshold, together with
+the complete-graph obstruction.
+If $\tw(G)\le k$, a chordal completion with clique number at most
+$k+1$, followed by deletion of completion edges, gives
+$T_G^{-\beta}\in\CM$ for $\beta\ge(k-1)/2$ and for every nonnegative
+half-integer. The open-density range
+$\beta>(k-1)/2$ is Salazar's theorem \cite[Theorem~4.7]{Salazar};
+the equality endpoint is already a half-integer covered by
+the determinantal method \cite{SS}.
+These are consistency checks on the general theorem, not claims
+to new solutions of already settled examples.
+
+\subsection{A transparent triangle example}
+
+Let the shared triangle have weights $t_{12},t_{13},t_{23}$.
+Attach one private vertex to its three vertices with weights
+$u_1,u_2,u_3$, and a second private vertex with weights
+$v_1,v_2,v_3$. Set
+$U=u_1+u_2+u_3$ and $V=v_1+v_2+v_3$.
+Elimination gives
+\[
+ D_1=U,\quad \kappa_{1,ab}=\frac{u_au_b}{U},\qquad
+ D_2=V,\quad \kappa_{2,ab}=\frac{v_av_b}{V}.
+\]
+Set $q_{ab}=t_{ab}+u_au_b/U+v_av_b/V$ for
+$\{a,b\}\subseteq\{1,2,3\}$, and write
+$E_2(q_{12},q_{13},q_{23})=q_{12}q_{13}+q_{12}q_{23}+q_{13}q_{23}$.
+The union $K_5-e$ has
+\begin{equation}\label{eq:k5}
+ T_{K_5-e}
+   =UV\,E_2(q_{12},q_{13},q_{23}).
+\end{equation}
+The general argument treats two arbitrary interior networks in
+exactly this way. It does not require an explicit Gaussian
+construction for either conditional kernel.
+
+At half-integer exponents, the common representing measure may
+be singular. Lemma~\ref{lem:conditional} still proves positivity
+on its entire support. In particular, the argument does not
+lose these exponents by insisting on a full-dimensional density.
+
+\subsection{Why arbitrary vertex identifications are different}
+
+The clique assumption cannot simply be omitted. Glue two paths of
+length two along their two endpoints, without a common edge.
+Each summand is a tree, so its inverse tree power is completely
+monotone for every $\beta\ge0$.
+Their union is $C_4$, which does not belong to $\Gb$ for
+$0<\beta<1/2$ \cite[Theorem~1.1$'$ and Section~7.4]{SS}.
+Thus closure fails for an arbitrary shared vertex set.
+
+In our proof, all effective conductances created by interior
+elimination have coordinates among the \emph{existing shared
+clique variables}. If a clique edge is absent, adding it creates
+an extra variable and a stronger hypothesis that the input has
+not supplied. The preceding example shows that this is a substantive
+distinction.
+
+The equality \eqref{eq:spectrum} is also specific to the union
+before edge deletion. Deleting an edge of $K_3$ leaves a tree
+and enlarges the exponent set from
+$\{0\}\cup[1/2,\infty)$ to $[0,\infty)$.
+
+\section{Provenance, verification, and limits of the priority claim}
+\subsection{What is mathematically established}
+
+The proof uses two standard unconditional results:
+the multivariate Bernstein representation theorem and the weighted
+matrix-tree theorem. Signed uniqueness is proved in
+Lemma~\ref{lem:unique}; positivity extraction, the common-base
+composition, the Laplacian reduction, and graph minor closure are
+proved explicitly. All uses of differentiation under an integral
+are covered by \eqref{eq:bound}--\eqref{eq:absorb}.
+The resulting graph closure is unconditional in the usual
+mathematical sense. No conjecture about complete monotonicity
+for an unknown graph is assumed beyond the stated input-membership
+hypothesis of the original closure question.
+
+This theorem answers the triangle-gluing question in
+\cite[Section~7.1]{SS}. It does not supply a classification of
+all graphs in $\Gb$, or settle the distinct Scott--Sokal conjecture
+on every elementary symmetric polynomial.
+
+\subsection{How the corpus enters}
+
+The repository snapshot used is
+\begin{center}
+\small\texttt{41baf131ac6ffe81ef7e355b064e4f9d5ab54b85}.
+\end{center}
+Entry~607 \cite{VMRC} contains both a restricted triangle-gluing
+argument and a conditional-kernel reduction in a different
+elementary-symmetric-polynomial problem.
+Their synthesis suggested taking \emph{both} arbitrary summands
+over one clique Laplace measure.
+The new implication is the removal of the additional
+$\mathcal G_{\beta-1}$ condition and the resulting all-clique
+closure. It is not a relabelling of the determinant identity alone:
+without Lemma~\ref{lem:conditional}, the signs of the private
+derivatives in \eqref{eq:fullmixed} would be unproved.
+
+\subsection{Literature comparison and priority}
+
+The sources examined include the original Scott--Sokal paper,
+the scalar kernel compositions of \cite{KMS}, the
+bounded-treewidth argument of \cite{Salazar}, the graphical Wishart
+framework of \cite{LM}, and the large-exponent hyperbolic-polynomial
+results of \cite{Wei}. The Wishart construction in \cite{LM}
+concerns decomposable graphs and graphical matrix cones; it
+provides relevant probabilistic background to conditional
+combination. It is not the arbitrary-summand edge-orthant theorem
+proved here.
+
+The general closure statement of Theorem~\ref{thm:main} was not
+located in these works or in the associated targeted searches.
+This documents the scope of the literature comparison; it is
+not a proof of absolute historical priority or of the absence
+of every unpublished or unindexed argument. The manuscript makes
+no certification of absolute first priority. The mathematical theorem
+and its proof can be assessed independently of that bibliographic
+qualification. External expert review remains appropriate before
+a definitive priority claim.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.10\textwidth}p{0.82\textwidth}@{}}
+\toprule
+Gate & Precise disposition\\
+\midrule
+G1 & Original problem identified: Scott--Sokal, Section~7.1,
+Remark~2 after Proposition~7.4.\\
+G2 & Original graph polynomial, real exponent, all positive
+edge weights, and all derivatives retained.\\
+G3 & The original source leaves general triangle gluing open;
+the later sources inspected do not establish arbitrary-summand
+closure. The bibliographic scope is explicitly bounded.\\
+G4 & Complete unconditional proof:
+Lemmas~\ref{lem:unique}--\ref{lem:conditional},
+Theorem~\ref{thm:composition},
+Proposition~\ref{prop:identities}, and
+Theorems~\ref{thm:main}--\ref{thm:spectrum}.\\
+G5 & Actual scope increase: arbitrary summands and all clique
+sizes, with the same exponent and no extra representation
+hypothesis. General conditional positivity and scalar composition
+predecessors are credited.\\
+G6 & No identical general resolution found in the reviewed
+literature. Exhaustive priority is not certified by the search
+or by this draft.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Verification performed}
+
+The argument was subjected to separate checks of its analytical
+quantifiers, graph conventions, and closest literature precedents.
+No proof-assistant formalization or external peer review is
+claimed.
+Appendix~\ref{app:verification} contains a self-contained exact
+arithmetic check of the Schur-complement identities. It includes
+six examples with shared cliques of orders two, three, and four,
+and compares eighteen Kirchhoff determinants with direct
+spanning-tree enumeration. These checks help catch indexing or
+shared-edge multiplicity mistakes. The infinite collection of
+complete-monotonicity inequalities is proved by
+\eqref{eq:fullmixed}, not by those computations.
+
+\appendix
+\section{Exact arithmetic check of the graph identities}\label{app:verification}
+
+The following Python~3 code uses only the standard library.
+It can be copied from this single source file and executed directly.
+All calculations use rational arithmetic. The empty determinant
+is $1$, and the last test includes an empty interior together with
+private parallel boundary edges.
+
+\begin{lstlisting}
+from fractions import Fraction as Q
+from itertools import combinations
+
+
+def det(A):
+    A = [list(map(Q, row)) for row in A]
+    n, value = len(A), Q(1)
+    for j in range(n):
+        p = next((p for p in range(j, n) if A[p][j]), None)
+        if p is None:
+            return Q(0)
+        if p != j:
+            A[j], A[p] = A[p], A[j]
+            value = -value
+        pivot = A[j][j]
+        value *= pivot
+        for k in range(j + 1, n):
+            c = A[k][j] / pivot
+            for l in range(j + 1, n):
+                A[k][l] -= c * A[j][l]
+    return value
+
+
+def inverse(A):
+    n = len(A)
+    B = [list(map(Q, row)) + [Q(i == j) for j in range(n)]
+         for i, row in enumerate(A)]
+    for j in range(n):
+        p = next(p for p in range(j, n) if B[p][j])
+        B[j], B[p] = B[p], B[j]
+        c = B[j][j]
+        B[j] = [x / c for x in B[j]]
+        for k in range(n):
+            if k != j:
+                c = B[k][j]
+                B[k] = [x - c * y for x, y in zip(B[k], B[j])]
+    return [row[n:] for row in B]
+
+
+def lap(vertices, edges):
+    pos = {v: i for i, v in enumerate(vertices)}
+    L = [[Q(0) for _ in vertices] for _ in vertices]
+    for a, b, w in edges:
+        if a == b:
+            continue
+        i, j = pos[a], pos[b]
+        L[i][i] += w
+        L[j][j] += w
+        L[i][j] -= w
+        L[j][i] -= w
+    return L
+
+
+def tree_det(vertices, edges):
+    L = lap(vertices, edges)
+    return det([row[1:] for row in L[1:]])
+
+
+def tree_enum(vertices, edges):
+    answer = Q(0)
+    for selected in combinations(edges, len(vertices) - 1):
+        parent = {v: v for v in vertices}
+        def root(a):
+            while parent[a] != a:
+                a = parent[a]
+            return a
+        weight = Q(1)
+        for a, b, w in selected:
+            a, b = root(a), root(b)
+            if a == b:
+                break
+            parent[a] = b
+            weight *= w
+        else:
+            answer += weight
+    return answer
+
+
+def kron(s, private):
+    boundary = list(range(s))
+    interior = sorted({v for a, b, w in private for v in (a, b)}
+                      - set(boundary))
+    L = lap(interior + boundary, private)
+    r = len(interior)
+    M = [row[:r] for row in L[:r]]
+    D, MI = det(M), inverse(M)
+    assert D > 0
+    assert all(x >= 0 for row in MI for x in row)
+    R = [[L[r+a][r+b] - sum(L[r+a][i] * MI[i][j] * L[j][r+b]
+              for i in range(r) for j in range(r))
+          for b in range(s)] for a in range(s)]
+    assert all(sum(row) == 0 for row in R)
+    kappa = {(a, b): -R[a][b] for a, b in combinations(boundary, 2)}
+    assert all(x >= 0 for x in kappa.values())
+    return D, kappa, boundary + interior
+
+
+CASES = [
+    (2, [(0,2),(1,2)], [(0,3),(1,3)]),
+    (3, [(0,3),(1,3),(2,3)], [(0,4),(1,4),(2,4)]),
+    (3, [(0,3),(1,3),(3,4),(2,4),(0,4)],
+        [(0,5),(1,5),(2,5),(0,1)]),
+    (4, [(0,4),(1,4),(2,4),(3,4)],
+        [(0,5),(1,5),(2,5),(3,5)]),
+    (4, [(0,4),(1,4),(4,5),(2,5),(3,5),(0,5)],
+        [(0,6),(2,6),(3,6)]),
+    (3, [(0,1),(1,2)], [(0,3),(1,3),(3,4),(2,4)]),
+]
+
+
+for index, (s, E1, E2) in enumerate(CASES, 1):
+    pairs = list(combinations(range(s), 2))
+    shared = [(a,b,Q(j+2,j+1)) for j,(a,b) in enumerate(pairs)]
+    private1 = [(a,b,Q(j+3,j+2)) for j,(a,b) in enumerate(E1)]
+    private2 = [(a,b,Q(2*j+5,j+3)) for j,(a,b) in enumerate(E2)]
+    D1, k1, V1 = kron(s, private1)
+    D2, k2, V2 = kron(s, private2)
+    vertices = sorted(set(V1) | set(V2))
+    union = shared + private1 + private2
+    for V, E in [(V1, shared+private1), (V2, shared+private2),
+                 (vertices, union)]:
+        assert tree_det(V, E) == tree_enum(V, E)
+    for D, k, V, P in [(D1,k1,V1,private1), (D2,k2,V2,private2)]:
+        effective = [(a,b,w+k[a,b]) for a,b,w in shared]
+        assert tree_det(V, shared+P) == D*tree_det(list(range(s)), effective)
+    effective = [(a,b,w+k1[a,b]+k2[a,b]) for a,b,w in shared]
+    assert tree_det(vertices, union) == D1*D2*tree_det(list(range(s)), effective)
+    print('case', index, ': clique', s, ', vertices', len(vertices), ': PASS')
+
+print('6 exact Kron identities; 18 independent tree-enumeration checks: PASS')
+print('These finite checks are not used in the proof of complete monotonicity.')
+\end{lstlisting}
+
+The execution on the six listed inputs produced:
+\begin{lstlisting}[language={}]
+case 1 : clique 2 , vertices 4 : PASS
+case 2 : clique 3 , vertices 5 : PASS
+case 3 : clique 3 , vertices 6 : PASS
+case 4 : clique 4 , vertices 6 : PASS
+case 5 : clique 4 , vertices 7 : PASS
+case 6 : clique 3 , vertices 5 : PASS
+6 exact Kron identities; 18 independent tree-enumeration checks: PASS
+These finite checks are not used in the proof of complete monotonicity.
+\end{lstlisting}
+
+\begin{thebibliography}{9}
+\bibitem{SS}
+A.~D.~Scott and A.~D.~Sokal,
+\emph{Complete monotonicity for inverse powers of some combinatorially
+defined polynomials}, Acta Mathematica \textbf{213} (2014), 323--392.
+Expanded version, \href{https://arxiv.org/abs/1301.2449}{arXiv:1301.2449v3}.
+The closure question is in Section~7.1, Remark~2 after Proposition~7.4.
+
+\bibitem{KMS}
+K.~Kozhasov, M.~Micha{\l}ek and B.~Sturmfels,
+\emph{Positivity certificates via integral representations},
+in \emph{Facets of Algebraic Geometry}, Vol.~2,
+London Mathematical Society Lecture Note Series \textbf{473},
+Cambridge University Press, 2022, pp.~84--114.
+\href{https://doi.org/10.1017/9781108877855.004}{doi:10.1017/9781108877855.004}.
+Preprint \href{https://arxiv.org/abs/1908.04191}{arXiv:1908.04191} (2019).
+Lemma numbering in the text refers to this preprint.
+
+\bibitem{DB}
+F.~D\"orfler and F.~Bullo,
+\emph{Kron reduction of graphs with applications to electrical networks},
+IEEE Transactions on Circuits and Systems~I \textbf{60} (2013), 150--163.
+\href{https://doi.org/10.1109/TCSI.2012.2215780}{doi:10.1109/TCSI.2012.2215780}.
+
+\bibitem{Salazar}
+D.~S.~P.~Salazar,
+\emph{Bounded treewidth and complete monotonicity for Scott--Sokal
+spanning-tree polynomials},
+\href{https://arxiv.org/abs/2606.26275}{arXiv:2606.26275v1} (2026).
+
+\bibitem{LM}
+G.~Letac and H.~Massam,
+\emph{Wishart distributions for decomposable graphs},
+Annals of Statistics \textbf{35} (2007), 1278--1323.
+\href{https://doi.org/10.1214/009053606000001235}{doi:10.1214/009053606000001235}.
+\href{https://arxiv.org/abs/0708.2380}{arXiv:0708.2380}.
+
+\bibitem{Wei}
+D.~Wei,
+\emph{Riesz kernels of hyperbolic polynomials: positivity,
+admissible exponents and Jordan rigidity},
+\href{https://arxiv.org/abs/2609.31592}{arXiv:2609.31592v2} (2026).
+
+\bibitem{VMRC}
+Research manuscript prepared for Keio,
+\emph{Star--mesh reduction to Lorentz cones and negative powers
+of elementary symmetric polynomials}, 5 December 2026,
+entry~607, \texttt{ScottSokal\_StarMesh}, in the
+\emph{Verifiable Mathematical Reasoning Corpus}.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/41baf131ac6ffe81ef7e355b064e4f9d5ab54b85}{Repository snapshot used in this work}.
+The entry is a research draft; the present proof does not
+assume its unverified claims.
+\end{thebibliography}
+\end{document}

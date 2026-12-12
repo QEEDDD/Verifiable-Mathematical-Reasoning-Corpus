@@ -1,0 +1,963 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array,microtype,xcolor,listings}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=3pt,topsep=5pt}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\NN}{\mathbb N}
+\newcommand{\ZZ}{\mathbb Z}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\DeclareMathOperator{\supp}{supp}
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,
+ columns=fullflexible,keepspaces=true,showstringspaces=false,
+ breaklines=true,breakatwhitespace=false,frame=single,
+ rulecolor=\color{black!20},keywordstyle=\color{blue!60!black},
+ commentstyle=\color{black!55},stringstyle=\color{green!35!black},
+ aboveskip=10pt,belowskip=10pt}
+\setcounter{tocdepth}{1}
+\title{Exact-Sum Reserves and Weighted Transversal\\Certificates for Catch-Up\\
+\large A proof synthesis with a corrected literature baseline}
+\author{Research memorandum prepared for Keio}
+\date{12 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We study the original optimal-play Catch-Up conjecture through exact legal-turn
+comparisons. A persistent-reserve theorem proves nonloss at an available deficit
+$c$ whenever a block summing to $c$ lies above the excess of the largest counter
+over $c$. An extension converts hypothetical losses into a weighted transversal
+of an exact-sum hypergraph, whose cost is bounded by a matching on the upper
+counters. This yields checkable nonloss certificates, including a fractional
+packing formulation, without enumerating the game tree. We also prove a
+numerical reserve-insertion comparison and retain its exact-equality exception.
+For the original intervals, the simple reserve theorem covers an unbounded
+upper-third band. A separately credited public proof by Fran Suskovic
+Stipanovic already supplies a stronger asymptotic band; it is incorporated,
+not claimed as a discovery of this report. The global draw conjecture remains
+unproved here. Earlier protected-pair work has not been fully recovered, so
+worldwide novelty of the reserve and transversal formulations is not asserted.
+All mathematical proofs supplied here are ordinary finite arguments, not
+conclusions inferred from the accompanying diagnostic computations.
+\end{abstract}
+\tableofcontents
+
+\section{The unchanged target and the two remaining signs}
+
+The original game is due to Isaksen, Ismail, Brams and Nealen
+\cite{original}. Its interval conjecture asks whether
+\begin{equation}\label{eq:target}
+ V(I_N,0)=0\quad\hbox{for every }N\equiv0,3\pmod4,
+ \qquad I_N=\{1,\ldots,N\}.
+\end{equation}
+The public formal statement is still marked open in the inspected sources
+\cite{formal,repository}. A closed formalization issue or a merged conditional
+reduction is not a proof of \eqref{eq:target}.
+
+The first player takes one counter. Subsequently the player behind keeps
+taking positive counters until first reaching or exceeding the other score;
+equality ends the turn. When catching is impossible, the remaining counters
+are awarded to that player. We use the active player's final score minus the
+opponent's as the value. Thus, for $d\ge0$,
+\begin{equation}\label{eq:recurrence}
+ V(\varnothing,d)=-d,\qquad
+ V(S,d)=\max_{x\in S}
+ \begin{cases}
+ V(S\setminus\{x\},d-x),&x<d,\\
+ -V(S\setminus\{x\},x-d),&x\ge d.
+ \end{cases}
+\end{equation}
+Expanding an impossible-catch award into individual picks gives the same
+value. All supports in this note are finite sets of distinct positive
+counters; the interval applications use integers.
+
+After opening $1$ and receiving reply $b$, write
+\[
+ Q_N(b)=\bigl(I_N\setminus\{1,b\},b-1\bigr),\qquad 2\le b\le N.
+\]
+The first player is now active. Let $A_N(1)$ denote the value when the first
+opening is forced to be $1$. Directly from the stopping rule,
+\begin{equation}\label{eq:opening}
+ A_N(1)=\min_{2\le b\le N}V(Q_N(b))=-V([2,N],1).
+\end{equation}
+
+\begin{proposition}[A sufficient complete closure, with both signs retained]
+\label{prop:closure}
+For a fixed $N\ge2$, suppose
+\begin{align}
+ &V(Q_N(b))\ge0\quad\text{for every }2\le b\le N, \tag{A}\label{eq:A}\\
+ &V(Q_N(b_0))\le0\quad\text{for at least one }b_0\in[2,N]. \tag{B}\label{eq:B}
+\end{align}
+Then the original game on $I_N$ draws. Under \eqref{eq:A}, the root value
+equals $A_N(1)$, so \eqref{eq:B} is also necessary for a draw by this route.
+\end{proposition}
+\begin{proof}
+Equation~\eqref{eq:opening} and (A) make opening $1$ nonlosing.
+After any different opening $x>1$, the second player may take $1$ and
+continue while still behind. The resulting state, now for the second
+player, is exactly $Q_N(x)$. By (A) that player can avoid losing, so no
+opening other than $1$ has positive value. Consequently the root value is
+$A_N(1)\ge0$. Condition (B) makes this minimum at most zero.
+\end{proof}
+
+This is a sufficient route through a prescribed first opening, not a claim
+that every possible proof of the original conjecture must use that opening.
+When $N(N+1)/2$ is even, all $V(Q_N(b))$ are even integers, since
+$\sum(I_N\setminus\{1,b\})-(b-1)=N(N+1)/2-2b$.
+Nonloss therefore still permits a positive value of $2$ or more; parity alone
+does not supply (B). For example, $V(Q_4(4))=2$ whereas $V(Q_4(2))=0$.
+
+\section{Established exact-sum comparisons, with complete turns}
+
+The following elementary mechanisms occur in the maintained Catch-Up research
+\cite{exactsum,shadow,crossing,alternative}. We give the arguments explicitly
+to make the present manuscript independent of a Lean installation.
+
+\begin{lemma}[Preparation]
+\label{lem:preparation}
+If $D\subseteq S$, $z=\sum D<d$, then
+\[
+ V(S,d)\ge V(S\setminus D,d-z).
+\]
+In particular a strictly losing state remains strictly losing after any
+such preparation.
+\end{lemma}
+\begin{proof}
+Every partial sum of the positive counters in $D$ is below $d$, so these
+picks keep the same player active. Apply \eqref{eq:recurrence} successively.
+\end{proof}
+
+\begin{lemma}[Exact-sum loss obstruction]
+\label{lem:exact}
+If $B\subseteq S$ is nonempty, $\sum B=d$, and $V(S,d)<0$, then there is
+$w\in S\setminus B$ with
+\[
+ w>\max B,\qquad V(S\setminus(B\cup\{w\}),w)<0.
+\]
+An available deficit which is also a maximum counter is therefore nonlosing.
+\end{lemma}
+\begin{proof}
+Taking $B$, with its maximum $a$ last, ends the turn at equality. The opponent
+has a strictly winning tied position and hence a winning opening $w$ which
+leaves the displayed loss. If $w<a$, the original player could instead
+prepare $(B\setminus\{a\})\cup\{w\}$, of sum $d-a+w<d$, and then take
+$a$. This would pass the same losing state to the opponent, a contradiction.
+Equality $w=a$ is impossible for disjoint subsets of a set. The maximum
+assertion uses $B=\{d\}$.
+\end{proof}
+% Self-contained section fragment; theorem environments are supplied by the parent.
+% Suggested citation keys: exactsum, shadow, alternativeblock.
+\section{A persistent exact-sum reserve and a uniform upper-ray theorem}
+\label{pir:section}
+
+The reserve need not lie above the minimum of the entire support.  It is
+sufficient that its own counters cannot occur in a below-deficit preparation.
+This permits a support descent that retains the same deficit and the same
+reserve block.  The resulting interval theorem has an unbounded tail length;
+its proof does not enumerate tail offsets or invoke a minimax table.
+
+For a positive finite support $S$, let $V(S,d)$ denote the value to the active
+player who trails by $d\ge0$, with equality ending that player's turn.
+A completed turn consists of a nonempty set $Y\subseteq S$ and a final counter
+$f\in Y$ such that
+\[
+ z:=\sum(Y\setminus\{f\})<d\le\sum Y.
+\]
+Every ordering of the preparation counters is legal, because they are positive
+and their total is below $d$. The opponent then receives
+$(S\setminus Y,\sum Y-d)$. If a state is strictly winning, some legal completed
+turn leaves a strictly losing opponent state. Indeed, a strictly winning state
+cannot be an impossible-catch terminal state, and a winning finite strategy
+supplies such a first completed turn. Forced final awards therefore introduce
+no additional branch in the argument below.
+
+\begin{lemma}[Midpoint exchange for an intact exact-sum block]
+\label{pir:midpoint}
+Let $B\subseteq C$ have positive sum $c$, and let $e>0$.
+If $\max B>e$ and $V(C,c+e)<0$, then
+\[
+ V(C,c-e)\ge0.
+\]
+Here the hypotheses imply $c>e$, so both deficits are nonnegative.
+\end{lemma}
+\begin{proof}
+Put $q=\max B$. Since $c-q<c-e$, taking $B\setminus\{q\}$ and then $q$ is a
+legal first-catch turn from deficit $c-e$, with overshoot $e$.
+If that state also lost, the resulting opponent position
+$(C\setminus B,e)$ would win. On the other hand, from the assumed losing
+state at deficit $c+e$, taking all of $B$ is a below-deficit preparation,
+and hence $(C\setminus B,e)$ loses. This is a contradiction.
+\end{proof}
+
+\begin{lemma}[The exact reserve-reply exception]
+\label{pir:shadow}
+Suppose $c\notin C$, $h>0$, and $V(C,c+h)<0$.
+Consider a legal completed turn $Y$ from $(C\cup\{c\},h)$ that avoids $c$,
+and put $y=\sum Y$. If $y\ne c+h$, the opponent's resulting position is
+strictly winning: choosing the still-available counter $c$ supplies a
+strictly winning reply.
+\end{lemma}
+\begin{proof}
+If $y<c+h$, choosing $c$ catches and leaves the first mover
+$(C\setminus Y,c+h-y)$, a losing state because taking $Y$ was a
+below-deficit preparation in $(C,c+h)$.
+If $y>c+h$, the same set $Y$, with the same final counter, is also a legal
+completed turn from $(C,c+h)$: its preparation has sum below $h<c+h$.
+Its endpoint $(C\setminus Y,y-c-h)$ therefore wins. In the actual reply,
+choosing $c$ continues the opponent's turn and reaches precisely that
+winning state. This also shows that the apparent reply is not blocked by an
+impossible-catch terminal state; such a state and its below-deficit child
+would both have negative final margins.
+The omitted case $y=c+h$ is essential: choosing $c$ then ties and reverses
+whose winning tied position it is. It is retained as a separate support
+reduction in the next theorem.
+\end{proof}
+
+\begin{theorem}[Persistent exact-sum reserve]
+\label{pir:theorem}
+Let $S$ be a finite set of distinct positive real counters, let $c\in S$, and
+put $H=\max S-c$. Suppose
+\begin{equation}\label{pir:hypothesis}
+ B\subseteq S\setminus\{c\},\qquad \sum B=c,
+ \qquad \min B\ge H.
+\end{equation}
+Then
+\[
+ V(S,c)\ge0.
+\]
+There is no lower-bound assumption on the other counters in $S$.
+\end{theorem}
+\begin{proof}
+Choose a counterexample with the smallest support cardinality.
+The block $B$ has at least two elements: a singleton summing to $c$ would
+contain the excluded counter $c$. Distinctness and positivity give
+\begin{equation}\label{pir:block-bounds}
+ \max B>H,\qquad c>H,\qquad \max B<c.
+\end{equation}
+Lemma~\ref{lem:exact}, applied to the singleton $\{c\}$,
+provides a counter $w>c$ such that, with
+\[
+ C=S\setminus\{c,w\},\qquad h=w-c,
+\]
+we have $V(C,c+h)<0$. Here $0<h\le H$, and $B\subseteq C$.
+Taking $w$ from the assumed losing state $(S,c)$ is a completed turn, so
+$(C\cup\{c\},h)$ is strictly winning. Choose a winning completed turn $Y$
+there, with final counter $f$ and preparation sum
+$z=\sum(Y\setminus\{f\})<h$.
+
+First suppose $c\in Y$. Since $c>H\ge h$, the first catch forces $f=c$.
+Thus $D=Y\setminus\{c\}\subseteq C$ has sum $z<h\le H$ and cannot contain
+any member of $B$. Preparing $D$ in the losing shadow gives
+\[
+ V(C\setminus D,c+h-z)<0.
+\]
+Put $e=h-z>0$. The intact block $B$ has sum $c$ and maximum greater than
+$H\ge e$. Lemma~\ref{pir:midpoint} says that
+\[
+ V(C\setminus D,c-h+z)\ge0.
+\]
+This is exactly the opponent's position after $Y$, contradicting that $Y$
+was a winning completed turn.
+
+It follows that $c\notin Y$. Lemma~\ref{pir:shadow} rules out
+$\sum Y\ne c+h$. Consequently
+\[
+ \sum Y=c+h=w,\qquad f=w-z>c.
+\]
+The preparation cannot meet $B$, since its sum is below $H$; its final counter
+cannot meet $B$, since $f>c>\max B$. Thus $Y\cap B=\varnothing$.
+The winning turn now leaves a strictly losing state
+\[
+ (S',c),\qquad S'=S\setminus(\{w\}\cup Y).
+\]
+Both $c$ and all of $B$ survive. Also $|S'|<|S|$ and
+$\max S'-c\le H\le\min B$. Hence $(S',c)$ satisfies the same hypotheses
+and is a smaller counterexample. This contradicts the choice of $S$.
+\end{proof}
+
+\paragraph{Relation to the earlier guard.}
+The exact-sum obstruction, midpoint exchange, and reserve-reply identity are
+established ingredients. The earlier alternative-block guard assumes that
+\emph{every} counter is at least $H$; this makes every first reply catch and
+excludes the exact reserve-reply exception. Theorem~\ref{pir:theorem} instead
+retains that exception, decreases the actual support, and preserves only the
+block $B$. For example,
+\[
+ S=\{1,4,5,9,13\},\quad c=9,\quad B=\{4,5\},\quad H=4
+\]
+satisfies the new hypotheses even though $\min S=1<H$.
+This comparison concerns the displayed hypotheses, not a worldwide priority
+claim.
+
+\begin{corollary}[A uniform upper part of the original lower ray]
+\label{pir:interval}
+Let $k\ge1$ and $N\ge3k+4$ be integers. In the unchanged original Catch-Up
+game on $[1,N]$, after opening $1$ and reply $N-k$, the active player is
+nonlosing:
+\[
+ V\bigl([1,N]\setminus\{1,N-k\},\,N-k-1\bigr)\ge0.
+\]
+No parity assumption is required.
+\end{corollary}
+\begin{proof}
+Put $b=N-k$, $c=b-1$, and $H=N-c=k+1$. The support is
+\[
+ S=[2,c]\cup[c+2,N].
+\]
+The bound $N\ge3k+4$ is exactly $c\ge2H+1$.
+Therefore
+\[
+ B=\{H,c-H\}
+\]
+consists of two distinct available counters in $[2,c-1]$, has sum $c$,
+and has minimum $H$. Apply Theorem~\ref{pir:theorem}.
+\end{proof}
+
+Equivalently, for every $N$ the theorem simultaneously covers all replies
+\[
+ \left\lceil\frac{2N+4}{3}\right\rceil\le b\le N-1.
+\]
+For $N\ge3$, the top reply $b=N$ is separately nonlosing by the established
+available-maximum or exact-sum defense. Thus the number of uniformly covered non-top replies
+is $\lfloor(N-4)/3\rfloor$ whenever this is nonnegative. This is an
+unbounded family of tail lengths, rather than a fixed list of endpoint ranks.
+It does not cover the remaining interior replies or establish the first-pair
+draw, and hence does not settle the original optimal-play draw conjecture.
+\section{A weighted hitting criterion at an available deficit}
+\label{nt:section}
+
+The following result concerns arbitrary finite sets of distinct positive real
+counters.  It is a sufficient condition for a player already behind by an
+available counter value to avoid losing.  Its application to the original
+intervals gives a band of safe replies; it does not prove the existence of a
+neutral reply or the full interval conjecture.
+
+\subsection{The matching budget and the exact-sum blocks}
+
+Let \(S\subset\mathbb R_{>0}\) be finite, let \(c\in S\), and choose
+\[
+  0\le H\le c,\qquad \max S-c\le H.
+\]
+Define the lower counters that a short preparation can remove and the upper
+heights by
+\[
+  L=S\cap(0,H),\qquad U=\{x-c:x\in S,\ x>c\}.
+\]
+Write \(\Phi(U)\) for the maximum total edge weight of a matching on
+\(\{0\}\cup U\), where the edge joining \(u,v\) has weight \(|u-v|\).
+Unmatched vertices are allowed; in particular, \(\Phi(\varnothing)=0\).
+
+\begin{lemma}[Exact matching budget]\label{nt:matching}
+If \(U=\{u_1<\cdots<u_r\}\) and
+\(\ell=\lfloor(r+1)/2\rfloor\), then, for \(r\ge1\),
+\[
+ \Phi(U)=\sum_{i=r-\ell+1}^{r}u_i-
+                    \sum_{i=1}^{\ell-1}u_i.
+\]
+In particular, \(\Phi(U)\ge u\) for every \(u\in U\).
+Any disjoint upper pairs \((w_i,f_i)\), with \(w_i>f_i\) in \(U\),
+and any unused height \(h\in U\) satisfy
+\[
+ \sum_i(w_i-f_i)+h\le\Phi(U).
+\]
+\end{lemma}
+\begin{proof}
+For a matching with \(j\) edges, its weight is the sum of its larger
+endpoints minus the sum of its smaller endpoints.  This is at most the
+sum of the \(j\) largest vertices minus the sum of the \(j\) smallest
+vertices.  These bounds increase as \(j\) increases up to \(\ell\).
+Pairing the \(\ell\) smallest vertices with the \(\ell\) largest attains
+the final bound.  The smallest vertex is zero.  The last assertion follows
+by adjoining the edge \(\{0,h\}\) to the displayed upper pairs.
+\end{proof}
+
+Choose any family \(\mathcal B\) of blocks satisfying
+\[
+ B\subseteq S\cap(0,c),\qquad \sum_{x\in B}x=c,\qquad \max B>H.
+\]
+Define the restricted weighted hitting number
+\[
+ \tau_L(\mathcal B)=
+ \min\left\{\sum_{x\in T}x:
+       T\subseteq L,\quad T\cap B\ne\varnothing
+                          \text{ for every }B\in\mathcal B\right\}.
+\]
+Set \(\tau_L(\mathcal B)=+\infty\) if no such \(T\) exists.
+For an empty block family the value is zero.
+The restriction \(T\subseteq L\) is essential: a preparation whose
+total is less than \(H\) cannot remove a counter of value at least \(H\).
+
+\begin{theorem}[Weighted exact-sum hitting criterion]\label{nt:hitting}
+Under the hypotheses above,
+\[
+              \tau_L(\mathcal B)\ge\Phi(U)
+              \quad\Longrightarrow\quad V(S,c)\ge0.
+\]
+\end{theorem}
+
+\subsection{Proof by a deficit-preserving descent}
+
+We first record the elementary comparisons used in the proof.  A
+\emph{loss} means a state whose mover-relative value is strictly negative.
+From a loss \((R,d)\), removing a set \(X\subseteq R\) of total \(s<d\)
+leaves a loss at \((R\setminus X,d-s)\).  When the state is catchable,
+any ordering of \(X\) is a legal continuing prefix.  When catching is
+impossible, both remaining total and deficit decrease by \(s\), so the
+negative terminal margin is unchanged.  Conversely, a completed legal
+turn from a loss leaves the next mover a strictly positive value.
+Equality ends the turn in both statements.
+
+Suppose \((R,c)\) is a loss and \(c\in R\).
+Taking \(c\) makes the tied game on \(R\setminus\{c\}\) winning for its
+mover.  It therefore has a winning opening \(w\), and
+\[
+ C=R\setminus\{c,w\},\qquad V(C,w)<0.
+\]
+Necessarily \(w>c\): if \(w<c\), taking \(w\) and then \(c\) from
+the original state would pass precisely this losing state to the opponent.
+Put \(h=w-c\).  Taking \(w\) directly from the original loss shows that
+\((C\cup\{c\},h)\) is winning.  As \(h\le H\le c\), it is catchable.
+Choose a winning completed turn in that state.  Write its preparation as
+\(D\), its final counter as \(f\), and put
+\[
+ z=\sum D<h,\qquad Y=D\cup\{f\},\qquad t=z+f.
+\]
+The actual endpoint is losing for the next mover.
+The reserve \(c\) cannot occur in \(D\), since \(z<h\le c\).
+
+If \(f\ne c\), then \(Y\subseteq C\).
+If \(t<w\), replaying \(Y\) from \((C,w)\) leaves a loss at deficit
+\(w-t\).  At the actual endpoint the mover can take \(c\), pass the
+turn, and give the opponent exactly that loss.
+If \(t>w\), the same preparation and final counter form a completed
+turn from \((C,w)\), leaving a win at deficit \(t-w\).
+At the actual endpoint the mover can take \(c\), continue the same turn,
+and reach that win.
+Both alternatives contradict the actual endpoint being losing.
+Consequently
+\[
+ t=w,\qquad f=w-z>c.
+\]
+Moreover \(f\ne w\), since \(w\notin C\), so \(z=w-f>0\).
+The actual endpoint is therefore the new loss
+\[
+       \bigl(R\setminus(\{w,f\}\cup D),c\bigr).
+\]
+It retains \(c\), removes two distinct counters above \(c\), and removes
+below \(c\) precisely a preparation of total \(w-f\).
+Every member of \(D\) is less than \(H\).
+
+Repeat this deficit-preserving step whenever \(f\ne c\).
+Because every such step removes two upper counters, the repetition must
+end at a winning comparison turn whose final counter is \(c\).
+Otherwise a loss would eventually have no counter \(w>c\), contradicting
+the comparison above.
+At the terminal comparison put \(q=h-z>0\).  The two states on the same
+board \(C\setminus D\), with deficits
+\[
+                          c+q\quad\text{and}\quad c-q,
+\]
+are both losing: the first follows by replaying the preparation from
+the high loss, and the second is the actual endpoint.
+
+Any initial block \(B\in\mathcal B\) that has survived all preparations
+rules this out.  Indeed, the upper-counter deletions never touch \(B\).
+If \(b_*=\max B\), then
+\[
+ b_*>H\ge q,\qquad c-b_*<c-q.
+\]
+From deficit \(c-q\), take \(B\setminus\{b_*\}\), followed by \(b_*\);
+this is a legal completed turn ending at deficit \(q\).
+From deficit \(c+q\), all of \(B\) is a continuing prefix ending at
+the identical deficit \(q\) on the identical remaining board.
+The two losses would require this common continuation to be both winning
+and losing, a contradiction.
+
+Thus the union \(T\) of all preparations in the descent, including the
+terminal one, hits every block of \(\mathcal B\).
+These preparations are disjoint and all their counters lie in the
+initial \(L\).  If the earlier upper pairs were \((w_i,f_i)\), and the
+terminal witness has height \(h=w-c\), then
+\[
+ \sum_{x\in T}x
+    =\sum_i(w_i-f_i)+z
+    <\sum_i(w_i-f_i)+h
+    \le\Phi(U).
+\]
+The last inequality is Lemma~\ref{nt:matching}, after subtracting \(c\)
+from the upper endpoints.  These pairs are disjoint, and the terminal
+witness has not previously been removed.
+We have constructed an admissible hitting set of weight less than
+\(\Phi(U)\), contradicting \(\tau_L(\mathcal B)\ge\Phi(U)\).
+This proves Theorem~\ref{nt:hitting}. \(\square\)
+
+\subsection{Two practical certificates}
+
+\begin{corollary}[A protected exact-sum block]\label{nt:protected}
+Let \(S\) be a finite set of distinct positive real counters, \(c\in S\),
+and \(H=\max S-c\).
+If
+\[
+ B\subseteq S\setminus\{c\},\qquad \sum B=c,\qquad \min B\ge H,
+\]
+then \(V(S,c)\ge0\).
+\end{corollary}
+\begin{proof}
+Positivity implies every member of \(B\) is strictly below \(c\).
+The block has at least two distinct members, so
+\(\max B>\min B\ge H\) and \(H<c\).
+No subset of \(L=S\cap(0,H)\) hits \(B\).
+Thus its restricted hitting number is infinite, and
+Theorem~\ref{nt:hitting} applies.
+\end{proof}
+
+\begin{corollary}[Fractional block-packing certificate]\label{nt:fractional}
+Under the hypotheses of Theorem~\ref{nt:hitting}, suppose nonnegative
+weights \(\lambda_B\), \(B\in\mathcal B\), satisfy
+\[
+ \sum_{\substack{B\in\mathcal B\\x\in B}}\lambda_B\le x
+       \quad(x\in L),
+ \qquad
+ \sum_{B\in\mathcal B}\lambda_B\ge\Phi(U).
+\]
+Then \(V(S,c)\ge0\).
+\end{corollary}
+\begin{proof}
+Every admissible hitting set \(T\subseteq L\) satisfies
+\[
+ \sum_{B\in\mathcal B}\lambda_B
+ \le \sum_{x\in T}\sum_{B\ni x}\lambda_B
+ \le \sum_{x\in T}x.
+\]
+Hence \(\tau_L(\mathcal B)\ge\Phi(U)\).
+This is weak duality, and does not assume an integrality theorem.
+\end{proof}
+
+For example, the original position \(Q_{12}(9)\) has
+\[
+ S=[2,12]\setminus\{9\},\quad c=8,\quad H=4,\quad
+ U=\{2,3,4\},\quad \Phi(U)=5.
+\]
+Choose the blocks \(\{2,6\}\) and \(\{3,5\}\).
+The restricted lower set is \(L=\{2,3\}\); every hitting set must contain
+both its counters, so \(\tau_L=5\).
+Equivalently, the fractional certificate gives the two blocks weights
+\(2\) and \(3\).
+This finite hitting certificate is not a protected-block instance:
+no subset of distinct counters of \(S\setminus\{8\}\), all at least \(4\),
+sums to \(8\).
+The theorem proves nonloss here; independent literal-score evaluation gives
+the exact value zero.
+
+\subsection{The interval specialization and its limitation}
+
+For \(Q_N(b)\), put \(c=b-1\) and \(H=N-c=N-b+1\).
+If \(b<N\), the upper heights are \(U=\{2,\ldots,H\}\).
+For \(H\ge2\),
+\[
+                         \Phi(U)=\lfloor H^2/4\rfloor+1.
+\]
+If \(H<c\le2H\), the complementary blocks
+\[
+ \{a,c-a\},\qquad 2\le a\le c-H-1,
+\]
+have their larger counters above \(H\).
+Their restricted hitting number is
+\[
+                   \sum_{a=2}^{c-H-1}a
+                   =\frac{(c-H-1)(c-H)}2-1,
+\]
+provided \(c-H-1\ge2\).
+Consequently this quantity being at least
+\(\lfloor H^2/4\rfloor+1\) is an explicit sufficient nonloss test.
+Its asymptotic boundary is
+\[
+ \frac{c}{H}>1+\frac1{\sqrt2},
+ \qquad
+ \frac bN>\frac{1+1/\sqrt2}{2+1/\sqrt2}\approx0.6306.
+\]
+If \(c\ge2H+1\) and \(H\ge2\), the single block
+\(\{H,c-H\}\) already gives Corollary~\ref{nt:protected}.
+
+This interval bound is weaker than the approximately \(0.5528N\) band
+in the separate 29 November 2026 one-hole interval argument.
+The point of Theorem~\ref{nt:hitting} is its arbitrary-support, weighted
+hypergraph certificate and its explicit deficit-preserving descent,
+not an improvement of that interval frontier.
+Neither result establishes the remaining lower replies or the independent
+neutrality requirement.
+
+\section{Numerical margin comparisons and the retained exception}
+\label{sec:numerical}
+
+The preceding arguments have quantitative forms. These comparisons concern
+the actual terminal margin, not only its sign.
+
+\begin{proposition}[Numerical midpoint inequality]\label{prop:margin-midpoint}
+Let $B\subseteq C$, $\sum B=b$, and $0<h<\max B$. Then
+\[
+ \boxed{V(C,b-h)+V(C,b+h)\ge0.}
+\]
+\end{proposition}
+\begin{proof}
+At deficit $b+h$, preparing all of $B$ gives
+$V(C,b+h)\ge V(C\setminus B,h)$. At deficit $b-h$, taking the maximum
+of $B$ last is a legal completed turn, because its preparation has sum
+$b-\max B<b-h$. Hence
+$V(C,b-h)\ge -V(C\setminus B,h)$. Add the inequalities.
+\end{proof}
+
+\begin{theorem}[Reserve insertion with a numerical bound]
+\label{thm:insertion}
+Suppose $h>0$, $b\notin C$, every $x\in C$ satisfies $x\ge h$, and some
+$B\subseteq C$ has sum $b$ and maximum greater than $h$.
+If $b+h\notin C$, then
+\begin{equation}\label{eq:insertion}
+ \boxed{V(C\cup\{b\},h)\le V(C,b+h).}
+\end{equation}
+If $b+h\in C$, the valid bound instead is
+\begin{equation}\label{eq:exception}
+ V(C\cup\{b\},h)\le
+ \max\{V(C,b+h),\ V(C\setminus\{b+h\},0)\}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+All first picks in the lower-deficit state catch immediately. Picking $b$
+has payoff $-V(C,b-h)\le V(C,b+h)$ by
+Proposition~\ref{prop:margin-midpoint}.
+For a first pick $x\in C$, let the opponent reply with the reserved $b$.
+When $x<b+h$, this reply catches; the original pick's payoff is at most
+$V(C\setminus\{x\},b+h-x)$, bounded above by the value of preparing $x$
+in $(C,b+h)$. When $x>b+h$, reply $b$ continues the opponent's turn;
+the original mover's payoff is at most
+$-V(C\setminus\{x\},x-b-h)$, an option in $(C,b+h)$.
+For $x=b+h$, reply $b$ catches at equality, giving the exceptional upper
+bound $V(C\setminus\{b+h\},0)$. Maximizing over the first pick proves
+both statements.
+\end{proof}
+
+\paragraph{A precise but still incomplete route to the opposite sign.}
+For $N\ge7$, take $C=[3,N-1]$, $b=N$, $h=1$, and the distinct block
+$B=\{3,N-3\}$. The hypotheses of \eqref{eq:insertion} hold, giving
+\begin{equation}\label{eq:neutrality-route}
+ V(Q_N(2))=V([3,N],1)\le H_N,
+ \qquad H_N:=V([3,N-1],N+1).
+\end{equation}
+Thus $H_N\le0$ would supply (B) at such an $N$. No all-size theorem
+$H_N\le0$ is proved here. Moreover it fails at $N=7,8$, where the exact
+values are $2,4$ even though $V(Q_N(2))=0$ in both cases. The comparison
+is a sufficient route, not an equivalence with (B). Exact checks at
+$N=11,12,15,16$ give $H_N=0$; they do not close its universal quantifier.
+
+\paragraph{Why a simpler induction was rejected.}
+Adding a consecutive maximum pair is not a uniformly small perturbation.
+For example,
+\[
+ V(\{2,3\},2)=-1,\qquad V(\{2,3,4,5\},2)=2.
+\]
+Nor can the two loss descendants produced by a reserve comparison be merged
+through an unrestricted principle: with $R=\{1,2,8\}$,
+\[
+ V(R\cup\{6\},6)=-1,\qquad V(R\cup\{7\},7)=-3.
+\]
+Both possible reserves can lose. These are finite counterexamples to proposed
+auxiliary shortcuts, not counterexamples to the interval conjecture.
+
+\section{A stronger public interval result and a corrected baseline}
+\label{sec:literature}
+
+Fran Suskovic Stipanovic's public note of 29 November 2026
+\cite{onehole,oneholeproof} proves the following sufficient condition:
+for $S\subseteq[1,N]$, $d\in S$, $d\ge3$, $N-d\ge3$, and
+$h=|[3,d-1]\setminus S|$,
+\begin{equation}\label{eq:prior}
+ d\ge(\sqrt5-1)(N-d)+2h+5\quad\Longrightarrow\quad V(S,d)\ge0.
+\end{equation}
+The paper proof was independently read for this report; its pull request is
+open and is not presented as a locally rebuilt formal proof. Set
+$S=I_N\setminus\{1,b\}$, $d=b-1$, $h=0$. For $b\le N-2$ this gives
+\begin{equation}\label{eq:prior-direct}
+ b\ge(1-1/\sqrt5)N+1+\sqrt5\quad\Longrightarrow\quad V(Q_N(b))\ge0.
+\end{equation}
+Indeed \eqref{eq:prior} becomes
+$N-5\ge\sqrt5(N-b+1)$. The top two replies use established endpoint
+theorems. This direct substitution improves the note's advertised bound for
+the prescribed extra move of taking $2$, without claiming a new antecedent
+theorem. Its sharper integer sufficient tests give the following additional
+certificates; they enumerate arithmetic inequalities, not game positions.
+
+\begin{center}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$N$&Persistent block&\eqref{eq:prior-direct}&Prior integer test&Replies in last band\\
+\midrule
+47&$b\ge33$&$b\ge30$&$b\ge29$&19\\
+100&$b\ge68$&$b\ge59$&$b\ge58$&43\\
+1000&$b\ge668$&$b\ge557$&$b\ge555$&446\\
+\bottomrule
+\end{tabular}
+\end{center}
+All displayed bands extend through $b=N$. None supplies (B).
+
+\paragraph{Correction to the preceding endpoint report.}
+The unconditional third-from-top classification had already been publicly
+reported with a Lean source and an axiom audit on 29 November 2026
+\cite{thirdprior}. For $N\ge4$, it says that $Q_N(N-2)$ is nonlosing
+exactly when $N\ne5$. Our previous proof is therefore an independent
+reproof, not a newly established classification. The earlier comparison only
+with the maintained main branch missed this public companion source.
+The associated merged reduction still leaves its two global premises open.
+
+\subsection*{Limits of the priority review}
+The inspected revisions are \texttt{b0853b4e71d2} and
+\texttt{63d417c0ea51}, respectively.
+Full revisions are recorded in the bibliography. Earlier
+``protected-pair'' results are mentioned publicly, but their complete original
+statements were not recovered. Consequently this report does not assert
+priority for the persistent-block or weighted-transversal formulations.
+A still stronger asymptotic $9/17$ bound is reported in the one-hole note;
+the linked R2/R4 source contains a conditional reduction, not that bound's
+proof. We do not use the unverified reported bound as an input.
+
+\section{What the corpus contributes, and what does not transfer}
+
+The VMRC snapshot at commit
+\texttt{41baf131ac6ffe81ef7e355b064e4f9d5ab54b85} contained 699 TeX
+files in the inspected inventory \cite{corpus}. The audit of those sources
+did not locate a Catch-Up manuscript. The relevant transfer ideas were
+instead general mechanisms: matching witnesses, weighted deletion budgets,
+and structural obstructions. This is a bounded inspection of that snapshot,
+not a claim about every possible past or future corpus version.
+
+\begin{center}
+\begin{tabular}{@{}P{0.24\linewidth}P{0.32\linewidth}P{0.35\linewidth}@{}}
+\toprule
+Source or idea&Useful mechanism&What is required in Catch-Up\\\midrule
+VMRC [043]: matching and augmentation&Assign disjoint witnesses to a proposed
+obstruction&The witnesses must arise from legal turns; upper endpoint pairs
+in the present proof do.\\
+VMRC [229]: weighted deletion&Compare the cost of destroying every certificate
+with a bounded removable mass&Our preparation budget is derived directly from
+the exact reserve equality.\\
+VMRC [229]: stationarity or path-greedoids&A deletion identity or an augmentation
+axiom under its stated hypotheses&No quadratic or ultrametric representation
+of the Catch-Up value has been proved.\\
+Randi\'c/distance material&Constraints on an underlying unweighted graph&It
+does not by itself retain counter weights, turn stopping, or score signs.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For example, legal below-deficit preparations need not satisfy the greedoid
+augmentation axiom. At deficit $6$ on support $\{2,3,4,5,6\}$,
+$\{4\}$ and $\{2,3\}$ are both preparations, but neither adding $2$ nor
+adding $3$ to $\{4\}$ remains strictly below $6$. Hence a generic path-greedoid
+theorem cannot simply be applied to this preparation family.
+
+The graph connection proved in this report is more specific: exact-sum blocks
+form a hypergraph, actual removed small counters form a transversal, and
+disjoint high-counter pairs pay for that transversal. Fractional packing
+certifies a lower bound for its cost. Each arrow is justified by a legal-game
+identity, so the graph formulation is a sufficient certificate for the
+unchanged game, not a replacement conjecture about a newly defined graph.
+
+\section{The exact remaining obligations and the success criteria}
+
+For every eligible $N\ge12$, let
+\[
+ B_N=\left\lceil(1-1/\sqrt5)N+1+\sqrt5\right\rceil.
+\]
+The credited result in \eqref{eq:prior-direct}, with the endpoint theorems,
+already supplies (A) for $B_N\le b\le N$. A sufficient all-size finish
+through Proposition~\ref{prop:closure} therefore consists of:
+\begin{enumerate}
+\item Proving $V(Q_N(b))\ge0$ for every eligible $N\ge12$ and every
+      $2\le b<B_N$ (or the smaller remaining set after additional valid
+      certificates).
+\item Proving that for each such $N$ at least one $b$ has
+      $V(Q_N(b))\le0$. It is unnecessary to prescribe $b=2$.
+\item Supplying the finitely many eligible sizes below $12$, separately.
+\end{enumerate}
+The small cases in item 3 are directly reproducible, while items 1 and 2
+remain unproved in general. This formulation does not presume a threshold
+theorem at $N=47$, nor hide unchecked finite cases between $12$ and $47$.
+
+\begin{center}
+\begin{tabular}{@{}P{0.11\linewidth}P{0.31\linewidth}P{0.50\linewidth}@{}}
+\toprule
+Gate&Requirement&Status of this report\\\midrule
+G1&Pre-existing named problem&The original 2015 Catch-Up conjecture is identified.\\
+G2&Original statement unchanged&All interval applications use the original rules and margins.\\
+G3&Genuinely unresolved target&The inspected public formal statement remains open.\\
+G4&Unconditional complete proof&Proved for the stated auxiliary theorems and bands; not for the global conjecture.\\
+G5&Substantive progress, not renaming&There are actual legal-turn nonloss certificates; this does not establish a new solution of the named problem.\\
+G6&No essentially identical prior proof&Unresolved for the reserve/transversal formulations; explicit known antecedents are credited.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Thus the complete G1--G6 success condition has not been met. The useful output
+is a verified collection of mathematical tools, a stronger correctly credited
+baseline, and explicit still-open quantifiers.
+\appendix
+\section{Reproducible diagnostics and their scope}
+
+The general theorems above have complete symbolic proofs. Finite tests serve
+only to detect sign, equality, or implementation errors. The accompanying
+archive contains standard-library verification scripts, their recorded JSON
+outputs, the bounded literature audit, and source manifests. It does not
+contain a purported complete strategy for all intervals or a newly compiled
+Lean proof of the original conjecture.
+
+The following independent numerical checker is included in the single TeX
+source. It verifies the numerical inequalities on small supports, retains the
+exact exception, and reproduces the stated failures of stronger shortcuts.
+\begin{lstlisting}
+"""Finite diagnostics for the numerical comparison lemmas.
+
+The mathematical proofs do not depend on these tests.  Python standard
+library only.  Run this file directly to regenerate its JSON report.
+"""
+from functools import lru_cache
+from itertools import combinations
+from pathlib import Path
+import json
+
+
+@lru_cache(None)
+def value(support, debt):
+    if not support:
+        return -debt
+    return max(
+        value(support[:i] + support[i+1:], debt-x)
+        if x < debt else -value(support[:i] + support[i+1:], x-debt)
+        for i, x in enumerate(support)
+    )
+
+
+def main():
+    small_root_cases = []
+    for n in (0, 3, 4, 7, 8, 11):
+        root = value(tuple(range(1, n+1)), 0)
+        assert root == 0
+        replies = [value(tuple(x for x in range(2, n+1) if x != b), b-1)
+                   for b in range(2, n+1)]
+        if replies:
+            assert min(replies) == 0
+        small_root_cases.append(dict(N=n, root_value=root,
+                                     smallest_reply_value=min(replies) if replies else None))
+    midpoint_checks = insertion_checks = exceptional_checks = 0
+    for size in range(2, 7):
+        for support in combinations(range(1, 11), size):
+            for p, q in combinations(support, 2):
+                b = p + q
+                for h in range(1, q):
+                    assert value(support, b-h) + value(support, b+h) >= 0
+                    midpoint_checks += 1
+                    if b in support or min(support) < h:
+                        continue
+                    low = value(tuple(sorted(support + (b,))), h)
+                    high = value(support, b+h)
+                    if b+h not in support:
+                        assert low <= high, (support, b, h, low, high)
+                        insertion_checks += 1
+                    else:
+                        child = tuple(x for x in support if x != b+h)
+                        assert low <= max(high, value(child, 0))
+                        exceptional_checks += 1
+
+    examples = []
+    for n in (7, 8, 11, 12, 15, 16):
+        c = tuple(range(3, n))
+        low = value(c + (n,), 1)
+        high = value(c, n+1)
+        assert low <= high
+        examples.append(dict(N=n, first_pair_value=low,
+                             comparison_upper_bound=high))
+
+    # These exact failures exclude tempting stronger pair-insertion claims.
+    smoothing = dict(base=value((1, 3), 0), other=value((1, 3), 2),
+                     inserted=value((1, 3, 4, 5), 1))
+    assert smoothing == dict(base=2, other=2, inserted=0)
+    lipschitz = dict(base=value((2, 3), 2), inserted=value((2, 3, 4, 5), 2))
+    assert lipschitz == dict(base=-1, inserted=2)
+
+    # The two exact loss descendants cannot be merged without extra structure.
+    fork = dict(common_support=[1, 2, 8], first_reserve=6, second_reserve=7,
+                first_value=value((1, 2, 6, 8), 6),
+                second_value=value((1, 2, 7, 8), 7))
+    assert fork['first_value'] == -1 and fork['second_value'] == -3
+
+    report = dict(midpoint_checks=midpoint_checks,
+                  insertion_checks=insertion_checks,
+                  exceptional_checks=exceptional_checks,
+                  neutrality_comparisons=examples,
+                  failed_smoothing=smoothing,
+                  failed_one_lipschitz=lipschitz,
+                  failed_generic_fork_merge=fork,
+                  small_root_cases=small_root_cases,
+                  cached_states=value.cache_info().currsize,
+                  scope='Finite diagnostics only; no all-interval proof.')
+    Path(__file__).with_suffix('.json').write_text(json.dumps(report, indent=2)+'\n')
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == '__main__':
+    main()
+
+\end{lstlisting}
+
+\clearpage
+\begin{thebibliography}{99}\raggedright
+\bibitem{original} A. Isaksen, M. Ismail, S. J. Brams and A. Nealen.
+\emph{Catch-Up: A Game in Which the Lead Alternates}.
+Game \& Puzzle Design 1(2), 38--49 (2015).
+\url{https://www.nealen.net/papers/catch-up-a-game-in-which-the-lead-alternates-2015.pdf}.
+\bibitem{formal} The Formal Conjectures Authors.
+\emph{FormalConjectures/Paper/CatchUpConjecture.lean}, public statement,
+inspected 12 December 2026.
+\url{https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Paper/CatchUpConjecture.lean}.
+\bibitem{repository} Bo Cowgill and collaborators.
+\emph{catch-up-research}, maintained research collection, revision
+\texttt{b0853b4e71d240ed539855cbaf91da7855a4685f}.
+\url{https://github.com/bocowgill-collaborations/catch-up-research}.
+\bibitem{exactsum} Catch-Up research collection.
+\emph{CatchUp/ExactSumLossObstruction.lean}, revision in \cite{repository}.
+\bibitem{shadow} Catch-Up research collection.
+\emph{CatchUp/PairEntranceShadow.lean}, revision in \cite{repository}.
+\bibitem{crossing} Catch-Up research collection.
+\emph{CatchUp/DeficitCrossing.lean}, revision in \cite{repository}.
+\bibitem{alternative} Catch-Up research collection.
+\emph{CatchUp/AlternativeSumDefense.lean} and
+\emph{CatchUp/ComplementaryPairDefense.lean}, revision in \cite{repository}.
+\bibitem{onehole} Fran Suskovic Stipanovic.
+\emph{One-hole intervals after opening with 1 in Catch-Up}.
+29 November 2026, public PR~10, revision
+\texttt{63d417c0ea51ca0735224d3fd0e20ee47ff425fc}.
+\url{https://github.com/bocowgill-collaborations/catch-up-research/pull/10}.
+\bibitem{oneholeproof} Fran Suskovic Stipanovic.
+\emph{Proofs for one-hole Catch-Up intervals}. Companion proof to
+\cite{onehole}, same revision, file
+\texttt{results/one-hole-interval-proofs.md}.
+\bibitem{thirdprior} Public contribution by \texttt{@bodomain}.
+\emph{CatchUp.value\_of\_even\_mul\_succ\_self\_div\_two.R2} and the
+companion \emph{LowerRayThirdEndpoint} theorem. 29 November 2026.
+\url{https://github.com/lefttosolve2/open-math-agents/pull/110032}.
+The duplicate reduction was merged as PR~154144; its general premises remain open.
+\bibitem{corpus} QEEDDD. \emph{Verifiable Mathematical Reasoning Corpus}.
+Revision \texttt{41baf131ac6ffe81ef7e355b064e4f9d5ab54b85}; particularly
+[043], [226], [227], [229], [262].
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+\end{thebibliography}
+
+\end{document}

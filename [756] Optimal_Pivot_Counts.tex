@@ -1,0 +1,1152 @@
+% Single-file manuscript. Run pdfLaTeX twice. No external figures or bibliography.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage[margin=26mm,top=25mm,bottom=24mm,headheight=14pt]{geometry}
+\usepackage{xcolor,fancyhdr,titlesec}
+\definecolor{ink}{HTML}{152F4B}
+\definecolor{accent}{HTML}{08635A}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent]{hyperref}
+\hypersetup{pdftitle={Optimal pivot counts for randomly pivoted Cholesky},pdfsubject={A determinant barrier for projection orders and sharp worst-case error laws}}
+\titleformat{\section}{\large\sffamily\bfseries\color{ink}}{\thesection}{.65em}{}
+\titleformat{\subsection}{\normalsize\sffamily\bfseries\color{ink}}{\thesubsection}{.65em}{}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}Optimal pivot counts}
+\fancyhead[R]{\small\sffamily\color{ink}Randomly pivoted Cholesky}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\newcommand{\E}{\mathbb E}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\D}{\mathcal D}
+\newcommand{\Id}{\mathrm I}
+\newcommand{\dd}{\,\mathrm d}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\diag}{\operatorname{diag}}
+\numberwithin{equation}{section}
+\allowdisplaybreaks[2]
+\setlength{\emergencystretch}{1.6em}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries\color{ink} Optimal pivot counts for randomly pivoted Cholesky\par}
+\vspace{7pt}
+{\large A determinant barrier for projection orders\\[2pt] and sharp worst-case error laws\par}
+\vspace{8pt}
+{\small Research manuscript \enspace$\cdot$\enspace 12 December 2026}
+\end{center}
+\begin{abstract}
+We prove that the original diagonal sampling rule for randomly pivoted Cholesky attains expected relative trace error $1+\varepsilon$ against rank $r$ after at most $\lceil10r/\varepsilon\rceil$ steps, uniformly over all finite complex positive semidefinite matrices. The optimal count is $r/\varepsilon+O(r)$. For $r\ge2$, block matrices force an additive term of order $r$ as $\varepsilon\downarrow0$. The main estimate bounds a sum over adaptive projection orders by optimizing a log-determinant barrier before each deletion. It gives dimension-free likelihood moment bounds relative to volume sampling. We also determine the polynomial correction to the worst-case exponential failure rate at fixed rank and the sharp leading constant for spectral error. We characterize the sampling errors that preserve the linear count. Allowing an adversary to change the orthonormal basis before each draw raises the optimal count to $r\log_2^*r+r/\varepsilon+O(r)$.
+\end{abstract}
+
+\section{The conjecture and the results}
+
+Let $A\in\C^{n\times n}$ be Hermitian positive semidefinite. Write the eigenvalues in decreasing order and let
+\[
+ \tau=\tau_r(A)=\sum_{j>r}\lambda_j(A),\qquad 1\le r\le n.
+\]
+Start from $R_0=A$. For a current residual $R=R_t$ of trace $T=T_t>0$, sample a coordinate and update by
+\begin{equation}\label{eq:rp}
+ \Pr(i\mid R)=\frac{R_{ii}}{T},\qquad
+ R'=R_{t+1}=R-\frac{Re_i e_i^*R}{R_{ii}} .
+\end{equation}
+Zero diagonals have probability zero. A zero residual stays zero. The trace $T_k$ is the trace-norm error of the rank-at-most-$k$ approximation $A-R_k$. All computations in the model are exact.
+
+\begin{theorem}[Epperly's pivot-count conjecture]\label{th:main}
+For every such $A,r$ and $0<\varepsilon\le1$,
+\[
+ \boxed{\quad \E T_k\le(1+\varepsilon)\tau_r(A)
+ \quad\text{at}\quad k=\min\{n,\lceil10r/\varepsilon\rceil\} .\quad}
+\]
+The guarantee also holds at either of the following counts capped at $n$.
+\begin{equation}\label{eq:two}
+ \left\lceil\frac r\varepsilon+r\log(1/\varepsilon)+9r\right\rceil ,
+ \qquad
+ \left\lceil\frac r\varepsilon+550r\right\rceil .
+\end{equation}
+\end{theorem}
+
+The first count gives the small universal constant. The second removes the logarithm of accuracy and gives the correct order of the additive term. Neither constant $10$ nor $550$ is claimed to be best. The proof of the conjecture is complete by Section~\ref{sec:linear}. The later sections sharpen it and describe its limitations.
+
+\subsection{Which problem is answered}
+Epperly \cite[\S1.2, following (1.5)]{Epp} conjectured a universal $O(r/\varepsilon)$ count for \eqref{eq:rp}. This is problem RA-01 in \cite{RA} and entry M0799 (NBX009) in the supplied catalogue \cite{catalog}. The algorithm belongs to the adaptive sampling line of Deshpande, Rademacher, Vempala and Wang \cite{DRVW} and Deshpande and Vempala \cite{DV}. Chen, Epperly, Tropp and Webber \cite{CETW} give the modern formulation. The earlier block sampling theorems and spectral decay estimates concern other hypotheses or procedures. The bound here permits arbitrary eigenvectors and arbitrarily large ratios $\tr A/\tau$.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.17}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Source & Sufficient order for expected relative error\\
+\midrule
+Epperly \cite[Corollary 1.3]{Epp} & $r/\varepsilon+2r\sqrt{\log r}+r\log(1/\varepsilon)+2.3r$\\
+Heidary \cite[Theorem 1.2]{Hei} & $O(r/\varepsilon+r\Lambda_4(r))$\\
+Theorem~\ref{th:main} & $r/\varepsilon+O(r)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here $\Lambda_1(x)=\log(e+x)$ and $\Lambda_{j+1}(x)=\log(e+\Lambda_j(x))$.
+Heidary's September manuscript develops a comparison between pivot orders and volume sampling. We use its terminal normalization, its determinant drift and several of its estimates, with proofs included. The step that removes the remaining unbounded rank dependence is a different inequality for the sum over orders. We obtain it even if an adversary chooses a new positive trace-one matrix at each node of a projection tree.
+
+\subsection{How sharp are the results?}
+Let $M_r(k)=\sup_{\tau_r(A)>0}\E T_k/\tau_r(A)$, the supremum running over all finite dimensions. Our second-order estimate and the lower construction give, uniformly for $r\ge2$ as $k/r\to\infty$,
+\begin{equation}\label{eq:asym-intro}
+ 1+\frac rk+\big(1-1/r-o(1)\big)\frac{r^2}{k^2}
+ \ \le\ M_r(k)\ \le\
+ 1+\frac rk+550\frac{r^2}{k^2}.
+\end{equation}
+Thus the leading constant is exactly one and the second-order term cannot be dropped. The rank-one case has $M_1(k)=1+1/k$ for $k\ge1$.
+
+For the worst-case probability $p_k$ of exceeding $(1+\varepsilon)\tau$, we give a nonasymptotic bound of order $(r+\log(1/\delta))/\varepsilon$ steps at confidence $1-\delta$. More precisely, for fixed $r$ and $0<\varepsilon\le1$,
+\begin{equation}\label{eq:tailintro}
+ p_k(r,\varepsilon)\asymp_{r,\varepsilon}
+ k^{(r-1)\varepsilon/(1+\varepsilon)}(1+\varepsilon)^{-k}.
+\end{equation}
+The supremum allows the matrix to depend on $k$. We also prove that effective dimension $d$ requires $(1+o(1))d\log(d/\delta)$ steps in the worst case for spectral error, uniformly over $0<\delta\le1/2$. Section~\ref{sec:robust} gives a necessary and sufficient condition for stability under sampling errors. Section~\ref{sec:adaptive} shows that an adversary who may change the orthonormal basis before each draw incurs an additional $r\log_2^* r+O(r)$ pivots, where $\log_2^*$ counts iterated logarithms.
+
+\section{An auxiliary problem on projection orders}\label{sec:tree}
+
+Take independent unit vectors $v_1,\ldots,v_d$ in their $d$-dimensional span, where independence means linear independence. Write $V$ for this list and let
+\[
+ q(V)=-\log\det(\langle v_i,v_j\rangle)_{i,j=1}^d\ge0 .
+\]
+At the current node choose any positive semidefinite matrix $Y$ of trace one on the span. The edge deleting $i$ has weight $b_i=v_i^*Yv_i$. Continue with
+\[
+ Q_i=I-v_iv_i^*,\qquad s_j=\|Q_iv_j\|,\qquad
+ V^{(i)}=(Q_iv_j/s_j)_{j\ne i}.
+\]
+All $s_j$ here are positive. The choice of $Y$ may depend on the entire preceding order. The weights need not sum to one. Let $L(V)$ be the sum of the products of the edge weights over all $d!$ orders, for any one such policy. Use $L(\varnothing)=1$.
+
+\emph{Auxiliary question.} How much can adaptive choices increase this mass if we charge for the loss of volume of the initial family? For orthonormal vectors the mass is one. Pointwise estimation of the paths by one gives only $d!$ in general. We seek a bound exponential in $d$ after charging an arbitrarily small fixed power of the reciprocal Gram determinant.
+
+\begin{theorem}[Projection orders]\label{th:order}
+For $p\ge1$ and every policy,
+\[
+ L(V)\le \big(2p\,e^{2/p}\big)^d\exp(q(V)/p).
+\]
+In particular $L(V)\le (4e)^d\exp(q(V)/2)$.
+\end{theorem}
+\begin{proof}
+Put $\eta=\sqrt{2/p}$. On the current span define
+\begin{equation}\label{eq:barrier}
+ F=\sum_j a_j v_jv_j^*,\qquad
+ \Phi(V)=\min_{\substack{a_j\ge0\\F\prec I}}
+ \left\{-\eta\sum_j\sqrt{a_j}-\log\det(I-F)\right\}.
+\end{equation}
+The minimum lies in $[-\eta d,0]$. Indeed $a_j<1$ on the feasible set, zero is feasible, and the barrier diverges at the singular boundary. These facts also give existence by compactness. Increasing a zero coordinate by $h>0$ changes the objective by $-\eta\sqrt h+O(h)$, so every minimizing coordinate is positive. With $F$ at a minimizer and $h_i=v_i^*(I-F)^{-1}v_i\ge1$, stationarity yields
+\begin{equation}\label{eq:foc}
+ \sqrt{a_i}=\frac{\eta}{2h_i}\le\frac\eta2,\qquad
+ \sum_i h_i^{-2}v_iv_i^*=\frac4{\eta^2}F\preceq2pI .
+\end{equation}
+
+Schur complementation in the Gram matrix gives
+\[
+ \Delta_i=q(V)-q(V^{(i)})=\sum_{j\ne i}-\log s_j^2 .
+\]
+In child $i$, use the trial point $a'_j=a_js_j^2$. Its matrix is exactly the compression of $F$ to $v_i^\perp$. The cofactor formula in a basis starting with $v_i$ gives
+\[
+ \det\big((I-F)|_{v_i^\perp}^{\rm comp}\big)=\det(I-F)\,h_i .
+\]
+Thus
+\begin{align*}
+ \Phi(V)-\Phi(V^{(i)})
+ &\ge \log h_i-\eta\sqrt{a_i}
+            -\eta\sum_{j\ne i}\sqrt{a_j}(1-s_j)\\
+ &\ge \log h_i-\frac{\eta^2}{2}-\frac{\eta^2}{4}\Delta_i .
+\end{align*}
+The second inequality uses $1-s\le-\log s$. Since $\eta^2/2=1/p$, we have the simultaneous operator inequality
+\begin{equation}\label{eq:one-step}
+ \sum_i \exp\left(2\Phi(V^{(i)})-2\Phi(V)-\Delta_i/p\right)v_iv_i^*
+ \preceq e^{2/p}\sum_i h_i^{-2}v_iv_i^*
+ \preceq 2p\,e^{2/p}I .
+\end{equation}
+Taking the trace against $Y$ and using $L(V)=\sum_i b_iL(V^{(i)})$ proves by induction the stronger bound
+$L(V)\le(2p\,e^{2/p})^d\exp(2\Phi(V)+q(V)/p)$, with $\Phi(\varnothing)=0$. Finally $\Phi(V)\le0$.
+\end{proof}
+
+The role of the square root in \eqref{eq:barrier} is twofold. It produces the inverse square in \eqref{eq:foc} and charges a loss proportional to $1-s_j$ under projection. The latter fits the exact logarithmic volume loss. Most importantly, the same minimizing matrix controls every possible next deletion.
+
+
+\section{Transferring the order estimate to pivot sets}\label{sec:transfer}
+
+We spell out the comparison with volume sampling. Write $e_j(A)$ for the $j$th elementary symmetric function of the eigenvalues, equivalently the sum of order-$j$ principal minors, with $e_0=1$ and $e_j=0$ beyond the dimension. A subscript $S$ alone on a square matrix denotes a principal submatrix.
+
+\subsection{Two positive matrices}
+Let $K,W$ be positive definite matrices of order $d$ and put $C=W^{-1}$. For an order of deletion of their indices, let $J$ be the remaining set just before deleting $i\in J$. Define
+\[
+ U_J=(K_J)^{-1},\qquad T_J^*=\tr(W_JU_J),\qquad
+ Z(K,W)=\sum_{\text{orders}}\ \prod_{\text{deletions }(J,i)}
+                         \frac{(U_J)_{ii}}{T_J^*}.
+\]
+This is the order sum in Heidary's auxiliary comparison \cite[\S\S4--7]{Hei}, expressed with numerator factors that telescope. His Theorem~6.3 bounds a normalized version with a loss of order $\exp(O(d\log\log\log d))$ for fixed fractional power. Theorem~\ref{th:order} gives the following bound.
+
+\begin{corollary}\label{cor:pair}
+With $B_p=2p\,e^{2/p}$ and $p\ge1$,
+\begin{equation}\label{eq:pair}
+ Z(K,W)\le B_p^d(\det C)^{1-1/p}\left(\prod_i C_{ii}\right)^{1/p}.
+\end{equation}
+\end{corollary}
+\begin{proof}
+At the current node factor $C_J^{\rm cur}=(W_J)^{-1}=M^*M$ with $M$ square and invertible. Normalize the columns of $M$ to unit vectors $v_i$ and use
+\[
+ Y=M^{-*}U_J M^{-1}/T_J^*,\qquad
+ \tr Y=1,\qquad b_i=\frac{(U_J)_{ii}}{T_J^*(C_J^{\rm cur})_{ii}} .
+\]
+After deletion the new inverse of the principal submatrix of $W$ is the Schur complement of entry $i$ in $C_J^{\rm cur}$. Its Gram vectors are precisely the remaining columns projected off $v_i$, up to an isometry. Thus the normalized lists follow the projection rule and the successive factors $(C_J^{\rm cur})_{ii}$ multiply to $\det C$. We have $Z=(\det C)L$ and $\exp q=\prod_i C_{ii}/\det C$ at the root. Apply Theorem~\ref{th:order}.
+\end{proof}
+
+\subsection{Completion and averaging}
+Every positive pivot has the factorization
+\begin{equation}\label{eq:compression}
+ u=R^{1/2}e_i/\sqrt{R_{ii}},\qquad
+ R'=R^{1/2}(I-uu^*)R^{1/2},\qquad \E[uu^*\mid R]=R/T .
+\end{equation}
+It decreases the rank by one and $0\preceq R'\preceq R$. Thus $T_j\ge\tau_j(A)$ by the rank-$j$ approximation bound, and $\tau_r(R_j)\le\tau$ by eigenvalue monotonicity. If $\tau=0$ the algorithm terminates by step $r$. Henceforth assume $\tau>0$.
+
+Denote by $\mu(S)$ the probability that the first $r$ pivots have unordered set $S$. Let $\nu(S)=\det A_S/e_r(A)$ be the volume law. A set is supported precisely if $A_S\succ0$, by the Schur determinant identity. For a supported set define the matrices in the completion of \cite[\S7]{Hei} by
+\begin{equation}\label{eq:complete}
+ \begin{gathered}
+ K=A_S^{-1},\qquad X=A_{:S}K,\qquad B=XA_S X^*,\qquad E=A-B,\quad c=\tr E,\\
+ W=X^*X+(c/r)K,\qquad C=W^{-1}.
+ \end{gathered}
+\end{equation}
+The terminal residual for this set is $E\succeq0$ with $c\ge\tau$. It vanishes in rows and columns of $S$ and $X_{S,:}=I$. For any prefix of an order on $S$ with remaining indices $J$, the residual is
+\[
+ E+X_{:J}(K_J)^{-1}X_{:J}^* .
+\]
+Indeed eliminating the prefix takes the corresponding Schur complement of $A_S$, whose inverse is $K_J$. Equivalently this follows by induction since the pivot row of $X$ is a coordinate row. The next diagonal in $J$ is $(U_J)_{ii}$, while the trace is $T_J^*+c(1-|J|/r)\ge T_J^*$. Hence $\mu(S)\le Z(K,W)$.
+
+\begin{lemma}[Two normalization estimates]\label{lem:norm}
+For $C=C(S)$ in \eqref{eq:complete},
+\[
+ \det C\le e^r\nu(S),\qquad
+ \sum_{S:\,A_S\succ0,\ |S|=r}\prod_{i\in S} C(S)_{ii}\le(2e)^r .
+\]
+\end{lemma}
+\begin{proof}
+These are the completion and diagonal estimates of \cite[Lemma~7.1]{Hei} in the present notation. For the first,
+\[
+ e_r(A)\le\sum_{j=0}^r e_{r-j}(B)e_j(E)
+          \le\sum_{j=0}^r e_{r-j}(B)c^j/j! .
+\]
+To see the first inequality, factor $B=FF^*$, $E=GG^*$ and sum the principal minors of $[F\ G]^*[F\ G]$, which has the same nonzero eigenvalues as $A$. Hadamard--Fischer bounds each minor by the two minors on its separate groups of columns. The second inequality follows by expanding $(\tr E)^j$.
+On the other hand
+\[
+ \det W\det A_S
+ =\det(A_S^{1/2}X^*X A_S^{1/2}+(c/r)I)
+ =\sum_{j=0}^r e_{r-j}(B)(c/r)^j .
+\]
+Use $r^j/j!\le e^r$ and rearrange.
+
+For the second estimate let $J_S$ be the coordinate inclusion, $Z_0=A^{1/2}J_S$, $D=A+(c/r)I$. Then
+\[
+ C=A_S(Z_0^* D Z_0)^{-1}A_S
+ \preceq Z_0^*D^{-1}Z_0
+ \preceq [A(A+(\tau/r)I)^{-1}]_S.
+\]
+Indeed $A_S=Z_0^* Z_0$ and $D^{1/2}Z_0(Z_0^*D Z_0)^{-1}Z_0^*D^{1/2}$ is a projection. Write $\omega_i$ for the diagonal of the final full matrix. Its trace is at most $2r$, since the leading $r$ eigenvalues contribute at most $r$ and the rest at most $r\tau/\tau=r$. The sum of products is at most $(\sum_i\omega_i)^r/r!\le(2e)^r$.
+\end{proof}
+
+\begin{theorem}[Likelihood moments]\label{th:likelihood}
+The likelihood ratio of the two unordered laws satisfies, for $1\le p<\infty$,
+\[
+ \left\|\frac{\mu}{\nu}\right\|_{L^p(\nu)}
+ \le\left[B_p\, e\,2^{1/p}\right]^r .
+\]
+\end{theorem}
+\begin{proof}
+Raise \eqref{eq:pair} to the $p$th power and divide by $\nu(S)^{p-1}$. The resulting upper bound on $\mu(S)^p/\nu(S)^{p-1}$ is
+$B_p^{pr}(\det C/\nu(S))^{p-1}\prod_i C_{ii}$.
+Summing and applying Lemma~\ref{lem:norm} proves the result.
+\end{proof}
+
+\section{A linear count with an explicit constant}\label{sec:linear}
+
+\begin{lemma}[Determinant moment and drift]\label{lem:warm}
+Set $P(R)=\det(I+(r/\tau)R)$. Then
+\begin{equation}\label{eq:warm}
+ \E\sqrt{P(R_r)}\le(8e^3)^r<2^{8r},\qquad
+ \E[P(R')\mid R]\le P(R)\frac{2\tau}{T}\quad(T>0).
+\end{equation}
+\end{lemma}
+\begin{proof}
+We use the volume moment from \cite[Lemma~3.2]{Hei} with a coarse constant. For the residual $E$ after $S$, Schur complementation gives
+$\E_\nu e_j(E)=\binom{r+j}j e_{r+j}(A)/e_r(A)$, since each larger minor is counted once for each choice of the first $r$ indices. Singular first minors have no positive definite extension. Every product of $r+j$ eigenvalues contains at least $j$ tail factors, so $e_{r+j}(A)\le e_r(A)\tau^j/j!$. Consequently
+\begin{equation}\label{eq:volbound}
+ \E_\nu P(E)\le\sum_{j\ge0}\binom{r+j}j\frac{r^j}{j!}
+ \le 2^r e^{2r} .
+\end{equation}
+Cauchy--Schwarz and Theorem~\ref{th:likelihood} at $p=2$ give
+$\E_\mu\sqrt{P(E)}\le(4\sqrt2 e^2)^r(2^r e^{2r})^{1/2}=(8e^3)^r$.
+Finally the matrix determinant lemma and \eqref{eq:compression} give
+\[
+ \frac{P(R')}{P(R)}=u^*(I+(r/\tau)R)^{-1}u,\qquad
+ \frac{\E[P(R')\mid R]}{P(R)}=\frac{\tr(R(I+(r/\tau)R)^{-1})}{T}.
+\]
+The first $r$ eigenvalues contribute at most $\tau$ to the numerator and the rest at most $\tau_r(R)\le\tau$.
+\end{proof}
+
+\subsection{From the half moment to expected trace}
+
+For $b>2$ let $\mathcal B_t(b)=\{T_t>b\tau\}$. The trace decreases pathwise. Thus Jensen's inequality and Lemma~\ref{lem:warm} imply
+\begin{equation}\label{eq:stop}
+ \E\left[\sqrt{P(R_{r+j})}\,\ind_{\mathcal B_{r+j}(b)}\right]
+ \le 2^{8r}(2/b)^{j/2}\qquad(j\ge0).
+\end{equation}
+A single additional step converts the half moment to a trace bound. Indeed for $T>0$,
+\begin{equation}\label{eq:trace}
+ \E[T'\mid R]=T-\frac{\tr R^2}{T}
+ \le 2\sum_{i\ge2}\lambda_i(R)
+ \le 2\tau\big(1+\sqrt{P(R)}\big).
+\end{equation}
+The first inequality follows by keeping just $\lambda_1^2$ in $\tr R^2$. For the second, $\lambda_2(R)\le(\tau/r)\sqrt{P(R)}$ by the first two factors in the determinant and $\tau_r(R)\le\tau$. The estimate is trivial at zero. Taking $b=32$ and $j=4r$ in \eqref{eq:stop} bounds the indicated expectation by one. Use monotonicity on the good event and \eqref{eq:trace} on the bad event to obtain
+\[
+ \E T_{5r+1}\le34\tau .
+\]
+
+\begin{proof}[Proof of the first count in Theorem~\ref{th:main}]
+Let $u_t=\E T_t/\tau-1$. The $r$ largest eigenvalues of $R$ have sum at least $(T-\tau)_+$. By Cauchy--Schwarz, \eqref{eq:trace} and convexity of $(x-1)_+^2/x$ on $[0,\infty)$ with value zero at zero,
+\begin{equation}\label{eq:scalar}
+ u_{t+1}\le u_t-\frac{u_t^2}{r(1+u_t)}
+ \qquad(u_t>0).
+\end{equation}
+If $r=1$, \eqref{eq:trace} yields $\E T_1\le2\tau$ directly and iteration gives $u_k\le1/k$. If $r\ge2$, put $f(u)=1/u-\log u$ on $u>0$. By convexity $f(u_{t+1})-f(u_t)\ge1/r$ while both are positive. Starting at $5r+1$ with $u\le33$, at most
+$\lceil r(1/\varepsilon+\log(1/\varepsilon)+\log33-1/33)\rceil$
+additional steps suffice. Here $5+1/r+\log33-1/33<9$ for $r\ge2$. This proves the first count in \eqref{eq:two}. Since $\log(1/\varepsilon)\le1/\varepsilon-1$, this also proves the displayed universal count with constant $10$. Taking a cap at $n$ is valid by termination.
+\end{proof}
+
+
+\section{Removing the logarithm of accuracy}\label{sec:res}
+
+The scalar drift in \eqref{eq:scalar} loses a logarithm on integration. A rank-one resolvent update provides a second term that offsets this loss. We first record a realization which keeps the same leading $r$ directions in view throughout the process.
+
+Let $X_0=A^{1/2}$ and $R_t=X_t^*X_t$, $H_t=X_tX_t^*$. For a sampled coordinate put $u=X_te_i/\|X_te_i\|$ and $X_{t+1}=(I-uu^*)X_t$. This gives \eqref{eq:rp} exactly. Also $\tr H_t=T_t$ and $\E_t uu^*=H_t/T_t$ at a nonzero state, where $\E_t$ conditions on the past. Let $G_0$ be the rank-$r$ leading spectral part of $H_0$. Updating $G_t$ by the same two-sided compressions as $H_t$ preserves $0\preceq G_t\preceq H_t$ and $\tr(H_t-G_t)\le\tau$. In this section we rescale to $\tau=1$.
+
+The next lemma applies from any bounded-trace starting time. It uses only the conditional second moment of the new direction. The initial reduction to bounded trace in Section~\ref{sec:linear} used the fixed coordinate system in an essential way.
+
+\begin{lemma}[A second-order trace bound]\label{lem:resolvent}
+Let $0\preceq G_0\preceq H_0$ with $\operatorname{rank}G_0\le r$,
+$\tr H_0\le8$ and $\tr(H_0-G_0)\le1$. At each step, write
+$H=H_t$, $G=G_t$ and $T=\tr H$. Given the past, select a unit
+vector $u$ with $\E_t uu^*=H/T$ and set
+\[
+ H_{t+1}=(I-uu^*)H(I-uu^*),\qquad
+ G_{t+1}=(I-uu^*)G(I-uu^*).
+\]
+A zero state is absorbing. Then for every integer $m\ge1$,
+\[
+ \E\tr H_m\le 1+\frac{r}{m}+400\frac{r^2}{m^2}.
+\]
+\end{lemma}
+
+\begin{proof}
+The trace of the positive difference $H-G$ never increases. Thus
+$T\le1+g$ for $g=g_t=\tr G\le8$. Factor $G=VV^*$ with $r$
+columns and update $V$ to $(I-uu^*)V$. The small matrix $B=V^*V$
+changes to $B'=B-vv^*$ with $v=V^*u$ and
+\begin{equation}\label{eq:res-cov}
+ \E_t vv^*=\frac{V^*HV}{T}\succeq\frac{B^2}{1+g}.
+\end{equation}
+When $T=0$ take $v=0$ and use only the inequality.
+In particular, writing $y_t=\E g_t$,
+\begin{equation}\label{eq:res-basic}
+ \E_t(g_t-g_{t+1})\ge \frac{\tr B^2}{1+g}
+ \ge \frac{g^2}{9r},\qquad y_t\le\frac{9r}{t}\quad(t>0).
+\end{equation}
+The last bound follows by Jensen's inequality and taking reciprocals in
+$y_{t+1}\le y_t-y_t^2/(9r)$ while the terms are positive.
+
+\smallskip
+\noindent\emph{The curvature term.}
+Write $x_i$ for the $r$ eigenvalues of $B$, including zeros. For $a\ge0$
+put $D=(I+aB)^{-1}$, $f_i=x_i/(1+ax_i)$,
+$F_a(B)=\sum_i f_i$ and $S=\sum_i f_i^2$.
+The rank-one inverse identity gives
+\[
+ F_a(B)-F_a(B')=\frac{v^*D^2v}{1-a v^*Dv}.
+\]
+The denominator is positive since $I+aB'\succ0$. Retaining the first
+two terms of the geometric series, using
+$(v^*D^2v)(v^*Dv)\ge(v^*D^{3/2}v)^2$ and applying
+\eqref{eq:res-cov} and Jensen's inequality yields
+\begin{equation}\label{eq:res-drop}
+ F_a(B)-\E_t F_a(B')
+ \ge \frac{S}{1+g}+
+ \frac{\big(\sum_i f_i\sqrt{x_i-f_i}\big)^2}{(1+g)^2}.
+\end{equation}
+Indeed $\sqrt a\,x_i^2/(1+ax_i)^{3/2}=f_i\sqrt{x_i-f_i}$.
+
+For $h>0$ let $J=\sum_{x_i>h}x_i$ and $\bar f=F_a(B)/r$. The
+deficit of the squared sum in \eqref{eq:res-drop} from $gS$ is
+\[
+ F_a(B)S+\sum_{i<j}
+ \big(f_i\sqrt{x_j-f_j}-f_j\sqrt{x_i-f_i}\big)^2 .
+\]
+If $x_i\ge x_j$ and $x_i>h$, the pair costs at most $x_i f_j^2$,
+since $\sqrt{x-f_a(x)}=f_a(x)\sqrt{a(1+ax)}$ for
+$f_a(x)=x/(1+ax)$. All pairs with a large member therefore cost
+at most $JS$. If both eigenvalues are at most $h$, the squared term is
+\[
+ (f_i-f_j)^2
+ \frac{a^3 x_i^2x_j^2}{(\sqrt{1+ax_i}+\sqrt{1+ax_j})^2}
+ \le a^2 h^3(f_i-f_j)^2 .
+\]
+Summing and also using the trivial deficit bound $gS$ gives
+\begin{equation}\label{eq:res-step}
+ \E_t F_a(B')\le F_a(B)-S+eS+\xi\sum_i(f_i-\bar f)^2,
+ \qquad
+ e=\frac{g^2+\min\{g,F_a(B)+J\}}{(1+g)^2},\quad
+ \xi=ra^2 h^3 .
+\end{equation}
+
+\smallskip
+\noindent\emph{Changing the resolvent parameter.}
+For $0\le t\le m$ choose
+\[
+ a_t=\min\left\{\frac{t}{10}(1+t/r)^{1/5},\frac{m-t}{100}\right\},
+ \qquad
+ \mathcal L(t,a,B)=(t+a)^2 F_a(B)-r(t+a).
+\]
+For the step from $t$ to $t+1$ take $a=a_{t+1}$, $b=a_t$,
+$d=a-b\ge-1/100$, $z=t+a$, $w_t=1+(t+1)/r$ and
+$h=w_t^{-4/5}/r$. Then $\xi\le1/100$. Two identities account for
+the effect of changing $a$ and advancing time separately. First,
+\[
+ \mathcal L(t,a,B)-\mathcal L(t,b,B)
+ =-d\sum_i\frac{(z f_i-1)^2}{1-d f_i}
+ \le\frac1{100}\sum_i(z f_i-1)^2 .
+\]
+Indeed $1-d f_i=(1+b x_i)/(1+a x_i)>0$. Second, with
+$Q=\sum_i((z+1)f_i-1)^2$, we have
+\[
+ (2z+1)F_a(B)-r-(z+1)^2 S=-Q-F_a(B).
+\]
+The first bound is at most $(Q+S)/50$ and $S\le8F_a(B)$.
+Since $(z+1)^2\sum_i(f_i-\bar f)^2\le Q$, combining these identities
+with \eqref{eq:res-step} gives, for
+$\mathcal L_t=\mathcal L(t,a_t,B_t)$,
+\[
+ \E_t\mathcal L_{t+1}-\mathcal L_t
+ \le -0.97 Q+e(z+1)^2 S
+ \le \frac{0.97\,r e}{0.97-e}
+ \le \frac32 r(1+g)e .
+\]
+For the middle inequality maximize $-0.97(v-1)^2+ev^2$ in each
+scalar variable $v$. For the last one use $e\le g/(1+g)$ and
+$0.97-0.03g\ge0.73$.
+
+\smallskip
+\noindent\emph{Summing the errors.}
+We bound the sum of $\E[(1+g)e]$ for $0\le t<m$ by bounding its three
+contributions. First, \eqref{eq:res-basic} in its stronger form
+$\E_t(g_t-g_{t+1})\ge g^2/(r(1+g))$ bounds the sum of
+$\E[g^2/(1+g)]$ by $8r$. Next, $J\le \tr(B^2)/h$, so
+\begin{align*}
+ \sum_{t=0}^{m-1}\E\frac{J}{1+g}
+ &\le r\sum_{t=0}^{m-1} w_t^{4/5}(y_t-y_{t+1})\\
+ &\le r\left(16+\frac4{5r}\sum_{t=1}^{m-1}(1+t/r)^{-1/5}y_t\right)
+ \le 60r .
+\end{align*}
+Here partial summation gives the second line. For $t\le r$ use
+$y_t\le8$, and for $t>r$ use $y_t\le9r/t$ and
+$\sum_{t>r}r^{1/5}t^{-6/5}\le5$.
+
+Finally $F_a(B)/(1+g)\le\min\{1,r/a\}$ for $a>0$, and it is always
+at most $g$. Write $j=t+1$. For steps with the first branch of $a_j$
+active the sum is at most
+$r+10r\sum_{j>r}r^{1/5}j^{-6/5}\le51r$.
+For the second branch with $j\le m/2$, the bound $200r/m$ costs
+at most $100r$ in total. If $j>m/2$ and $m\ge2$, then
+$t=j-1\ge\lfloor m/2\rfloor\ge m/3$, so $y_t\le27r/m$ gives at most $27r$ more.
+For $m=1$ the bound $1$ suffices. In total the three sums are at most
+$246r$. Since $a_0=a_m=0$, telescoping gives
+\[
+ m^2 y_m-rm=\E\mathcal L_m-\mathcal L_0\le 369r^2 .
+\]
+Using $T_m\le1+g_m$ proves the lemma.
+\end{proof}
+
+
+\begin{proposition}\label{prop:second}
+For $k\ge 550r$ and $\tau>0$,
+\[
+ \frac{\E T_k}{\tau}\le 1+\frac rk+550\frac{r^2}{k^2}.
+\]
+\end{proposition}
+\begin{proof}
+Keep $\tau=1$. Let $S=\inf\{j\ge9r:T_j\le8\}$. By \eqref{eq:stop},
+$\Pr(S>9r+j)\le2^{-j}$ and $\E S\le9r+2$. Set $l=\lfloor k/10\rfloor$. On $S\le l$, condition at $S$ and apply Lemma~\ref{lem:resolvent} with $m=k-S$. Since
+\[
+ \frac1{k-S}\le\frac1k+\frac{10S}{9k^2},\qquad
+ \frac1{(k-S)^2}\le\frac{100}{81k^2},
+\]
+the contribution is bounded by
+$1+r/k+((10/9)11+40000/81)r^2/k^2$.
+On $S>l$ use \eqref{eq:trace} for step $l+1$ and \eqref{eq:stop} at step $l$. The contribution is at most $4\cdot2^{9r-l}\le r^2/k^2$ since $k\ge550r$ (use $4\cdot2^{9r-l}\le8\cdot2^{-k/12}$). This proves the bound.
+\end{proof}
+
+\begin{proof}[Proof of the second count in Theorem~\ref{th:main}]
+At $k\ge r/\varepsilon+550r$ the excess is at most
+$\varepsilon(1+2x)/(1+x)^2\le\varepsilon$ with $x=550\varepsilon$.
+\end{proof}
+
+\section{Why an additive term proportional to rank is necessary}\label{sec:lower}
+
+The usual column-selection lower bound uses repeated rank-one spikes plus diagonal noise \cite[Appendix C]{CETW}. We use the same geometry and analyze the fluctuations of the number of pivots in each block. These fluctuations contribute at the next order even when $k$ is a multiple of $r$.
+
+\begin{theorem}\label{th:secondlow}
+For $k\ge r$ we have $M_r(k)\ge1+r/k$, and uniformly as $k/r\to\infty$,
+\[
+ M_r(k)\ \ge\ 1+\frac rk+
+ \left(1-\frac1r-O\left(\frac{\log(2+k/r)}{k/r}+\frac1{\sqrt{k/r}}\right)\right)
+ \frac{r^2}{k^2}.
+\]
+\end{theorem}
+
+\begin{proof}
+Take $r$ identical blocks $(I_m+c^{-1}\ind\ind^*)/(rm)$ in direct sum, $m\ge2$, $c>0$, where $\ind$ is the all-ones column. Here $\tau=1-1/m$. After $l$ pivots in one block, the remaining submatrix is
+$(I_{m-l}+(c+l)^{-1}\ind\ind^*)/(rm)$ by Schur complementation. First send $m\to\infty$ at fixed $r,k,c$, then $c\downarrow0$. The first $r$ draws visit distinct blocks with probability tending to one, since any unvisited block has diverging weight. We may discard histories that fail this condition in a lower bound. On the remaining histories all counts at time $r$ equal one. From then on the limiting process increments one count $N_i$ at each step with probabilities
+\begin{equation}\label{eq:counts}
+ p_i=\frac{1+1/N_i}{r(1+w)},\qquad
+ w=\frac1r\sum_i\frac1{N_i}.
+\end{equation}
+Every passage to this limit is a limit of finitely many history probabilities. The limiting trace on those histories is $1+w$. In particular $M_r(k)\ge1+\E w_k\ge1+r/k$ by convexity. This also shows that for $k<r/\varepsilon$ the worst-case failure probability is one, using large finite blocks and small $c$ (for $k<r$ one can take rank $r$).
+
+At time $t\ge r$ set $x=t/r$, $D_i=N_i-x$, $V_j=r^{-1}\sum_i D_i^j$. If $I$ is drawn according to \eqref{eq:counts}, the increments of the $D_i$ are $Z_i=\ind_{\{i=I\}}-1/r$. Direct expansion gives
+\begin{equation}\label{eq:varlow}
+ \E_t(V_2'-V_2)=\frac{1-1/r}{r}+\frac2r\frac{1-xw}{1+w}.
+\end{equation}
+Thus $\E V_2\le x-1$. To bound the loss, note that
+\[
+ xw-1=\frac1r\sum_i\frac{D_i^2}{xN_i}.
+\]
+On $N_i\ge x/4$ the contribution is at most $4V_2/x^2$. Each $p_i\ge1/(2r)$, so $N_i$ dominates $1+\operatorname{Bin}(t-r,1/(2r))$, by sequential coupling. For $x\ge4$ the probability $N_i<x/4$ is at most $e^{-c_0 x}$ for an absolute $c_0>0$ by the binomial Chernoff bound. The corresponding summand is at most $x$. For $1\le x<4$ use $w\le1$. Hence $\E(xw-1)=O(1/x)$ uniformly, and summing \eqref{eq:varlow} yields
+\[
+ \E V_2=(1-1/r)(x-1)+O(\log(2+x)).
+\]
+
+We also have $\E V_4=O(x^2)$. In the fourth-power expansion the conditional linear term is nonpositive since $\sum_i D_i^3(p_i-1/r)\le0$ by opposite monotonicity in $N_i$. For $j=2,3,4$, $\E_t|Z_i|^j\le p_i+r^{-2}\le3/r$. The other terms have conditional sum after averaging at most $C(V_2+1)/r$. Summation proves the claim. Now
+\[
+ w=\frac1x+\frac{V_2}{x^3}-\frac1{rx^3}\sum_i\frac{D_i^3}{N_i}
+ \ \ge\ \frac1x+\frac{V_2}{x^3}-\frac1{rx^4}\sum_i|D_i|^3 ,
+\]
+since only $D_i>0$ can decrease the expression. The last term costs $O(x^{-5/2})$ in expectation by the fourth-moment bound. Set $t=k$ to finish.
+\end{proof}
+
+Let $K_{\rm mean}(r,\varepsilon)$ be the least universal integer count for the expected trace guarantee, using the zero continuation. By Theorems~\ref{th:main} and~\ref{th:secondlow},
+\begin{equation}\label{eq:countlow}
+ \frac r\varepsilon +r-1-o(r)\le K_{\rm mean}(r,\varepsilon)
+ \le\left\lceil\frac r\varepsilon+550r\right\rceil
+ \qquad(\varepsilon\downarrow0)
+\end{equation}
+uniformly for $r\ge2$. Indeed at $x=K_{\rm mean}/r$ we have $x=1/\varepsilon+O(1)$, and multiplying the lower bound for the excess by $x$ gives $\varepsilon x\ge 1+(1-1/r-o(1))/x$. For $r=1$ the earlier upper bound and the one-block example give exact equality $M_1(k)=1+1/k$.
+
+\section{Relative trace error at high confidence}\label{sec:confidence}
+
+The same determinant estimate gives a deviation bound. Put
+\[
+ p_k(r,\varepsilon)=\sup_{n\ge r,\ A\succeq0}
+       \Pr\{T_k>(1+\varepsilon)\tau_r(A)\},
+\]
+continuing the process by zero on termination. All logarithms here are natural.
+\begin{theorem}\label{thm:deviation}
+For $0<b<\varepsilon\le1$ and $k\ge r$,
+\begin{equation}\label{eq:dev}
+ (1+\varepsilon)^{-(k-r+1)}\ \le\ p_k(r,\varepsilon)
+ \ \le
+ \left[\frac{\varepsilon}{7}
+ \left(\frac{7-b}{\varepsilon-b}\right)^{1+b}\right]^r
+ (1+b)^{9r-k}.
+\end{equation}
+In particular, for $0<\delta<1$ a sufficient count for failure probability at most $\delta$ is
+\begin{equation}\label{eq:highcount}
+ 9r+\left\lceil\frac{3}{\varepsilon}
+       \left(r\log(2\sqrt{14})+\log(1/\delta)\right)\right\rceil .
+\end{equation}
+At fixed $r,\varepsilon$, the exact worst-case exponential rate is
+$\lim_{k\to\infty}-k^{-1}\log p_k(r,\varepsilon)=\log(1+\varepsilon)$.
+\end{theorem}
+
+\begin{proof}
+Write $\tau=\tau_r(A)>0$, since zero tails terminate by step $r$. For a current nonzero residual $R$, let $T=\tr R$, $y=T/\tau-1$ and $y'$ denote the next value. With $u=R^{1/2}e_i/\sqrt{R_{ii}}$ for the sampled coordinate, $\E[uu^*\mid R]=R/T$ and $y-y'=u^*Ru/\tau$. For $y>0$, set $a_j=\lambda_j(R)/\tau$. We have $\sum_{j\le r}a_j\ge y$. Scalar Jensen in an eigenbasis of $R$ gives, for $\theta>0$,
+\[
+ \E[e^{-\theta(y-y')}\mid R]
+ \le 1-\frac{\sum_{j\le r} a_j(1-e^{-\theta a_j})}{1+y}
+ \le 1-\frac{\theta y^2}{(1+y)(r+\theta y)} .
+\]
+For the last step use $1-e^{-x}\ge x/(1+x)$ and Cauchy--Schwarz on $\sum_{j\le r}a_j^2/(1+\theta a_j)$.
+
+Choose $\theta(y)=rb(1+y)/(y(y-b))$ for $y>\varepsilon$ so the last bound becomes $(1+b)^{-1}$. This function is decreasing. Its integral gives
+\[
+ V(y)=\exp\left(\int_\varepsilon^y\theta(t)\,dt\right)
+ =\left[\frac{\varepsilon}{y}
+   \left(\frac{y-b}{\varepsilon-b}\right)^{1+b}\right]^r
+ \quad(y>\varepsilon),\qquad V(y)=0\quad(y\le\varepsilon).
+\]
+Thus $V(y')\le V(y)e^{-\theta(y)(y-y')}$ for $y>\varepsilon$. For larger traces use the determinant from Lemma~\ref{lem:warm}. Set
+\[
+ \gamma=\frac{\log(1+b)}{\log 4}\le\frac12,\qquad
+ W(R)=
+ \begin{cases}
+ V(y),& y\le7,\\
+ V(7)P(R)^\gamma,& y>7 .
+ \end{cases}
+\]
+This dominates the failure indicator and contracts in conditional expectation by $(1+b)^{-1}$. Indeed for $y\le7$ use trace monotonicity and the preceding bound. For $y>7$ we always have $W(R')\le V(7)P(R')^\gamma$, and $\E[P(R')\mid R]\le P(R)/4$. Concavity gives the claim since $4^{-\gamma}=(1+b)^{-1}$. At step $r$,
+\[
+ \E W(R_r)\le V(7)(\E\sqrt{P(R_r)})^{2\gamma}
+ \le V(7)(1+b)^{8r}
+\]
+by Lemma~\ref{lem:warm}. This proves the upper bound. Taking $b=\varepsilon/2$ yields $V(7)^{1/r}\le 2(14/\varepsilon)^{\varepsilon/2}\le2\sqrt{14}$ and $\log(1+b)\ge\varepsilon/3$, proving \eqref{eq:highcount}.
+
+For the lower bound take a diagonal matrix with $r-1$ entries $M$, one entry $\varepsilon+\xi$ with $\xi>0$, and $N$ entries $1/N$. Its tail is one for $N,M$ large. As $M\to\infty$ the first $r-1$ pivots select all large entries with probability tending to one. For fixed $k$, the probability that the next $k-r+1$ pivots all hit the small entries tends as $N\to\infty$ to $(1+\varepsilon+\xi)^{-(k-r+1)}$. This event gives failure for $N>(k-r+1)/\xi$. Let $\xi\downarrow0$. The rate now follows from \eqref{eq:dev} by taking $k\to\infty$ before $b\uparrow\varepsilon$.
+\end{proof}
+
+The leading term $r/\varepsilon$ also suffices up to a factor $1+o(1)$ as $\varepsilon\downarrow0$ with $\log(1/\delta)=o(r)$. Indeed choose $b=\varepsilon t$ with $t\downarrow0$ and $\log(1/\delta)=o(rt)$. Then $\log V(7)=rt(1+o(1))$ and $\log(1+b)\sim\varepsilon t$.
+
+
+\section{The exact power in the fixed-rank tail}\label{sec:poly}
+The exponential rate alone misses a rank-dependent effect. A single unselected coordinate competes with the slowly decreasing trace of other blocks, and the resulting correction is polynomial in the pivot count.
+
+\begin{theorem}\label{thm:poly}
+For each fixed $r\ge1$ and $0<\varepsilon\le1$, as $k\to\infty$,
+\[
+ p_k(r,\varepsilon)\asymp_{r,\varepsilon}
+ k^{(r-1)\varepsilon/(1+\varepsilon)}(1+\varepsilon)^{-k}.
+\]
+\end{theorem}
+
+\subsection{A bounded potential for prescribed spectral scales}
+Normalize $\tau=1$ and use the realization of Section~\ref{sec:res}, initially taking the columns of $V$ to be the leading orthonormal eigenvectors of $A$ times the square roots of their eigenvalues. In the feature space let $H$ be the residual covariance, $T=\tr H$, and $G=VV^*\preceq H$ the remaining contribution of the original leading $r$ directions. Write $B=V^*V$ of size $r$, $g=\tr B=\tr G$, so $g\le T\le1+g$. For a pivot unit vector $u$, the update $V'=(I-uu^*)V$ gives
+\begin{equation}\label{eq:polyupdate}
+ B'=B-zz^*,\qquad z=V^*u,\qquad
+ \E[zz^*\mid\text{past}]=V^*HV/T\succeq B^2/T .
+\end{equation}
+All one-step expectations below condition on the past, at states with $T>0$.
+
+Let $\lambda_1\ge\cdots\ge\lambda_r\ge0$ be the eigenvalues of $B$. For numbers $a_i\ge0$ and $b>0$, define the region
+\[
+ \mathcal U=\left\{B:\ \lambda_i\ge a_i/2\ (1\le i\le r),\quad
+ \sum_i\min(\lambda_i,a_i)\ge b\right\}.
+\]
+A path ending in this region belongs to it at all earlier times by eigenvalue monotonicity.
+
+\begin{lemma}\label{lem:box}
+There is a function $L$ with $c_r\le L(B)\le1$, where $c_r>0$ depends only on $r$, such that on $\mathcal U$
+\[
+ \E[L(B')\mathbf1_{\{B'\in\mathcal U\}}]\le L(B)(1-b/T).
+\]
+\end{lemma}
+\begin{proof}
+Use an eigenbasis of $B$ and write $z_i=\sqrt{\lambda_i}q_i$ with $q_i=0$ on the null space. Then $\|q\|^2\le1$ since $zz^*\preceq B$, and $\E|q_i|^2\ge\lambda_i/T$ by \eqref{eq:polyupdate}. Partition the positive eigenvalues into consecutive groups, breaking whenever $\lambda_i>2\lambda_{i+1}$. In a group $J$ the ratio of largest to smallest is at most $2^{r-1}$. Put
+\[
+ M=\sum_i\min(\lambda_i,a_i)-b,\quad
+ d_J=\frac{(\sum_{i\in J}\min(\lambda_i,a_i)-M/r)_+}{\sum_{i\in J}\lambda_i},
+ \qquad Q=\sum_J d_J\sum_{i\in J}|q_i|^2 .
+\]
+Here $0\le d_J\le1$ and $\E Q\ge b/T$ since at most $r$ groups incur the deduction $M/r$.
+
+We claim that $Q\le1-\eta_r$ for some $\eta_r>0$ on every step staying in $\mathcal U$. Suppose $d_J>1-\delta$. Writing $\lambda_i'$ for the ordered eigenvalues after the step, we have
+\[
+ \sum_{i\in J}(\lambda_i-\lambda_i')
+ \le \sum_{i\in J}(\lambda_i-\min(\lambda_i,a_i))+M
+ \le (r+1)\delta\sum_{i\in J}\lambda_i.
+\]
+The first inequality uses $\sum_i(\min(\lambda_i,a_i)-\min(\lambda_i',a_i))\le M$.
+To bound the mass of $q$ on $J$, rescale both matrices by the same factor so that the group ranges from $1$ to $D\le2^{r-1}$. Outside eigenvalues lie in $[0,1/2]\cup[2D,\infty)$. On the boundary of the rectangle $[3/4,D+1/4]+\mathrm i[-1/4,1/4]$, the determinant lemma gives
+\[
+ \prod_i\frac{w-\lambda_i'}{w-\lambda_i}
+ =1+\sum_i\frac{\lambda_i |q_i|^2}{w-\lambda_i}.
+\]
+The factors in $J$ equal $1+O_r(\delta)$. All other factors are bounded by a constant depending only on $r$, since $0\le\lambda_i'\le\lambda_i$ and their poles are separated from the rectangle. Their product is analytic inside. Subtract that product and integrate around the rectangle. The residue theorem yields $\sum_{i\in J}|q_i|^2\le\sum_{i\in J}\lambda_i|q_i|^2=O_r(\delta)$ in this scaling. Choose $\delta>0$ so the total mass of all groups with $d_J>1-\delta$ is at most $1/2$. This proves the claim with $\eta_r=\delta/2$.
+
+Now set
+\[
+ U(B)=\sum_{j:a_j>0}a_j\tr(B+a_j I)^{-1},\qquad
+ L(B)=\exp(-\gamma_r U(B)).
+\]
+We have $0\le U\le r^2$. The rank-one inverse formula gives
+\[
+ U(B')-U(B)\ge
+ \sum_i |q_i|^2\sum_{j:a_j>0}\frac{\lambda_i a_j}{(\lambda_i+a_j)^2}
+ \ge c'_r Q.
+\]
+Indeed, for $i\in J$ take the largest $a_j$ in $J$, which lies between $d_J\min_{l\in J}\lambda_l$ and $2\max_{l\in J}\lambda_l$. In particular one may take $c'_r=1/(9\cdot4^{r-1})$. Groups with $d_J=0$ need no bound. For $\gamma_r$ large enough, $e^{-\gamma_r c'_r Q}\le1-Q$ on $0\le Q\le1-\eta_r$. This bounds $L(B')/L(B)$ on a surviving step. On exit the killed ratio is zero and $Q\le1$. Taking expectations proves the lemma.
+\end{proof}
+
+\subsection{Interpolation and summation}
+For large $k$ take $b=\varepsilon-r/k>0$, $\theta=\varepsilon/(1+\varepsilon)$ and $D_k(B)=\det(I+kB)$. By \eqref{eq:polyupdate} and the determinant lemma,
+\[
+ \E D_k(B')\le D_k(B)\left(1-\frac{g-r/k}{T}\right),
+\]
+since $k\tr(B^2(I+kB)^{-1})\ge g-r/k$. On $\mathcal U$ we have $g\ge b>r/k$ for large $k$. For $W=L^{1-\theta}D_k^\theta$, H\"older's inequality and Lemma~\ref{lem:box} imply
+\[
+ \frac{\E[W(B')\mathbf1_{\{B'\in\mathcal U\}}]}{W(B)}
+ \le\frac{(1+g-b)^{1-\theta}(1+r/k)^\theta}{1+g}
+ \le\frac{(1+r/k)^{1+\theta}}{1+\varepsilon}.
+\]
+The last inequality is the tangent bound $(1+x)^{1-\theta}\le1+x/(1+\varepsilon)$ at $x=g-b\ge0$.
+
+Start at $S=\inf\{j\ge r:T_j\le32\}$. Lemma~\ref{lem:warm} and Jensen give
+$\Pr(S>r+j)\le2^{8r}4^{-j}$ by iterating the drift of $\sqrt{P}$ on paths with trace above $32$. Hence $\E(1+\varepsilon)^S=O_r(1)$. At $S$, $D_k(B)\le(1+32k)^r$. At time $k$ in $\mathcal U$, $D_k(B)\ge\prod_i(1+ka_i/2)$. Iterating from each $S\le k$ and averaging, using $L\ge c_r$ and $(1+r/k)^{2k}\le e^{2r}$, gives
+\[
+ \Pr(S\le k,\ B_k\in\mathcal U)
+ \le C_r (1+\varepsilon)^{-k} k^{r\theta}
+ \prod_i (1+ka_i/2)^{-\theta}.
+\]
+
+If $S\le k$ and $T_k>1+\varepsilon$ then $g_k>\varepsilon$. Round each terminal eigenvalue below $1/k$ to zero and every other one up to a dyadic value $a_i=2^j/k$, $j\ge0$. These choices give $B_k\in\mathcal U$, $a_i\le64$ and $a_1\ge\varepsilon/r$. There are $O_{r,\varepsilon}(1)$ choices for $a_1$, each contributing $O_{r,\varepsilon}(k^{-\theta})$. For each other coordinate the sum of weights is bounded by $1+\sum_{j\ge0}(1+2^{j-1})^{-\theta}<\infty$. The resulting union bound and $\Pr(S>k)=O_r(4^{-k})$ prove the upper estimate.
+
+\subsection{A matching family}
+For $r\ge2$ write $d=r-1$ and take the direct sum of a scalar $\varepsilon$ and $d$ copies of $(I_m+\mathbf1\mathbf1^*)/(dm)$, with $m$ arbitrarily large. For sufficiently large $m$ its rank-$r$ tail is $1-1/m$. After $l$ pivots in one block, its remaining submatrix is $(I_{m-l}+\mathbf1\mathbf1^*/(l+1))/(dm)$ by Schur complementation. For fixed $k$ as $m\to\infty$, after any $j\le k$ pivots avoiding the scalar, the total remaining block trace tends uniformly over histories to
+\[
+ 1+\frac1d\sum_{i=1}^d\frac1{l_i+1}\ge1+\frac{d}{j+d},
+ \qquad \sum_i l_i=j .
+\]
+Avoiding the scalar through $k$ therefore implies failure for large $m$. Multiplying lower bounds for the conditional avoidance probabilities and taking the limit gives
+\[
+ p_k(r,\varepsilon)\ge
+ (1+\varepsilon)^{-k}\prod_{j=0}^{k-1}
+ \frac{j+2d}{j+d+d/(1+\varepsilon)}
+ \asymp_{r,\varepsilon}(1+\varepsilon)^{-k}k^{d\theta}
+\]
+by the gamma ratio asymptotic. For $r=1$ take the scalar $\varepsilon+\xi$ and $m$ diagonal entries $1/m$. Letting $m\to\infty$ then $\xi\downarrow0$ gives the lower bound $(1+\varepsilon)^{-k}$. This completes Theorem~\ref{thm:poly}.\hfill$\square$
+
+
+\begin{corollary}[A second term in the confidence quantile]
+Let $K_\delta(r,\varepsilon)$ be the least $k$ with $p_k(r,\varepsilon)\le\delta$. For fixed $r,\varepsilon$ in the range of Theorem~\ref{thm:poly}, as $\delta\downarrow0$,
+\[
+ K_\delta(r,\varepsilon)=
+ \frac{\log(1/\delta)+\dfrac{(r-1)\varepsilon}{1+\varepsilon}
+              \log\log(1/\delta)}{\log(1+\varepsilon)}
+ +O_{r,\varepsilon}(1).
+\]
+\end{corollary}
+\begin{proof}
+Write $x=\log(1/\delta)$, $a=\log(1+\varepsilon)$ and $b=(r-1)\varepsilon/(1+\varepsilon)$. At $k=(x+b\log x)/a+c$ with bounded rounding, $\log(k^be^{-ak}/\delta)=-ac-b\log a+O(1)$. Taking $c$ sufficiently positive or negative and using monotonicity gives the result.
+\end{proof}
+
+\section{Sharp leading constant for spectral error}\label{sec:spectral}
+
+Let $d_\mu(A)=\tr(A(A+\mu I)^{-1})$, $\mu>0$. Define $K(d,\delta)$ as the least integer $k$ for which $\Pr\{\|R_k\|_{\rm op}>\mu\}\le\delta$ for every finite positive semidefinite $A$ and every $\mu>0$ with $d_\mu(A)\le d$. Epperly \cite[Theorem~1.4]{Epp} gives a sufficient count $30d\log(16d/\delta)$ for $d\ge1$ and describes a diagonal example explaining the logarithm. We determine the leading constant, including when the failure probability tends to zero.
+
+\begin{theorem}\label{thm:spectral}
+Uniformly for $0<\delta\le1/2$ as $d\to\infty$,
+\[
+ K(d,\delta)=(1+o(1))d\log(d/\delta).
+\]
+\end{theorem}
+\begin{proof}
+Put $\eta=(\log d)^{-1/4}$ and $r=\lceil(1+1/\eta)d\rceil$. If $n\le r$ exact termination suffices. Otherwise $\lambda_{r+1}(A)\le\eta\mu$ by the definition of $d_\mu(A)$, so $\tau_r(A)\le(1+\eta)d\mu$. Apply \eqref{eq:highcount} with tolerance $\eta$ and failure probability $\delta/2$. After
+\[
+ O(d/\eta^2+\eta^{-1}\log(2/\delta))=o(d\log(d/\delta))
+\]
+steps, except on an event of probability at most $\delta/2$, the trace is at most $B=(1+\eta)^2d\mu$. It stays below this bound thereafter.
+
+Set $f(t)=(t-(1-\eta)\mu)_+$. For $Q=I-uu^*$ the next residual has the same eigenvalues as $QRQ$, with multiplicities. By scalar Jensen on an orthonormal eigenbasis of the compression to $u^\perp$, and $f(0)=0$,
+\[
+ \tr f(R')\le \tr f(R)-u^*f(R)u .
+\]
+Thus when $0<T\le B$, the expected next value is at most
+$(1-(1-\eta)\mu/B)\tr f(R)$ since $\tr(R f(R))\ge(1-\eta)\mu\tr f(R)$. Starting on the good trace event, the initial value is at most $B$, and spectral failure requires $\tr f(R)>\eta\mu$. By Markov's inequality a further
+\[
+ \left\lceil\frac{B}{(1-\eta)\mu}\log\frac{2B}{\eta\mu\delta}\right\rceil
+ =(1+o(1))d\log(d/\delta)
+\]
+steps suffice, uniformly in $\delta$.
+
+For the converse use $\mu=1$, $m=\lfloor d/\log d\rfloor$, and diagonal entries $1+\eta$ repeated $m$ times and $(d-m)/N$ repeated $N$ times. The effective dimension is at most $d$. The pivot order is the increasing order of independent exponential clocks of rates equal to the diagonal entries, by exponential memorylessness. At time
+\[
+ t=\frac{1-\eta}{1+\eta}\log(m/\delta)
+\]
+the probability that some large entry has not rung is at least $1-\exp(-m^\eta\delta^{1-\eta})$, which exceeds $3\delta/2$ for all sufficiently large $d$ uniformly in $\delta\le1/2$. Indeed $m^\eta\to\infty$ and $(1-e^{-c\delta})/\delta$ decreases in $\delta$. Independently, the number of small entries that have rung is binomial with mean $N(1-e^{-(d-m)t/N})\to(d-m)t$ and variance at most its mean. For sufficiently large finite $N$, it exceeds $(1-\eta)(d-m)t$ with probability at least $0.9$ by Chebyshev's inequality, since $\eta^2(d-m)t\to\infty$ uniformly. With probability exceeding $\delta$ a large entry therefore survives the first $\lfloor(1-\eta)(d-m)t\rfloor$ pivots. This count is $(1-o(1))d\log(d/\delta)$ uniformly, proving the lower bound.
+\end{proof}
+
+
+\section{Sampling from a fixed distribution of features}\label{sec:continuous}
+
+The argument extends beyond a finite dictionary of columns. Consider a probability space $(\Omega,\mathcal F,\pi)$ and a strongly measurable, square-integrable map $f$ to a separable Hilbert space. The covariance operator $H=\int f(x)f(x)^*\dd\pi(x)$ is positive trace class. With $Q$ the orthogonal projector off the span of the features already selected, draw the next point with density
+\[
+ \frac{\|Qf(x)\|^2}{\tr(QHQ)}\quad\text{relative to }\pi .
+\]
+As usual a zero denominator terminates the process. The residual trace is $\tr(QHQ)$. This is the feature form of continuous randomly pivoted Cholesky, as used in kernel quadrature \cite{EM}. Epperly \cite[\S1.6]{Epp} discusses the expected extension to continuous kernels.
+
+\begin{corollary}\label{cor:continuous}
+The expected trace and strict trace-failure bounds of Theorems~\ref{th:main}, \ref{thm:deviation} and~\ref{thm:poly} apply with $\tau=\sum_{j>r}\lambda_j(H)$, without a dimension cap. The same worst-case suprema hold in this class.
+\end{corollary}
+\begin{proof}
+For simple $f$ taking finitely many values $v_i$ on sets of probabilities $w_i$, use the Gram matrix of the columns $\sqrt{w_i}v_i$, padded with zeros if necessary. The resulting law of chosen values is exactly the stated one. For general $f$ choose simple maps $f_l\to f$ almost surely and in $L^2$. The covariances converge in trace norm, by integrating
+$\|vv^*-ww^*\|_1\le(\|v\|+\|w\|)\|v-w\|$.
+Thus the traces and rank-$r$ tails converge.
+
+On $\Omega^k$ the product of the $k$ successive densities gives the path density relative to $\pi^k$, taken to be zero on paths with a zero denominator or a dependent choice. Early termination contributes zero to both quantities under consideration. On almost every path where this product is positive, the limiting selected vectors are linearly independent. Their prefix projectors are continuous under perturbation, by the inverse Gram formula. Hence the products of densities and terminal traces for $f_l$ converge there. The product times the indicator of a strict violation has lower limit at least the corresponding limiting integrand, since a strict violation persists. Fatou's lemma transfers the two upper bounds. Every finite Gram instance is itself realized on a finite probability space, giving the reverse inequality for suprema.
+\end{proof}
+
+\section{Exactly which errors in pivot probabilities are tolerable?}\label{sec:robust}
+
+Approximate sampling has been studied in \cite{DG,Hei}. The two-sided multiplicative assumption in \cite[\S8]{Hei} controls each coordinate separately. We give a criterion for a larger class of rules. The Schur update stays exact. Conditional on any history with positive trace, let $\pi_i=R_{ii}/T$ and let $q_i$ be the actual pivot probabilities. Fix a nondecreasing concave function $f\colon[0,1]\to[0,1]$ with $f(0)=0$ and $f(1)=1$. We allow every rule satisfying
+\begin{equation}\label{eq:distortion}
+ q(S)\le f(\pi(S))\qquad\text{for every set of indices }S
+\end{equation}
+at each step. Thus a set of nominal mass $x$ can receive at most $f(x)$ and at least $1-f(1-x)$. For example, $f(x)=\min\{Bx,1-a(1-x)\}$ gives exactly $a\pi_i\le q_i\le B\pi_i$ when $0<a\le1\le B$.
+
+\begin{theorem}\label{th:robust}
+There is a finite $C_f$ such that $\E_q T_k\le(1+\varepsilon)\tau$ at $k=\min\{n,\lceil C_f r/\varepsilon\rceil\}$ holds uniformly in $A,r,\varepsilon$ as in Theorem~\ref{th:main} for every rule \eqref{eq:distortion} if and only if there are constants $B<\infty$, $\beta>0$ and $a>0$ with
+\begin{equation}\label{eq:endpoints}
+ f(x)\le Bx^\beta,\qquad 1-f(1-x)\ge ax\qquad (0\le x\le1).
+\end{equation}
+Both conditions are necessary already at rank one. In particular $f(x)=x^\beta$ works for every $0<\beta<1$, allowing unbounded amplification of rare pivots.
+\end{theorem}
+
+\begin{proof}
+\emph{Sufficiency.}
+Reduce $\beta$ if necessary so that $0<\beta\le1/2$. Put $p=(1-\beta/2)^{-1}$, $p'=2/\beta$ and $\gamma=1/(2p')$. The density $h_i=q_i/\pi_i$ on the support of $\pi$ satisfies, for $s\ge1$,
+\[
+ q\{h>s\}\le B\pi\{h>s\}^{\beta}\le Bs^{-\beta}.
+\]
+Since $p-1<\beta$, integration gives
+$\E_\pi h^p=\E_q h^{p-1}\le1+B(p-1)/(\beta-p+1)=D^p$.
+These bounds hold conditionally. On paths of length $r$, the density of the perturbed process relative to the exact process is the product of the successive densities and has $L^p$ norm at most $D^r$ by conditioning. At zero take a common dummy action of density one.
+
+Scale to $\tau=1$, since zero tails terminate by step $r$. H\"older's inequality and Lemma~\ref{lem:warm}, first on paths and then for one draw, imply
+\[
+ \E_q P(R_r)^\gamma\le (D\,2^{8/p'})^r,\qquad
+ \E_q[P(R')^\gamma\mid\text{past}]
+ \le D(2/T)^\gamma P(R)^\gamma\quad(T>0).
+\]
+Set $b=2(2D)^{1/\gamma}$. While $T>b$ the conditional expectation of $P^\gamma$ falls by at least half. By trace monotonicity, at $s=r+\lceil r\log_2(D\,2^{8/p'})\rceil$ we have
+$\E_q[P(R_s)^\gamma\ind_{\{T_s>b\}}]\le1$.
+To convert this small moment to a first moment, observe that for any $j\ge1$,
+\[
+ \E_q[(T')^{j\gamma}P(R')^\gamma\mid\text{past}]
+ \le 2^\gamma D\,T^{(j-1)\gamma}P(R)^\gamma .
+\]
+This follows from $T'\le T$ and holds also at zero with $T^0=1$.
+Iterate from $j=m=\lceil1/\gamma\rceil$ down to $1$, retaining the event $T_s>b$ throughout. Using $P\ge1$ and $x\le1+x^{m\gamma}$ for $x\ge0$ gives
+$\E_q T_{s+m}\le b+1+(2^\gamma D)^m$.
+Finally $q_i\ge a\pi_i$ by complements. Thus the drift subtracted in \eqref{eq:scalar} is multiplied by at least $a$. The same convexity argument with $1/u-\log u$ gains at least $a/r$ per step while the excess stays positive. This proves the required count.
+
+\smallskip
+\noindent\emph{Necessity.}
+For any designated set of nominal mass $0<s<1$, one can give it mass $f(s)$ and split the mass proportionally within the set and its complement. Indeed the largest mass at nominal size $x$, even allowing fractional subsets, lies on the broken line joining $(0,0),(s,f(s)),(1,1)$, which is below $f$ by concavity.
+
+First take $r=1$, $\varepsilon=1/2$ and $k=\lceil2C_f\rceil\ge1$. For $0<x<1/2$ take a diagonal matrix with one eigenvalue $(1-x)/x$ and $2k$ equal entries of total mass one. Give the remaining small entries the maximum permitted mass at each draw. Until the large entry is hit, the small entries have nominal mass at least $x/2$ for the first $k$ steps. The probability of missing the large entry is at least $(f(x)/2)^k$ by concavity. Hence
+\[
+ \frac{1-x}{x}\left(\frac{f(x)}2\right)^k\le\frac32 ,
+\]
+giving the first bound in \eqref{eq:endpoints} with exponent $1/k$ after enlarging the constant.
+
+Next use one entry $2\varepsilon$ and $N$ equal entries of total mass one, with $N$ large. Apply the same rule with $k=\lceil C_f/\varepsilon\rceil$. The trace is at least $1-k/N+2\varepsilon\ind_{\{\text{distinguished entry survives}\}}$. As $N\to\infty$, its survival probability tends to $f(1/(1+2\varepsilon))^k$ by continuity in the interior. The guarantee forces this limit to be at most $1/2$. Thus, for $x=2\varepsilon/(1+2\varepsilon)$,
+\[
+ 1-f(1-x)\ge\frac1{2k}\ge\frac{x}{4(C_f+1)}.
+\]
+Convexity of $1-f(1-x)$ and its value zero at the origin extend this lower bound to all $x\in[0,1]$.
+\end{proof}
+
+\section{The price of changing the orthonormal basis}\label{sec:adaptive}
+
+Consider a variant in which one can choose an orthonormal basis $(b_i)$
+as a function of the past before each draw. With $T=\tr H>0$, sample
+$b=b_i$ with probability $b_i^*Hb_i/T$, and set
+\[
+ v=H^{1/2}b/\sqrt{b^*Hb},\qquad H'=(I-vv^*)H(I-vv^*).
+\]
+Then $\E[vv^*\mid H,\text{basis}]=H/T$. Exchanging the factors of a
+matrix times its adjoint gives the same eigenvalues for $H'$ and
+$H-Hbb^*H/(b^*Hb)$. As the next basis is free, an isometry between
+these realizations can be absorbed into that choice.
+
+Write $\log_2^*x$ for the least number of iterations of $\log_2$
+needed to bring $x$ to at most one. Let $K_{\rm ad}(r,\varepsilon)$
+be the least step count guaranteeing the expected relative trace
+bound uniformly over all finite inputs and all such adaptive bases.
+
+\begin{theorem}\label{thm:adaptiveupper}
+Uniformly for $r\ge1$ and $0<\varepsilon\le1$,
+\[
+ K_{\rm ad}(r,\varepsilon)
+ =r\log_2^*r+\frac{r}{\varepsilon}+O(r).
+\]
+The lower bound uses real orthonormal bases. The upper bound holds for
+arbitrary unit directions with conditional second moment $H/T$.
+\end{theorem}
+
+\subsection{Lower bound by repeated changes of basis}
+\begin{proof}[Proof of the lower bound]
+Scale to $\tau_r(H_0)=r$. For an integer $N\ge1$ define
+\[
+ m_N=128,\qquad m_j=4m_{j+1}^{6m_{j+1}}\quad(j=N-1,\ldots,1),
+ \qquad M_N=m_1^2.
+\]
+Assume $r\ge M_N$. We use $N$ phases of exactly $r$ draws each,
+followed by $k-Nr$ further draws for any fixed $k\ge Nr$.
+Start with $r$ labelled eigenvalues and a reserve of $Q$ eigenvalues
+$\eta=r/Q$, where $Q$ is large enough that $\eta<1/4$ and
+$k\eta\le r/4$. We later let $Q\to\infty$.
+
+For each phase $j$ partition the labels in advance into $m=m_j$
+classes of sizes $\lfloor r/m\rfloor$ or $\lceil r/m\rceil$.
+Class $\ell$, $1\le\ell\le m$, has target $L_{j,\ell}=m^{6\ell}$.
+Initially every label is current and has its first target as eigenvalue.
+During phase $j$ a current label has eigenvalue in $[L/2,2L]$
+for its target $L$. A successful draw moves it to waiting status
+with the same factor-two guarantee at its next target $L'$.
+Use $L'=16$ in the final phase. Always $L'\le m/4$.
+
+\smallskip
+\noindent\emph{One group.}
+Group a labelled eigenvector of eigenvalue $\lambda$ with $d$ reserve
+eigenvectors. Use a real orthonormal basis of the group for which
+the row of coordinates in the labelled direction is constant
+$1/\sqrt{d+1}$. Upon any draw in the group the squared projection of
+$v$ on that direction is $\lambda/(\lambda+d\eta)$. Compression on
+the plane of this eigenvector and the reserve component of $v$
+leaves one zero and a new labelled eigenvalue
+\begin{equation}\label{eq:adaptivegroup}
+ \lambda'=\frac{\lambda(d+1)\eta}{\lambda+d\eta},\qquad
+ \frac1{\lambda'}=\frac{d}{d+1}\frac1\lambda+\frac1{(d+1)\eta}.
+\end{equation}
+The remaining $d-1$ small eigenvalues return to the reserve.
+
+\smallskip
+\noindent\emph{The rule.}
+At each draw choose the highest class with at least $r/m^2$ current
+labels, if one exists. For every current label in that class form a
+group with $d=\lfloor L'/\eta\rfloor$. A draw there is successful,
+since $d\eta\le L'\le\lambda$ and $L'<(d+1)\eta\le L'+\eta$.
+Every other label, including all labels if no class qualifies, gets
+a group with $d=\lfloor 1/(4\eta)\rfloor$. A draw there makes that
+label permanently dormant, with new eigenvalue less than one and
+reciprocal increased by at most four. Use pure eigenvectors elsewhere.
+Directions in the kernel can be filled in arbitrarily. The groups can be disjoint, since they require total reserve mass at
+most $(2r/m)(m/4)+r/4=3r/4$. At most one reserve eigenvalue is consumed
+per draw. At the end of each phase, only the surviving waiting labels
+become current for the next phase. All others are dormant.
+
+\smallskip
+\noindent\emph{Counting losses.}
+Let $D_j$ be the number of noncurrent labels at the start of phase $j$
+and $U_j$ its number of unsuccessful draws. Then $D_1=0$ and
+$D_{j+1}\le2U_j$, since at most $U_j$ of the $r-U_j$ successes
+can subsequently be lost in that phase. While there is a selected
+class of target $L$, count a draw as bad if it hits a lower current
+label, a waiting label, a dormant label of eigenvalue at most one,
+or a pure reserve direction. The trace is at least $rL/(2m^2)$.
+All reserve contributions together are at most $r$. The conditional
+probability of a bad draw is thus at most
+\[
+ \frac{2rL/m^6+rm/2+2r}{rL/(2m^2)}
+ \le \frac4{m^4}+\frac{m^3+4m^2}{m^6}\le\frac6{m^2}.
+\]
+Write $B_j$ for this bad count, ceasing to count if no class is selected.
+
+A higher current class already has fewer than $r/m^2$ current labels,
+and its population never increases. Thus the total number lost as
+higher labels plus those still current when no class qualifies is at
+most $r/m$, by counting each class from the first time it falls below
+threshold. If no class qualifies at some time, counting the initial
+current labels shows $r-U_j\ge r-D_j-r/m-B_j$. Otherwise count the
+unsuccessful draws directly. Besides bad draws and higher labels,
+there are at most $D_j$ draws of dormant labels of eigenvalue greater
+than one, since any such draw reduces that eigenvalue below one.
+In both cases $U_j\le D_j+r/m+B_j$. Therefore, with $U_0=0$,
+\[
+ \E U_j\le2\E U_{j-1}+2r/m_j,\qquad
+ \sum_{j=1}^N\E U_j\le4r\sum_{j=1}^N\frac{2^{N-j}}{m_j}
+ \le r/16 ,
+\]
+using $m_j\ge4m_{j+1}$. Each initial or successful reciprocal is
+at most $1/8$. Equation~\eqref{eq:adaptivegroup} now bounds the
+expected sum of the $r$ reciprocals after $Nr$ draws by $3r/8$.
+
+For each further draw give every label a separate group with
+$d=\lfloor(1-k\eta/r)/\eta\rfloor$, leaving unused directions pure.
+The reserve suffices, and a draw adds at most $(1-k\eta/r)^{-1}$
+to the reciprocal sum. The arithmetic--harmonic mean inequality
+and Jensen give
+\[
+ \E T_k\ge r-k\eta+
+ \frac{r^2}{3r/8+(k-Nr)/(1-k\eta/r)} .
+\]
+Taking $Q\to\infty$ shows that even $k=Nr$ is insufficient, and
+$K_{\rm ad}\ge Nr+r/\varepsilon-3r/8$. Finally,
+$4+12m\log_2 m\le m^2$ for $m\ge128$ implies
+$\log_2^*M_N\le N-1+\log_2^*(128^2)$. For the largest $N$ with
+$M_N\le r$, this yields $\log_2^* r\le\log_2^* M_{N+1}\le N+O(1)$.
+For $r<M_1$ start with $r$ eigenvalues $16$ and the same reserve,
+and use just the further-draw rule. This yields the same lower
+bound with $N=0$ (start the further-draw rule immediately).
+\end{proof}
+
+\subsection{Upper bound by comparing two determinant scales}
+\begin{proof}[Proof of the upper bound]
+The second moment condition places $v$ in the range of $H$ almost surely.
+Each nonzero step reduces rank by one, and interlacing gives
+$T_i\ge\tau_i(H_0)$ and $\tau_r(H_i)\le\tau_r(H_0)$. Zero tails
+are immediate. Scale to $\tau_r(H_0)=r$. Write
+$p_H(t)=\det(I+tH)$ and $D(H)=p_H(1)$. Compression gives
+\[
+ \frac{p_{H'}(t)}{p_H(t)}=v^*(I+tH)^{-1}v,\qquad
+ \E[p_{H'}(t)\mid\text{past}]=p'_H(t)/T\qquad(T>0).
+\]
+Iterate the polynomial identity, differentiating as needed.
+Since $\prod_{i<r}T_i\ge\prod_{i<r}\tau_i(H_0)\ge e_r(H_0)$
+by expanding and retaining increasing index tuples,
+\begin{align*}
+ \E D(H_r)&\le\frac{\E[D(H_r)\prod_{i<r}T_i]}{e_r(H_0)}
+ =\frac{p_{H_0}^{(r)}(1)}{e_r(H_0)}\\
+ &=r!\sum_{j\ge0}\binom{r+j}{j}\frac{e_{r+j}(H_0)}{e_r(H_0)}
+ \le r!\,2^r e^{2r}
+\end{align*}
+by \eqref{eq:volbound}. Put $M=r(8r)^2$. For $T>M$,
+$\E[D(H')/D(H)\mid\text{past}]\le2r/T\le1/(32r^2)$.
+Trace monotonicity and $T\le D(H)$ therefore imply
+$\E[T_{3r}\mathbf1_{\{T_{3r}>M\}}]\le r!2^r e^{2r}(32r^2)^{-2r}\le1$.
+
+\smallskip
+\noindent\emph{One stage.}
+Suppose $T\le r e^L$ with $L\ge L_0=e^{100}$.
+Set $\nu=\exp((\log L)^2)$ and $a=1/\log L$.
+A draw is good when $B=v^*(I+H)^{-1}v\le Lr/T$, of conditional
+probability at least $1-2/L$ by Markov's inequality. Consider
+\[
+ W_\nu(H)=\log p_H(1)-\log p_H(1/\nu)\in[0,r(1+\log\nu)] .
+\]
+Each head eigenvalue contributes at most $\log\nu$, each tail
+eigenvalue at most itself. Interlacing makes $W_\nu$ nonincreasing.
+Write $z=v^*Hv=T-T'$. Before reaching $T\le r\nu$, a good draw
+either has $z\ge TL^2/r$, or by Jensen's inequality
+\[
+ W_\nu(H)-W_\nu(H')
+ =\log\frac{v^*(I+H/\nu)^{-1}v}{B}
+ \ge\log\frac{\nu T}{Lr(\nu+z)}
+ \ge\log\nu-4\log L .
+\]
+Here $\nu+z\le (T/r)(1+L^2)$ in the second case.
+If the target has not been reached, good draws of the first kind
+number at most $r/L$ by the decrease of $\log T$. Those of the
+second kind number at most $r(1+a^2)/(1-4a)$ by the bound on
+$W_\nu$. Their sum is less than $(1+5a)r$, so
+$\lceil(1+5a)r\rceil$ good draws suffice.
+
+\smallskip
+\noindent\emph{Iteration.}
+On $T_{3r}\le M$ start with $L_1=2\log(8r)$ and take stages
+$L_{j+1}=(\log L_j)^2$ until $L_j<L_0$. The number $J$ of stages
+is at most $1+\log_2^*r$ since $L_1^{1/3}\le r$ whenever a stage
+is needed and $(\log L)^{2/3}\le\log_2(L^{1/3})$ for $L\ge L_0$.
+Moreover $a_j=1/\log L_j$ at least doubles from stage to stage,
+so $\sum_{j=1}^J a_j\le1/50$. The total good draws needed are
+at most $\sum_{j=1}^J g_j\le r\log_2^*r+3r$ where
+$g_j=\lceil(1+5a_j)r\rceil$, using $1+\log_2^*r\le r$ for integer $r$.
+
+The count $F$ of failures waiting for each good draw, stopped at
+stage exit, satisfies $\Pr\{F\ge i\mid\text{past}\}\le(2/L_j)^i$.
+Hence $\E[2^F\mid\text{past}]\le1+(2/L_j)/(1-4/L_j)\le e^{4/L_j}$.
+Pad unused waiting intervals by zero. For the total failure count
+the same moment is at most $\exp(\sum_j4g_j/L_j)\le e^{r/4}$
+by successive conditioning, since $g_j\le3r$. The probability
+of more than $3r$ failures is at most $2^{-3r}e^{r/4}\le e^{-r}$.
+Thus at $k_0=r\log_2^* r+9r$ the expected trace is at most
+$1+M e^{-r}+r e^{L_0}=O(r)$.
+
+\smallskip
+\noindent\emph{Completion.}
+Let $D_*$ be the delay from $k_0$ until the first trace at most $8r$.
+While $T>8r$, the conditional trace drift
+$T-\tr(H^2)/T$ is at most $(1-49/(64r))T$ by the head bound.
+Consequently $\E[T_{k_0+s}\mathbf1_{\{D_*>s\}}]\le Cr e^{-49s/(64r)}$
+and $\E D_*=O(r)$. For $m\ge1$, paths with $D_*>m/2$ contribute
+$O(r^3/m^2)$ to $\E T_{k_0+m}$ by monotonicity.
+On earlier hits apply Lemma~\ref{lem:resolvent} conditionally to
+$H/r$ at the hit and its rank-$r$ spectral truncation, for $m-D_*$
+steps. Using $1/(m-D_*)\le1/m+2D_*/m^2$ on this event gives
+\[
+ \frac{\E T_{k_0+m}}{r}\le1+\frac{r}{m}+O(r^2/m^2).
+\]
+Taking $m=\lceil r/\varepsilon+C'r\rceil$ with a sufficiently
+large absolute $C'$ proves the upper bound.
+\end{proof}
+
+
+\section*{Method, sources and scope of the comparison}
+\begingroup\small
+
+Three constructions in the supplied corpus informed Section~\ref{sec:tree} \cite{VMRC}. In manuscript 018 the characteristic polynomial of a principal compression is paired with the polynomial of the full matrix through a cofactor. This suggested keeping the determinant of the \emph{same} optimizing matrix under every possible deletion. Manuscript 331 bounds all policies of an absorbing process by a single function satisfying local inequalities. In \eqref{eq:one-step} the local inequality is in the positive semidefinite order, so it works for every choice of $Y$. The sums over minors in manuscript 016 give a further example of why summing over sets can preserve information lost by taking a maximum over histories. These are methodological antecedents. The proofs here use no unverified result from that collection.
+
+Sections~\ref{sec:transfer}--\ref{sec:linear} use Heidary's volume estimate, two-matrix formulation, completion and determinant drift \cite{Hei}. Our main change is \eqref{eq:barrier}--\eqref{eq:one-step}. It replaces the rank-dependent cost in that argument by a constant to the power $r$. For comparison, the sharp worst-case expected factor \emph{at exactly $r$ pivots} is $2^r$ \cite[Lemma~5.5]{CETW}, \cite{Col}. The conjecture allows oversampling. Results for tail envelopes \cite{Holden} and prescribed spectral decay \cite{DG} address other regimes.
+
+The ramp function in Section~\ref{sec:spectral} follows the proof of \cite[Theorem~1.4]{Epp}. The trace estimate preceding that step and the matching lower construction give the limiting constant. The changing-basis problem in Section~\ref{sec:adaptive} was introduced here to test the scope of the argument. None of its freedom is used in the affirmative answer to RA-01. The exact optimal constant in a bound of the form $\lceil Cr/\varepsilon\rceil$, and the sharp second-order coefficient in \eqref{eq:asym-intro} for $r\ge2$, are left open. The comparisons concern the cited sources and do not establish historical priority.
+
+\endgroup
+\begin{thebibliography}{99}
+\footnotesize\raggedright\setlength{\itemsep}{1.5pt}
+\bibitem{Epp}
+E. N. W. Epperly, \emph{A new analysis of the randomly pivoted Cholesky algorithm} (2026).
+\href{https://arxiv.org/pdf/2608.20633v1\#page=3}{arXiv:2608.20633v1, p.~3}, conjecture following (1.5).
+
+\bibitem{RA}
+A. Townsend, \emph{Open Problems in Numerical Linear Algebra}.
+\href{https://github.com/ajt60gaibb/OpenProblemsInNLA/tree/a80a92e75fe1cc51c038c1cc9e572ef7860f09eb/randomized-and-low-rank-approximation/RA-01}{RA-01, Optimal pivot count for RPCholesky trace approximation}, repository revision \texttt{a80a92e7}.
+
+\bibitem{catalog}
+\emph{One Thousand Open Problems and One Hundred Reserve Candidates}, supplied research catalogue, entry M0799 (NBX009), Optimal pivot counts for randomly pivoted Cholesky.
+
+\bibitem{DRVW}
+A. Deshpande, L. Rademacher, S. S. Vempala and G. Wang,
+Matrix approximation and projective clustering via volume sampling,
+\emph{Theory Comput.} \textbf{2} (2006), 225--247.
+\href{https://doi.org/10.4086/toc.2006.v002a012}{doi:10.4086/toc.2006.v002a012}.
+
+\bibitem{DV}
+A. Deshpande and S. Vempala, Adaptive sampling and fast low-rank matrix approximation,
+\emph{APPROX/RANDOM 2006}, LNCS \textbf{4110}, 292--303.
+\href{https://doi.org/10.1007/11830924_28}{doi:10.1007/11830924\_28}.
+
+\bibitem{CETW}
+Y. Chen, E. N. Epperly, J. A. Tropp and R. J. Webber,
+Randomly pivoted Cholesky. Practical approximation of a kernel matrix with few entry evaluations,
+\emph{Comm. Pure Appl. Math.} \textbf{78} (2025), 995--1041.
+\href{https://doi.org/10.1002/cpa.22234}{doi:10.1002/cpa.22234}.
+
+\bibitem{Hei}
+D. Heidary, \emph{Iterated-logarithmic pivot bounds for randomly pivoted Cholesky},
+submitted manuscript, 29 September 2026.
+\href{https://github.com/ajt60gaibb/OpenProblemsInNLA/blob/a80a92e75fe1cc51c038c1cc9e572ef7860f09eb/randomized-and-low-rank-approximation/RA-01/RA-01.pdf}{RA-01 manuscript}. See in particular Lemma~3.2, Theorem~6.3 and Lemma~7.1.
+
+\bibitem{EM}
+E. N. Epperly and E. Moreno, Kernel quadrature with randomly pivoted Cholesky,
+\emph{Advances in Neural Information Processing Systems} \textbf{36} (2023), 65850--65868.
+\href{https://arxiv.org/abs/2306.03955}{arXiv:2306.03955}.
+
+\bibitem{VMRC}
+Keio, \emph{Verifiable Mathematical Reasoning Corpus},
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/41baf131ac6ffe81ef7e355b064e4f9d5ab54b85}{revision \texttt{41baf131}}.
+016, \emph{Universal Weighted-Laplacian Cones and the Maximal-Cusp Spectral Link}, rooted-forest coefficients.
+018, \emph{Spectral Arithmetic Surgery}, cyclic cofactor normal form.
+331, \emph{Rank-One Hulls Beyond Four-Point Updates}, finite grid martingales.
+
+\bibitem{Col}
+M. J. Colbrook, \emph{Sharp worst-case factors for randomly pivoted Cholesky and LU},
+11 September 2026.
+\href{https://github.com/ajt60gaibb/OpenProblemsInNLA/tree/a80a92e75fe1cc51c038c1cc9e572ef7860f09eb/references/colbrook-random-pivoting-2026-09-11/manuscripts}{Manuscript for RA-02 and RA-03}.
+
+\bibitem{Holden}
+S. Holden, \emph{RA-01. Tail-envelope guarantees and a clock obstruction},
+13 September 2026.
+\href{https://github.com/ajt60gaibb/OpenProblemsInNLA/tree/a80a92e75fe1cc51c038c1cc9e572ef7860f09eb/references/holden-ra01-2026-09-13}{Partial-results report}.
+
+\bibitem{DG}
+R. Divan and M. A. Gilles, \emph{Convergence rates of randomly pivoted methods for low-rank approximation} (2026).
+\href{https://arxiv.org/abs/2609.06287}{arXiv:2609.06287}.
+\end{thebibliography}
+\end{document}
