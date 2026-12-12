@@ -1,0 +1,1816 @@
+% Self-contained. Run Tectonic or pdfLaTeX twice. No external data or bibliography.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs}
+\usepackage[margin=29mm,top=26mm,bottom=27mm,headheight=15pt,headsep=8mm]{geometry}
+\usepackage{xcolor,fancyhdr,microtype}
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{182F4D}
+\definecolor{sea}{HTML}{04675D}
+\definecolor{quiet}{HTML}{485F74}
+\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=sea,citecolor=sea,
+pdftitle={Flag vectors of arbitrary matroid polytopes},
+pdfsubject={Hyperplane splits, integral generation and sharp counting bounds},
+pdfauthor={Research manuscript}}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{3pt}
+\linespread{1.045}
+\raggedbottom
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\shortname}{Flag vectors of matroid polytopes}
+\fancyhead[L]{\small\color{ink}\textsc{\shortname}}
+\fancyhead[R]{\small\color{quiet}\nouppercase{\leftmark}}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyfoot[L]{\footnotesize\color{quiet}Research manuscript \enspace / \enspace 12 December 2026}
+\fancyfoot[R]{\small\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\fancypagestyle{front}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\newtheoremstyle{result}{6pt}{5pt}{\itshape}{}{\bfseries\color{ink}}{.}{0.5em}{}
+\theoremstyle{result}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\topic}[1]{\par\smallskip\noindent{\bfseries\color{ink}#1.}\ }
+\newcommand{\sect}[1]{\section[#1]{\texorpdfstring{\color{ink}#1}{#1}}}
+\newcommand{\startpaper}[3]{\thispagestyle{front}\phantomsection\pdfbookmark[0]{#1}{#2}
+\noindent{\small\sffamily\color{sea}\bfseries ALGEBRAIC COMBINATORICS\hfill #3}\par
+\vspace{2mm}\hrule height 0.6pt\vspace{5mm}}
+\newcommand{\headtitle}[1]{\noindent{\color{ink}\fontsize{24}{28}\selectfont\bfseries #1\par}\vspace{3mm}}
+\newcommand{\subhead}[1]{\noindent{\large\color{quiet}#1}\par\vspace{5mm}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\ind}{\mathbf{1}}
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 3pt}
+\widowpenalty=10000
+\clubpenalty=10000
+\begin{document}
+
+\startpaper{Flag vectors of arbitrary matroid polytopes}{start}{05B35 \enspace / \enspace 52B05 \enspace / \enspace 52B40}
+\headtitle{Flag vectors of arbitrary\\matroid polytopes}
+\subhead{Hyperplane splits, integral generation and sharp counting bounds}
+
+\noindent\textbf{Abstract.}
+How much information can the face incidences of a matroid polytope
+carry? For each fixed $k\ge1$ there are $2^{\Theta_k(n^{k+1})}$
+different tables of flag numbers through length $k$ on $n$ elements.
+For the complete flag vector the count is doubly exponential.
+Even after fixing all isomorphism-invariant matroid valuations
+and all flag counts through length $\lfloor n/512\rfloor$,
+at least $2^{2^{n/48}}$ different full vectors can remain for
+all sufficiently large $n$. The lower bounds hold simultaneously for
+base and independence polytopes of the same highly connected matroids.
+
+We give a matroidal version of Kim's hyperplane split identity
+in arbitrary rank. A recursion over intervals of the subset lattice
+computes all flag numbers from ranks in singly exponential time.
+In a separate algebraic result we show that graphic base polytopes
+generate the entire integral module of homogeneous $cd$-polynomials.
+We transfer this linear freedom to actual matroids by choosing a
+common free coextension size, separating pairs of intersecting
+cuts, and recovering the input flags from the resulting changes.
+Even counting two-dimensional faces can require exponentially many
+rank queries for randomized algorithms given all invariant valuations.
+
+\medskip
+\noindent{\color{sea}\bfseries The growth of the number of possible tables}\par
+\noindent For fixed $k$, rows count distinct lists indexed by
+the dimensions of the selected faces. The logarithms are to base two.
+\begin{center}
+\renewcommand{\arraystretch}{1.19}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Data recorded & Logarithm of the count\\
+\midrule
+Ordinary face numbers & $\Theta(n^2)$\\
+All incidences of two faces and shorter flags & $\Theta(n^3)$\\
+All chains through length $k$ & $\Theta_k(n^{k+1})$\\
+Complete flag vector & $2^{\Theta(n)}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent{\small\color{quiet}
+Each row holds for either polytope and for their ordered pair.
+For fixed $k$ the lower bound still holds after both tables through
+length $k-1$ are fixed. The uniform estimate for growing $k$ is
+Theorem~\ref{thm:Nrates}.}
+\medskip
+
+\noindent{\color{sea}\bfseries How the proof works}\par
+\noindent We choose two cuts that remove disjoint sets. Their
+boundaries meet, so we can make their interaction vanish from
+all additive counts but survives in the incidence counts. We
+arrange the intersection so that its contribution records all
+short flags of an input matroid. Many such contributions fit
+on the same ground set. A determinant multiplicity bound ensures
+that many independent inputs survive at one common size.
+\clearpage
+\section[Questions and results]{\texorpdfstring{\color{ink}Questions and results}{Questions and results}}\label{sec:Nintro}
+
+A flag records a chain of faces. The ordinary face vector counts one
+face at a time. Two-face counts record, for example, the total number
+of incidences between a vertex and a facet. The complete flag vector
+keeps all such counts for every choice of dimensions. Our starting
+point is the problem of identifying the data needed to compute them.
+
+\topic{The split problem}
+Kim \cite[Question~5.2]{Kim} asks for a restatement in matroidal
+terms of his formula for the $cd$-index under a hyperplane split
+of a matroid base polytope. He gives the rank-two case and leaves
+higher ranks open. Theorem~\ref{thm:Nkim} replaces the sum over
+crossing faces and face figures by a signed sum over ordered
+partitions, with every correction determined by ranks and the split.
+The formula applies whenever the two pieces are matroid base
+polytopes. It does not require the original matroid to belong to
+the class of split matroids.
+
+Ferroni and Schr\"oter \cite[Question~3.2]{FS} ask for a formula
+by splitting or a valuation with a correction for arbitrary matroids,
+together with the required matroidal data. Faustini and Vargas
+\cite[Question~6.4]{FV} ask the corresponding question for the
+$cd$-index. Equations \eqref{eq:Ndefect}--\eqref{eq:Nsuccessive}
+give the cut formula. Theorems~\ref{thm:Ncost} and~\ref{thm:Ntime}
+give sufficient statistics, an exact test for when they yield
+equal tables, and a computation that avoids enumerating the face
+lattice. The signed statistics characterize equality. There can
+of course be many encodings of those statistics.
+
+\topic{The inverse problem}
+We ask whether a small matroid can be encoded in the change of the
+flag table of a much larger matroid, while leaving every invariant
+valuation unchanged. Theorem~\ref{thm:Npack} realizes many such
+changes independently in one family. Theorem~\ref{thm:Nlength}
+then gives a linear lower bound on the required chain length.
+The crucial distinction is between an integer linear combination
+of flag vectors and the flag vector of an individual matroid.
+Theorem~\ref{thm:Nspan} supplies the former and the packing argument
+supplies the latter. All examples are abstract matroids unless a
+representation is explicitly asserted.
+
+\topic{Relation to earlier work}
+For ordinary faces the one-partition formula is already in the work
+of Gruji\'c, Pe\v{s}ovi\'c and Stojadinovi\'c \cite{GPS}. We retain
+successive refinements to treat nested faces, extract the splitting
+error, and evaluate the sums by subset intervals. The general
+affine span of flag vectors is classical \cite{BB,BK}. Here the
+integral generators come from series and parallel extensions and
+direct sums. The inequalities in Section~\ref{sec:Nineq} illustrate
+a restriction specific to matroid polytopes despite their full
+affine span.
+
+\topic{From separated sets to overlapping constraints}
+The starting constructions are those of corpus item 776,
+Paper I, Sections 7--11 and its second reference \cite{VM}, together
+with the paving size counts used in items 702 and 743. The earlier
+manuscript \cite{MF} treats connected split matroids. There, with
+individual cyclic-flat counts fixed, four faces suffice to recover
+all flag numbers. We replace each isolated pair of hyperplanes
+by a family of inequalities encoding a whole matroid. Inequalities
+inside one family may overlap. The proof recovers their effect
+without assuming pairwise compatibility inside a family.
+
+\subsection{Conventions}
+
+For a matroid $M$ on $E$ put $n=|E|$, $r=r_M(E)$ and
+$x(S)=\sum_{i\in S}x_i$. Write $I(M)$ and $B(M)$ for the convex
+hulls of indicators of independent sets and bases. We use
+Edmonds's descriptions \cite{Ed}
+\[
+ I(M)=\{x\ge0:x(S)\le r_M(S)\ (S\subseteq E)\},\qquad
+ B(M)=I(M)\cap\{x(E)=r\}.
+\]
+Write $\Delta(p,a)=B(U_{p,a})$ for a hypersimplex. The symbol
+$\Delta$ applied to a polynomial instead denotes the coproduct.
+A valuation in the argument is additive on indicator relations,
+and the invariant valuations compared across examples are invariant
+under relabelling.
+
+For a polytope $P$ of dimension $p$, let $f_D(P)$ count strict
+chains of nonempty faces with dimension set $D$. We allow the whole
+face, count the empty flag once, and assign zero to impossible
+dimensions. Put $f_j=f_{\{j\}}$. For $D\subseteq\{0,\ldots,p-1\}$,
+let $w_D$ be the length-$p$ word in $\mathbf a,\mathbf b$ with
+$\mathbf b$ at positions $D$, numbered from zero. The $cd$-index
+$\Psi(P)$ is the unique integral polynomial in the noncommuting
+letters $\mathbf c=\mathbf a+\mathbf b$ and
+$\mathbf d=\mathbf a\mathbf b+\mathbf b\mathbf a$ equal to
+\[
+ \sum_D w_D\sum_{T\subseteq D}(-1)^{|D|-|T|}f_T(P)
+\]
+by Bayer and Klapper \cite{BK}. Thus replacing $\mathbf c$ by
+$\mathbf a+2\mathbf b$ and $\mathbf d$ by
+$\mathbf a\mathbf b+\mathbf b\mathbf a+2\mathbf b^2$
+gives the flag enumerator $\sum_D f_D(P)w_D$ by Boolean inversion.
+An interval $[Q,P]$ in the face lattice, with $Q<P$, has index
+of degree $p-\dim Q-1$.
+
+\section[Normal cones]{\texorpdfstring{\color{ink}Flag enumeration by refining normal cones}{Normal cones}}\label{sec:Nfan}
+
+First consider an auxiliary question. Suppose an objective space is
+subdivided into cones finer than the normal cones of a polytope.
+Can we count chains of exposed faces using just dimensions and
+containment in the finer fan, without identifying which cones expose
+the same face? The cancellation below works one position at a time.
+We will also use it with a polynomial weight on the first face
+in the split identity.
+
+Let $P\subseteq\mathbb R^n$ be a nonempty polytope, possibly of lower
+dimension. For $D=\{d_1<\cdots<d_s\}\subseteq\{0,\ldots,n\}$, write
+$f_D(P)$ for the number of chains of nonempty faces with dimensions
+$D$. The whole face is allowed and $f_\varnothing=1$. Use
+$[A]\in\{0,1\}$ for the indicator of a statement. Let $\mathcal A$
+be a complete polyhedral fan refining the normal fan of $P$, allowing
+lineality. A cone $C$ is closed. Objectives in its relative interior
+expose the same maximizing face $P_C$. Write $q_P(C)=\dim P_C$ and
+\[
+ \omega_D(\mathcal C)=
+ (-1)^{\sum_{i=1}^s(n-d_i-\dim C_i)}
+ \qquad(\mathcal C=(C_1\supseteq\cdots\supseteq C_s)
+                  \text{ in }\mathcal A).
+\]
+
+\begin{theorem}\label{thm:Nfan}
+For every such refinement,
+\begin{equation}\label{eq:Nfan}
+ f_D(P)=\sum_{\mathcal C}\omega_D(\mathcal C)
+          \prod_{i=1}^s [q_P(C_i)=d_i].
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+The exposed faces along $\mathcal C$ increase by inclusion. Fix a
+flag $F_1\subset\cdots\subset F_s$ counted by $f_D(P)$. Given a cone
+$C_{i+1}$ exposing $F_{i+1}$, choose $w$ in its relative interior.
+For $i=s$ instead use $w=0$ with no containment requirement.
+The normal cone $N(F_i)$ contains $w$. Its relative interior meets
+every sufficiently small open ball about $w$ in a nonempty relatively
+open convex set of dimension $n-d_i$. This set is partitioned by
+the relative interiors of precisely the cones $C_i$ exposing $F_i$
+and containing $C_{i+1}$, restricted to the ball. Indeed finiteness
+allows the ball to avoid every cone missing $w$, and a closed cone
+containing $w$ contains the minimal cone through $w$. At $i=s$ every
+cone contains the origin.
+
+A nonempty relatively open convex semialgebraic set of dimension $m$
+has compactly supported Euler characteristic $(-1)^m$. Equivalently
+one may use an open polyhedral box instead of the ball and cut by
+all cell walls, since a transverse cut replaces $(-1)^m$ by
+$2(-1)^m+(-1)^{m-1}$. Additivity gives
+$\sum_{C_i}(-1)^{n-d_i-\dim C_i}=1$ with the indicated restrictions.
+Summing first over $C_1$ and then successively over the remaining
+cones gives weight one for each flag.
+\end{proof}
+
+\subsection{A valuation formula with a correction on crossing faces}
+
+Let an affine hyperplane $H$ cut $P$ into closed pieces $P^+,P^-$
+with nonempty section $L=P\cap H$. Choose a common refining fan for
+$P$ and $L$. It also refines the normal fans of both pieces. In fact,
+if $P_C$ meets a piece, the maximizing face there is its intersection
+with $P_C$. If $P_C$ misses a piece, the maximum on that piece must
+lie on $H$, by moving towards a point of $P_C$. The maximizing face
+there is then $L_C$.
+
+For a chain $\mathcal C$ put $q_i=q_P(C_i)$ and $u_i=q_L(C_i)$.
+The faces $P_{C_i}$ meeting both open sides form a suffix, beginning
+at $j=j(\mathcal C)$, with $j=s+1$ for the empty suffix.
+
+\begin{theorem}\label{thm:Ndefect}
+The correction $\mathcal E_D(P,H)=f_D(P)-f_D(P^+)-f_D(P^-)+f_D(L)$
+is given by
+\begin{equation}\label{eq:Ndefect}
+ \sum_{\mathcal C:\,j\le s}\omega_D(\mathcal C)
+ \prod_{i<j}[u_i=d_i]\,
+ \left(\prod_{i\ge j}[q_i=d_i+1]-\prod_{i\ge j}[q_i=d_i]\right).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+The faces before $j$ lie in a common closed side $\sigma$ by nesting.
+The dimensions on $P^\sigma$ are $q_i$ throughout the chain. On the
+other piece the dimensions are $u_i$ before $j$ and $q_i$ thereafter.
+For $i\ge j$ the section has $u_i=q_i-1$ by transversality.
+Substitution in \eqref{eq:Nfan} cancels the two terms for $P$ and
+$P^\sigma$. The other two terms give \eqref{eq:Ndefect}, including
+zero for an empty suffix.
+\end{proof}
+
+In particular, for successive cuts retaining $P_j$ from $P_{j-1}$
+and discarding a closed piece $R_j$ along the section $L_j$,
+\begin{equation}\label{eq:Nsuccessive}
+ f_D(P_m)=f_D(P_0)+\sum_{j=1}^m
+      \left(f_D(L_j)-f_D(R_j)-\mathcal E_D(P_{j-1},H_j)\right).
+\end{equation}
+Redundant cuts can be skipped. This works even if a later cut creates
+new vertices or leaves only its section. For instance take $P_0$ to
+be the hypersimplex of rank $r$ and impose successively
+$x(S)\le r_M(S)$ for the base polytope $B(M)$ of a matroid $M$ of
+rank $r$ on a set $E$ of size $n$. For its independence polytope
+$I(M)$ start with the cube. These procedures terminate by the rank
+descriptions. All the vertices needed on the right can be obtained
+from full-rank systems of tight bounding equations, including the
+ambient equalities. Comparing objective values at the resulting
+vertices supplies a common fan. No integrality assumption on
+intermediate polytopes is needed. This gives a splitting procedure
+for \cite[Question~3.2]{FS} and \cite[Question~6.4]{FV}. We next
+give smaller input statistics and an algorithm avoiding these
+intermediate vertex sets.
+
+\subsection{The matroid data}\label{subsec:Ndata}
+
+For $B(M)$ let $X=E$ and $\epsilon=0$. For $I(M)$ let
+$X=E\sqcup\{*\}$ and $\epsilon=1$. Use the braid arrangement on
+$X$, with $w_*=0$ when present. Cones correspond to ordered
+partitions $\pi$ into $b(\pi)$ nonempty blocks in decreasing order of
+weight, and have dimension $b(\pi)-\epsilon$. A cone contains another
+exactly when its ordered partition refines the other by splitting
+blocks into consecutive blocks.
+
+For $U\subsetneq V\subseteq X$ put $U'=U\cap E$, $V'=V\cap E$ and
+$N_{U,V}=(M|V')/U'$. Write $\kappa(N)$ for the number of connected
+components, including singleton loops and coloops, and $\ell(N)$
+for the number of loops. Define
+\[
+ c(U,V)=
+ \begin{cases}
+   \kappa(N_{U,V}) & *\notin V,\\
+   \ell(N_{U,V})   & *\in V\setminus U,\\
+   |V'\setminus U'| & *\in U.
+ \end{cases}
+\]
+For the base case the first line always applies. Put
+$c(\pi)=\sum_{j=1}^{b(\pi)}c(U_{j-1},U_j)$ along the successive prefix
+unions of $\pi$, beginning with $U_0=\varnothing$.
+
+\begin{theorem}\label{thm:Ncost}
+For either $P=B(M)$ or $P=I(M)$, without connectivity assumptions,
+\begin{equation}\label{eq:Ncost}
+ f_D(P)=(-1)^{\sum_i(n-d_i+\epsilon)}
+ \sum_{\substack{\pi_1\preceq\cdots\preceq\pi_s\\
+                  c(\pi_i)=n-d_i\ \text{for all }i}}
+             (-1)^{\sum_i b(\pi_i)},
+\end{equation}
+where $\preceq$ denotes refinement. Thus one may group the input
+chains by their vector of component and loop costs and the parity
+of the total number of blocks. Two matroids on equally many elements
+have equal flag vectors exactly when the differences of the even
+and odd counts agree at all strictly decreasing cost vectors.
+For ordinary face numbers only the one-partition histograms are needed.
+\end{theorem}
+
+\begin{proof}
+For bases the greedy rule requires equality in the rank bounds of
+each prefix. This follows by expressing the objective as a positive
+combination of the proper prefix sums plus a multiple of the fixed
+total. Such equalities are simultaneously attainable by successive
+basis extension. The choices are precisely arbitrary bases of the
+successive minors $N_{U_{j-1},U_j}$, independently on their blocks.
+For independent sets the same argument applies through the positive
+blocks, all negative coordinates vanish, and on the zero block one
+can choose any independent set of the corresponding minor after
+contracting the positive prefix. These descriptions also prove the
+asserted fan refinement.
+
+The dimension of $B(N)$ on $m$ elements is $m-\kappa(N)$. Indeed
+the total on each component is fixed. Elements $e,f$ on a common
+circuit give the difference of two unit vectors as a basis exchange
+direction by extending the circuit minus $e$ to a basis and exchanging
+$f$ for $e$. Such differences span the subspace with component sums
+zero. The dimension of $I(N)$ is $m-\ell(N)$ by the origin and the
+nonloop singletons. Adding block dimensions gives
+$q_P(C_\pi)=n-c(\pi)$, and \eqref{eq:Nfan} proves \eqref{eq:Ncost}.
+\end{proof}
+
+For bases with $s=1$ this is the principal specialization of the
+weighted quasisymmetric enumerator of Gruji\'c, Pe\v{s}ovi\'c and
+Stojadinovi\'c \cite[Theorems~4.4 and~7.10]{GPS}. Their
+Theorem~4.6 also evaluates the face polynomial of a face over
+refinements of a fixed ordered partition. The joint counts in
+\eqref{eq:Ncost} keep successive refinements together. The next
+recursion computes them without listing ordered partitions.
+
+\subsection{An interval recursion for all flag numbers}
+
+For $T\subseteq U\subseteq X$ define $R_s(T,U)$ by summing over
+weak chains of $s$ ordered partitions of $U\setminus T$ in refinement
+order. Each chain has weight
+$\prod_{i=1}^s(-1)^{b(\pi_i)}z_i^{c_T(\pi_i)}$,
+where the cost uses prefix unions starting at $T$. Use
+$R_0(T,U)=R_s(T,T)=1$. Then for $s>0$ and $T\subsetneq U$,
+\begin{equation}\label{eq:Nrec}
+ R_s(T,U)=-\sum_{T\subseteq W\subsetneq U}
+ R_s(T,W)\, z_s^{c(W,U)} R_{s-1}(W,U).
+\end{equation}
+In fact $U\setminus W$ is the final block of the coarsest partition.
+In every finer partition that block has its own ordered refinement.
+The preceding blocks and these refinements are independent. The
+coarsest final block contributes the displayed minus sign. By
+\eqref{eq:Ncost} the desired entry, up to its indicated sign, is
+the coefficient of $\prod_i z_i^{n-d_i}$ in $R_s(\varnothing,X)$.
+
+\begin{theorem}\label{thm:Ntime}
+One can compute all flag numbers of both polytopes in
+$O(18^n\operatorname{poly}(n))$ bit operations with at
+most $2^n$ rank queries. For bounded flag length the time is
+$O_s(4^n\operatorname{poly}(n))$.
+\end{theorem}
+
+\begin{proof}
+Tabulate the rank function. Every cost can then be found in polynomial
+time. For the component count use a greedy basis and join each
+nonbasis element to the basis elements it can replace. Each edge
+lies in a circuit. Conversely every graph component is spanned by
+its basis elements by the fundamental circuits, so the component
+ranks sum to the whole rank, giving a direct sum.
+
+The exponent vectors in $R_s(T,U)$ are weakly decreasing with entries
+between $0$ and $a=|U\setminus T|$. Indeed on an interval the costs
+again come from a base or independence polytope of a minor, or are
+constant if $*\in T$. Refinement can only decrease exposed dimension.
+There are at most $\binom{a+s}{a}$ such vectors. For a term of
+\eqref{eq:Nrec} put $a=|W\setminus T|$ and $b=|U\setminus W|$.
+The number of coefficient products is at most
+\[
+ \binom{a+s}{a}\binom{b+s}{b}
+    \le 3^{a+b}(3/2)^{2s},
+\]
+by the binomial theorem at $1/2$. Summing $3^{a+b}$ over triples
+$T\subseteq W\subseteq U$ gives $(1+3+3+1)^{|X|}$.
+Now $s,|X|\le n+1$, proving the first time bound. For fixed $s$ each
+binomial factor is polynomial and there are at most $4^{|X|}$ triples.
+Coefficients and partial sums have polynomial bit length, since even
+all $s$-tuples of ordered partitions number at most
+$(n+1)^{(n+1)s}$ for $n\ge1$. Sparse coefficient lists can be
+collected by sorting, at polynomial overhead.
+\end{proof}
+
+
+\topic{Finite check of the recursion}
+We enumerated the nonempty collections of equal-sized subsets of
+a labelled ground set, retained those whose downward closures
+satisfy augmentation, and obtained $2,5,16,68$ matroids in orders
+$1,2,3,4$. For both polytopes we started with the corresponding
+vertex set and closed it under intersection with each tight rank
+or coordinate equation, keeping distinct nonempty sets. Ordered
+by inclusion these give the faces. Assigning dimensions by the
+longest chains from singleton sets and counting flags by their last
+face gave agreement with \eqref{eq:Nrec} for all entries in all
+$182$ tables. This check is separate from the proof.
+
+\subsection{Matroid hyperplane splits}
+
+\label{sec:splitrank}The correction also gives a matroidal version of the hyperplane
+formula of Kim \cite[Theorem~3.2 and Question~5.2]{Kim}.
+Suppose $B(M)$ splits along $H$ into $B(M^+)$ and $B(M^-)$.
+The section is a face of either piece, so it is $B(M^0)$ for a
+matroid $M^0$ by the greedy description. One can obtain $M^0$
+from a piece by using the objective normal to its supporting
+hyperplane. For an ordered partition $\pi$ put
+$N_\pi=\bigoplus_j N_{U_{j-1},U_j}$ using $M$. When
+$H$ is $x(S)=k$, mark $\pi$ exactly when
+\[
+        r(M)-r_{N_\pi}(E\setminus S)<k<r_{N_\pi}(S).
+\]
+These are the minimum and maximum of $x(S)$ on bases of $N_\pi$,
+by basis extension. For any other defining functional the two
+extrema are likewise greedy. In \eqref{eq:Ndefect} use chains of
+ordered partitions, $\dim C_i=b(\pi_i)$, $q_i=n-\kappa(N_{\pi_i})$,
+$u_i=n-c_{M^0}(\pi_i)$ using the base cost for $M^0$, and take
+$j$ to be the first marked position. Then
+\[
+ f_D(B(M))=f_D(B(M^+))+f_D(B(M^-))-f_D(B(M^0))
+                +\mathcal E_D(B(M),H).
+\]
+This expression uses only matroid ranks and minor components for
+the correction. It determines the $cd$-index via the proper flag
+numbers, in every rank. Kim's formula works directly in the
+$cd$-algebra using faces and face figures. The calculation here
+uses a fixed braid arrangement for the four polytopes.
+
+In fact every nontrivial matroid hyperplane split can be written
+as $x(S)=k$ inside the affine hull of $B(M)$. Each component of
+$M^0$ lies in a component of $M$, since every component total
+of $M$ is fixed on $B(M^0)$ and exchanges in $M^0$ preserve it.
+The section has codimension one, so $\kappa(M^0)=\kappa(M)+1$.
+Exactly one old component splits into two. Take $S$ to be either
+new part and $k=r_{M^0}(S)$. Its equation is independent of the
+old component equations and contains the section. The two
+hyperplanes therefore agree in the old affine hull.
+
+\begin{theorem}[A rank formula for the split identity]\label{thm:Nkim}
+Let $p=n-\kappa(M)$. For $1\le h<p$ and
+$T=\{t_1<\cdots<t_s\}\subseteq\{0,\ldots,p-h-2\}$ put
+$e_0=h$, $e_i=h+1+t_i$ for $i>0$. Define the polynomial
+\begin{equation}\label{eq:kimtensor}
+ A_{h,T}=\sum_{\pi_0\preceq\cdots\preceq\pi_s}
+ [\pi_0\text{ marked}]
+ \prod_{i=0}^s\left(
+ [\kappa(N_{\pi_i})=n-e_i]\,(-1)^{n-e_i-b(\pi_i)}
+ \right)\Psi((M^0)_{\pi_0}).
+\end{equation}
+Here $\Psi(N)$ means $\Psi(B(N))$ for a matroid, and
+$(M^0)_{\pi_0}$ is the same direct sum of prefix minors taken in
+$M^0$. An upper limit of $-1$ gives an empty index set.
+Apply the linear conversion from proper flag numbers to the
+$cd$-index of degree $p-h-1$ to the $T$-slots of $A_{h,T}$, keeping
+the polynomial coefficients in a separate left tensor factor.
+Call the resulting tensor $A_h$ and put
+$J(u\otimes v)=u\mathbf d v$. Then in every rank
+\begin{equation}\label{eq:Kimall}
+ \Psi(M)=\Psi(M^+)+\Psi(M^-)-\Psi(M^0)\mathbf c
+                   -\sum_{h=1}^{p-1}J(A_h).
+\end{equation}
+The correction for $x(S)=k$ can be evaluated using only the rank
+function of $M$, the set $S$ and the integer $k$.
+\end{theorem}
+
+\begin{proof}
+For an $h$-face $F$ crossing both sides, $U=F\cap H$ has dimension
+$h-1$. The intervals $[F,B(M)]$ and $[U,B(M^0)]$ are isomorphic by
+intersection with $H$. Indeed every coface crosses, so its relative
+interior meets $H$. Conversely a section face containing $U$ has
+a smallest old carrier containing $F$, since $U$ meets the relative
+interior of $F$. Intersecting that carrier with $H$ recovers the
+section face by its tight inequalities. This proves both directions.
+
+For every first partition exposing $F$ the marked test holds and
+the exposed matroid in the section has polytope $U$. For the later
+positions use the cofaces of $F$ in dimensions $e_i$, exactly the
+proper faces in the upper interval of dimensions $t_i$. The
+cancellation in Theorem~\ref{thm:Nfan} gives total weight one for
+each such chain, since the left factor is fixed for a fixed first
+face. Consequently $A_h$ is the sum, over crossing $h$-faces, of
+$\Psi(U)\otimes\Psi([U,B(M^0)])$. This proves that the conversion
+is defined and that \eqref{eq:Kimall} is precisely Kim's hyperplane
+identity \cite[Theorem~3.2]{Kim}, now with all its terms specified
+by operations on matroids.
+
+It remains to obtain the section rank from the parent. For any
+$Y\subseteq E$, project $B(M)$ to $(u,v)=(x(S),x(Y))$. Every edge of the image
+is parallel to the projection of some edge of the original
+polytope. Indeed the preimage face has edge directions spanning
+its direction space. Since basis edges are exchanges, each
+nonvertical edge has slope $0,1$ or $-1$. The upper boundary
+at an interior abscissa is therefore the minimum of its three
+supporting bounds of those slopes, with redundant bounds allowed.
+For a one-dimensional image the same assertion follows from its
+nonvertical direction. The maxima of $v$, $v+u$ and $v-u$ are
+$r_M(Y)$, $r_M(Y\cap S)+r_M(Y\cup S)$ and
+$r_M(Y\setminus S)+r_M(Y\cup(E\setminus S))-r(M)$ by greedy
+optimization. Thus at $u=k$ we obtain
+\begin{equation}\label{eq:sectionrank}
+r_{M^0}(Y)=\min\left\{
+\begin{aligned}
+ &r_M(Y),\\
+ &r_M(Y\cap S)+r_M(Y\cup S)-k,\\
+ &r_M(Y\setminus S)+r_M(Y\cup(E\setminus S))-r(M)+k
+\end{aligned}\right\}.
+\end{equation}
+This computes every minor and every index in the correction through
+Theorem~\ref{thm:Ncost}.
+\end{proof}
+
+\topic{A check of the three bounds}
+For every labelled matroid on one through five elements we ran
+over subsets $S$ and integers $r(M)-r_M(E\setminus S)<k<r_M(S)$,
+counting complementary subsets separately. For each $Y\subseteq E$
+we compared the minimum in \eqref{eq:sectionrank} with
+$\max\{|A\cap Y|: A\text{ a basis},\ |A\cap S|=k\}$.
+All $71\,072$ comparisons from $2\,242$ triples $(M,S,k)$ agreed.
+This includes slices for which no matroid split is assumed. An
+integer slice has only old vertices, since an exchange edge changes
+the total on $S$ by at most one.
+
+\section[Graphic generation]{\texorpdfstring{\color{ink}A full flag span for graphic base polytopes}{Graphic generation}}\label{sec:Nspan}
+
+Write $V_j$ for the homogeneous degree-$j$ part of
+$\mathbb Z\langle\mathbf c,\mathbf d\rangle$ in weights $1,2$.
+Write $V_j=0$ for $j<0$. We use direct sums of matroids obtained
+from a two-edge cycle by series and parallel extensions.
+These are graphic, allowing parallel edges. We allow the empty
+direct sum, whose base polytope is a point.
+
+\begin{theorem}\label{thm:Nspan}
+In every dimension $j\ge 0$, the $cd$-indices of the base polytopes
+in this class generate $V_j$ over $\mathbb Z$. Consequently their flag vectors have the
+full affine span of flag vectors of $j$-polytopes.
+For $j>0$ one may use at most $j$ components and at most $2j$
+elements. If loops are allowed, the ground set can have exactly $2j$
+elements, with at most $2j$ components counting the loops.
+\end{theorem}
+
+\begin{proof}
+For a face interval $[Q,P]$ write $\Psi([Q,P])$ for its $cd$-index,
+with value $1$ on intervals of rank one. We use the prism and
+pyramid operators $A$ and $B$ of Ehrenborg and Readdy
+\cite[Proposition~4.2 and Theorem~4.4]{ER}. For the derivation
+$\delta$ given by
+$\delta(\mathbf c)=2\mathbf d$ and
+$\delta(\mathbf d)=\mathbf c\mathbf d+\mathbf d\mathbf c$,
+their formulas read
+\begin{equation}\label{eq:Npr}
+ A(w)=w\mathbf c+\delta(w),\qquad 2B(w)=A(w)+\mathbf c w,
+\end{equation}
+\begin{equation}\label{eq:Nde}
+ \delta(\Psi(P))=\sum_{\varnothing<Q<P}
+    \Psi(Q)\mathbf d\,\Psi([Q,P]).
+\end{equation}
+The last equation is the result of applying the linear map
+$u\otimes v\mapsto u\mathbf d v$ to the coproduct
+$\Delta\Psi(P)=\sum_{\varnothing<Q<P}\Psi(Q)\otimes\Psi([Q,P])$.
+We use the coproduct itself as a linear map on $cd$-polynomials
+\cite[Proposition~3.1]{ER}. In particular $\Delta(1)=0$.
+All operators used here preserve integral coefficients. Indeed
+$\Delta$ is the derivation with values in the outer tensor bimodule
+given by $\Delta(\mathbf c)=2(1\otimes1)$ and
+$\Delta(\mathbf d)=1\otimes\mathbf c+\mathbf c\otimes1$.
+For the pyramid operator, \eqref{eq:Npr} gives $B(1)=\mathbf c$,
+\[
+ B(\mathbf c w)=\mathbf c B(w)+\mathbf d w,\qquad
+ B(\mathbf d w)=\mathbf d B(w)+\mathbf c\mathbf d w .
+\]
+
+\paragraph{Collapsing a prism.}
+Let $h$ be a nonnegative affine function on a polytope $P$,
+positive somewhere, and set $F=\{h=0\}\cap P$. Define
+\[
+ W_F(P)=\{(x,t): x\in P,\ 0\le t\le h(x)\}.
+\]
+The combinatorial type depends only on $P$ and $F$.
+Over every nonempty face $Q\nleq F$ there are two copies at
+$t=0,h(x)$ and one face comprising the entire interval over $Q$,
+of dimension $\dim Q+1$. Over $Q\le F$ all three coincide.
+This list follows by maximizing a linear functional according to
+the sign of its $t$-coefficient. We claim
+\begin{equation}\label{eq:Nwedge}
+ A(\Psi(P))-\Psi(W_F(P))=
+ \sum_{\varnothing<Q\le F}\Psi(Q)\mathbf d\,\Psi([Q,P]).
+\end{equation}
+
+Begin with the prism. Collapse the triples
+over the nonempty faces of $F$ one at a time, smaller faces first.
+Use the same incidence rule at each step. A collapsed face lies
+below every lift of a larger face, while among uncollapsed lifts
+a lower or upper copy lies below a copy on the same side or a
+whole interval, and a whole interval lies only below a whole
+interval. This defines intermediate ranked face lists for counting,
+without requiring any intermediate polytope.
+When $Q$ is collapsed, all faces strictly below it in $P$ have
+already been collapsed. If a chain uses a copy on one side over a
+strict superface of $Q$, this determines the side at $Q$ and the
+chain count does not change. Otherwise all selected strict
+superfaces use whole intervals. In the two positions
+$\dim Q,\dim Q+1$ we lose one choice if just the first is selected,
+one if just the second is selected, and two if both are selected.
+The choices below are proper flags of $Q$ and the choices above
+are proper flags in $[Q,P]$. In flag-number coordinates the
+substitution $\mathbf c\mapsto\mathbf a+2\mathbf b$,
+$\mathbf d\mapsto\mathbf a\mathbf b+
+\mathbf b\mathbf a+2\mathbf b^2$ converts the $cd$-index to
+the flag enumerator, with $\mathbf b$ marking selected positions.
+Thus the loss at this step is the corresponding summand of
+\eqref{eq:Nwedge}.
+
+For a base polytope $P=B(M)$ mark a nonconstant coordinate $x_e$
+and choose $h=x_e$ or $1-x_e$. Both choices preserve our class.
+Indeed for $h=x_e$ the new coordinates $x_e-t,t$ split $x_e$
+between two parallel copies. The vertices are precisely the
+resulting lifts of basis indicators. For $h=1-x_e$ the coordinates
+$x_e+t,1-t$ give the series extension, with both edges present
+when $x_e=1$ and exactly one otherwise. Also $P\times[0,1]$
+is obtained by direct sum with a two-edge cycle. Each connected
+factor of size $s$ has dimension $s-1$, either by these operations
+or by the dimension formula for base polytopes. Thus $j$ is the
+sum of the positive dimensions of the factors, which proves both
+size bounds. Padding with loops leaves all flags unchanged.
+
+\paragraph{Keeping the two intervals separate.}
+Let $T$ be the graded integral span of the tensors
+\[
+ D(P,F)=\sum_{\varnothing<Q\le F}
+           \Psi(Q)\otimes\Psi([Q,P])
+\]
+over these base polytopes with a marked coordinate face
+$F=\{h=0\}\cap P$ as above. The degree is $\dim P-1$.
+The key assertion is
+\begin{equation}\label{eq:Ntens}
+ 1\otimes V_j\subseteq T\qquad(j\ge0).
+\end{equation}
+For the first operation, collapse the prism along the opposite
+face $G=\{h=1\}\cap P$ by using the height $1-h$. Mark the face
+$t=1$ of this wedge. It is a copy of $F$ and is a coordinate
+face in the new matroid, allowing a coordinate complement.
+Above a lifted $Q\le F$ its upper interval is the product of
+$[Q,P]$ and a two-element chain. Indeed all superfaces have
+a lift on that side and a whole-interval lift. This is the pyramid
+operation on face lattices, so
+\begin{equation}\label{eq:Npy}
+ (1\otimes B)T\subseteq T,
+\end{equation}
+where $1$ in operator expressions denotes the identity.
+
+For the second operation, use the wedge $W_F(P)$ itself and mark
+the whole base $P_0$ at $t=0$. Compare with the ordinary prism
+marked at the same base. The top term from $P_0$ cancels. For
+$Q<P$ with $Q\nleq F$ the upper interval is the pyramid in
+both cases. For $\varnothing<Q\le F$ the upper interval in the
+wedge is the wedge on $[Q,P]$ collapsed along $[Q,F]$, as follows
+by restricting the lift list to superfaces of $Q$. When $Q=F$
+this means an ordinary prism. Define the linear map
+\[
+ K(u\otimes v)=\sum u'\otimes u''\mathbf d v,
+ \qquad \Delta u=\sum u'\otimes u'' .
+\]
+Applying \eqref{eq:Nwedge} in these upper intervals gives
+\begin{align*}
+ &D(W_F(P),P_0)-D(P\times[0,1],P_0)\\
+ &\hspace{12mm}=\big(1\otimes(A-B)-K\big)D(P,F).
+\end{align*}
+Indeed the correction from $K$ runs over $\varnothing<Q<R\le F$
+with terms $\Psi(Q)\otimes\Psi([Q,R])\mathbf d\,\Psi([R,P])$.
+Thus $T$ is stable under the operator on the right.
+On tensors $1\otimes w$ the correction vanishes. Using
+\eqref{eq:Npy}, we may therefore apply both $A$ and $B$ to
+the second factor of such tensors while staying in $T$.
+A segment marked at an endpoint gives $1\otimes1$.
+By \eqref{eq:Npr} the operator $2B-A$ prepends $\mathbf c$.
+For the other letter we use the commutator
+\[
+ (AB-BA)(w)=\tfrac12\big(A(\mathbf c w)-\mathbf c A(w)\big)
+            =\mathbf d w.
+\]
+In particular $AB-BA$ itself prepends $\mathbf d$ with coefficient
+one, so \eqref{eq:Ntens} holds integrally.
+
+\paragraph{Returning to ordinary flags.}
+Let $S_j\subseteq V_j$ be the desired integral span. By \eqref{eq:Nwedge}
+inserting $\mathbf d$ between the two factors sends the
+degree-$(j-2)$ part of $T$ to $S_j$. Consequently
+$\mathbf d V_{j-2}\subseteq S_j$, while taking prisms gives
+$A(S_{j-1})\subseteq S_j$. To finish, for every $j\ge1$ we have
+\[
+ V_j=A(V_{j-1})+\mathbf d V_{j-2}.
+\]
+Indeed, modulo words starting with $\mathbf d$, the derivation
+rule gives $A(\mathbf c w)\equiv\mathbf c A(w)$ and
+$A(\mathbf d w)\equiv\mathbf c\mathbf d w$.
+The displayed equality follows by induction from $A(1)=\mathbf c$,
+since the two images together give $\mathbf c V_{j-1}$ modulo
+$\mathbf d V_{j-2}$. Starting with a point now proves $S_j=V_j$.
+The coefficient of $\mathbf c^j$ is one on each polytope, so the
+integral spanning statement also gives the asserted affine span.
+\end{proof}
+
+\begin{corollary}[Exact rank at every length]\label{cor:Nrank}
+For $d,k\ge1$ put
+\[
+ R(d,k)=\sum_{i=0}^{\min(k,\lfloor d/2\rfloor)}
+                  \binom{d-i}{i}.
+\]
+The rank of the tables of flags through length $k$ of all
+$d$-polytopes is $R(d,k)$. This rank is attained by the base
+polytopes of graphic matroids of rank $d$ on $2d$ elements, even
+over every prime field. It suffices to use nonempty flags.
+\end{corollary}
+\begin{proof}
+A word with $i$ letters $\mathbf d$ has $i$ disjoint pairs of positions
+and $d-2i$ single positions. In the flag enumerator it has no term
+with fewer than $i$ letters $\mathbf b$. Among those with exactly
+$i$, the lexicographically first list of marked positions consists of
+the left ends of its pairs. Its coefficient is one. These lists are
+different for different words, so ordering by the number of marks
+and then lexicographically gives a triangular minor with diagonal
+ones. There are $\binom{d-i}{i}$ possible lists. The statement now
+follows from Theorem~\ref{thm:Nspan}. Replace the empty flag column
+by the column for the full face if needed.
+
+Each graphic example of dimension $d$ has rank and corank at most
+$d$, since its factors of size $s$ have both at most $s-1$.
+Add coloops and loops to bring both to $d$. These operations add
+fixed coordinates and preserve graphicity when loops are allowed.
+\end{proof}
+
+\topic{Which signed counts suffice}
+For a known dimension $d$, keep in \eqref{eq:Ncost} only sets
+$D\subseteq\{0,\ldots,d-2\}$ without consecutive positions.
+The proof gives an integral inverse from just these counts to the
+$cd$-index, since they are exactly the lists of left ends.
+Consequently their equality is necessary and sufficient on either
+side. In particular, length $\lfloor d/2\rfloor$ always suffices.
+A point has index one. For bases of dimension $d\ge1$ even with
+rank $d$ and size $2d$, these $R(d,k)-1$ nonconstant statistics
+through length $k$ are minimal in number among scalar statistics
+from which the length-$k$ data can be recovered by an affine map
+over $\mathbb Q$. Indeed the affine dimension is $R(d,k)-1$
+by the corollary and the constant empty flag. The restriction to
+affine recovery matters here. Section~\ref{sec:Nrates} gives lower
+bounds on length with no linearity restriction.
+
+\paragraph{An independent small-dimensional check.}
+Take words $s\in\{-1,0,1\}^{j-1}$ and intersect the $j$-cube
+with $s_i(x_i-x_{i+1})\le0$ for each $i$. These are examples
+from the proof up to affine equivalence. Starting with a segment,
+a zero appends a prism direction. A nonzero letter appends a wedge
+of height $x_i$ or $1-x_i$, with $x_{i+1}$ equal to the new
+coordinate $t$ or its complement, so the next coordinate is
+again available. The resulting ranks over $\mathbb F_2$ were
+\[
+\begin{array}{c|rrrrrrr}
+ j&1&2&3&4&5&6&7\\
+ \text{rank}&1&2&3&5&8&13&21
+\end{array}
+\]
+Here is a reproducible enumeration. For each word take all binary
+points satisfying its inequalities. Intersect the full vertex set
+successively with every subset of the defining equalities
+$x_i=0$, $x_i=1$, and $x_i=x_{i+1}$ for $s_i\ne0$, retaining
+distinct nonempty results. These are all nonempty faces. Assign to
+each face its longest strict subface chain length in edges.
+Use one column per subset of $\{0,\ldots,j-2\}$ without consecutive
+integers. For each such dimension list start at the whole polytope
+with weight one and traverse the list in decreasing order, giving
+each face at the next dimension the sum of the weights of its
+containing faces at the preceding stage. The last total modulo two
+is the entry. Binary row reduction can stop as soon as all columns
+have pivots. This check is independent of the integral generation
+argument.
+
+\section[Sharp inequalities]{\texorpdfstring{\color{ink}Sharp inequalities for the $cd$-index}{Sharp inequalities}}\label{sec:Nineq}
+
+We address \cite[Question~6.6]{FV}.  Write $\Psi(P)$ for the
+$cd$-index, with $c$ of degree one and $d$ of degree two.
+For a homogeneous polynomial $U$ of degree $m\ge3$ put
+\[
+ b_m=\left\lfloor\frac{(m+1)^2}{4}\right\rfloor,\qquad
+ \mathcal L_m(U)=(b_m-2)\big(2[c^m]U+[dc^{m-2}]U\big)
+                        -2[cdc^{m-3}]U.
+\]
+In this section $c,d$ abbreviate $\mathbf c,\mathbf d$. Here $[w]$ extracts the coefficient of the word $w$.
+Use the Newtonian coproduct $\Delta$ given by
+$\Delta c=2(1\otimes1)$, $\Delta d=1\otimes c+c\otimes1$,
+and $\Delta(uv)=(u\otimes1)\Delta v+(\Delta u)(1\otimes v)$.
+
+\begin{theorem}\label{thm:Nineq}
+Let $P$ be an $N$-dimensional matroid base polytope, $N\ge3$.
+Then $\mathcal L_N(\Psi(P))\ge0$, with equality exactly for a balanced
+hypersimplex, up to fixed coordinates and relabeling.
+Moreover, for $3\le m<N$ and every $cd$-word $w$ of degree $N-m-1$,
+\[
+             (\mathcal L_m\otimes[w])\,\Delta\Psi(P)\ge0,
+\]
+where $\mathcal L_m$ acts on the degree-$m$ component.
+\end{theorem}
+
+\begin{proof}
+For any $m$-polytope $F$, the coefficients of $c^m,dc^{m-2}$ and
+$cdc^{m-3}$ in $\Psi(F)$ are $1,f_0(F)-2$ and $f_1(F)-f_0(F)$.
+Indeed the flag enumerator comes from substituting $c=a+2b$ and
+$d=ab+ba+2bb$ and reading the empty flag and the singleton flags
+in positions zero and one.  Hence
+\[
+            \mathcal L_m(\Psi(F))=b_m f_0(F)-2f_1(F).
+\]
+
+Let $F$ be any $m$-face of $P$, allowing $P$ itself.  At a vertex
+of $F$ each incident edge exchanges a chosen element for an
+unchosen one.  These exchanges form a simple bipartite graph.
+If its nontrivial connected components have sizes $u_i+1$, then
+$\sum_i u_i=m$.  In fact the edge directions span the translated
+affine hull of $F$, and on each component the coordinate differences
+span the sum-zero subspace.  The degree of the vertex is therefore
+at most $\sum_i b_{u_i}\le b_m$.  The last inequality follows from
+$b_j-b_{j-1}=\lfloor(j+1)/2\rfloor$ for $j\ge1$, with $b_0=0$.
+It is strict for more than one summand when $m\ge3$, since for
+$a,b\ge1$ with $a+b\ge3$ one has $b_{a+b}>b_a+b_b$.
+Summing degrees gives the desired bound.
+
+Equality forces a single complete balanced bipartite exchange graph
+at every vertex.  The $m+1$ active coordinates are the same throughout
+$F$, since at any one vertex the incident edge directions span its
+translated affine hull.  All swaps between chosen and unchosen
+active coordinates are possible at every vertex.  Iterating swaps
+gives all subsets of the same size on these coordinates.  This is
+$\Delta(p,m+1)$ with $|2p-(m+1)|\le1$, and conversely this
+hypersimplex attains equality.
+
+The coproduct identity of Ehrenborg and Readdy \cite{ER} gives
+\[
+ \Delta\Psi(P)=\sum_{\varnothing\ne F<P}
+                        \Psi(F)\otimes\Psi(P/F),
+\]
+where $P/F$ is the face figure.  Its $cd$-index is coefficientwise
+nonnegative by Stanley's theorem \cite{Stanley}.  Thus the second
+inequality is a sum of the face inequalities with nonnegative weights.
+\end{proof}
+
+Even binary polytopes can violate the first inequality.  The
+five-dimensional demicube is the convex hull of the binary vectors
+of even weight in five coordinates.  It has full dimension since
+it contains zero and all pair sums of coordinate vectors, which
+span the space.  At every vertex, flipping any two coordinates
+gives an edge, as fixing the other three coordinates leaves exactly
+the two endpoints.  Its minimum degree is therefore at least
+$\binom52=10>b_5=9$, so $\mathcal L_5$ is negative.
+
+\section[Two cuts]{\texorpdfstring{\color{ink}Two simultaneous cuts and their interactions}{Two cuts}}\label{sec:Ncarrier}
+
+We pose an inverse problem. Can the flag vector of a small polytope
+be made visible as a change in the flag numbers of a larger one?
+The tool will be a local formula that also works when some initial
+faces of the chain must stay in a specified face.
+
+Take a nonempty polytope $P$, two affine functions $\ell_1,\ell_2$
+with $\ell_1+\ell_2\le0$ on $P$, and write $P_J$ for the portion
+satisfying $\ell_h\le0$ for $h\in J\subseteq\{1,2\}$. Write
+\[
+ \mathcal D g=g(P_{\{1\}})+g(P_{\{2\}})-g(P)-g(P_{\{1,2\}}).
+\]
+A face $Q$ of $P$ is called joint if $\ell_1+\ell_2=0$ throughout
+$Q$ and $\ell_1$ takes both signs on $Q$. Then
+$S_Q=Q\cap\{\ell_1=0\}$ has dimension $\dim Q-1$.
+Let $H$ be a face of $P$, possibly $P$ itself, containing every joint
+face. Use weak chains of nonempty faces of prescribed dimensions
+$d_1\le\cdots\le d_k$ and require the first $i$ faces to lie in $H$,
+where $0\le i\le k$. Let $g$ count these chains in each of the four
+polytopes, with the same fixed $H$. Empty chains count once.
+
+\begin{lemma}[The carrier formula]\label{lem:carrier}
+The number $\mathcal D g$ is the following sum of products. Sum over
+positions $j=1,\ldots,k$ and joint faces $Q$ of dimension $d_j$ or
+$d_j+1$. The two factors are
+\begin{enumerate}
+\item the number of weak chains in $S_Q$ of dimensions
+$d_1,\ldots,d_{j-1}$,
+\item the number of weak chains
+$Q\subseteq F_{j+1}\subseteq\cdots\subseteq F_k\subseteq P$
+of the remaining dimensions $d_{j+1},\ldots,d_k$, with
+$F_\ell\subseteq H$ for $j<\ell\le i$.
+\end{enumerate}
+Equality with $Q$ at the first upper position is allowed.
+\end{lemma}
+
+\begin{proof}
+For a nonempty face after cutting, its carrier is the smallest old
+face containing it. Relative interior points of the new face are in
+the relative interior of that carrier, by the linear inequalities
+defining the old faces. The condition that the new face lie in $H$
+is equivalent to containment of its carrier in $H$.
+
+Group by the carrier $R$ of the last face. If at most one function
+is positive somewhere on $R$, the contribution depends on at most
+one cut, and its mixed difference vanishes. Otherwise each function
+has both signs in the relative interior of $R$. A simultaneous zero
+there forces the sum to vanish identically on $R$. If $R$ is not
+joint, the two relatively closed regions $\ell_h\ge0$ in its relative
+interior are disjoint, nonempty and cannot cover this connected set.
+Thus a full-dimensional part of $R$ remains after both cuts. Each
+section $R\cap\{\ell_h=0\}$ survives the other cut in its entirety.
+The active constraints at a relative interior point of $R$ show that
+the only possible last faces with this carrier are the clipped copy
+of $R$ and the sections just listed. The section terms cancel, and
+when $\dim R=d_k$ the remaining contribution is the mixed difference
+for the shortened list on $R$.
+
+For joint $R$ the double cut leaves just $S_R$. At $d_k=\dim R$ the
+shortened mixed difference on $R$ includes a negative term for $S_R$
+although there is no last face of that dimension after both cuts.
+Thus we add back the shortened count on $S_R$. At
+$d_k=\dim R-1$ the same section occurs twice among the single cuts
+and once after the double cut. This again leaves one shortened count
+on $S_R$. Every such lower chain satisfies the initial restriction
+since $R\subseteq H$. At any recursive step whose last position
+is required to lie in $H$, retain only carriers contained in $H$.
+The recursion on a retained carrier uses its intersection with $H$,
+possibly empty when no relevant joint face is present. Iteration
+gives precisely the two factors in the statement. The argument did
+not require strict dimension increases.
+\end{proof}
+
+\begin{corollary}\label{cor:local}
+If $\ell_1+\ell_2<0$ everywhere, then $\mathcal D g=0$.
+In particular, if the two cuts are drawn from different groups and
+this strict inequality holds for every such pair on an uncut
+polytope, each flag count after arbitrary cuts is its uncut value
+plus the sum of the separate group changes.
+\end{corollary}
+\begin{proof}
+There are no joint faces. For the second assertion use $H=P$.
+The strict inequality persists on every retained polytope, so the
+increment from one cut is unchanged by cuts from other groups.
+Telescope within each group. Empty retained polytopes contribute
+zero to all nonempty chain counts.
+\end{proof}
+
+The unrestricted two-cut count extends a formula in
+\cite{MF}. We have given the proof because the initial face
+restriction will also allow us to iterate the operation.
+
+\section[Encoding flags]{\texorpdfstring{\color{ink}Encoding a matroid in two cuts}{Encoding flags}}\label{sec:Nwords}
+
+Fix $k\ge1$.  For a matroid $M$ put
+\[
+ C_M(x_1,\ldots,x_{k+1})=
+  \sum_{G_1\subseteq\cdots\subseteq G_{k+1}=B(M)}
+               \prod_{j=1}^{k+1}x_j^{d_j-d_{j-1}},
+ \qquad d_j=\dim G_j,\quad d_0=0,
+\]
+where all faces are nonempty.  Let $D_M^{(i)}$ be the same sum for
+$I(M)$ with $G_i\subseteq B(M)$, for $1\le i\le k$.  We extend these
+polynomials linearly to formal sums of matroids.  Write
+\[
+ s_j=\sum_{h=j}^{k+1}x_h,\qquad y_j=s_{j+1}\quad(1\le j\le k).
+\]
+After setting $x_{k+1}=1$, the coefficients of $C_M$ are precisely
+weak flag counts in $B(M)$, with no requirement on the last of the
+$k$ faces.  They are obtained from the $f_D$ with $|D|\le k$ by
+deleting repeated dimensions, since nested faces of equal dimension
+are equal.  This description applies even when the ground-set sizes
+vary.
+
+\subsection{One step and an extra face constraint}
+
+Let $M$ be loopless of rank $r$ on $E$, allowing the empty matroid.
+Adjoin disjoint sets $A_1,A_2,W$ of sizes $a,2,f$, respectively,
+where $a\ge2$ and $f\ge1$.  For $J\subseteq\{1,2\}$ let $M_J$
+have independent sets $X$ described by
+\begin{equation}\label{eq:wordind}
+ X\cap E\text{ independent in }M,\qquad |X|\le r+2,\qquad
+ |X\cap(E\cup A_h)|\le r+1\quad(h\in J).
+\end{equation}
+Define the linear operation
+\[
+ T_{a,f}(M)=M_{\{1\}}+M_{\{2\}}-M_{\varnothing}-M_{\{1,2\}}.
+\]
+It is the negative mixed difference for the two cuts.
+
+To verify \eqref{eq:wordind}, take a maximal allowed subset $X$ of
+any given set $S$.  If $|X|<r+2$, at most one arm bound can be tight,
+since $|X\cap E|\le r$.  If one is tight, say $h$, then $X$ contains
+every element of $S$ outside $E\cup A_h$.  If none is tight, $X$
+contains $S\setminus E$ and $X\cap E$ is a basis of $S\cap E$.
+Thus $|X|$ always equals the minimum of
+\[
+ r+2,\qquad r_M(S\cap E)+|S\setminus E|,\qquad
+ r+1+|S\setminus(E\cup A_h)|\quad(h\in J).
+\]
+This proves the matroid assertion and the rank formula.  A basis of
+$M$ plus one element in each arm attains rank $r+2$.  The rank
+inequalities now identify $I(M_J)$ as the part of
+$I(M)\times[0,1]^{a+2+f}$ satisfying the total and arm bounds in
+\eqref{eq:wordind}, with $B(M_J)$ given by equality in the total bound.
+
+All four matroids are loopless and connected.  Indeed, there is a
+relative interior point of $B(M)$ with all old coordinates positive,
+by averaging the bases.  Scale it by $1-\epsilon$, give each arm
+total $1-\epsilon$ and give $W$ total $(r+2)\epsilon$, uniformly
+within each group.  For sufficiently small positive $\epsilon$ this
+point is strict in all coordinate bounds, all nonempty old rank
+bounds and both arm bounds.  Thus the base polytope has codimension
+one, which excludes a nontrivial direct sum.
+
+\begin{lemma}[Flag recursion]\label{lem:wordstep}
+Define
+\[
+ U_{j,a}=(x_j+x_{j+1})(s_1+s_2-2y_j)
+     \left(\frac{s_1^a-s_2^a}{s_1-s_2}-a y_j^{a-1}\right).
+\]
+The quotient is a polynomial.  With the preceding notation,
+\begin{align}
+ C_{T_{a,f}(M)}&=\sum_{j=1}^k U_{j,a}y_j^f D_M^{(j)},\label{eq:wordB}\\
+ D_{T_{a,f}(M)}^{(i)}
+    &=\sum_{j=1}^k U_{j,a}y_j^f y_{\max(i,j)}D_M^{(j)}.
+       \label{eq:wordI}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:carrier} to $P=B(M_\varnothing)$ or
+$P=I(M_\varnothing)$.  The sum of the two cut functions is
+\[
+  (x(E)-r)+(x(E\cup A_1\cup A_2)-r-2)\le0.
+\]
+Equality forces $x(E)=r$, $x(W)=0$ and equality in the total
+bound.  The equality face is $B(M)\times\Delta(2,a+2)$, with the
+hypersimplex on the arms.  It lies in the base face in both cases.
+
+The joint faces are exactly
+\[
+ Q=G\times\Delta(2,v+2),\qquad
+ S_Q=G\times\Delta(1,v)\times\Delta(1,2),
+\]
+where $G$ is any nonempty face of $B(M)$ and $v$ of the first arm's
+coordinates remain free, $2\le v\le a$.  Indeed, for the total on
+either arm to take values on both sides of one, neither arm can
+have a fixed one and both must have at least two free coordinates.
+These conditions also suffice.  Write $g=\dim G$, so that
+$q=\dim Q=g+v+1$.
+
+The interval of cofaces of $Q$ in the base case is the product of
+$[G,I(M)]$ and a Boolean lattice of rank $f+a-v$.  The Boolean
+coordinates release the zeros in $W$ and the unused first-arm
+coordinates.  In the independence case there is one extra Boolean
+coordinate releasing the total bound.  To see the assertion, start
+at a relative interior point of $Q$.  The active constraints besides
+the total are exactly those defining $G$ in $I(M)$ and the indicated
+zeros.  For any coface of $G$ choose a relative interior point of
+it arbitrarily close to the starting old point, and make the
+released zeros slightly positive.  A free arm coordinate absorbs
+the resulting change in total, with an additional small decrease
+if the total bound is to be released.  This realizes every choice
+with precisely the prescribed active constraints.  The total cuts
+the product dimension by one whenever imposed, since a free arm
+coordinate is available.  Dimensions above $Q$ therefore increase
+by the dimension increment in $[G,I(M)]$ plus the number of releases.
+
+Consider a term with carrier $Q$ and position $j$ in the carrier
+formula.  The earlier faces form a weak chain in $S_Q$.  Temporarily
+place $S_Q$ at position $j$, followed by $Q$ at the start of the
+upper interval.  The unit of dimension between $S_Q$ and $Q$ is
+assigned either to position $j$ or to position $j+1$, according as
+the recorded dimension at $j$ is $q$ or $q-1$.  This gives
+$x_j+x_{j+1}$, including when $j=k$ and the next face is the full
+polytope.  The old coordinates below and above this step give
+exactly $D_M^{(j)}$ upon summing over $G$.  Every earlier old face
+lies in $G\subseteq B(M)$, and the old cofaces after this step
+run up to $I(M)$.  The $f+a-v$ releases after position $j$ contribute
+$y_j^{f+a-v}$.
+
+For a simplex on $b$ vertices the weak chain polynomial with full
+face forced at position $j$ is
+\[
+ L_{j,b}=\frac{(s_1-y_j)^b-(s_2-y_j)^b}{s_1-s_2}.
+\]
+Indeed each vertex chooses its first position, at least one chooses
+position one and the first exponent records size minus one.
+The two simplex factors contribute $L_{j,v}L_{j,2}$.  Summing over the first-arm choices gives
+\[
+ \sum_{v=2}^a\binom av y_j^{a-v} L_{j,v}
+   =\frac{s_1^a-s_2^a}{s_1-s_2}-a y_j^{a-1}
+\]
+by the binomial theorem.  Since $L_{j,2}=s_1+s_2-2y_j$, this proves
+\eqref{eq:wordB}.
+
+In the independence case require the first $i$ faces to be contained
+in the base face.  Every joint $Q$ and its whole lower interval lie
+there.  The one extra release, of the total bound, must occur both
+after $j$ and after $i$, and is otherwise free.  Its weight is
+$y_{\max(i,j)}$, proving \eqref{eq:wordI}.
+\end{proof}
+
+
+\subsection{Reading the original flag table}\label{sub:extract}
+
+As an example of the recursion, take $M=U_{1,2}$, $a=2$, $f=1$
+and $k=3$. At $(x_1,x_2,x_3,x_4)=(2,3,5,7)$ the base difference
+is $8\,599\,680$. The three restricted independence differences
+in order are $73\,146\,240$, $72\,714\,240$ and $60\,197\,760$.
+We checked these integers directly by intersecting the binary
+vertex sets with the tight inequalities in \eqref{eq:wordind}
+and the cube bounds, then summing over nested nonempty faces.
+The rank bound on the old two coordinates is $x(E)\le1$.
+
+Take $a=2$ and $b=|E|$. Denote by $\widehat C_M$ the polynomial
+$C_M$ at $x_{k+1}=1$. In addition to the base change
+\eqref{eq:wordB} we need the analogous unrestricted change on
+$I(M_J)$. It is the right hand side of \eqref{eq:wordI} with $i=0$,
+since in that case the release of the total bound can occur anywhere
+after the distinguished position. Denote these two changes, expressed
+in weak chains with final full face, by $Z^B$ and $Z^I$.
+
+\begin{lemma}[Extraction]\label{lem:extract}
+If $f>(b+4+f)/2$, either change $Z^B$ or $Z^I$ determines
+$\widehat C_M$ by a linear operation common to all loopless inputs
+of size $b$.
+\end{lemma}
+\begin{proof}
+Change variables from $x_j$ to $s_j$ by $x_j=s_j-s_{j+1}$, taking
+$s_{k+2}=0$. In both formulas the summand at $j$ is divisible by
+$s_{j+1}^f$. The total degree is at most $b+4+f<2f$. Thus selecting
+the monomials with exponent at least $f$ on $s_{k+1}$ keeps exactly
+the summand at $j=k$. Returning to the original variables gives
+\[
+ U_{k,2}\,x_{k+1}^{f+\epsilon}\,D_M^{(k)},\qquad
+ U_{k,2}=s_k(s_1+s_2-2s_{k+1})^2 ,
+\]
+where $\epsilon=0$ for bases and $1$ for independent sets.
+Divide by the common nonzero factor. Setting $x_{k+1}=1$ now yields
+$\widehat C_M$, since requiring the last unforced face to lie in
+$B(M)$ places the entire initial chain there. Division is linear
+on this subspace of multiples.
+\end{proof}
+
+\section[Free coextension]{\texorpdfstring{\color{ink}Preserving rank under free coextension}{Free coextension}}\label{sec:lift}
+
+The small polytopes in Section~\ref{sec:Nspan} need to be placed on
+many overlapping subsets of one ground set. The rank bounds of a
+small matroid may be supported on just a few elements. We first make
+all nontrivial bounds use a large common set while retaining a large
+part of the linear span.
+
+For a matroid $N$ on a $t$-set $T$ of rank $d$, and a disjoint set
+$C$ of $m$ new elements, put
+\[
+ L_m(N)=\big(\operatorname{Trunc}_{t-d}(N^*\oplus U_{m,m})\big)^* .
+\]
+This free coextension has rank $m+d$. The dual rank formula gives,
+for $S\subseteq T\sqcup C$,
+\begin{equation}\label{eq:lift}
+ r_{L_m(N)}(S)=\min\{|S|,\ m+r_N(S\cap T)\}.
+\end{equation}
+For example, the second term comes from
+$|S|-(t-d)+r_{N^*}(T\setminus S)+|C\setminus S|$.
+Consequently all old rank bounds are enforced by
+\[
+          x(C\cup A)\le m+r_N(A)\qquad(A\subseteq T)
+\]
+together with the cube constraints. The result is loopless for
+$m>0$, even if $N$ has loops.
+
+\begin{lemma}[Low dimensions]\label{lem:poly}
+For any fixed set of dimensions $D\subseteq\{0,\ldots,t\}$,
+the function $m\mapsto f_D(B(L_m(N)))$ agrees on \emph{all}
+nonnegative integers with a polynomial of degree at most $2t$.
+At zero it is $f_D(B(N))$.
+\end{lemma}
+
+\begin{proof}
+Complementing all coordinates identifies a base polytope with its
+dual. Write $q=t-d$. In the dual coordinates the polytope is
+\[
+       \{(x,y)\in I(N^*)\times [0,1]^C:x(T)+y(C)=q\}.
+\]
+Indeed the bases are the independent sets of size $q$ of the
+direct sum. Equivalently use the rank bounds for its truncation.
+
+Take the last face of a nonempty flag, of dimension at most $t$.
+Its carrier in the product is a face of $I(N^*)$ times a cube face
+with $o$ fixed ones and $v$ free coordinates. It meets the slicing
+hyperplane in its relative interior. If $v>0$, slicing lowers the
+carrier dimension by one, so $v\le t+1$ and $o\le q-1$. If $v=0$,
+then $o\le q$. At most $2t$ coordinates of $C$ are therefore nonzero
+somewhere on the last face, and all others are identically zero
+throughout the flag.
+
+For any specified set of $j$ such coordinates the number of flags
+with exactly this support depends only on $j$. Setting all other
+new coordinates to zero exposes a face equal to the same slice with
+$j$ new coordinates. Its subfaces are exactly the ambient faces
+it contains. Hence the count is
+$\sum_{j=0}^{2t}a_j\binom mj$ with $a_j$ independent of $m$.
+At $m=0$ only $a_0$ remains. The empty flag is constant.
+\end{proof}
+
+\begin{lemma}[A common size]\label{lem:minor}
+Let some collection of rank-$d$ matroids on $t$ elements have base
+tables of nonempty flags through length $k$ of linear rank $R$. In every interval
+of $h+1$ consecutive nonnegative integers with $h>2t$ there is a common $m$
+for which the tables of $B(L_m(N))$ through length $k$ have rank
+at least $(1-2t/h)R$, even just in dimensions up to $t$.
+\end{lemma}
+\begin{proof}
+Select a nonsingular $R$ by $R$ submatrix at zero and form its
+polynomial continuation by Lemma~\ref{lem:poly}. Its determinant
+is nonzero of degree at most $2tR$. A rank drop of $b$ at a value
+$m_0$ gives a zero of multiplicity at least $b$, since constant
+invertible row operations make $b$ rows vanish at $m_0$, and each
+of these rows has the factor $m-m_0$. The sum of the drops is at
+most $2tR$. The average over the interval is at most $2tR/(h+1)$.
+\end{proof}
+
+The multiplicity estimate is essential for a short interval. Counting
+only the distinct roots of the determinant would give a bound that
+grows with the number of independent vectors.
+
+\section[The construction]{\texorpdfstring{\color{ink}Packing the changes on one ground set}{The construction}}\label{sec:Npack}
+
+Here we pass from a rank bound on vectors to a count of distinct
+vectors realized by individual matroids. A valuation means an additive
+map on the group generated by polytope indicator functions. We require
+it to be invariant under coordinate permutations when comparing
+isomorphic copies. For base polytopes this is the usual valuative
+invariant of matroids. All logarithms used for counting are to base two.
+
+\begin{theorem}[Independent choices with all valuations fixed]\label{thm:Npack}
+Let $n$ be sufficiently large, $d=\lfloor n/32\rfloor$ and
+$1\le k\le\lfloor d/2\rfloor$. Put
+\[
+ R(d,k)=\sum_{i=0}^k\binom{d-i}{i},\qquad
+ D=\lceil R(d,k)/5\rceil,\qquad L=\lfloor2^{n/10}\rfloor .
+\]
+There is a family of $n$-element matroids, indexed by
+$\{0,\ldots,L\}^D$, with common rank and common values of every
+isomorphism-invariant valuation on bases and, separately, on
+independence polytopes. The flag tables through length $k$ on either
+side are injective affine functions of the index vector. The
+matroids satisfy, for every $X\subseteq E$,
+\begin{equation}\label{eq:Nconnect}
+ r(X)+r(E\setminus X)-r(E)\ \ge\
+          \min\{|X|,n-|X|,\lfloor n/5\rfloor\}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+\topic{Choosing small matroids}
+Take $t=2d$. By Corollary~\ref{cor:Nrank}, on $t$ elements and
+at rank $d$ we have $R(d,k)$ independent base tables through length
+$k$, using nonempty flags. Apply Lemma~\ref{lem:minor} in the interval
+\[
+       \lfloor n/4\rfloor\le m\le\lfloor n/4\rfloor+5d .
+\]
+Thus for a common $m$ we have $D$ choices $N_1,\ldots,N_D$
+whose coextensions $L_m(N_i)$ have independent tables.
+These are still independent when represented by their polynomials
+$\widehat C$, since every nonempty chain of length at most $k$ can
+be extended to length $k$ by repetition. The ambient rank will be
+$r=m+d+2$. Put $w=m+t+4$ and $f=n-w$. Then
+$w\le 15n/32+4$, so $f>n/2$ for large $n$.
+
+\topic{Separating the supports}
+We can select at least $2^{0.16n}$ subsets of $E$ of size $w$ with
+all pairwise intersections less than $2m-r$. Indeed $w/n$ lies
+between $0.31$ and $0.48$ for large $n$. At each greedy selection
+the number of discarded sets is at most
+\[
+ \sum_{i=0}^{w-(2m-r)}\binom wi\binom{n-w}i
+ \le \sum_{j\le n/5}\binom nj ,
+\]
+since $w-(2m-r)=t+d+6<n/10$ for large $n$ and the two chosen
+subsets form a set of size $2i$ with the two parts recoverable.
+With $H_2$ the binary entropy function this has logarithm at most
+$nH_2(1/5)<0.723n$, while $\log\binom nw>0.89n$ for large $n$
+by Stirling's formula.
+We use $2LD$ such sets, which fit since $R(d,k)\le2^d$.
+
+Group the chosen sets into $L$ pairs for each $i$. Within each
+$w$-set partition the coordinates as $C,T,A_1,A_2$ of sizes
+$m,t,2,2$. Use the coextension $L_m(N_i)$ on $C\sqcup T$.
+Impose its inequalities \eqref{eq:lift} and any chosen subset of
+the two arm inequalities from \eqref{eq:wordind}, using the global
+rank $r$. Thus, in isolation, the four possibilities are exactly
+the four matroids in the operation $T_{2,f}$ with this coextension
+as input. The coordinates outside the $w$-set play the role of $W$.
+
+\topic{Why the simultaneous matroid exists}
+Each bound particular to a group on a single $w$-set has the form
+$x(A)\le b$ with $b\ge m$ and $A$ contained in that $w$-set.
+For bounds from different $w$-sets we have throughout the uniform
+independence polytope
+\begin{equation}\label{eq:Nsep}
+   (x(A)-b)+(x(A')-b')\le r+|A\cap A'|-2m<0.
+\end{equation}
+In particular a feasible set of size below $r$ can be tight for
+bounds from at most one $w$-set. If none is tight, any unused element
+can be added. Otherwise apply augmentation in the single matroid
+for that $w$-set, comparing to any larger feasible set. The new
+element cannot violate any other integer bound, since these had
+slack at least one. Thus the simultaneous independent sets form a
+matroid. It reaches rank $r$, since the same argument extends any
+smaller set using a basis of the individual active matroid.
+
+More precisely, on each $S\subseteq E$ its rank is the minimum
+of the individual ranks on $S$. A maximal feasible subset of $S$
+either has size $r$, equals $S$, or is maximal for the unique
+active matroid on $S$. This proves the minimum assertion. Hence the
+intersection of the indicated independence polytopes is exactly the
+new independence polytope by the rank inequalities, and taking
+total equality gives the same statement for bases.
+
+Every set of at most $m$ elements is independent. For each single
+group, a set of size at least $w+r-m$ spans, since it has at least
+$r-m$ elements outside the group and the first $m$ elements inside
+it are unrestricted. More explicitly, if the set has $a$ elements
+outside, it can use all $r$ from outside when $a\ge r$, and otherwise
+can use $a$ outside together with $r-a\le m$ inside.
+The rank minimum proves the same for the combined matroid.
+Because $n-m\ge w+r-m$, a side of size at most $m$ has spanning
+complement. If both sides have size at least $m$, their ranks sum
+to at least $2m$. As $2m-r\ge\lfloor n/5\rfloor$, this proves
+\eqref{eq:Nconnect}.
+
+\topic{Balancing two copies}
+In a pair of $w$-sets assigned to $i$ use either of the following
+choices of arm bounds, retaining the internal bounds in all cases.
+\[
+\begin{array}{c|cc}
+ &\text{first set}&\text{second set}\\ \hline
+ 0&\varnothing&\{1,2\}\\
+ 1&\{1\}&\{2\}
+\end{array}
+\]
+For flag numbers Corollary~\ref{cor:local} and \eqref{eq:Nsep}
+show that the change from zero to one is exactly the single-group
+mixed difference. In applying the corollary start from the uniform
+polytope and include the internal inequalities in each group.
+The two separate single-group calculations are identified by
+coordinate permutations. Therefore this change is $Z^B_i$ or
+$Z^I_i$ from Lemma~\ref{lem:extract}, in the two encodings. All
+global dimensions are fixed by \eqref{eq:Nconnect}, so getting
+these polynomials from the corresponding tables is linear.
+The $D$ changes are independent on either side by that lemma.
+
+For indicators the single-group mixed difference vanishes pointwise,
+since the two arm bounds cannot both be violated once the internal
+bounds hold. Indeed the sum of their excesses is nonpositive as in
+Lemma~\ref{lem:wordstep}. Across different groups the indicator
+increments are additive by \eqref{eq:Nsep}, since no point can
+violate bounds from two groups. Applying a permutation-invariant
+valuation thus leaves its value unchanged under every paired
+replacement. This includes the Tutte polynomial on the base side
+\cite{FSval} and all lattice-point counts of positive integral
+dilates on both sides.
+
+For a vector $(u_1,\ldots,u_D)$ choose option one in the first
+$u_i$ pairs of type $i$ and zero in the others. The flag tables
+change by the corresponding linear combinations of the independent
+vectors. This proves the theorem.
+\end{proof}
+
+\section[Sharp counts]{\texorpdfstring{\color{ink}Growth rates and the length needed for recovery}{Sharp counts}}\label{sec:Nrates}
+
+Let $V_k(n)$ denote the number of different tables
+$\mathcal F_k(P)=(f_D(P): |D|\le k)$, with impossible entries set
+to zero, among $n$-element matroids. The conclusions apply separately
+to $P=B(M)$, to $P=I(M)$, and to the ordered pair of tables. Let
+$V_\infty(n)$ use all flags. We first give the upper bound needed
+to make the orders of growth sharp.
+
+\begin{lemma}\label{lem:Nupper}
+There is an absolute $C$ such that both polytopes of every
+$n$-element matroid have at most $C^n$ nonempty faces.
+\end{lemma}
+
+\begin{proof}
+We include the short lattice-point argument of \cite{MF}. At a
+basis vertex the edge directions are exchanges, so a vertex figure
+is realizable as the convex hull of a subset of the vertices of
+$\Delta(1,r)\times\Delta(1,n-r)$, by reversing signs on the basis
+block \cite{Rincon}. Here $r$ is the rank. Points are immediate.
+In each nonempty $j$-face of the figure choose $j+1$ affinely
+independent vertices. Positive integer combinations of total weight
+$h$ give $\binom{h-1}j$ distinct lattice points in the relative
+interior of the dilated face. Different faces give disjoint sets
+for each $h$. Since $\sum_{h\ge1}2^{-h}\binom{h-1}j=1$, the number
+of faces of the figure, including the empty one, is at most
+\[
+ \sum_{h\ge0}2^{-h}\binom{h+r-1}{r-1}
+                  \binom{h+n-r-1}{n-r-1}\le (1-2^{-1/2})^{-n}.
+\]
+The right hand side is the product of the two series at
+$2^{-1/2}$ before restricting to diagonal terms. Every nonempty
+face of $B(M)$ contains a vertex, and the figure counts all faces
+through it. There are at most $2^n$ vertices, giving a bound $C_0^n$.
+
+At a relative interior point of a face of $I(M)$, the tight rank
+sets are closed under union by submodularity. Write $S$ for their
+union. It is a flat since adjoining any element of its closure
+preserves tightness. The face at $x(S)=r(S)$ is the product
+$B(M|S)\times I(M/S)$ by basis extension. The given face in that
+product has second component cut out only by coordinate zeros,
+since any nonempty tight rank set in the contraction would enlarge
+$S$. Therefore there are at most
+$\sum_{S\subseteq E}C_0^{|S|}2^{n-|S|}=(C_0+2)^n$ possibilities.
+\end{proof}
+
+\begin{theorem}[The number of flag tables]\label{thm:Nrates}
+Uniformly for $1\le k\le n$,
+\begin{equation}\label{eq:Nrate}
+ \log_2\log_2 V_k(n)=\log_2 n+k\log_2(n/k)+O(k).
+\end{equation}
+In particular for fixed $k$, $V_k(n)=2^{\Theta_k(n^{k+1})}$, and
+\[
+                    V_\infty(n)=2^{\,2^{\Theta(n)}} .
+\]
+All lower bounds hold within a single class for the indicated $n,k$
+having the common invariants and the connectivity of
+Theorem~\ref{thm:Npack}. For each fixed $k$ one may also prescribe
+common tables through length $k-1$ for both polytopes within the
+lower-bound family.
+\end{theorem}
+
+\begin{proof}
+There are at most $\sum_{i=0}^k\binom{n+1}i\le(e(n+1)/k)^k$
+positions. Each entry has $O(nk)$ bits by Lemma~\ref{lem:Nupper}.
+This proves the upper estimate, absorbing $\log_2 k$ into $O(k)$.
+
+Put $d=\lfloor n/32\rfloor$. For $k\le\lfloor d/3\rfloor$,
+Theorem~\ref{thm:Npack} gives
+\[
+ \log_2 V_k(n)\ge \tfrac{n}{50}\binom{d-k}k
+                  \ge \tfrac{n}{50}\big((d-k)/k\big)^k.
+\]
+This proves the matching estimate in that range. At
+$k_0=\lfloor d/3\rfloor$ it already gives a doubly exponential
+count. For $k>k_0$, $n/k$ is bounded, so the lower inequality in
+\eqref{eq:Nrate} follows by increasing the absolute constant in
+$O(k)$. The complete table has at most $2^{n+1}$ entries per
+polytope, each of polynomial bit length. This proves the assertion
+about all flags. Finally, for fixed $k$ the shorter table pair costs
+only $O_k(n^k)$ bits. Passing to the most frequent such pair leaves
+the claimed leading order unchanged.
+\end{proof}
+
+\begin{theorem}[Linear length is necessary]\label{thm:Nlength}
+Take $\alpha=1/512$ and $\beta=1/48$. For all
+sufficiently large $n$, one class as in Theorem~\ref{thm:Npack}
+contains at least $2^{2^{\beta n}}$ matroids with identical flag
+tables through length $\lfloor\alpha n\rfloor$ on both sides, and
+pairwise different full flag vectors on each side separately.
+Consequently the worst-case minimum length for recovering all flag
+numbers is $\Theta(n)$ even with both short tables and all invariant
+valuations supplied.
+\end{theorem}
+
+\begin{proof}
+At $k_0=\lfloor d/3\rfloor=\lfloor n/96\rfloor$, the logarithm of
+the size of the constructed family is at least
+\[
+ \frac n{50}\binom{2k_0}{k_0}
+       \ \ge\ c_0\sqrt n\,2^{n/48}
+\]
+for an absolute $c_0>0$ by Stirling's formula. Each of the two
+tables separately distinguishes this family. We have
+$H_2(1/512)\le(9+\log_2 e)/512<1/48$. There are
+at most $2^{(H_2(\alpha)+o(1))n}$ positions in both shorter tables
+combined, each using polynomially many bits. Keeping the most
+frequent pair costs $o(2^{n/48})$ bits. For large $n$ the remaining
+logarithm is at least $2^{n/48}$. A linear upper bound follows from the number
+of available dimensions, or from Corollary~\ref{cor:Nrank} when
+the ambient dimensions are known.
+\end{proof}
+
+
+\topic{What the obstruction measures}
+The examples in Theorem~\ref{thm:Nlength} have the same Tutte
+polynomial and the same lattice-point counts in every positive
+integral dilate of either polytope. For these large $n$, the shared
+flag entries also include all ordinary face numbers and all counts
+of incidences between two specified dimensions. Yet the number of
+extra bits required to specify a full table within the class is at
+least $2^{n/48}$ in the worst case. One can specify a table through any
+fixed length $k$ in $O_k(n^{k+1})$ bits by the proof of
+Theorem~\ref{thm:Nrates}.
+
+Even if all the common data in Theorem~\ref{thm:Nlength} are
+given, a deterministic rank decision tree for the full flag vector
+needs depth at least $2^{n/48}/\log_2(n+1)$. Each query has at most
+$n+1$ possible answers and distinct outputs require distinct leaves.
+Theorem~\ref{thm:Ntime} gives the matching exponential order as an
+upper bound.
+
+\clearpage
+\subsection{Query complexity even with the shorter tables given}
+
+The previous counting argument uses many possible outputs.
+Here two inputs suffice to force an exponential lower bound
+even for randomized algorithms counting two-dimensional faces. We take
+a rank query to mean a choice of $S\subseteq E$ with reply $r_M(S)$.
+
+\begin{theorem}\label{thm:Nquery}
+Fix $k\ge1$. Suppose an algorithm is given the rank, every
+isomorphism-invariant valuation in Theorem~\ref{thm:Npack}, and
+the tables through length $k-1$ for both polytopes. To return
+the table through length $k$ for either polytope with probability
+at least $2/3$ on every input satisfying \eqref{eq:Nconnect}, it
+needs at least $2^{n/50}$ rank queries in the worst case for all
+sufficiently large $n$. For $k=1$ this holds even to return just
+$f_2$ with $f_0,f_1$ given on both sides.
+\end{theorem}
+\begin{proof}
+For fixed $k$, choose two members of the family in
+Theorem~\ref{thm:Npack} with identical shorter tables and distinct
+length-$k$ tables on both sides, as in Theorem~\ref{thm:Nrates}.
+For the last assertion take two members differing by one paired
+replacement. In Lemma~\ref{lem:carrier} every joint face in that
+replacement has dimension $g+3$ by the description in
+Lemma~\ref{lem:wordstep} with $a=2$. Thus $f_0,f_1$ do not change
+and the change in $f_2$ is the positive number of vertices of the
+input coextension's base polytope. This holds for either output.
+
+Choose one member by a fair coin and permute its elements uniformly.
+Fix a query $S$ and choose a fixed subset of $S$ of size
+$\min(|S|,r)$, padding it outside $S$ to an $r$-set if necessary.
+The answer agrees with the uniform rank unless this $r$-set hits
+some permuted support in at least $m+1$ elements, since all local
+bounds are at least $m$. For one support let $Z$ count these hits.
+Expanding $8^Z$ as a product of factors $1+7[\text{hit}]$ gives
+\[
+ \mathbb E\,8^Z\le(1+7w/n)^r\le 4.29^r<2^{2.11r}.
+\]
+Indeed any prescribed $j$ positions hit with probability at most
+$(w/n)^j$, and $w/n\le0.47$ for large $n$. There are at most
+$2LD\le 2^{1+n/10+d}$ supports. By Markov's inequality and a
+union bound, the exceptional probability for this query is at most
+\[
+ 2^{1+n/10+d+2.11r-3(m+1)}\le 2^{-0.024n},
+\]
+using $r=m+d+2$, $m\ge\lfloor n/4\rfloor$ and $d\le n/32$.
+
+Fix the algorithm's coins and follow the queries it would make if
+all replies were uniform, stopping after the worst-case bound $q$.
+The side information is common. Until the first exceptional reply
+the actual path agrees with this list, so the probability of any
+exception is at most $q2^{-0.024n}$. On the uniform transcript the
+output is fixed and can be right for at most one of the two inputs.
+Even allowing success on every exception, the average success is at
+most $1/2+q2^{-0.024n}$, also after averaging the coins. The claimed
+bound follows.
+\end{proof}
+
+
+\clearpage\appendix
+\section[Fixed rank]{\texorpdfstring{\color{ink}A second construction in rank twice the flag length}{Fixed rank}}\label{sec:alt}
+
+The integral generation argument uses direct sums and permits
+padding by fixed coordinates. The following independent construction
+keeps the rank equal to twice the flag length while allowing the size
+to vary. It uses the full recurrence of Lemma~\ref{lem:wordstep}.
+Throughout this appendix, a flag table is indexed by the actual
+dimensions, with zeros at all impossible entries.
+
+
+\begin{theorem}[Rank of the flag tables]\label{thm:wordrank}
+For integers $k\ge1$ and $L\ge24$, the flag vectors through length
+$k$ of connected matroids of rank $2k$ on at most $2kL$ elements
+span a space of dimension at least $\lfloor L/12\rfloor^k$ over
+$\mathbb Q$.  With loops allowed in place of connectedness, one may
+require exactly $2kL$ elements.
+\end{theorem}
+
+\begin{proof}
+Set $J=\lfloor L/12\rfloor$.  Choose $a_1=a$ from $2,\ldots,J+1$,
+and $a_h=2$ for $2\le h\le k$.  For $k\ge2$ choose
+\[
+ \begin{split}
+ f_1&\in\{L+6u:0\le u<J\},\\
+ f_h&\in\{L+3+6u:0\le u<J\}\qquad(2\le h<k),\\
+ f_k&=L+3.
+ \end{split}
+\]
+For $k=1$ use only $f_1=L+3$.  There are $J^k$ words, a word
+consisting of the parameter $a$ and the ordered list of paddings.
+To each attach the formal combination
+\[
+       T_{a_1,f_1}T_{a_2,f_2}\cdots T_{a_k,f_k}(\varnothing),
+\]
+where the empty matroid is the input at the right.  All its
+matroids are connected, have rank $2k$ and use at most
+$k(3L/2+4)+J\le2kL$ elements.
+
+Consider the polynomial $C$ of this combination with $x_{k+1}=1$.
+The variables $s_1,y_1,\ldots,y_{k-1}$ are now independent and
+$y_k=1$.  Iterating \eqref{eq:wordB} and \eqref{eq:wordI} gives
+\begin{equation}\label{eq:wordpath}
+ \sum_{j_1,\ldots,j_k=1}^k
+ \left(\prod_{h=1}^k y_{j_h}^{f_h}U_{j_h,a_h}\right)
+ \prod_{h=1}^{k-1} y_{\max(j_h,j_{h+1})}.
+\end{equation}
+The final input has all its polynomials equal to one.
+We show that the polynomials \eqref{eq:wordpath} are linearly
+independent.  For $k=1$ they have distinct degrees $a+1$ in $s_1$
+and leading coefficient one, so assume $k\ge2$.
+
+Suppose there is a nonzero linear relation and take the largest $a$
+occurring with nonzero weight.  Keep only monomials for which every
+$y_j$, $1\le j<k$, has exponent in $[L,2L)$.  No such index $j$
+can occur twice in the list $j_1,\ldots,j_k$, because of its padding.
+Write $s_{k+2}=0$ and note that
+\[
+                x_j+x_{j+1}=s_j-s_{j+2}.
+\]
+In $U_{j,b}$ the two factors other than this difference have
+combined $s_1$-degree $b$ and leading coefficient one.  The
+difference has $s_1$-degree one just for $j=1$.  Hence the largest
+possible $s_1$-degree after the projection is
+$a+2(k-1)+1$.  At this degree only the chosen $a$ contributes, the
+index $1$ occurs once, and we take the leading term in each factor.
+
+We claim that every surviving index list is a permutation.  If an
+index $j$ with $2\le j\le k-2$ is missing, no edge factor
+$y_{\max(j_h,j_{h+1})}$ can supply it.  It can occur only from
+$s_\ell-s_{\ell+2}$ with $\ell=j-1$ or $j+1$, each used at most
+once.  Its exponent is then at most two.  If $k-1$ is missing, all
+indices $1,\ldots,k-2$ are already present, so $k$ occurs twice.
+The same argument bounds the missing exponent by three.  These
+bounds contradict the projection.  For $k=2$ the occurrence of $1$
+already gives the assertion.
+
+Conversely each permutation contributes its entire leading
+coefficient to the projection.  Each visible $y_j$ has padding
+between $L$ and $3L/2$, receives at most two edge factors and
+at most two factors from the differences, so its exponent stays
+strictly below $2L$.  Thus every term in the extracted relation
+has the common nonzero factor
+$\prod_{j=2}^k(s_j-s_{j+2})$.  Dividing it out leaves a relation
+among the polynomials
+\begin{equation}\label{eq:wordperm}
+ \sum_{\pi\in\mathfrak S_k}
+    \left(\prod_{h=1}^k y_{\pi(h)}^{f_h}\right)
+    \prod_{h=1}^{k-1}y_{\max(\pi(h),\pi(h+1))},
+ \qquad y_k=1.
+\end{equation}
+
+For any chosen padding word read its monomial
+\[
+                       y_1^{f_1}\prod_{j=2}^{k-1}y_j^{f_j+1}.
+\]
+Regard the list $\pi(1),\ldots,\pi(k)$ as a path and direct each
+edge from its smaller to its larger label.  The exponent at each
+visible label equals the padding at its position plus its indegree.
+Since all allowed paddings are spaced by at least three and
+indegrees are at most two, this determines both numbers.
+The first padding is in a residue class modulo six used at no
+other position.  Thus label $1$ is the first endpoint, with
+indegree zero, and every label from $2$ through $k-1$ has
+indegree one.  The last unseen indegree at label $k$ is also one
+because the sum is $k-1$.  The path must increase from its first
+endpoint, since the first decreasing edge would give indegree two
+at the preceding label.  Hence $\pi$ is the identity and the
+paddings are the chosen word, including the fixed last padding.
+The monomial has coefficient one for that word and zero for all
+other words in \eqref{eq:wordperm}.  This contradicts the choice
+of $a$, proving independence.
+
+The combinations lie in the span of the indicated flag vectors,
+so the same lower bound holds for that span.  Adding loops pads
+smaller matroids to the desired size without changing any base
+face dimension or incidence.
+\end{proof}
+
+\clearpage
+\section*{\color{ink}Scope and references}\markboth{Scope and references}{}
+\addcontentsline{toc}{section}{Scope and references}
+The computations give an explicit interpretation of the matroidal
+data questions in \cite{Kim,FS,FV}. The equality test in
+Theorem~\ref{thm:Ncost} concerns enumerative invariants. The
+reconstruction lower bounds concern access to flag numbers of
+specified lengths, even with valuation data supplied. Neither
+statement asserts reconstruction of a labelled face poset.
+
+The literature check through 12 December 2026 covered the question
+papers and their citations, searches for matroidal hyperplane
+formulas, flag enumeration, integral spans and counts of flag
+vectors, public solution records, and the corpus revision below.
+It found no matching all-rank answer to Kim's question or matching
+proofs of the integral generation and counting theorems.
+The known one-face specialization is credited in
+Section~\ref{sec:Nfan}. This check cannot establish priority.
+The manuscript has not undergone external peer review.
+
+\begingroup\small
+\renewcommand{\refname}{\color{ink}References}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3.5pt}
+\bibitem{BB} M.~M.~Bayer and L.~J.~Billera.
+Generalized Dehn--Sommerville relations for polytopes, spheres and
+Eulerian partially ordered sets.
+\emph{Invent. Math.} \textbf{79} (1985), 143--157.
+\bibitem{BK} M.~M.~Bayer and A.~Klapper.
+\href{https://doi.org/10.1007/BF02574672}{A new index for polytopes}.
+\emph{Discrete Comput. Geom.} \textbf{6} (1991), 33--47.
+\bibitem{Ed} J.~Edmonds. Submodular functions, matroids, and certain
+polyhedra. In \emph{Combinatorial Structures and Their Applications},
+Gordon and Breach, 1970, 69--87.
+\bibitem{ER} R.~Ehrenborg and M.~Readdy.
+\href{https://doi.org/10.1023/A:1008614816374}{Coproducts and the $cd$-index}.
+\emph{J. Algebraic Combin.} \textbf{8} (1998), 273--299.
+\bibitem{FV} T.~Faustini and A.~Vargas.
+\href{https://arxiv.org/abs/2512.05250v2}{Almost-valuative invariants
+of connected split matroids: The $cd$-index}.
+arXiv:2512.05250v2 (2026), especially Section~6.3 and Question~6.6.
+\bibitem{FSval} L.~Ferroni and B.~Schr\"oter.
+\href{https://doi.org/10.1112/jlms.12984}{Valuative invariants for
+large classes of matroids}. \emph{J. Lond. Math. Soc.}
+\textbf{110} (2024), e12984.
+\bibitem{FS} L.~Ferroni and B.~Schr\"oter.
+\href{https://doi.org/10.1017/S0963548325000021}{Face enumeration for
+split matroid polytopes}. \emph{Combin. Probab. Comput.} \textbf{34}
+(2025), 528--544. See \href{https://arxiv.org/abs/2310.05487}{arXiv:2310.05487},
+Question~3.2.
+\bibitem{GPS} V.~Gruji\'c, M.~Pe\v{s}ovi\'c and T.~Stojadinovi\'c.
+\href{https://doi.org/10.1007/s10801-019-00874-x}{Weighted quasisymmetric
+enumerator for generalized permutohedra}.
+\emph{J. Algebraic Combin.} \textbf{51} (2020), 247--272.
+Numbering as in \href{https://arxiv.org/abs/1704.06715}{arXiv:1704.06715}.
+\bibitem{Kim} S.~Kim.
+\href{https://doi.org/10.1016/j.jcta.2010.02.002}{Flag enumerations
+of matroid base polytopes}. \emph{J. Combin. Theory Ser. A}
+\textbf{117} (2010), 928--942.
+See \href{https://arxiv.org/abs/0901.3534v2}{arXiv:0901.3534v2},
+Theorem~3.2 and Question~5.2.
+\bibitem{VM} QEEDDD. \href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/0a2c894ddb33029e7ec9193f902134c8fae177d1}{Verifiable Mathematical Reasoning Corpus},
+revision \texttt{0a2c894ddb33}. Items 702, 743 and 776
+(\emph{Extremal Combinatorics}, Paper I, pp.~9--24).
+\bibitem{Rincon} F.~Rinc\'on. Local tropical linear spaces.
+\href{https://arxiv.org/abs/1211.5338}{arXiv:1211.5338v2} (2013), p.~8.
+\bibitem{Stanley} R.~P.~Stanley.
+\href{https://math.mit.edu/~rstan/pubs/pubfiles/96.pdf}{Flag $f$-vectors and the $cd$-index}.
+\emph{Math. Z.} \textbf{216} (1994), 483--499.
+\bibitem{MF} \emph{Faces and flags of split matroids. Independence
+polytopes and sharp reconstruction from short chains}.
+Companion research manuscript, 12 December 2026, Sections 3--6.
+\end{thebibliography}
+\endgroup
+\end{document}
