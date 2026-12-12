@@ -1,0 +1,576 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={The Catch-Up Conjecture: a slack calculus, a margin-one law, and the exact limits of a subset-sum defence}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{ctheorem}[theorem]{Computational Theorem}
+
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,breaklines=true,frame=single,
+        keepspaces=true,showstringspaces=false}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Sig}{\Sigma}
+\newcommand{\Lset}{\mathcal{L}}
+
+\title{The Catch-Up Conjecture:\\ a slack calculus, a margin-one law, and the exact limits\\ of a subset-sum defence}
+\author{Research report}
+\date{10 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the game \emph{Catch-Up} of Isaksen, Ismail, Brams and Nealen (2015), two players remove the
+numbers $1,\dots,N$; a player keeps taking numbers until her score is at least her opponent's.
+The \emph{Catch-Up Conjecture} asserts that optimal play ends in a draw whenever
+$T_N=N(N+1)/2$ is even. \textbf{We do not prove this conjecture.} This report records what we
+could establish rigorously, what we verified by exhaustive computation, and one principle that we
+proved to be false. (i) We recast the game as a zero-sum \emph{margin game} and prove an exact
+\emph{slack calculus}: a completed turn with lead $\ell$ lowers the next player's slack by $2\ell$,
+so a play is drawn if and only if the end-of-turn leads sum to $T/2$. From it we derive a sharp
+one-turn decision criterion and, for positions whose residual multiset is complete in the
+subset-sum sense, the explicit threshold $\sigma\le 2(\max R-1)$ for ending the game without
+losing. (ii) We formulate the \emph{Margin-One Law} $|v_N|\le 1$ for the optimal margin $v_N$. It is
+equivalent to the conjecture together with the statement that every odd-total game is won by exactly
+one point, and we verify it exhaustively for $1\le N\le 26$. The win/draw/loss outcomes in this range
+were already known; what is new is the size of the margins. (iii) We isolate a natural uniform defensive rule, the
+\emph{completeness principle}: if the multiset formed by the remaining numbers and the mover's
+deficit is complete, the mover can keep the final margin $\ge -1$. This rule would imply the
+conjecture for every $N$. It holds on all $9\,593\,759$ complete positions with a non-empty residual
+set and entries at most $21$,
+but it is \emph{false}: there is exactly one counterexample with entries at most $22$, five with
+entries at most $23$, and nineteen with entries at most $24$, each confirmed by two independent
+programs. Hence no proof of the conjecture can
+rest on subset-sum completeness alone. A final section states plainly which of the requested
+success criteria this work meets and which it does not.
+\end{abstract}
+
+\section{Introduction}
+
+\paragraph{The problem.} Catch-Up was introduced in \cite{IIBN15}. We use the rules as formalised in
+Google DeepMind's \texttt{formal-conjectures} repository \cite{FC}. Scores start at $0$, and the
+first player $P_1$ removes exactly one number from $S=\{1,\dots,N\}$. Players then alternate. On a
+turn the acting player removes numbers one at a time, adding each to her score, and must continue
+while she is strictly behind; the turn ends at the first pick that brings her score to at least the
+opponent's. If even all remaining numbers cannot make her catch up, she receives them all and the
+game ends. When no numbers remain, the higher score wins and equal scores draw.
+
+\begin{conjecture}[Catch-Up Conjecture, {\cite[\S3.1]{IIBN15}}; {\cite{FC}}]\label{conj:C}
+If $T_N=N(N+1)/2$ is even, i.e.\ $N\equiv 0,3\pmod 4$, then Catch-Up$(\{1,\dots,N\})$ is a draw
+under optimal play.
+\end{conjecture}
+
+The original authors computed the game values for $N\le 20$ and wrote that they ``have not been
+able to prove this and can only offer it as a conjecture'' \cite[\S3.1]{IIBN15}. Computations up to
+$N=34$ were reported in a 2019 seminar abstract by von Stengel, and a personal communication
+recorded in \cite{CUR} reports computations through $N=38$ (May 2024). We have not seen these
+computations; we cite them as they are quoted in the collaborative \texttt{catch-up-research}
+repository \cite{CUR}. According to \cite{CUR}, the same 2019 source also states that a winning
+first move, if one exists, is unique, and for $N\ge21$ it reports the pattern that in even-total
+games every opening draws, while in odd-total games $P_1$ has a unique winning opening among
+$1,2,3$. The uniqueness of a winning opening holds on every finite set, and \cite{CUR} contains a
+Lean proof of it. That repository maintains more than a hundred Lean modules of partial results. Its
+status note of 27 October 2026 says that the conjecture remains open, and among its open questions
+it asks whether ``subset-sum structure [can] give a uniform defensive rule''. The conjecture is
+listed as \texttt{research open} in \cite{FC}. We found no claimed proof in the literature, in
+public repositories or in the public issue trackers we checked, as of 10 December 2026.
+
+\paragraph{What this report does.}
+\begin{enumerate}
+\item \emph{Margin game and slack calculus} (Sections~\ref{sec:rules}--\ref{sec:slack}). We prove
+exact identities for the \emph{slack} $\sigma=\Sig R-d$: Theorem~\ref{thm:slack} and
+Corollary~\ref{cor:draw}. We then prove a one-turn decision criterion
+(Theorem~\ref{thm:onestep}) and, for complete residual multisets, the exact lead range and endgame
+threshold (Theorem~\ref{thm:complete-leads}).
+\item \emph{Margin-One Law} (Section~\ref{sec:mol}). This is a strengthening of the conjecture.
+We prove that it is equivalent to the conjecture together with an odd-total statement, and we verify
+it exhaustively for $N\le 26$.
+\item \emph{The completeness principle and its refutation} (Section~\ref{sec:cp}). This principle is
+a candidate uniform defensive rule. We prove that it implies the conjecture
+(Proposition~\ref{prop:cp-implies}), verify it on every complete position with entries $\le 21$,
+and refute it with explicit counterexamples (Theorem~\ref{thm:cp-false}). Two independent programs
+confirm each counterexample.
+\end{enumerate}
+\textbf{What this report does not do:} it does not prove Conjecture~\ref{conj:C} for any $N$ beyond
+those covered by finite computation. Section~\ref{sec:status} gives the precise status.
+
+\section{Positions, the margin game, and basic lemmas}\label{sec:rules}
+
+A \emph{position} is a pair $(R,d)$, where $R$ is a finite set of positive integers (the numbers
+still available) and $d\ge 0$ is the \emph{deficit} of the player to move, the \emph{mover}: her
+opponent's score minus her own. A turn that starts tied has $d=0$. We write $s=\Sig R$ for the sum of
+$R$ and $\sigma=\sigma(R,d)=s-d$ for the \emph{slack}. The start of the game is $(\{1,\dots,N\},0)$
+with $P_1$ to move.
+
+The rules translate as follows. If $R=\emptyset$, the game is over. If $s<d$, the mover is
+\emph{stuck}: she takes everything and the game is over. Otherwise she picks $x\in R$. If $d=0$ or
+$x\ge d$, her turn ends with \emph{lead} $\ell=x-d$, or $\ell=x$ when $d=0$, and the opponent faces
+$(R\setminus\{x\},\ell)$. If $0<x<d$, she continues from $(R\setminus\{x\},d-x)$. Both the start of
+a turn and the middle of one are thus positions of the same kind. A \emph{completed turn} from
+$(R,d)$ removes a set $X\subseteq R$ and ends with a lead $\ell=\Sig X-d\ge0$ (for $d=0$, $X=\{x\}$
+and $\ell=x$).
+
+\begin{definition}[margin value]
+The \emph{final margin} of a player is her final score minus her opponent's. Let $v(R,d)$ be the
+value of the finite zero-sum perfect-information game in which the mover at $(R,d)$ maximises her
+final margin and the opponent minimises it. Terminal values: $v(\emptyset,d)=-d$, and $v(R,d)=s-d$
+if $s<d$. Write $v_N=v(\{1,\dots,N\},0)$.
+\end{definition}
+
+\begin{lemma}[outcome $=$ sign of margin]\label{lem:sign}
+Under the preferences win $>$ draw $>$ loss, the outcome of optimal play from $(R,d)$ is a win,
+draw or loss for the mover according as $v(R,d)>0$, $=0$, or $<0$.
+\end{lemma}
+\begin{proof}
+By backward induction, the win/draw/loss value is obtained by applying $\operatorname{sign}$ to the
+terminal margins and then evaluating with $\max$ and $\min$. Since $\operatorname{sign}$ is monotone
+it commutes with $\max$ and $\min$, so the result equals $\operatorname{sign}(v(R,d))$.
+\end{proof}
+
+\begin{lemma}[parity]\label{lem:parity}
+Every final margin of the mover reached from $(R,d)$ is congruent to $s-d$ modulo $2$. In
+particular every final margin of $P_1$ in Catch-Up$(\{1,\dots,N\})$ is $\equiv T_N\pmod 2$.
+\end{lemma}
+\begin{proof}
+If the mover finally gains $A$ and the opponent gains $B$ from $R$, then $A+B=s$, and her final
+margin is $A-B-d\equiv A+B-d=s-d\pmod 2$.
+\end{proof}
+
+\begin{lemma}[legal leads; cf.\ {\cite[\S4.2]{IIBN15}}]\label{lem:leads}
+For $d\ge1$, the set of leads with which a turn from $(R,d)$ can end is
+\[
+\Lset(R,d)=\bigl\{\,u+m-d:\ m\in R,\ u\in\Sig(R\setminus\{m\}),\ d-m\le u\le d-1\,\bigr\},
+\]
+where $\Sig(Y)$ denotes the set of subset sums of $Y$. For $d=0$, $\Lset(R,0)=R$. Every lead
+$\ell\in\Lset(R,d)$ with $d\ge1$ satisfies $\ell\le m-1$, where $m$ is the final pick, and hence
+$\ell\le\max R-1$.
+\end{lemma}
+\begin{proof}
+A turn is a sequence $x_1,\dots,x_k$ whose proper prefix sums are $<d$ and whose total is $\ge d$.
+With $m=x_k$ and $u=x_1+\dots+x_{k-1}$, this gives $u\le d-1$ and $u+m\ge d$. Conversely, if
+$U\subseteq R\setminus\{m\}$ has $\Sig U=u\le d-1$ and $u+m\ge d$, then playing $U$ in any order and
+then $m$ is a legal turn, because every proper prefix sum is at most $u<d$. The lead is
+$u+m-d\le m-1$.
+\end{proof}
+The bound $\ell\le\max R$ is the observation ``the lead is always $\le\max(S)$'' of
+\cite[\S4.2]{IIBN15}. The exact description of $\Lset(R,d)$ and the sharper bound $\ell\le m-1$ for
+$d\ge1$ are elementary refinements.
+
+\section{The slack calculus}\label{sec:slack}
+
+\begin{theorem}[slack identity]\label{thm:slack}
+If a completed turn from $(R,d)$ ends with lead $\ell$, the opponent's slack is
+$\sigma'=\sigma-2\ell$.
+\end{theorem}
+\begin{proof}
+The turn removes $X$ with $\Sig X=d+\ell$, so
+$\sigma'=(s-\Sig X)-\ell=s-d-2\ell=\sigma-2\ell$.
+\end{proof}
+
+\begin{corollary}[terminal margin and draws]\label{cor:draw}
+Consider a play from $(S,0)$ with $\Sig S=T$, and suppose the completed turns end with leads
+$\ell_1,\dots,\ell_k$, after which the game terminates at the start of turn $k+1$ because the
+set is empty or the mover is stuck. Then the final margin of the player who would move at turn
+$k+1$ is $T-2(\ell_1+\dots+\ell_k)$. In particular the play is drawn if and only if
+$\sum_i\ell_i=T/2$.
+\end{corollary}
+\begin{proof}
+Non-final picks do not change $\sigma$, since they lower $s$ and $d$ by the same amount. So a
+mover becomes stuck during her turn if and only if $\sigma<0$ at its start.
+At termination the mover's margin equals her slack: it is $-d=\sigma$ if $R=\emptyset$, and $s-d=\sigma$
+if she is stuck. By Theorem~\ref{thm:slack} this slack is $T-2\sum_i\ell_i$.
+\end{proof}
+
+\begin{theorem}[one-turn decision]\label{thm:onestep}
+Let $(R,d)$ be a position with $\sigma\ge0$ and $R\ne\emptyset$, and let $\ell\in\Lset(R,d)$.
+\begin{enumerate}
+\item[(a)] If $2\ell\ge\sigma$, then after this turn the opponent cannot avoid ending the game within
+her next turn, and the mover's final margin is exactly $2\ell-\sigma\ge0$.
+\item[(b)] If $2\ell<\sigma$, then after this turn the opponent faces a non-empty set and is not
+stuck.
+\end{enumerate}
+Consequently the mover can force the game to end with a non-negative margin before her next turn if
+and only if $\max\Lset(R,d)\ge\sigma/2$, and the best margin obtainable this way is
+$2\max\Lset(R,d)-\sigma$.
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:slack} the opponent's slack is $\sigma'=\sigma-2\ell$, with residual
+$R'$ and deficit $\ell$.
+
+(a) If $\sigma'<0$ she is stuck, the game ends, and the mover's margin is $-\sigma'=2\ell-\sigma$.
+If $\sigma'=0$, then $\Sig R'=\ell$. Either $R'=\emptyset$ and $\ell=0$, or every proper prefix of
+her picks sums to less than $\ell$, so she must take all of $R'$ and ends exactly level. In both
+cases the margin is $0$.
+
+(b) Here $\Sig R'=\ell+\sigma'>\ell\ge0$, so $R'\neq\emptyset$ and she can catch up. If she later
+takes all of $R'$, the mover's final margin is $-\sigma'<0$. Otherwise the mover moves again. This
+proves the `only if' part of the final sentence; the `if' part is (a).
+\end{proof}
+
+\begin{definition}[complete multiset]
+A finite multiset $M$ of positive integers is \emph{complete} if every integer in $[0,\Sig M]$ is
+the sum of a sub-multiset of $M$. Equivalently, if its elements in increasing order are
+$m_1\le m_2\le\cdots$, then $m_1=1$ and $m_{j+1}\le 1+m_1+\dots+m_j$ for all $j$. For a position
+$(R,d)$ put $M(R,d)=R\uplus\{d\}$ for $d\ge1$ and $M(R,0)=R$.
+\end{definition}
+
+Two standard facts follow from the inequality form. Deleting a largest element of a complete multiset
+leaves it complete. In a complete multiset, the elements smaller than any value $x$ sum to at least
+$\min(x-1,\Sig M)$.
+
+\begin{theorem}[leads and threshold for complete residuals]\label{thm:complete-leads}
+Let $(R,d)$ be a position with $d\ge1$, let $M(R,d)$ be complete, and let $m=\max R$.
+\begin{enumerate}
+\item[(a)] $\sigma\ge-1$. If the mover is stuck, she loses by exactly one point.
+\item[(b)] If $\sigma\ge0$, then
+$\bigl[\max(0,m-d),\ \min(m-1,\sigma)\bigr]\subseteq\Lset(R,d)\subseteq[0,m-1]$.
+\item[(c)] If $\sigma\ge0$, the mover can force the game to end with a non-negative margin before her
+next turn if and only if $\sigma\le 2(m-1)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) Every element of a complete multiset is at most $1$ plus the sum of the others. Applied to the
+element $d$ this gives $d\le 1+s$, i.e.\ $\sigma\ge-1$.
+
+(b) The upper inclusion is Lemma~\ref{lem:leads}. For the lower inclusion let $\ell$ lie in the
+interval and put $u=d+\ell-m$. Then $u\ge0$ because $\ell\ge m-d$, $u\le d-1$ because
+$\ell\le m-1$, and $u\le s-m$ because $\ell\le\sigma$. By Lemma~\ref{lem:leads} it suffices to show
+$u\in\Sig(R\setminus\{m\})$.
+
+\emph{Case $m\ge d$.} Here $m$ is a largest element of $M$, so $M'=M\setminus\{m\}$ is complete with
+$\Sig M'=s-m+d\ge u$. Hence $u$ is a sub-multiset sum of $M'$. Since $u<d$, such a sub-multiset
+contains no element $\ge d$, in particular not the element $d$, so it lies in $R\setminus\{m\}$.
+
+\emph{Case $m<d$.} Here $d$ is the unique largest element of $M$, so $R=M\setminus\{d\}$ is complete.
+Then $R\setminus\{m\}$, obtained by deleting a largest element, is complete with sum $s-m\ge u$.
+
+(c) If $\sigma\le2(m-1)$, take $\ell=\max(\lceil\sigma/2\rceil,m-d)$. Then
+$\max(0,m-d)\le\ell$. Also $\ell\le\min(m-1,\sigma)$: we have $\lceil\sigma/2\rceil\le m-1$ and
+$\lceil\sigma/2\rceil\le\sigma$ since $\sigma\ge0$, while $m-d\le m-1$ and $m-d\le s-d=\sigma$. So
+$\ell\in\Lset(R,d)$ by (b), and $2\ell\ge\sigma$; apply Theorem~\ref{thm:onestep}(a). Conversely,
+if $\sigma>2(m-1)$, then every legal lead is at most $m-1<\sigma/2$, and
+Theorem~\ref{thm:onestep}(b) applies.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:complete-leads} separates the middle game ($\sigma>2(\max R-1)$, where no player
+can end the game) from the endgame. In the middle game each completed turn lowers the next slack by
+twice the chosen lead. A tied mover ($d=0$) has $\Lset=R$, so she ends the game without losing at
+once if and only if some $x\in R$ satisfies $x\ge s/2$.
+\end{remark}
+
+\section{The Margin-One Law}\label{sec:mol}
+
+\begin{conjecture}[Margin-One Law]\label{conj:mol}
+For every $N\ge1$, $|v_N|\le1$.
+\end{conjecture}
+
+\begin{proposition}\label{prop:mol-equiv}
+Conjecture~\ref{conj:mol} holds if and only if both of the following hold:
+(i) Conjecture~\ref{conj:C}; and (ii) for every $N$ with $T_N$ odd, optimal play decides
+Catch-Up$(\{1,\dots,N\})$ by exactly one point.
+\end{proposition}
+\begin{proof}
+By Lemma~\ref{lem:parity}, $v_N\equiv T_N\pmod2$. If $T_N$ is even, $|v_N|\le1$ is equivalent to
+$v_N=0$, which by Lemma~\ref{lem:sign} is the statement that the game is a draw. If $T_N$ is odd,
+$|v_N|\le1$ is equivalent to $v_N=\pm1$, which is (ii).
+\end{proof}
+
+\begin{ctheorem}\label{ct:mol}
+For $1\le N\le 26$, the exact values of $v_N$ are those in Table~\ref{tab:vN}. In particular the
+Margin-One Law holds for $N\le26$. Moreover:
+\begin{itemize}
+\item for even $T_N$ and $N\in\{8,12,15,16,19,20,23,24\}$, \emph{every} opening of $P_1$ leads to
+margin $0$;
+\item for $N\in\{3,4,7,11\}$, some openings lose by exactly two points;
+\item every opening that does not win loses by exactly one point when $T_N$ is odd.
+\end{itemize}
+When $v_N=1$, exactly one opening wins. This is forced by the known uniqueness of winning openings
+(Section~1), so it serves only as a consistency check.
+\end{ctheorem}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}rrrl@{}}
+\toprule
+$N$ & $T_N$ & $v_N$ & margins of $P_1$ after openings $x=1,2,\dots,N$ \\ \midrule
+1&1&$+1$& $+1$\\
+2&3&$+1$& $-1,+1$\\
+3&6&$0$& $0,-2,0$\\
+4&10&$0$& $0,0,-2,-2$\\
+5&15&$+1$& $-1,-1,+1,-1,-1$\\
+6&21&$+1$& $-1,+1,-1^{\times4}$\\
+7&28&$0$& $0^{\times4},-2^{\times3}$\\
+8&36&$0$& $0^{\times8}$\\
+9&45&$-1$& $-1^{\times9}$\\
+10&55&$-1$& $-1^{\times10}$\\
+11&66&$0$& $0^{\times9},-2,0$\\
+12&78&$0$& $0^{\times12}$\\
+13&91&$+1$& $+1,-1^{\times12}$\\
+14&105&$-1$& $-1^{\times14}$\\
+15&120&$0$& $0^{\times15}$\\
+16&136&$0$& $0^{\times16}$\\
+17&153&$+1$& $-1,-1,+1,-1^{\times14}$\\
+18&171&$-1$& $-1^{\times18}$\\
+19&190&$0$& $0^{\times19}$\\
+20&210&$0$& $0^{\times20}$\\
+21&231&$+1$& $-1,-1,+1,-1^{\times18}$\\
+22&253&$+1$& $-1,+1,-1^{\times20}$\\
+23&276&$0$& $0^{\times23}$\\
+24&300&$0$& $0^{\times24}$\\
+25&325&$+1$& $-1,-1,+1,-1^{\times22}$\\
+26&351&$+1$& $-1,+1,-1^{\times24}$\\ \bottomrule
+\end{tabular}
+\caption{Exact optimal margins (exhaustive minimax with memoisation over all positions $(R,d)$ with
+$R\subseteq\{1,\dots,N\}$; code in Appendix~\ref{app:code}). $a^{\times k}$ denotes $k$ repetitions.}
+\label{tab:vN}
+\end{table}
+
+\begin{remark}
+The signs in Table~\ref{tab:vN} agree with Table~2 of \cite{IIBN15} for $3\le N\le20$. For
+$21\le N\le26$ they agree with the pattern attributed to von Stengel in \cite{CUR}: every opening
+draws when $T_N$ is even, and $P_1$ has a unique winning opening among $1,2,3$ when $T_N$ is odd.
+Those computations reach $N=34$, and reportedly $N=38$, so Table~\ref{tab:vN} adds nothing to
+the known win/draw/loss frontier. The new information is the \emph{size} of the margins:
+every decided game in the range is decided by exactly one point, and so is every opening that fails
+to win an odd-total game. To our knowledge this strengthening (Conjecture~\ref{conj:mol}) has not
+been stated before, but we cannot exclude it from the unpublished archives of \cite{CUR}. That
+repository does use completed margins as a proof device for comparing an actual game with a
+shadow game, but we found no global statement about the size of $v_N$ there.
+\end{remark}
+
+\section{A uniform defensive rule and its refutation}\label{sec:cp}
+
+The most natural way to prove the Margin-One Law is to find a property $\mathcal P$ of positions such
+that (1) $(\{1,\dots,N\},0)$ and every position after an opening has $\mathcal P$, and (2) the mover
+in any $\mathcal P$-position can hold her final margin $\ge-1$. Subset-sum completeness is the
+obvious candidate. It records exactly the arithmetic flexibility used in
+Theorem~\ref{thm:complete-leads}, and it is invariant under the opening move.
+
+\begin{definition}[completeness principle]
+For $K\ge1$, let $\mathrm{CP}(K)$ be the statement: \emph{for every set $R\subseteq\{1,\dots,K\}$ and
+every $0\le d\le K$ such that $M(R,d)$ is complete, $v(R,d)\ge-1$.} Let $\mathrm{CP}$ be the same
+statement without the bound $K$.
+\end{definition}
+
+\begin{proposition}\label{prop:cp-implies}
+$\mathrm{CP}(N)$ implies $|v_N|\le1$. Hence $\mathrm{CP}$ implies the Margin-One Law and, in particular,
+Conjecture~\ref{conj:C} for every $N$.
+\end{proposition}
+\begin{proof}
+$M(\{1,\dots,N\},0)=\{1,\dots,N\}$ is complete, so $v_N\ge-1$. After the opening $x$, the second
+player faces $(\{1,\dots,N\}\setminus\{x\},x)$, whose multiset $M$ is again $\{1,\dots,N\}$. By
+$\mathrm{CP}(N)$ her value is $\ge-1$. Hence $v_N=\max_x\bigl(-v(\{1,\dots,N\}\setminus\{x\},x)\bigr)\le1$.
+All entries involved are at most $N$. The rest follows from Proposition~\ref{prop:mol-equiv}.
+\end{proof}
+
+Note the asymmetry: the hypothesis of $\mathrm{CP}$ concerns only the multiset of numbers the mover
+can still use, together with her debt. It does not refer to the interval geometry of
+$\{1,\dots,N\}$.
+
+\begin{ctheorem}[validity range]\label{ct:cp-true}
+$\mathrm{CP}(21)$ holds. There are exactly $9\,593\,759$ pairs $(R,d)$ with
+$\emptyset\ne R\subseteq\{1,\dots,21\}$, $0\le d\le21$ and $M(R,d)$ complete, and each satisfies
+$v(R,d)\ge-1$. The only complete pairs with $R=\emptyset$ are $(\emptyset,0)$ and $(\emptyset,1)$,
+with values $0$ and $-1$. They are not counted here or below.
+\end{ctheorem}
+
+\begin{theorem}[refutation]\label{thm:cp-false}
+$\mathrm{CP}$ is false. Precisely:
+\begin{enumerate}
+\item The position $R=\{1,3,7,9,11,14,15,22\}$, $d=2$ has complete
+$M=\{1,2,3,7,9,11,14,15,22\}$ and $v(R,d)=-2$. It is the only violation of $\mathrm{CP}(22)$ among
+the $19\,919\,563$ complete positions with entries $\le22$.
+\item $\mathrm{CP}(23)$ has exactly five violations among $41\,303\,397$ complete positions:
+\[
+\begin{array}{ll}
+R=\{1,3,7,9,11,14,15,22\},\ d=2; & R=\{1,4,8,10,11,15,16,23\},\ d=2;\\
+R=\{1,2,6,8,9,15,16,18,23\},\ d=4; & R=\{1,2,3,6,8,9,15,16,18,23\},\ d=1;\\
+R=\{1,4,8,11,13,18,20,23\},\ d=2. &
+\end{array}
+\]
+In every case $v(R,d)=-2$.
+\item $\mathrm{CP}(24)$ has exactly $19$ violations among $85\,535\,573$ complete positions, all with
+$v=-2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Items 1--3 are finite statements. We checked them by exhaustive minimax with the program in
+Appendix~\ref{app:code}. We recomputed all nineteen values in item~3, which include those of
+items~1 and~2, with a second, independently written evaluator. That evaluator follows the
+pick-by-pick rules of the Lean reference \cite{FC} and tracks the two scores explicitly rather than
+the deficit. It also returned $v=-2$ in each case and re-checked completeness of each $M$.
+Completeness can also be checked by hand from the inequality form; for
+instance $1,2,3,7,9,11,14,15,22$ has prefix sums $1,3,6,13,22,33,47,62$.
+\end{proof}
+
+\begin{corollary}
+No argument whose only hypothesis on a position is the completeness of $M(R,d)$ can prove that the
+mover keeps her margin $\ge-1$. Any proof of Conjecture~\ref{conj:C} along the lines of
+Proposition~\ref{prop:cp-implies} must use finer information, for example the interval geometry of
+the residual set. This is consistent with the ``interval cores'' studied in \cite{CUR}.
+\end{corollary}
+
+\begin{remark}[structure of the counterexamples]
+All violations found are sparse residual sets. In $14$ of the $19$ violations of $\mathrm{CP}(24)$,
+the sorted multiset $M$ has a \emph{tight} step $m_{j+1}=1+m_1+\dots+m_j$ at an element $\ge3$. Examples
+are $7=1+(1+2+3)$ in item~1 and $8=1+(1+2+4)$ in two of the $d=2$ examples. The other five have no
+such step, so tightness alone does not explain them. We have no structural characterisation.
+
+\emph{Relation to actual play.} By Theorem~\ref{thm:slack} every position reachable from
+$(\{1,\dots,N\},0)$ has $\sigma\equiv T_N\pmod 2$. All nineteen violations have even slack
+($80\le\sigma\le124$), so they can occur only in games with $T_N$ even. For instance, the position in
+item~1 is not reachable from $\{1,\dots,22\}$, since $T_{22}=253$ is odd. Even where such a position is
+reachable, it does not threaten the conjecture directly. Along any play, the value of a player who
+always moves optimally never decreases: at her own moves she keeps it, and at the opponent's moves
+it can only rise. For $N=23,24$ the root has value $0$, and so does the second player's position
+after every opening (Table~\ref{tab:vN}). Hence a player who has played optimally from her first
+move on never faces a position of value $-2$. The
+counterexamples therefore refute completeness as a \emph{sufficient reason} for safety, not the
+conjecture.
+\end{remark}
+
+\section{Further observations (empirical, not used above)}
+
+Each item below was computed twice, by an earlier program and by a freshly written one, and the two
+agree.
+\begin{enumerate}
+\item \emph{Parity pattern in rich positions.} In Catch-Up$(\{1,\dots,16\})$, all $89\,365$
+positions reachable by legal play with at least $10$ numbers left, mid-turn positions included,
+have $v\ge0$ for the mover. For initial segments
+$R=\{1,\dots,k\}$ with $8\le k\le12$ and $1\le d\le k$, we found $v(R,d)=(\Sig R-d)\bmod2$; this
+fails for some smaller $k$, for example $v(\{1,\dots,7\},1)=-1$. So behind positions in the middle
+game appear to be worth exactly what parity allows, and the difficulty seems to sit in the endgame.
+\item \emph{Tied positions.} For every $S\subseteq\{1,\dots,16\}$ with odd sum ($32\,768$ sets), the
+tied mover's value satisfies $v(S,0)\ge-1$. This fails for general sets: $v(\{7,14,18,20,30,34,38\},0)=-3$. We
+confirmed this value with the independent evaluator.
+\item \emph{Bounded-lead strategies fail.} Fix $C\in\{0,1,2,3,4\}$ and $N\in\{8,11,12,15,16,19,20\}$.
+Consider strategies that, whenever they start a turn behind, end it with lead at most $C$; picks
+from a tied start are unrestricted. Exhaustive search shows that no such strategy guarantees a draw
+for either player: having no admissible turn counts as failure. Optimal defence therefore sometimes
+needs large leads.
+\end{enumerate}
+
+\section{Status relative to the requested success criteria}\label{sec:status}
+
+This report was written in response to a request to resolve a named open problem completely,
+subject to six criteria. We record honestly which of them are met.
+
+\begin{center}\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
+\toprule
+Criterion & Status & Comment\\ \midrule
+G1 named prior problem & met & Catch-Up Conjecture \cite{IIBN15}, 2015, formalised in \cite{FC}.\\
+G2 statement unchanged & met & Conjecture~\ref{conj:C} is used verbatim. The Margin-One Law is a
+proved-equivalent strengthening (Proposition~\ref{prop:mol-equiv}), not a substitute target.\\
+G3 open at time of work & met & Listed as open in \cite{FC} and \cite{CUR} (status 27 Oct 2026). A
+public problem-tracking issue opened on 25 Nov 2026 still lists it as a target. No claimed proof was
+found by 10 Dec 2026.\\
+G4 unconditional complete proof & \textbf{not met} & We prove no case of Conjecture~\ref{conj:C}
+beyond finite computation ($N\le26$). The uniform principle that would have given the full result
+is false (Theorem~\ref{thm:cp-false}).\\
+G5 not a mere restatement & partial & Theorems~\ref{thm:slack}--\ref{thm:complete-leads} are exact
+identities and elementary consequences. The substantive new content is the formulation and exact
+validity range of $\mathrm{CP}$ and its refutation, which are negative results.\\
+G6 no prior duplication & partly verified & Not new and attributed: the outcome patterns in
+Table~\ref{tab:vN} (\cite{IIBN15}; von Stengel via \cite{CUR}), the uniqueness of winning openings
+(von Stengel; Lean proof in \cite{CUR}) and the bound $\ell\le\max R$ \cite{IIBN15}. We found no
+earlier statement of the Margin-One Law or of $\mathrm{CP}$ and its counterexamples in
+\cite{IIBN15,CUR,FC}. We could not audit the full archives of \cite{CUR}, so priority is not
+certified.\\ \bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Open problems left by this work.} (1) Prove the Margin-One Law. (2) Find a refinement
+$\mathcal P$ of completeness that includes $M=\{1,\dots,N\}$, excludes the counterexamples of
+Theorem~\ref{thm:cp-false}, and makes ``the mover keeps margin $\ge-1$'' closed under an explicit
+strategy. (3) Characterise the complete positions with $v\le-2$. All known ones have value
+exactly $-2$, even slack and a sparse residual set.
+
+\begin{thebibliography}{9}
+\bibitem{IIBN15} A.~Isaksen, M.~Ismail, S.~J.~Brams, A.~Nealen, \emph{Catch-Up: A Game in Which the
+Lead Alternates}, Game \& Puzzle Design \textbf{1}(2) (2015), 38--49. Also MPRA Paper No.~108784.
+\bibitem{FC} Google DeepMind, \texttt{formal-conjectures}, file
+\path{FormalConjectures/Paper/CatchUpConjecture.lean}, theorem
+\path{value_of_even_mul_succ_self_div_two} (category \texttt{research open}).
+\bibitem{CUR} B.~Cowgill et al., \emph{Catch-Up Research Repository},
+\url{https://github.com/bocowgill-collaborations/catch-up-research}, README (status 23 Oct 2026),
+research handoff (27 Oct 2026) and open-questions page. Quotes the 2019 LSE seminar abstract of
+B.~von Stengel, \emph{Computational progress on the Catch-Up game}.
+\end{thebibliography}
+
+\appendix
+\section{Reproducibility: reference program}\label{app:code}
+The program below was used for Table~\ref{tab:vN}, Computational Theorem~\ref{ct:cp-true} and
+Theorem~\ref{thm:cp-false}. Run \texttt{catchup root 1 26} for the table and
+\texttt{catchup complete K} for $K=21,\dots,24$. The memo uses two arrays of $2^K(K+1)$ bytes each, about
+$3.6$\,GB in total for $K=26$. Margins never exceed $K$ in absolute value, so 8-bit storage is
+exact for all $K\le 31$ that fit in memory.
+\begin{lstlisting}[language=C]
+/* catchup.c -- exact analysis of Catch-Up positions (margin version).
+ * Position (R,d): R = remaining counters (bitmask over 1..N), d >= 0 = deficit of the player to move.
+ * v(R,d) = optimal final margin (own score minus opponent's) of the player to move.
+ * Usage:  catchup root N1 N2      -> v_N and the margin after each opening, N1<=N<=N2
+ *         catchup complete N      -> test the completeness principle on all R subset [N], 0<=d<=N
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <string.h>
+static int N; static int8_t *val; static uint8_t *done;
+static int sum_of(uint32_t R){ int s=0; for(int i=0;i<N;i++) if(R>>i&1) s+=i+1; return s; }
+static int v(uint32_t R,int d){
+  if(R==0) return -d;                              /* no counters left            */
+  size_t k=(size_t)R*(N+1)+d; if(done[k]) return val[k];
+  int s=sum_of(R), best;
+  if(s<d) best=s-d;                                /* cannot catch up: takes all  */
+  else { best=-1000;
+    for(int i=N-1;i>=0;i--) if(R>>i&1){ int x=i+1, w; uint32_t R2=R&~(1u<<i);
+      if(d==0)      w=-v(R2,x);                    /* tied: one pick ends the turn */
+      else if(x>=d) w=-v(R2,x-d);                  /* catches up: turn ends        */
+      else          w= v(R2,d-x);                  /* still behind: continue       */
+      if(w>best) best=w; } }
+  done[k]=1; val[k]=(int8_t)best; return best;
+}
+/* multiset R+{e} complete: sorted entries m_1<=m_2<=... satisfy m_{j+1} <= 1 + m_1+...+m_j */
+static int complete_with(uint32_t R,int e){ long acc=0;
+  for(int x=1;x<=N;x++){ int c=((R>>(x-1))&1)+(e==x);
+    for(int t=0;t<c;t++){ if(x>acc+1) return 0; acc+=x; } }
+  return 1; }
+static void alloc(void){ size_t sz=((size_t)1<<N)*(N+1); val=malloc(sz); done=calloc(sz,1);
+  if(!val||!done){ fprintf(stderr,"out of memory\n"); exit(1);} }
+int main(int argc,char**argv){
+  if(argc>=4 && !strcmp(argv[1],"root")){
+    for(N=atoi(argv[2]);N<=atoi(argv[3]);N++){ alloc(); uint32_t F=(N==32)?~0u:((1u<<N)-1);
+      printf("N=%d T=%d v_N=%d openings:",N,N*(N+1)/2,v(F,0));
+      for(int i=0;i<N;i++) printf(" %d",-v(F&~(1u<<i),i+1));
+      printf("\n"); fflush(stdout); free(val); free(done); }
+  } else if(argc>=3 && !strcmp(argv[1],"complete")){
+    N=atoi(argv[2]); alloc(); uint32_t F=(1u<<N)-1; long tested=0, bad=0;
+    for(uint32_t R=1;R<=F;R++) for(int d=0;d<=N;d++){
+      if(!complete_with(R,d)) continue;
+      tested++;
+      int w=v(R,d);
+      if(w<-1){ bad++; printf("violation: v=%d d=%d R={",w,d);
+        for(int i=0;i<N;i++){ if(R>>i&1) printf(" %d",i+1); }
+        printf(" }\n"); } }
+    printf("N=%d complete positions=%ld violations=%ld\n",N,tested,bad);
+  } else { fprintf(stderr,"usage: catchup root N1 N2 | catchup complete N\n"); return 1; }
+  return 0;
+}
+\end{lstlisting}
+
+\end{document}

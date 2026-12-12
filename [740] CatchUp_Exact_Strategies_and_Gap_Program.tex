@@ -1,0 +1,1153 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=26mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{xcolor,listings}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\hypersetup{pdftitle={Catch-Up: Exact Cancellation, Discontinuous Values, and a Maximum-Gap Program},pdfauthor={Research report prepared for Keio}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\NN}{\mathbb N}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\mesh}{g}
+\newcommand{\I}{\{1,\ldots,N\}}
+\newcommand{\V}{V}
+\newcommand{\sumR}{\sum_{x\in R}x}
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,columns=fullflexible,
+  breaklines=true,keepspaces=true,showstringspaces=false,frame=single,
+  rulecolor=\color{black!25},xleftmargin=3pt,xrightmargin=3pt}
+\setlength{\emergencystretch}{2em}
+\title{Catch-Up:\\Exact Cancellation, Discontinuous Values,\\and a Maximum-Gap Program}
+\author{Research report prepared for Keio}
+\date{11 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+The Catch-Up conjecture of Isaksen, Ismail, Brams and Nealen asks whether
+optimal play on $\{1,\ldots,N\}$ is a draw whenever $N(N+1)/2$ is even.
+\textbf{This paper does not prove or disprove that conjecture.}
+It develops and audits a focused approach to its remaining strategic obstacle.
+We prove exact cancellation of two equal maximal counters, including unequal
+initial scores and forced final awards. We then give an elementary six-counter
+family whose signed optimal margin jumps from $-2$ to a right-hand limit of
+$2$ under an arbitrarily small change of one counter. Scaling yields distinct
+integer sets for which a unit change alters the signed value by an arbitrarily
+large amount. This rules out a uniform signed continuity argument.
+For a proposed maximum-gap lower bound, we prove a quantitative endgame region
+using subset sums and the slack identity. We also construct an exact linear
+program for each fixed strategy, with rational dual certificates expressed as
+weighted terminal histories. One such certificate is displayed explicitly.
+The full maximum-gap assertion would imply the original conjecture, but its
+universal strategy step remains open. Exact finite audits, symbolic verification,
+and unproved claims are separated throughout; no priority or global-solution
+claim is made.
+\end{abstract}
+
+\section{The unchanged target and the scope of this paper}
+
+Catch-Up starts with two zero scores and the positive counters $1,\ldots,N$.
+The first player selects exactly one counter. Subsequently a player keeps
+selecting and adding counters to their own score while strictly behind, and
+passes the turn immediately upon reaching or exceeding the other score.
+If catching up is impossible, the trailing player receives all remaining
+counters. The final scores determine the winner. Equality ends a turn; it
+does not permit another selection on that turn \cite{IIBN15,FC}.
+
+\begin{conjecture}[The original Catch-Up optimal-draw conjecture]
+\label{conj:original}
+For every integer $N\ge0$ such that $N(N+1)/2$ is even, optimal play on
+$\I$ ends with both scores equal to $N(N+1)/4$.
+Equivalently, the eligible positive indices satisfy $N\equiv0,3\pmod4$.
+\end{conjecture}
+
+The conjecture appears in Section 3.1 of the 2015 paper \cite{IIBN15}.
+The live Formal Conjectures source inspected on 11 December 2026 still
+labels the original statement \texttt{research open}. Its separately listed
+fourth- and fifth-from-top nonloss results do not close the original theorem
+\cite{FC}. The public Catch-Up research repository likewise distinguishes
+its partial strategy results from the unresolved interval conjecture
+\cite{CUR}. A closed GitHub issue recording inclusion of a conjecture is
+not evidence that its mathematics has been solved.
+
+Our auxiliary arguments sometimes use positive real weights or repeated
+counters. These are explicitly defined analysis devices, consistent with
+the multiset variant already mentioned by the original authors. They do not
+replace the distinct integer interval in Conjecture~\ref{conj:original}.
+Neither a balanced partition, a drawn legal history, nor one player's
+nonlosing strategy is alone a proof of the required optimal draw.
+
+The two supplied Catch-Up drafts \cite{EarlierSlack,EarlierStrategies}
+motivate the margin and slack notation and several strategy tests.
+We retain the distinction between those ingredients and a solution.
+This report concentrates on optimal play; unrelated counting and other
+mathematical results are not substituted for the target.
+
+\section{Exact values and two basic tools}
+\label{sec:values}
+
+A state $(R,d)$ records the remaining finite multiset $R$ of positive
+counters and the acting player's deficit $d\ge0$. Define $V(R,d)$ to be
+the optimal final margin of this acting player, with the other player
+minimizing it. Thus $V$ is a signed numerical value, not merely an outcome
+label. Write $s=\sumR$ and $\sigma=s-d$.
+
+\begin{lemma}[Exact recurrence]\label{lem:recurrence}
+The value is determined by
+\begin{align}
+ V(\varnothing,d)&=-d,\label{eq:empty}\\
+ V(R,d)&=\max_{x\in R}
+ \begin{cases}
+ V(R\setminus\{x\},d-x),&x<d,\\
+ -V(R\setminus\{x\},x-d),&x\ge d.
+ \end{cases}\label{eq:recurrence}
+\end{align}
+One copy of a selected counter is removed. If $s\le d$, then
+$V(R,d)=s-d$. The sign of $V$ is exactly the optimal win/draw/loss outcome.
+For integral counters and deficit, every terminal margin is congruent to
+$s-d$ modulo two.
+\end{lemma}
+\begin{proof}
+Each selection removes one counter. Below the deficit the same player
+continues; at or above it the roles exchange, accounting for the minus sign.
+Backward induction proves the recurrence. If $s<d$, every ordering of the
+remaining selections keeps the acting player behind, so expanding this
+forced final award into individual selections leaves the value unchanged.
+If $s=d$, every proper prefix has sum less than $d$, and the final score is
+exactly tied. Applying the monotone sign function to the finite max/min
+recursion yields the outcome recursion. Finally, if the acting player
+receives total $A$ from $R$, their final margin is $2A-s-d$, which is
+congruent to $s-d$ modulo two.
+\end{proof}
+
+\begin{lemma}[Two counters]\label{lem:two}
+For $0<u\le v$ and $d\ge0$,
+\[
+ V(\{u,v\},d)=
+ \begin{cases}
+ v-u-d,&0\le d\le u,\\
+ u+v-d,&d>u.
+ \end{cases}
+\]
+\end{lemma}
+\begin{proof}
+If $d\le u$, either first pick ends the turn, and selecting $v$ is best.
+If $d>u$, selecting $u$ leaves the player behind and forces the remaining
+counter to that same player. This gives the largest possible final margin,
+namely $u+v-d$, including the case of an impossible catch.
+\end{proof}
+
+\begin{lemma}[Opening exchange]\label{lem:exchange}
+For $a<b$ in a positive multiset $S$, opening with $a$ and then selecting
+$b$ leads to the state $(S\setminus\{a,b\},b-a)$ with the first player
+acting. Opening with $b$ and then selecting $a$ leads to that same state
+with the second player acting. In particular, at most one distinct counter
+value can be a strictly winning opening for the first player.
+\end{lemma}
+\begin{proof}
+In the first order the second pick catches; in the other order it does not.
+The remaining multiset and deficit agree. If both openings guaranteed
+positive first-player margins, the common residual value would have to be
+both strictly positive and strictly negative. This is impossible.
+\end{proof}
+The opening-exchange principle is part of the existing Catch-Up theory
+\cite{CUR}; it is included for the self-contained proof below.
+
+\section{Exact cancellation of an equal maximal pair}
+\label{sec:cancellation}
+
+\begin{theorem}[Maximal-pair cancellation]\label{thm:cancellation}
+Let $T$ be a finite multiset of positive counters, let $b>0$, and suppose
+every counter in $T$ is at most $b$. If $0\le d\le b$, then
+\[
+ \boxed{V(T\uplus\{b,b\},d)=V(T,d).}
+\]
+\end{theorem}
+\begin{proof}
+Mark the two added counters. Fix either physical player $P$ and any
+strategy for $P$ in the smaller game. Maintain a shadow play on $T$.
+While both marked counters are untouched, every active deficit is at
+most $b$: this holds initially, a continuing pick decreases the deficit,
+and a catching ordinary pick creates a lead at most its own value.
+
+When $P$ must select in a nonterminal shadow state, use its prescribed
+ordinary selection. Copy ordinary opponent selections into the shadow.
+If the opponent first selects a marked $b$ at deficit $e\le b$, that
+selection ends the opponent's turn and leaves $P$ behind by $b-e$.
+Player $P$ immediately selects the marked mate. This ends $P$'s turn
+and returns the opponent to deficit $e$. Both scores have increased by
+$b$, while the ordinary residual multiset, deficit, and mover are restored.
+Erase this two-pick detour from the shadow. The argument includes $e=0$
+and $e=b$ because equality always ends a turn.
+
+The only unfinished case occurs when the shadow ends, or its ordinary
+remainder has total at most its active deficit, while both marked
+counters remain. That deficit is some $e\le b$, and the ordinary
+remainder has total $s\le e$. The shadow's final active-player margin is
+$s-e$. If that active player is $P$, take all ordinary counters. For
+$s=e>0$ they finish at an exact tie and the two marked counters split
+between the players. For $s<e$, the remaining deficit is
+$e-s\in(0,b]$; selecting a marked $b$ and allocating the last $b$ to the
+opponent again gives final margin $s-e$. Empty remainders obey the same
+description, including $s=e=0$.
+
+If the shadow's terminal active player is the opponent, it may consume
+ordinary counters before choosing a marked one. Reply to its first marked
+choice with the mate as above. This restores the same ordinary terminal
+position, so the remaining ordinary counters are still awarded to the
+same player. If it instead exhausts them first, the equal marked pair
+again splits. The final physical margin is the shadow margin in all cases.
+
+Thus every lower guarantee for either physical player in the smaller
+game transfers to the larger game. Transferring the maximizing player's
+optimal strategy and the minimizing player's optimal strategy gives the
+two inequalities needed for equality.
+\end{proof}
+
+Both hypotheses have content. If $T=\varnothing$, $b=1$, and $d=3$, the
+values are $-3$ and $-1$. If $T=\{3\}$, $b=1$, and $d=0$, the values are
+$3$ and $1$. Equal added counters therefore cannot be cancelled at an
+arbitrary height or arbitrary initial deficit.
+
+
+\section{An exact discontinuity of the signed tied-root value}
+\label{sec:discontinuity}
+
+All response tables below follow by repeated use of Lemma~\ref{lem:two}; the original rules, including exact ties, are retained.
+
+\begin{theorem}[Discontinuity with six distinct counters]\label{thm:discontinuity}
+For
+\[
+ T_\varepsilon=\{3-\varepsilon,6,7,9,10,13\},
+\]
+one has
+\begin{equation}\label{eq:disc-main}
+ V(T_0,0)=-2,
+ \qquad
+ V(T_\varepsilon,0)=2-\varepsilon\quad(0<\varepsilon<1).
+\end{equation}
+Thus the signed tied-root value is discontinuous even within the domain of
+strictly ordered positive counter weights. No counters coalesce at the limit.
+
+\end{theorem}
+\begin{proof}
+\emph{First assume $0<\varepsilon<1$.}
+Put $a=3-\varepsilon$. P1 opens with $a$. Every first P2 pick exceeds $a$,
+so P2's first turn has exactly one pick. The following table gives a complete
+first-response plan for P1. A list such as $6,7$ is taken in the indicated
+order in the same turn. The final column is the value relative to P2 in the
+state left after that response.
+\[
+\begin{array}{c|c|c|c}
+\text{P2 first pick}&\text{P1 response}&\text{next P2 state }(R,d)&V(R,d)\\\hline
+6&9&(\{7,10,13\},6-\varepsilon)&-2+\varepsilon\\
+7&9&(\{6,10,13\},5-\varepsilon)&-2+\varepsilon\\
+9&6,7&(\{10,13\},7-\varepsilon)&-4+\varepsilon\\
+10&6,7&(\{9,13\},6-\varepsilon)&-2+\varepsilon\\
+13&6,7&(\{9,10\},3-\varepsilon)&-2+\varepsilon
+\end{array}
+\]
+Every indicated turn is legal throughout $0<\varepsilon<1$. In particular,
+against the first pick $9$, P1's deficit is $6+\varepsilon$, so taking $6$
+does not end the turn. The two-counter rows follow directly from
+Lemma~\ref{lem:two}. For the first three-counter row, its three
+move values, in counter order $7,10,13$, are
+$-2+\varepsilon,-2+\varepsilon,-10+\varepsilon$.
+For the second row they are
+$-2+\varepsilon,-2+\varepsilon,-8+\varepsilon$.
+These also follow by one application of Lemma~\ref{lem:two}.
+Consequently the opening $a$ guarantees P1 a margin at least $2-\varepsilon$.
+
+For the matching upper bound on this opening, P2 replies with $6$.
+P1 then faces $(\{7,9,10,13\},3+\varepsilon)$, whose first-pick values are
+\[
+\begin{array}{c|rrrr}
+\text{pick}&7&9&10&13\\\hline
+\text{move value}&-2-\varepsilon&2-\varepsilon&-4-\varepsilon&-2-\varepsilon.
+\end{array}
+\]
+Each entry is obtained from the two-counter formula by taking the maximum
+over the three possible replies. Hence opening $a$ has value exactly
+$2-\varepsilon$.
+
+It remains to rule out a better opening. For any tied support $S$ and distinct
+first picks $x<y$, let $A_x,A_y$ denote their opening values and let
+$Q=V(S\setminus\{x,y\},y-x)$. After opening $x$, the other player can pick
+$y$, giving $A_x\leq Q$. After opening $y$, the other player can pick $x$
+and continue the same turn, giving $A_y\leq-Q$. Therefore
+\begin{equation}\label{eq:disc-opening-sum}
+ A_x+A_y\leq0.
+\end{equation}
+Since opening $a$ is strictly winning, every different opening is strictly
+losing. Thus the root value is $2-\varepsilon$.
+
+\smallskip\noindent\emph{Now set $\varepsilon=0$.}
+P1 again opens with $3$. The following legal responses give lower bounds
+after every possible first P2 pick. The last column is again relative to P2.
+\[
+\begin{array}{c|c|c|r}
+\text{P2 first pick}&\text{P1 response}&\text{next P2 state }(R,d)&V(R,d)\\\hline
+6&13&(\{7,9,10\},10)&2\\
+7&9&(\{6,10,13\},5)&-2\\
+9&10&(\{6,7,13\},4)&-4\\
+10&6,7&(\{9,13\},6)&-2\\
+13&6,7&(\{9,10\},3)&-2
+\end{array}
+\]
+The displayed values follow from Lemma~\ref{lem:two}; thus opening
+$3$ guarantees at least $-2$.
+
+P2 can hold that opening to $-2$ by replying with $6$: at
+$(\{7,9,10,13\},3)$ the four first-pick values are
+\begin{equation}\label{eq:disc-zero-first-table}
+\begin{array}{c|rrrr}
+\text{pick}&7&9&10&13\\\hline
+\text{move value}&-8&-4&-4&-2.
+\end{array}
+\end{equation}
+For example, the first entry is
+$-V(\{9,10,13\},4)=-8$, since the three move values of that three-counter
+state are $2,2,8$. Hence the value of opening $3$ is exactly $-2$.
+
+If P1 instead opens with $7,9,10$, or $13$, P2 first takes $3$ and continues
+the same turn. The resulting normalized state is the same as the P1 state
+after opening $3$ and receiving that counter as P2's reply. The corresponding
+row in the preceding response table gives P2 a margin at least $2$.
+Finally, if P1 opens with $6$, P2 replies with $9$. P1 then faces
+$(\{3,7,10,13\},3)$, with the following first-pick values:
+\[
+\begin{array}{c|rrrr}
+\text{pick}&3&7&10&13\\\hline
+\text{move value}&-4&-2&-2&-4.
+\end{array}
+\]
+Thus every opening has value at most $-2$, while opening $3$ attains $-2$.
+This proves \eqref{eq:disc-main}.
+\end{proof}
+
+\paragraph{Integer consequence.}
+Positive scaling preserves every turn comparison and scales every payoff.
+For every integer $K\geq2$,
+\[
+\begin{split}
+V(\{3K,6K,7K,9K,10K,13K\},0)&=-2K,\\
+V(\{3K-1,6K,7K,9K,10K,13K\},0)&=2K-1.
+\end{split}
+\]
+Changing one counter by one can therefore change the signed value by
+$4K-1$. There is therefore no uniform Lipschitz constant for the signed value under a one-counter change, even for distinct positive integer supports. If an even-total comparison is desired, replace $3K-1$ by $3K-2$ and take $K\ge3$; the values become $-2K$ and $2K-2$. These are sparse-support results and do not contradict the optimal-draw conjecture on $\{1,\ldots,N\}$.
+
+\paragraph{Independent exact audit.}
+The accompanying standard-library Python verifier performs a symbolic
+recurrence on the entire interval $0<\varepsilon<1$, an independent
+\texttt{Fraction} calculation at $\varepsilon=1/2$ and at zero, and an
+independent check of a P1 strategy certificate. The six-counter certificate
+has $32$ nodes, $36$ edges, and $7$ terminal states, retaining every P2 choice.
+Its checker uses neither a minimax solver nor a sampled opponent policy.
+These checks supplement the elementary proof above.
+
+\section{Two extension rules that fail}
+\label{sec:obstructions}
+
+The cancellation theorem does not justify an unequal-pair rule or an
+arbitrary four-counter induction. Exact applications of
+\eqref{eq:recurrence} give
+\begin{align*}
+ V(\{2,7,9,14\},0)&=0,\\
+ V(\{2,7,9,14,15,16\},0)&=1,\\
+ V(\{2,7,9,14,15,16,17,18\},0)&=2.
+\end{align*}
+For the last support the opening values, in increasing counter order, are
+\[
+ (2,-2,-10,-4,-2,-4,-2,-2).
+\]
+The original four-counter support has opening values
+$(0,0,-10,-4)$. Appendix~\ref{app:exact} contains an exact recurrence
+that independently reproduces these finite values.
+
+Thus adjoining the next four consecutive integers to an arbitrary drawn
+tied root need not preserve its draw. Also, with
+$T=\{2,7,9,14,15,16\}$, $b=17$, and $a=18$, the proposed estimate
+\[
+ |V(T\cup\{b,a\},0)|\le
+ \max\{|V(T,0)|,\ b-\max T,\ a-b\}
+\]
+has left side two and right side one. The equal-pair comparison
+$V(T\uplus\{17,17\},0)=1$ is valid by
+Theorem~\ref{thm:cancellation}; the unequal-pair estimate is not.
+Neither example is a counterexample to the original interval conjecture.
+
+\section{The maximum-gap target and a proved endgame region}
+\label{sec:gap}
+
+\begin{definition}[Maximum gap from zero]
+For a finite nonnegative multiset $A$, let $0<a_1\le\cdots\le a_k$
+be its positive entries and put
+\[
+ g(A)=\max\{a_1,a_2-a_1,\ldots,a_k-a_{k-1}\}.
+\]
+Set $g(A)=0$ if there are no positive entries. Repeated entries and zero
+entries add no positive gaps, so the same value is obtained from the support.
+\end{definition}
+
+\begin{conjecture}[Augmented maximum-gap bound; unproved]
+\label{conj:gap}
+For every finite set $R$ of positive integers and every integer $d\ge0$,
+\begin{equation}\label{eq:pc-mesh-target}
+ \boxed{V(R,d)\ge-g(R\uplus\{d\}).}
+\end{equation}
+\end{conjecture}
+
+\begin{proposition}[Implication for the unchanged interval problem]
+\label{prop:gap-to-original}
+Conjecture~\ref{conj:gap} implies
+\begin{equation}\label{eq:pc-root-consequence}
+ |V(S,0)|\le g(S)
+\end{equation}
+for every finite positive integer set $S$. In particular, it implies
+Conjecture~\ref{conj:original}.
+\end{proposition}
+\begin{proof}
+The case $d=0$ gives the root lower bound. For every opening $x\in S$,
+the next state is $(S\setminus\{x\},x)$ and its augmented multiset has
+support exactly $S$. Therefore
+\[
+ -V(S\setminus\{x\},x)\le g(S).
+\]
+Taking the maximum over openings gives the upper bound. On $\I$ the
+gap is one. If its total is even, Lemma~\ref{lem:recurrence} makes its
+optimal margin an even integer, so the interval $[-1,1]$ contains only
+the possible value zero.
+\end{proof}
+
+This is a stronger auxiliary conjecture, not a renamed version of the
+original. The implication is proved; its hypothesis is not. In particular,
+the statement includes nonconsecutive supports and controls odd-total
+margins, neither of which is required by the original draw conjecture.
+The general two-sided state variant is false: taking $2$ and then $5$
+from $(\{2,5\},3)$ gives $V=4$, exceeding
+$\max\{3,g(\{2,5\})\}=3$. An augmented two-sided version also fails:
+\[
+ V(\{4,8,9,12,16,17,18\},9)=5>4
+ =g(\{4,8,9,12,16,17,18\}\uplus\{9\}).
+\]
+The one-sided formulation in \eqref{eq:pc-mesh-target} is deliberate.
+
+\subsection{Subset sums and legal turns}
+
+In the rest of this section $R$ is nonempty, its entries and $d$ are
+integers, and
+\[
+ T=\sum_{x\in R}x,\qquad m=\max R,\qquad
+ \sigma=T-d,\qquad h=g(R\uplus\{d\}).
+\]
+The augmented multiset retains a distinguished deficit token, even if
+its value occurs among the counters. This convention makes deletion of
+the maximal counter unambiguous. The slack identity and the idea of
+controlling a final turn extend the supplied slack manuscript
+\cite{EarlierSlack}; they are not claimed as a new principle by themselves.
+
+
+\begin{lemma}[Density of subset sums]\label{lem:bg-subsum}
+Let \(A\) be a finite multiset of positive numbers with \(g(A)\leq h\),
+and let
+\[
+ \Sigma(A)=\left\{\sum_{a\in B}a:B\text{ is a submultiset of }A\right\}.
+\]
+Every consecutive gap in the ordered set \(\Sigma(A)\), from zero to
+\(\sum A\), is at most \(h\). Consequently, whenever
+\(0<q\leq\sum A\), the largest subset sum \(u<q\) satisfies
+\(q-u\leq h\).
+\end{lemma}
+
+\begin{proof}
+List the entries as \(0<a_1\leq\cdots\leq a_k\). The first entry is
+at most \(h\). If \(S=\sum_{i<j}a_i\), then for \(j\geq2\)
+\[
+ a_j\leq a_{j-1}+h\leq S+h.
+\]
+Induct on \(j\). On adjoining \(a_j\), the new subset-sum set is the
+union of the previous set, contained in \([0,S]\), and its translate by
+\(a_j\), contained in \([a_j,a_j+S]\). Gaps within either of these
+intervals are at most \(h\) by induction. If the two intervals are
+disjoint, the intervening gap is \(a_j-S\leq h\); if they overlap, their
+union introduces no larger gap. This proves the gap assertion. For the
+consequence, the successor of the largest subset sum below \(q\) exists
+and is at least \(q\), so the distance from that predecessor to \(q\)
+is at most \(h\).
+\end{proof}
+
+For \(d>0\) and \(\sigma\geq0\), at least one legal completed turn
+exists. Such a turn can be written as a preparatory set \(C\), followed
+by a final counter \(z\notin C\), with
+\[
+ \sum C<d\leq\sum C+z.
+\]
+Every ordering of \(C\) remains strictly below the catch threshold,
+because all counters are positive. Its completed lead is
+\(L=\sum C+z-d\). Let \(L_{\max}(R,d)\) denote the largest lead among
+legal completed turns. Necessarily \(0\leq L\leq\sigma\).
+
+\begin{lemma}[A maximal-lead lower bound]\label{lem:bg-lead}
+If \(d>0\) and \(\sigma\geq0\), then
+\begin{equation}\label{eq:bg-lead}
+ L_{\max}(R,d)\geq\min\{\sigma,m-h\}.
+\end{equation}
+The turn achieving this lower bound can be chosen with final counter
+\(m\).
+\end{lemma}
+
+\begin{proof}
+First suppose \(m\geq d\). Delete the counter \(m\) from
+\(R\uplus\{d\}\), retaining the distinguished deficit token. The
+resulting multiset
+\[
+ A=(R\setminus\{m\})\uplus\{d\}
+\]
+still has gap at most \(h\): a maximal entry has been removed. This
+also covers \(d=m\), since the distinguished copy of \(d\) remains.
+The set \(\Sigma(A)\) contains both zero and \(d\). Let \(u\) be its
+largest element strictly less than \(d\). By
+Lemma~\ref{lem:bg-subsum}, \(d-u\leq h\). A representation of \(u\)
+cannot use the distinguished \(d\) token, since \(u<d\) and all entries
+are positive. Thus \(u=\sum C\) for some
+\(C\subseteq R\setminus\{m\}\). Take the counters of \(C\), in any
+order, and then \(m\). This is legal because \(u<d\leq m\), and its
+lead is
+\[
+ L=m+u-d\geq m-h.
+\]
+This proves \eqref{eq:bg-lead} in the first case.
+
+Now suppose \(d>m\), and put
+\(B=R\setminus\{m\}\) and \(s=\sum B\). If \(s<d\), take every
+counter of \(B\) and then \(m\). Every preparatory prefix remains
+below \(d\); the final pick catches because \(s+m-d=\sigma\geq0\).
+The resulting lead is exactly \(\sigma\).
+
+It remains to consider \(s\geq d\). The multiset \(B\) has gap at
+most \(h\), since deleting the maximal counter from \(R\) cannot
+increase its gap and \(d\) lies above every counter. Let \(u\) be the
+largest subset sum of \(B\) strictly below \(d\).
+Lemma~\ref{lem:bg-subsum} gives \(d-u\leq h\).
+To verify that \(m\) really catches after this preparation even if
+\(h>m\), order the counters of \(B\) arbitrarily and consider the
+first partial sum at least \(d\). Its preceding sum \(v<d\) satisfies
+\(d-v\leq m\), since its crossing counter is at most \(m\).
+Maximality of \(u\) gives \(u\geq v\), and hence
+\(d-u\leq m\). Therefore a subset representing \(u\), followed by
+\(m\), is a legal turn, with lead
+\[
+ L=m+u-d\geq m-h.
+\]
+All cases establish the claimed lower bound.
+\end{proof}
+
+\begin{theorem}[A bounded-gap endgame region]\label{thm:bg-endgame}
+With the notation above, the following assertions hold.
+\begin{enumerate}
+ \item If \(d>0\) and \(\sigma<0\), then
+ \(V(R,d)=\sigma\geq-h\).
+ \item If \(d>0\) and
+ \[
+  0\leq\sigma\leq2m-h,
+ \]
+ then the mover has a strategy guaranteeing final margin at least
+ \(-h\). Thus \(V(R,d)\geq-h\) throughout this endgame region.
+ \item If \(d=0\), then \(V(R,0)\geq2m-T\). In particular,
+ \(T\leq2m+h\) implies \(V(R,0)\geq-h\).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+If \(\sigma<0\), the mover cannot catch and receives all of \(R\),
+so the final margin is \(\sigma\). Here \(d>T\geq m\), and the last
+gap of the augmented multiset is \(d-m\). Consequently
+\[
+ -\sigma=d-T\leq d-m\leq h,
+\]
+proving the first assertion.
+
+For the second assertion, choose a legal turn with lead
+\(L\geq\min\{\sigma,m-h\}\) using Lemma~\ref{lem:bg-lead}. Both
+\(\sigma\) and \(m-h\) are at least \((\sigma-h)/2\): the first
+inequality follows from \(\sigma+h\geq0\), and the second is
+equivalent to the assumed inequality \(\sigma\leq2m-h\). Therefore
+\[
+ L\geq\frac{\sigma-h}{2}.
+\]
+This turn removes total weight \(d+L\), so the remaining weight is
+\(T-d-L=\sigma-L\). The opponent now trails by \(L\). Even if the
+opponent were awarded every remaining counter, the opponent's completed
+margin could be at most
+\[
+ (\sigma-L)-L=\sigma-2L\leq h.
+\]
+Every actual continuation gives the opponent no more weight than this.
+Hence every opponent continuation leaves the original mover with final
+margin at least \(-h\), as claimed. The argument includes \(L=0\):
+equality is a turn-ending catch under the stated rules.
+
+For the final assertion, the tied mover takes \(m\) as the opening
+counter. The opponent then trails by \(m\), with total remaining weight
+\(T-m\). The same allocation bound gives original-mover margin at
+least \(m-(T-m)=2m-T\).
+\end{proof}
+
+The estimates use a legal turn followed by a bound valid against every
+opponent continuation; they do not assert that a favorable residual
+position is merely reachable. They are nevertheless endgame estimates.
+For the original tied interval root \(R=\{1,\ldots,N\}\), one has
+\(h=1\), \(m=N\), and \(T=N(N+1)/2\). The sufficient root condition
+in part~(3) becomes
+\[
+ \frac{N(N+1)}2\leq2N+1,
+\]
+which holds only for \(1\leq N\leq3\). Thus the theorem does not
+establish the universal initial-interval draw conjecture, nor the proposed
+global inequality \(V(R,d)\geq-g(R\uplus\{d\})\) outside its stated
+region.
+
+\section{Policy cones and exact dual certificates}
+\label{sec:policy}
+
+Write $R=\{a_1<\cdots<a_n\}$ and denote the initial deficit by $t\ge0$ in this section. We freeze the complete branching pattern of one physical player's strategy while allowing all counter weights and the deficit to vary. The maximum-gap function is the one in Section~\ref{sec:gap}.
+
+\subsection{A fixed policy and its phase inequalities}
+
+Fix a rational numerical seed \((a_1,\ldots,a_n,t)\) and a pure strategy
+for a protected player which guarantees a strictly positive final margin
+at that seed. Retain every available choice at each opposing-player node.
+Expand the resulting finite policy tree using the actual first-catch rule.
+The protected player's identity remains fixed throughout the tree.
+
+Put \(w=(a_1,\ldots,a_n,t)\). Every score at every recorded history is an
+integral linear form in \(w\). The same is true of every completed terminal
+margin \(m_\ell(w)\), where unclaimed counters at an impossible-catch
+terminal leaf are assigned to the trailing player.
+
+The recorded tree determines the following homogeneous linear conditions:
+\begin{enumerate}
+ \item after a continuing pick, the acting score is strictly below the
+ opponent's score;
+ \item after a turn-ending pick, the acting score is at least the
+ opponent's score;
+ \item at every recorded nonterminal node, the remaining total is at
+ least the acting player's deficit;
+ \item at every nonempty impossible-catch terminal leaf, the completed
+ protected-player margin is strictly positive, so that the trailing
+ opponent remains unable to catch;
+ \item at every recorded nonempty impossible-catch leaf, the active
+ deficit is strictly greater than the remaining total;
+ \item the initial deficit satisfies $t\ge0$;
+ \item counters are positive and strictly ordered, and the distinguished
+ initial deficit retains a prescribed weak position in the augmented order;
+ \item if the seed has \(t=0\), then \(t=0\) is retained.
+\end{enumerate}
+Replace each strict inequality temporarily by its weak version, and write
+all resulting conditions, including both directions of any equality, as
+\[
+ H_i(w)\geq0\qquad(i\in I).
+\]
+Their solution set \(C\) is the \emph{closed policy cone}. Its designated
+strict inequalities are simultaneously strict at the original seed.
+
+Fix the weak order of the augmented list of \(n+1\) labels. Its successive
+gaps from zero are linear forms \(G_1(w),\ldots,G_{n+1}(w)\), nonnegative
+on \(C\), and
+\[
+ \max_jG_j(w)=g(R\cup\{t\}).
+\]
+Coincident deficit and counter labels cause no difficulty.
+
+\begin{lemma}[Soundness of a policy cone]\label{lem:pc-soundness}
+Suppose \(w\in C\) satisfies every designated strict inequality strictly. Then the recorded
+strategy is a legal causal strategy at \(w\), against every opposing
+choice, and guarantees margin at least \(\min_\ell m_\ell(w)\).
+\end{lemma}
+
+\begin{proof}
+Induct along each retained history. Score identities depend only on
+counter ownership, so the recorded linear forms remain exact. The phase
+inequalities give precisely the recorded continuation or change of mover;
+in particular, equality is placed on the turn-ending side. Catchability
+prevents a recorded nonterminal node from ending prematurely. The retained
+opponent edges cover every available counter, while protected-player
+actions depend only on the already observed history.
+
+An empty-support leaf is terminal independently of its weights. At a
+recorded nonempty impossible-catch leaf, its designated strict inequality
+states exactly that the active deficit exceeds the entire remaining total.
+Thus the same forced final award still occurs. The tree is finite, since
+each edge removes a counter. Its completed terminal margins prove the claim.
+At closed-cone boundary points a recorded continuation can become an exact
+tie; those points are used algebraically and are not automatically legal
+realizations of the recorded tree.
+\end{proof}
+
+\subsection{The primal program and its dual}
+
+Consider the rational linear program
+\begin{equation}\label{eq:pc-primal}
+ \begin{aligned}
+ \text{maximize }&M,\\
+ \text{subject to }&H_i(w)\geq0 &&(i\in I),\\
+ &G_j(w)\leq1 &&(1\leq j\leq n+1),\\
+ &M\leq m_\ell(w) &&(\ell\text{ a terminal leaf}).
+ \end{aligned}
+\end{equation}
+The margin variable \(M\) is unrestricted in sign. Its optimum is positive,
+because a rescaled copy of the strict-winning seed is feasible.
+
+\begin{theorem}[Exact certificate theorem for a policy cone]
+\label{thm:pc-duality}
+The program \eqref{eq:pc-primal} has a finite positive rational optimum
+\(z\), attained at a rational point. There exist nonnegative rational
+numbers \(p_\ell,\mu_j,\lambda_i\) such that
+\begin{equation}\label{eq:pc-dual-identity}
+ \sum_\ell p_\ell m_\ell(w)
+ =\sum_j\mu_jG_j(w)-\sum_i\lambda_iH_i(w)
+ \quad\text{identically in }w,
+\end{equation}
+with
+\[
+ \sum_\ell p_\ell=1,\qquad \sum_j\mu_j=z.
+\]
+Consequently:
+\begin{enumerate}
+ \item if \(z\leq1\), the selected policy cannot guarantee a margin
+ greater than the augmented mesh anywhere in its strict policy cone;
+ \item if \(z>1\), there are distinct positive integer counters and an
+ integer initial deficit in the same strict policy pattern for which the
+ selected policy guarantees a margin greater than the augmented mesh.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The normalized seed proves feasibility with positive objective. On the
+feasible region, the augmented coordinates are nonnegative and each is
+at most \(n+1\), since every ordered gap is at most one. Thus \(w\) ranges
+over a compact polytope, and each \(m_\ell(w)\) is bounded. Maximizing
+\(\min_\ell m_\ell(w)\) over that compact polytope gives a finite attained
+optimum. Rational linear programming supplies a rational optimal point.
+
+Apply classical linear-programming strong duality \cite[Chapter~5]{BV} to the inequalities
+\(M-m_\ell(w)\leq0\), \(G_j(w)\leq1\), and \(-H_i(w)\leq0\).
+Denote their respective nonnegative dual multipliers by
+\(p_\ell,\mu_j,\lambda_i\). The coefficient of the unrestricted variable
+\(M\) forces \(\sum_\ell p_\ell=1\). Cancellation of all coefficients of
+\(w\) gives \eqref{eq:pc-dual-identity}. The dual objective is
+\(\sum_j\mu_j\), which equals \(z\). Rational multipliers can be chosen,
+since all data are rational.
+
+For \(w\in C\), the identity implies
+\[
+ \min_\ell m_\ell(w)
+ \leq\sum_\ell p_\ell m_\ell(w)
+ \leq z\max_jG_j(w).
+\]
+This proves the first assertion, using Lemma~\ref{lem:pc-soundness} for
+the interpretation of terminal histories.
+
+For the second assertion, let \((w^*,M^*)\) be a rational feasible point
+with \(M^*>1\). Let \((w^0,M^0)\) be a rational rescaling of the original
+strict-winning seed, with all gaps at most one and \(M^0>0\).
+For sufficiently small positive rational \(\theta\), the convex
+combination
+\[
+ (w^\theta,M^\theta)
+ =(1-\theta)(w^*,M^*)+\theta(w^0,M^0)
+\]
+is feasible and has \(M^\theta>1\). Every designated strict inequality
+is now strict, since it is weakly satisfied at \(w^*\) and strictly
+satisfied at \(w^0\). Thus Lemma~\ref{lem:pc-soundness} gives an actual
+strategy guaranteeing more than one while its mesh is at most one.
+Multiplication by a common denominator gives distinct positive integer
+counters and an integer deficit, preserving every homogeneous inequality
+and the strict comparison of margin with mesh.
+\end{proof}
+
+The numbers \(p_\ell\) have a direct adversarial interpretation: after
+fixing the tested protected-player strategy, the opponent can randomize
+over retained response histories with these probabilities. The expected
+protected margin is bounded by the mesh when \(z\leq1\). At least one
+such response history therefore satisfies the same bound. This
+distribution is selected \emph{after} the tested policy is fixed; it is
+not asserted to work simultaneously against all protected-player policies.
+
+For a policy protecting the initially nonacting player, assertion (2)
+would be an integer counterexample to \eqref{eq:pc-mesh-target}. A
+universal proof that all such policy cones have \(z\leq1\) would prove
+\eqref{eq:pc-mesh-target} by finite perfect-information minimax. The
+theorem itself does not provide that universal proof.
+
+\subsection{An exact three-leaf certificate}
+
+Here is a small, independently checkable dual identity arising from a
+fixed policy at the seed
+\[
+ (R,t)=(\{6,11,14,15,18,23\},1).
+\]
+Let variable counters be \(a<b<c<d<e<f\), and let the initial nonacting
+player P2 have score \(t\). The fixed P2 policy retains the following
+three opposing response histories, with any indicated final award made
+according to the rules:
+\[
+\begin{array}{c|l}
+1&\mathrm{P1}:b,\ \mathrm{P2}:d,\ \mathrm{P1}:c,
+  \ \mathrm{P2}:a,f;\quad e\text{ finally awarded to P1},\\
+2&\mathrm{P1}:a,\ \mathrm{P2}:b,\ \mathrm{P1}:d,
+  \ \mathrm{P2}:f,\ \mathrm{P1}:e,\ \mathrm{P2}:c,\\
+3&\mathrm{P1}:a,\ \mathrm{P2}:b,\ \mathrm{P1}:f,
+  \ \mathrm{P2}:d,e;\quad c\text{ finally awarded to P1}.
+\end{array}
+\]
+Their completed P2 margins are
+\[
+ \begin{aligned}
+ L_1&=t+a+d+f-b-c-e,\\
+ L_2&=t+b+c+f-a-d-e,\\
+ L_3&=t+b+d+e-a-c-f.
+ \end{aligned}
+\]
+Two recorded phase conditions are
+\[
+ C_1=t+b+d-a-f\leq0,\qquad
+ C_2=t+a+e-b-c\leq0.
+\]
+The first is the continuation after
+\(\mathrm{P1}:a,\mathrm{P2}:b,\mathrm{P1}:f,\mathrm{P2}:d\);
+it is strict in the genuine policy cone. The second is the catch after
+\(\mathrm{P1}:c,\mathrm{P2}:a,e,\mathrm{P1}:b\).
+Direct coefficient comparison gives the exact identity
+\begin{equation}\label{eq:pc-three-leaf}
+ \frac12L_1+\frac14L_2+\frac14L_3
+ =(f-e)+\frac12C_1+\frac12C_2.
+\end{equation}
+Hence one of these legal opposing response histories has P2 margin at
+most \(f-e\), and therefore at most the mesh, throughout the strict policy
+cone. The other phase conditions of that cone remain necessary to ensure
+that the displayed histories are legal histories of the fixed policy.
+
+
+At the seed, the three margins are $2,10,2$, and their weighted mean
+is four. At the algebraic point
+$(a,b,c,d,e,f,t)=(1,2,2,3,3,4,0)$, the three displayed margins are
+all one, $C_1=C_2=0$, and $f-e=1$. Thus the displayed three-history
+relaxation is sharp. This boundary calculation by itself does not prove
+the optimum of the full policy program: every other terminal and phase
+row must also be checked for that claim. The numerical full-cone audit
+is separate from the exact identity used here. Coincident counter values
+at this boundary point are not treated as a distinct-counter game.
+
+
+\paragraph{Limits of this reformulation.}
+The theorem certifies an individual fixed strategy. It does not prove
+that every relevant strategy admits a certificate of gap budget at most
+one. Nor is a zero--one vertex reduction automatic: the objective is a
+minimum of affine leaf margins, and even the elementary function
+$\min(x,1-x)$ on $[0,1]$ has its maximum at an interior point. Actual
+policy cones also have fractional optimal vertices in the accompanying
+exploratory audit. Moreover, the zero--one gap class already contains the
+original interval roots. Reducing a search to that class still requires
+a strategy proof on those configurations.
+
+
+\section{Corpus transfer and exact verification scope}
+\label{sec:scope}
+
+\subsection{What transfers from the supplied corpus}
+
+The corpus snapshot used here is commit
+\texttt{41baf131ac6ffe81ef7e355b064e4f9d5ab54b85}. Its entries are
+research drafts, so a useful analogy is not treated as a proved Catch-Up
+invariant. The local-certificate and stability themes in entry [043]
+suggest checking algebraic certificates exactly after numerical discovery
+\cite{VMRC}. The policy calculation above implements that methodological
+idea; its validity follows from the explicit proof here and classical
+linear-programming duality \cite{BV}, not from importing an unrelated
+corpus theorem.
+
+Entry [229], \emph{Deleting mass on the integers: GCD kernels,
+prime-factor distance and $p$-adic selection},
+discusses a linkage representation for ultrametric optimization and
+Bhargava-type greedoids. The natural Catch-Up preparation family cannot
+simply be identified with such an exchange family. At deficit five,
+both $A=\{1,3\}$ and $B=\{4\}$ have sum below five and $|A|>|B|$,
+but no member of $A\setminus B$ can be adjoined to $B$ while keeping
+the sum strictly below five. The greedoid augmentation property fails.
+Likewise, the equal-quota subsets $\{1,4\}$ and $\{2,3\}$ of $[4]$
+have sum five, but removing $1$ from the first set cannot be repaired by
+inserting either $2$ or $3$. The usual matroid basis-exchange axiom fails.
+These examples exclude those direct identifications; they do not exclude
+every possible representation using a larger state space.
+
+\subsection{Proofs, finite audits, and exploratory calculations}
+
+The elementary proofs of cancellation, the six-counter discontinuity,
+and the endgame region do not depend on a numerical optimizer. The
+strategy-cone theorem is a finite linear-programming theorem with its
+quantifiers stated explicitly. Its three-history example is checked by
+an exact rational identity. The following computations have different,
+more limited roles.
+
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}}
+\toprule
+Audit & Scope and result & Logical meaning\\
+\midrule
+Augmented-gap enumeration & All nonempty $R\subseteq[22]$ and
+$0\le d\le22$: $96{,}468{,}969$ states; no failure & Finite support for
+Conjecture~\ref{conj:gap}. Does not cover unbounded counter labels or $N$.\\[5pt]
+Symbolic discontinuity & Whole open interval $0<\varepsilon<1$;
+exact affine arithmetic and a separate rational check & Supplements the
+elementary six-counter proof; verifies the eight-counter variant in
+Appendix~\ref{app:split}.\\[5pt]
+Strategy certificate & Six-counter P1 certificate: 32 nodes, 36 edges,
+7 leaves; all P2 choices retained & An exact guarantee for that family,
+not a sampled play. Its checker does not invoke minimax.\\[5pt]
+Real-weight SMT diagnostic & Both protected seats, cardinalities
+$4,5,6,7$: UNSAT. Cardinality 8: UNKNOWN after the chosen time limit
+& Solver evidence for bounded cardinalities only. UNKNOWN is not a
+negative result and is not a proof.\\[5pt]
+Policy-cone experiments & 44 relevant cones from one 100-position
+batch: 34 tied roots and 10 losing-mover states; largest numerical
+optimum one & Exploratory finite evidence.
+Only explicitly verified rational identities are used as certificates.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The state count in the first row is
+$(2^{22}-1)\cdot23$. It includes $d\in R$, for which the distinguished
+deficit duplicates a counter value. The scalar program stores the complete
+recurrence on these finite labels. This does not mean that the original
+conjecture has been checked up to $N=96{,}468{,}969$.
+The full symbolic and fixed-player checks of the explicit examples are
+included in the accompanying audit archive. No Lean kernel proof of the
+new statements is claimed.
+
+\section{The remaining global obligation}
+\label{sec:remaining}
+
+A direct induction on counter count does not yet prove
+Conjecture~\ref{conj:gap}. For example, from
+$(R,d)=(\{1,2,3,4\},3)$ the augmented gap is one. Selecting two is a
+legal continuing pick, but the new augmented support is $\{1,3,4\}$,
+whose gap is two. Thus the bound's parameter need not remain unchanged
+after a selection. At a catching selection the recurrence also changes
+sign; a lower bound for the child does not by itself supply the desired
+lower bound for the parent.
+
+Largest-differencing suggests replacing two maxima $a>b$ by $a-b$.
+Taking $a$ followed by the intended reply $b$ has an exact local
+simulation. The opponent may instead select smaller counters, and the
+remaining counter and score difference then fail to match the shadow
+game. An argument that handles only the intended reply is not a strategy.
+The signed discontinuity established above also prevents silently
+continuing a fixed strategy across all weight-comparison boundaries.
+
+In the dual formulation, the unresolved requirement is to construct,
+for \emph{every} strict-winning policy of the initially nonacting player,
+nonnegative rational coefficients satisfying
+\[
+ \sum_\ell p_\ell=1,\qquad\sum_j\mu_j\le1,\qquad
+ \sum_\ell p_\ell m_\ell
+ =\sum_j\mu_jG_j-\sum_i\lambda_iH_i.
+\]
+Such a uniform construction would prove the proposed augmented gap
+bound, and hence the original interval conjecture. A certificate for one
+cone, or any fixed finite collection of cones, does not establish this
+universal statement. A direct proof specific to interval roots could
+also settle the original conjecture without proving the stronger bound.
+
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.79\textwidth}}
+\toprule
+Criterion & Status of the requested original-problem solution\\
+\midrule
+G1 & Identified: the named 2015 Catch-Up conjecture and its original statement.\\[3pt]
+G2 & Preserved: the target remains $\{1,\ldots,N\}$ with the original
+tie and forced-award rules. Auxiliary families are explicitly separate.\\[3pt]
+G3 & Checked in the cited current primary sources, which still mark the
+original conjecture open. This is not a claim of exhaustive worldwide knowledge.\\[3pt]
+G4 & \textbf{Not met.} No unconditional proof or refutation for all eligible
+$N$ is obtained.\\[3pt]
+G5 & Auxiliary structural results and exact obstructions are proved;
+the required global advance on the named conjecture is not established.
+Classical duality itself is not claimed as a new mathematical principle.\\[3pt]
+G6 & Not certified. No claim of first discovery or priority for these
+auxiliary results is based on an unsuccessful search.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The concrete outcome is therefore a set of proved tools, exact barriers,
+and a clearly identified global strategy question. It is not a successful
+completion of all six requested criteria.
+
+\appendix
+\section{A self-contained exact evaluator}
+\label{app:exact}
+
+The following Python standard-library code is sufficient to reproduce
+the finite values used in the explicit examples. Expanding a forced
+award into individual selections is valid by Lemma~\ref{lem:recurrence}.
+It implements the complete finite max/min recurrence, not Monte Carlo
+play. This listing is included literally in the single TeX source.
+
+\begin{lstlisting}
+from functools import lru_cache
+from fractions import Fraction as F
+
+@lru_cache(None)
+def V(R, d):
+    if not R:
+        return -d
+    choices = []
+    for i, x in enumerate(R):
+        Q = R[:i] + R[i+1:]
+        choices.append(V(Q, d-x) if x < d else -V(Q, x-d))
+    return max(choices)
+
+def openings(R):
+    return [-V(R[:i]+R[i+1:], x) for i, x in enumerate(R)]
+
+T = (3, 6, 7, 9, 10, 13)
+assert V(T, 0) == -2
+assert openings(T) == [-2, -2, -4, -4, -2, -4]
+H = (F(5,2), 6, 7, 9, 10, 13)
+assert openings(H) == [F(3,2), F(-3,2), F(-7,2),
+                       F(-7,2), F(-3,2), F(-7,2)]
+assert V(T+(14,14), 0) == -2
+J = T+(14,F(29,2))
+assert openings(J) == [F(3,2), F(-3,2), F(-7,2), F(-7,2),
+                       F(-3,2), F(-7,2), F(-3,2), F(-3,2)]
+A = (2,7,9,14)
+B = A+(15,16)
+C = B+(17,18)
+assert V(A,0) == 0 and V(B,0) == 1 and V(C,0) == 2
+assert V(B+(17,17),0) == 1
+assert openings(C) == [2,-2,-10,-4,-2,-4,-2,-2]
+assert V((2,5),3) == 4
+assert V((4,8,9,12,16,17,18),9) == 5
+assert V((6,11,14,15,18,23),1) == -2
+print("All stated finite identities passed.")
+\end{lstlisting}
+
+\section{The discontinuity also occurs when a maximal pair is split}
+\label{app:split}
+
+Put $T=\{3,6,7,9,10,13\}$ and
+$S_\varepsilon=T\uplus\{14,14+\varepsilon\}$. Then
+\[
+ V(S_0,0)=-2,\qquad
+ V(S_\varepsilon,0)=2-\varepsilon\quad(0<\varepsilon<1).
+\]
+The value at zero follows from maximal-pair cancellation. Here is a
+finite symbolic certificate for the whole open interval. Along any
+fixed history, score comparisons have the form $m+c\varepsilon$ with
+$m\in\mathbb Z$ and $c\in\{-1,0,1\}$. These expressions are either
+identically zero or have constant sign on $(0,1)$. The same holds for
+the forced-award condition. Every terminal first-player margin is an
+even integer plus or minus $\varepsilon$, since the unperturbed total
+is 76. Differences of terminal margins are even integers plus
+$0$ or $\pm2\varepsilon$, whose signs are also constant on $(0,1)$.
+Thus both the game-tree phases and all minimax comparisons are fixed
+throughout that open interval.
+
+The exact calculation at $\varepsilon=1/2$ in
+Appendix~\ref{app:exact} gives the opening values
+\[
+ \left(\frac32,-\frac32,-\frac72,-\frac72,
+ -\frac32,-\frac72,-\frac32,-\frac32\right).
+\]
+The common parity fixes their unique affine continuations to
+\[
+ (2-\varepsilon,-2+\varepsilon,-4+\varepsilon,-4+\varepsilon,
+ -2+\varepsilon,-4+\varepsilon,-2+\varepsilon,-2+\varepsilon).
+\]
+This proves the displayed formula for every $0<\varepsilon<1$.
+The accompanying symbolic checker additionally verifies every comparison
+by its two endpoint signs and checks a complete P1 strategy certificate.
+
+This is a discontinuity of the \emph{signed} value. Its absolute value
+tends to two, which agrees with the absolute value at zero. Neither
+this example nor the six-counter example refutes the proposed maximum-gap
+bound, which controls the magnitude at tied roots.
+
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{IIBN15}
+A. Isaksen, M. Ismail, S. J. Brams, and A. Nealen,
+\emph{Catch-Up: A Game in Which the Lead Alternates},
+Game \& Puzzle Design \textbf{1}(2) (2015), 38--49.
+\url{https://www.nealen.net/papers/catch-up-a-game-in-which-the-lead-alternates-2015.pdf}.
+
+\bibitem{FC}
+The Formal Conjectures Authors,
+\emph{The Catch-Up game and conjecture},
+\texttt{FormalConjectures/Paper/CatchUpConjecture.lean}.
+Live source inspected 11 December 2026; the principal statement is
+\texttt{value\_of\_even\_mul\_succ\_self\_div\_two}, marked
+\texttt{research open}.
+\url{https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Paper/CatchUpConjecture.lean}.
+
+\bibitem{CUR}
+Bo Cowgill collaborations, \emph{Catch-Up research},
+repository snapshot \texttt{b0853b4e71d240ed539855cbaf91da7855a4685f},
+inspected 11 December 2026. In particular,
+\texttt{docs/openings.md}, \texttt{results/open-questions.md},
+and \texttt{results/research-routes.md}.
+\url{https://github.com/bocowgill-collaborations/catch-up-research}.
+
+\bibitem{Feng}
+K. C. G. Feng,
+\emph{Analysis of All the End Game Possibilities in Catch-up:
+When There Are 3 or 4 Pieces Remaining},
+College of Staten Island, CUNY, May 2024.
+\url{https://gauss.math.csi.cuny.edu/archive/theses-archive/2024-feng.pdf}.
+Earlier small-endgame analysis; no priority claim for small-cardinality
+classification is made here.
+
+\bibitem{BV}
+S. Boyd and L. Vandenberghe,
+\emph{Convex Optimization}, Cambridge University Press, 2004,
+Chapter 5. Classical duality and theorems of alternatives.
+\url{https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf}.
+
+\bibitem{EarlierSlack}
+\emph{The Catch-Up Conjecture: a slack calculus, a margin-one law,
+and the exact limits of a subset-sum defence},
+supplied research report, 10 December 2026,
+\texttt{catchup\_paper.tex}. Prior internal source for the margin/slack
+framework and the refuted completeness principle; not an established
+solution of the original conjecture.
+
+\bibitem{EarlierStrategies}
+\emph{Draw strategies and sharp counting bounds in Catch-Up},
+supplied research report, 11 December 2026,
+\texttt{Catch\_Up\_Strategies\_and\_Counting(1).tex}.
+Prior internal source; its strategy scope is distinct from an all-$N$ draw proof.
+
+\bibitem{VMRC}
+QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus},
+snapshot \texttt{41baf131ac6ffe81ef7e355b064e4f9d5ab54b85},
+inspected 11 December 2026. In particular entries [043]
+\emph{Local Certificates, Stability, and Concavity} and [229]
+\emph{Arithmetic\_Mass\_Deletion.tex}. These are methodological source
+drafts, not independent validation of the present claims.
+\url{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}.
+\end{thebibliography}
+\end{document}
