@@ -1,0 +1,150 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,booktabs}
+\usepackage[a4paper,top=23mm,bottom=23mm,left=26mm,right=26mm]{geometry}
+\usepackage{xcolor,hyperref}
+\definecolor{ink}{HTML}{213F54}
+\hypersetup{colorlinks=true,urlcolor=ink,linkcolor=ink,pdftitle={Computing the digits of a factorial series}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\N}{\mathbb N}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\raggedbottom
+\begin{document}
+{\LARGE\bfseries\color{ink} Computing the digits of a factorial series}\par
+{\large Exact residues, factorization, and irrationality in every base}\par
+\vspace{5pt}
+For an integer $m\ge2$, let $w_m(u)=\max\{k\ge0:m^k\mid u\}$ for positive $u$, and put
+\[
+ A_m=\sum_{n\ge0}m^{w_m(n!)}\quad\text{in }\Z_m=\varprojlim_{D}\Z/m^D\Z.
+\]
+Only finitely many terms survive modulo each $m^D$, since $m^D\mid (mD)!$. We compute an isolated base-$m$ digit from at most three inverse factorial values. The lowest digit already detects primality apart from the explicit exception $4$. The full series is irrational in the diagonal sense for every base.
+
+\section*{The lowest digits and a factor}
+For $t\ge2$ write $K(t)=\min\{n\ge0:t\mid n!\}$, the classical Kempner function [1]. Write $T_0=0$ and $T_j=K(m^j)$ for $j\ge1$. The integers $n$ with $w_m(n!)=j$ form the interval $T_j\le n<T_{j+1}$, which may be empty. Therefore
+\begin{equation}
+ A_m\equiv T_1+m(T_2-T_1)\pmod{m^2},
+ \qquad A_m\equiv T_1\pmod m . \tag{1}
+\end{equation}
+If $m=p$ is prime, $T_1=p$ and $T_2=2p$, so $A_p\equiv p\pmod{p^2}$. For every composite $m\ne4$, $K(m)<m$. Indeed write $m=ab$ with $2\le a\le b$. If $a<b$, the factors $a,b$ occur separately in $(m-1)!$. If $a=b\ge3$, the factors $a,2a$ occur there. For $m=4$, the thresholds are $4,6$, giving $12\bmod 16$. Consequently, for $m\ge2$,
+\[
+ \boxed{\ m\text{ is prime}\ \Longleftrightarrow\ m\ne4\ \text{ and }\ A_m\equiv0\pmod m\ }.
+\]
+For composite $m\ne4$, its least residue $r=A_m\bmod m$ satisfies $1<r<m$. Since $m\mid r!$ and $m\nmid(r-1)!$, $\gcd(r,m)>1$, yielding a proper factor. For instance, $K(77)=11$, $K(77^2)=22$, and $A_{77}\equiv858\pmod{5929}$. Its first digit $11$ divides $77$. At $m=8$ the thresholds $4,8$ give $A_8\equiv36\pmod{64}$.
+
+\newpage
+\section*{Random access to a digit}
+Write $d_j\in\{0,\ldots,m-1\}$ for the coefficient of $m^j$ in the canonical expansion of $A_m$, starting at $j=0$. Set $c_j=T_{j+1}-T_j$ for $j\ge0$, and $c_{-1}=0$. The numbers $c_j$ count summands before any carrying.
+\begin{theorem}
+For every $m\ge2$ and $j\ge0$,
+\[
+ d_j=(c_j+\mathbf 1_{\{c_{j-1}=m\}})\bmod m .
+\]
+For composite $m\ne4$ this reduces to $d_j=K(m^{j+1})-K(m^j)$ with $K(1)=0$.
+\end{theorem}
+\begin{proof}
+Put $s=K(m)$. Each product of $s$ consecutive positive integers is a multiple of $s!$ by the binomial coefficient formula. Thus $T_{j+1}\le T_j+s$, and $0\le c_j\le s\le m$. When $s<m$ no carry ever occurs. For $m=p$ prime, $w_p(n!)$ is constant on successive blocks of length $p$ and increases strictly between blocks, so $c_j\in\{0,p\}$. For $m=4$, the exponent $\lfloor w_2(n!)/2\rfloor$ is constant on each pair $n=2t,2t+1$ and $c_j\le4$, so $c_j\in\{0,2,4\}$. In both exceptional types, the incoming carry is at most one, and an outgoing carry occurs precisely when $c_j=m$. This proves the formula, including $j=0$.
+\end{proof}
+Suppose the prime factorization $m=\prod p^a$ is supplied. For $h\ge1$ use
+\[
+ T_h=\max_{p^a\parallel m} p\min\left\{s\ge1:
+  s+\sum_{i\ge1}\Big\lfloor\frac{s}{p^i}\Big\rfloor\ge ah\right\}.
+\]
+Indeed the first factorial containing $p^{ah}$ occurs at a multiple $ps$, and Legendre's formula at $ps$ gives the sum displayed. Binary search over $1\le s\le ah$ works because this sum increases. All its nonzero terms are obtained by successive integer divisions. The algorithm is polynomial in $\log m+\log(j+2)$ for a single digit given the factorization. In particular it never constructs $m^j$.
+
+For a concrete isolated digit, take $m=8$ and $j=10^{100}$. The first two thresholds are $T_j=3j+118$ and $T_{j+1}=3j+120$. To check this, write $s_2(n)$ for the number of ones in the binary expansion of $n$. At $n=3j+t$ for $t=117,118,119,120$, the four values of $w_2(n!)-3j=n-s_2(n)-3j$ are $-1,0,0,3$, respectively. Thus the digit multiplying $8^{10^{100}}$ is exactly $2$. Python can verify the four small offsets with these two lines.
+\begin{verbatim}
+j = 10**100
+assert [t-(3*j+t).bit_count() for t in (117,118,119,120)] == [-1,0,0,3]
+\end{verbatim}
+
+Conversely an oracle for the lowest digit factors arbitrary integers. At $m=4$ return $2\cdot2$. For any other $m\ge2$ the lowest digit either certifies primality by (1), or its gcd with $m$ splits the input into two smaller factors. Recursing takes $O(\log m)$ oracle calls, because the product of the prime leaves is $m$. Computing the exact residue modulo $m$, or modulo $m^2$, and factoring are therefore polynomial-time Turing equivalent. This statement concerns residue computation. Primality testing only needs to decide whether the lowest digit is zero, with $4$ handled separately.
+
+\newpage
+\section*{When one prime determines the series}
+\begin{theorem}
+For a prime divisor $p$ of $m$, one has $w_m(n!)=w_p(n!)$ for every $n\ge0$ if and only if $m\mid p!$. In that case put $L_i=(p^{i+1}-1)/(p-1)$. Then, for every $D\ge1$,
+\[
+ A_m\equiv p\prod_{i:\ L_i<D}
+ \left(\sum_{e=0}^{\min(p-1,\lfloor(D-1)/L_i\rfloor)}m^{eL_i}\right)
+ \pmod{m^D}.
+\]
+In particular $A_m\equiv p(1+m)\pmod{m^2}$.
+\end{theorem}
+\begin{proof}
+Let $n=pt+r$, $0\le r<p$. The quotient $n!/((p!)^t t!r!)$ counts ways to split $n$ labelled objects into $t$ unordered blocks of size $p$ and $r$ residual objects. Induction on $n$ gives $(p!)^{w_p(n!)}\mid n!$, since $w_p(n!)=t+w_p(t!)$. If $m\mid p!$, this gives $w_m(n!)\ge w_p(n!)$, and $p\mid m$ gives the reverse inequality. Conversely equality at $n=p$ forces $m\mid p!$.
+
+The $p$ indices $pt,\ldots,pt+p-1$ share the exponent $t+w_p(t!)$. For the base-$p$ expansion $t=\sum_i e_i p^i$, Legendre's formula gives $t+w_p(t!)=\sum_i e_i L_i$. Sum independently over the digits $e_i$. Terms of degree at least $D$ vanish, proving the finite product and its specialization at $D=2$.
+\end{proof}
+The prime in the theorem, if it exists, is the largest prime factor $P(m)$. The condition $m\mid P(m)!$ holds on a set of natural density one by the classical Erd\H{o}s--Kastanas result [2]. This describes the domain of the product identity. Locating $P(m)$ in an unfactored input is a separate computation.
+
+\section*{Irrationality in every base}
+Casacuberta proved the prime-base case by analyzing gaps between nonzero digits [5]. The following argument works directly with partial sums.
+\begin{theorem}
+For every $m\ge2$, $A_m$ has no representation as a diagonal rational number in $\Z_m$.
+\end{theorem}
+\begin{proof}
+Suppose $bA_m=a$ for integers $a,b$ with $b>0$. Put $N=m^k$, $h=w_m((N-1)!)$, and $U=\sum_{n<N}m^{w_m(n!)}$. The tail is divisible by $m^{h+k}$ since $N!=m^k(N-1)!$. Thus $m^{h+k}\mid bU-a$. From $c_j\le m$ we have $U\le m\sum_{j=0}^h m^j<m^{h+2}/(m-1)$. As $k\to\infty$, $U\ge N\to\infty$ and $(bU+|a|)/m^{h+k}\to0$. Eventually $0<bU-a<m^{h+k}$, a contradiction.
+\end{proof}
+For a prime power base $m=p^a$ this is irrationality in $\Q_p$. For a base with several prime factors the theorem excludes one rational number simultaneously representing all local components.
+
+\newpage
+\section*{Two reproducible large examples}
+\textbf{An exact residue for a 200,052-digit integer.}
+Take $m=21^{151300}=3^{151300}7^{151300}$. Compute the two thresholds per prime with the binary search on page 2.
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Prime $p$ & $K(p^{151300})$ & $K(p^{302600})$\\
+\midrule
+$3$ & $302\,610$ & $605\,211$\\
+$7$ & $907\,816$ & $1\,815\,611$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Their column maxima give the exact least residue
+\[
+ \boxed{\ A_m\bmod m^2=907\,795m+907\,816.\ }
+\]
+The input factorization is known here. The following Python code reproduces the thresholds and checks the digit count with integer arithmetic.
+\begin{verbatim}
+def threshold(p, exponent):
+    lo, hi = 0, exponent
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        count = term = mid
+        while term >= p:
+            term //= p
+            count += term
+        if count >= exponent:
+            hi = mid
+        else:
+            lo = mid
+    return p * hi
+
+m = 21**151300
+assert 10**200051 <= m < 10**200052
+for p in (3, 7):
+    print(p, threshold(p, 151300), threshold(p, 302600))
+\end{verbatim}
+
+\textbf{A primality certificate for a 6,295-digit integer.}
+Take $P=3\cdot2^{20909}+1$. The following congruence was verified by modular exponentiation and can be reproduced in Python.
+\begin{verbatim}
+P = 3 * 2**20909 + 1
+assert pow(5, (P - 1)//2, P) == P - 1
+\end{verbatim}
+Because $3$ is odd and $3<2^{20909}$, Proth's theorem [3] certifies $P$ as prime. Consequently $A_P\bmod P^2=P$. For a general integer $m\ge2$, PARI/GP provides \texttt{isprime(m)} for a proven yes/no result [4]. Running time depends on the input.
+
+\medskip
+{\small\textbf{References}\par
+[1] E. W. Weisstein, \href{https://mathworld.wolfram.com/SmarandacheFunction.html}{Smarandache Function}, MathWorld.\par
+[2] P. Erd\H{o}s and I. Kastanas, \emph{The smallest factorial that is a multiple of $n$}, Amer. Math. Monthly 101 (1994), 179. See also A. Ivi\'c, \href{https://arxiv.org/abs/math/0311056}{On a problem of Erd\H{o}s involving the largest prime factor of $n$}.\par
+[3] C. Caldwell, \href{https://t5k.org/prove/prove3_1.html}{Primality proving, Section 3.1}, The Prime Pages.\par
+[4] PARI/GP, \href{https://pari.math.u-bordeaux.fr/dochtml/html-stable/Arithmetic_functions.html}{Arithmetic functions}, entries \texttt{isprime}, \texttt{primecert} and \texttt{primecertisvalid}.\par
+[5] S. Casacuberta, \href{https://arxiv.org/abs/1710.11484}{Irrationality of the sum of a $p$-adic series}, arXiv:1710.11484 (2017).}
+\end{document}
