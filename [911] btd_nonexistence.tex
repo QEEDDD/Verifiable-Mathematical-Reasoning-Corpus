@@ -1,0 +1,340 @@
+% Reconstructed LaTeX source from the supplied PDF, December 2026.
+% The original authoring TeX was not supplied. All mathematical content,
+% tables, and references are transcribed from the PDF; layout is re-typeset.
+% The PDF refers to a code/ directory which was not included in the upload.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs,array}
+\usepackage{hyperref}
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{lemma}[definition]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+\newcommand{\BTD}{\operatorname{BTD}}
+\title{The three smallest open balanced ternary designs do not exist}
+\author{}
+\date{December 2026}
+\setlength{\emergencystretch}{3em}
+\begin{document}
+\maketitle
+\begin{abstract}
+The \emph{Handbook of Combinatorial Designs} lists the balanced ternary designs\newline
+$\BTD(14,18;7,1,9;7,4)$, $\BTD(12,15;6,2,10;8,6)$ and
+$\BTD(12,20;4,3,10;6,4)$ among its smallest parameter sets of undecided existence.
+Recent large-scale heuristic searches (Rosin, 2025) settled several neighbouring
+open cases by construction but left these three open. We prove that none of the
+three designs exists. The proof is an exhaustive computer search over incidence
+matrices in a doubly lexicographic normal form. We justify the normal form and
+every pruning rule, and we confirm the result with two independently written
+programs and with three further normal forms based on different orderings of the
+entries. The programs agree exactly on the number of partial matrices at every
+depth, and they reproduce brute-force classifications for all admissible small
+parameter sets.
+\end{abstract}
+\section{Introduction}
+Balanced ternary designs generalise balanced incomplete block designs by allowing
+a point to occur twice in a block.
+\begin{definition}
+Let $X$ be a set of $V$ points. A balanced ternary design
+$\BTD(V,B;\rho_1,\rho_2,R;K,\Lambda)$ is a collection of $B$ multisets (blocks)
+of $X$, each of cardinality $K$, such that
+\begin{enumerate}
+\item every point occurs at most twice in every block;
+\item every point occurs exactly once in $\rho_1$ blocks and exactly twice in
+$\rho_2$ blocks, so that it occurs $R=\rho_1+2\rho_2$ times altogether;
+\item for every pair of distinct points $x,y$, $\sum_b n_{xb}n_{yb}=\Lambda$,
+where $n_{xb}\in\{0,1,2\}$ is the multiplicity of $x$ in block $b$.
+\end{enumerate}
+\end{definition}
+Counting incidences and weighted pairs through a fixed point gives the standard
+necessary conditions
+\begin{equation}\label{necessary}
+VR=BK,\qquad \Lambda(V-1)=\rho_1(K-1)+2\rho_2(K-2).
+\end{equation}
+(The second follows from $\sum_{y\ne x}\lambda_{xy}=\sum_b n_{xb}(K-n_{xb})
+=KR-\rho_1-4\rho_2$.) The same computation shows that if only $R$ is prescribed
+for every point, then $\rho_2=(KR-R-\Lambda(V-1))/2$ is forced for every point.
+So the theorem below also holds for the variant of the definition in which only
+the replication number $R$ is prescribed.
+
+Chapter VI.2 of the \emph{Handbook of Combinatorial Designs}~\cite{handbook}
+tabulates the existence status of BTDs with small parameters. Rosin~\cite{rosin1}
+extracted the smallest parameter sets that the Handbook leaves undecided, checked
+the later literature (in particular Greig~\cite{greig}), and lists them in Table~1
+of~\cite{rosin1}. The first entries are
+\[
+\begin{gathered}
+(14,18;7,1,9;7,4),\qquad (12,15;6,2,10;8,6),\\
+(12,20;4,3,10;6,4),\qquad (16,22;9,1,11;8,5),\ldots
+\end{gathered}
+\]
+Using language-model-generated local search heuristics,~\cite{rosin1,rosin2}
+constructed many of the open BTDs, including $(16,22;9,1,11;8,5)$ in~\cite{rosin2}.
+The first three remained open. The exhaustive enumeration of Kaski and
+\"Osterg\aa rd~\cite{kaski} covers only $V\le10$. All three parameter sets
+satisfy~\eqref{necessary}:
+\[
+\begin{aligned}
+14\cdot9&=18\cdot7,&4\cdot13&=7\cdot6+2\cdot5;\\
+12\cdot10&=15\cdot8,&6\cdot11&=6\cdot7+4\cdot6;\\
+12\cdot10&=20\cdot6,&4\cdot11&=4\cdot5+6\cdot4.
+\end{aligned}
+\]
+Moreover, since $B\ge V+3$ in each case, the Gram condition
+$NN^\top=(\rho_1+4\rho_2-\Lambda)I+\Lambda J$ gives no rational
+(Hasse--Minkowski) obstruction. We settle the three cases.
+\begin{theorem}\label{main}
+None of the following balanced ternary designs exists:
+\[
+\BTD(14,18;7,1,9;7,4),\quad
+\BTD(12,15;6,2,10;8,6),\quad
+\BTD(12,20;4,3,10;6,4).
+\]
+\end{theorem}
+The proof is computational. Section~2 gives the normal form and the search space,
+Section~3 gives the algorithms and the argument that they are exhaustive, and
+Section~4 reports the computation and the cross-checks.
+\section{Matrix formulation and a normal form}
+A BTD is the same as a $V\times B$ matrix $N=(n_{xb})$ over $\{0,1,2\}$ such that
+\begin{description}
+\item[(R)] every row contains exactly $\rho_2$ entries $2$ and $\rho_1$ entries $1$;
+\item[(C)] every column sums to $K$;
+\item[(P)] distinct rows $x,y$ satisfy $\langle N_x,N_y\rangle=\Lambda$.
+\end{description}
+Conditions (R), (C), (P) are invariant under permuting rows and permuting columns.
+
+Fix a total order $\succ$ on the alphabet $\{0,1,2\}$. Compare vectors over
+$\{0,1,2\}$ lexicographically with respect to $\succ$: rows are read from left
+to right, and columns from top to bottom.
+\begin{lemma}[doubly lexical normal form]\label{normal}
+For every matrix $N$ over $\{0,1,2\}$ there are a row permutation and a column
+permutation after which
+\begin{enumerate}
+\item the rows are lexicographically non-increasing:
+$N_1\succeq N_2\succeq\cdots\succeq N_V$; and
+\item the columns are lexicographically non-increasing:
+$N^1\succeq N^2\succeq\cdots\succeq N^B$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Among the finitely many matrices obtained from $N$ by row and column
+permutations, choose one, $M$, whose row-major word
+$w(M)=M_{11}M_{12}\cdots M_{1B}M_{21}\cdots M_{VB}$ is lexicographically largest.
+Suppose some column $j$ satisfies $M^j\prec M^{j+1}$. Let $i$ be the first row in
+which the two columns differ, so $M_{ij}\prec M_{i,j+1}$. Swapping columns $j$
+and $j+1$ does not change rows $1,\ldots,i-1$. It does not change the first
+$j-1$ letters of row $i$, and it raises the $j$-th letter of row $i$. Hence $w$
+increases, a contradiction. Suppose instead some row $i$ satisfies
+$M_i\prec M_{i+1}$. Swapping rows $i$ and $i+1$ leaves the first $i-1$ rows of
+the word unchanged and replaces the block $M_i$ by the larger block $M_{i+1}$,
+so again $w$ increases. Hence $M$ satisfies both conditions.
+\end{proof}
+This is a form of the classical existence of doubly lexical orderings
+(Lubiw~\cite{lubiw}). The short proof above is all we use, and it holds for every
+choice of the order $\succ$.
+
+So if a $\BTD(V,B;\rho_1,\rho_2,R;K,\Lambda)$ exists, then for every order
+$\succ$ there is an incidence matrix $N$ satisfying (R), (C), (P) and both
+conditions of Lemma~\ref{normal}. We call such an $N$ $\succ$-normal.
+\begin{lemma}[conditions inherited by the first $r$ rows]\label{inherited}
+Let $N$ be a $\succ$-normal BTD incidence matrix, and let $N[r]$ be its first
+$r$ rows ($0\le r\le V$). Write $c_b(r)=\sum_{x\le r}n_{xb}$. Then:
+\begin{enumerate}
+\item[(a)] each row of $N[r]$ satisfies (R), and the rows of $N[r]$ satisfy (P) pairwise;
+\item[(b)] $N_1\succeq\cdots\succeq N_r$;
+\item[(c)] for every $r\ge1$ and $2\le j\le B$: if columns $j-1$ and $j$ of
+$N[r-1]$ coincide, then $n_{rj}\preceq n_{r,j-1}$;
+\item[(d)] $c_b(r)\le K$ and $K-c_b(r)\le2(V-r)$ for every $b$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) and (b) are immediate. For (c), the full columns satisfy
+$N^{j-1}\succeq N^j$. If they agree in rows $1,\ldots,r-1$ and
+$n_{rj}\succ n_{r,j-1}$, then row $r$ is the first row where they differ, and
+there $N^j$ is larger, a contradiction. For (d), column $b$ sums to $K$, and
+each of the $V-r$ remaining rows contributes at most $2$.
+\end{proof}
+Let $\mathcal{S}_r$ be the set of $r\times B$ matrices satisfying (a)--(d) of
+Lemma~\ref{inherited}. By the lemma, the first $r$ rows of a $\succ$-normal
+BTD matrix lie in $\mathcal{S}_r$, and $\mathcal{S}_V$ is exactly the set of $\succ$-normal BTD
+matrices, since for $r=V$ condition (d) gives (C). Moreover, deleting the last
+row of a matrix in $\mathcal{S}_r$ gives a matrix in $\mathcal{S}_{r-1}$: conditions (a)--(c) are
+hereditary, and (d) for $r-1$ follows from (d) for $r$ because the deleted row
+contributes between $0$ and $2$ to each column. Hence the $\mathcal{S}_r$ form a rooted
+tree, with $\mathcal{S}_0=\{\varnothing\}$ as root and the children of a node obtained by
+appending one admissible row. A BTD exists if and only if $\mathcal{S}_V\ne\varnothing$.
+\section{The search programs}
+Both programs perform a depth-first traversal of the tree $\mathcal{S}_0,\mathcal{S}_1,\ldots,\mathcal{S}_V$.
+They list all children of every node, that is, all rows $z$ such that appending
+$z$ to the current matrix gives an element of $\mathcal{S}_{r+1}$. Each program counts
+the nodes found at each depth $r$, which is $|\mathcal{S}_r|$.
+\paragraph{Program A (entrywise extension).}
+The new row is built one entry at a time, trying values in decreasing
+$\succ$-order. A partial row $z_1\cdots z_j$ is abandoned only when it violates
+one of the following:
+\begin{itemize}
+\item the number of $2$s or $1$s used exceeds $\rho_2$ or $\rho_1$, or the
+remaining positions cannot hold the remaining non-zero entries;
+\item (b) or (c) of Lemma~\ref{inherited} fails for column $j$;
+\item (d) fails for column $j$;
+\item for some earlier row $y$, the partial inner product
+$\sum_{b\le j}z_by_b$ exceeds $\Lambda$, or $\Lambda$ lies outside the interval
+$[\,p+\min,\ p+\max\,]$. Here $p$ is the partial inner product, and $\min$
+and $\max$ are the smallest and largest possible values of $\sum_{b>j}z_by_b$
+over all completions of the row with the prescribed numbers of $2$s and $1$s.
+\end{itemize}
+The extremal values are computed exactly by the rearrangement inequality: pair
+the remaining entries of $z$, sorted decreasingly, with the remaining entries of
+$y$, sorted decreasingly (for $\max$) or increasingly (for $\min$). Every rejected
+partial row therefore has no completion in $\mathcal{S}_{r+1}$, and every completed row is
+accepted exactly when all of (a)--(d) hold.
+\paragraph{Program B (candidate lists).}
+All $\binom B{\rho_2}\binom{B-\rho_2}{\rho_1}$ rows satisfying (R) are generated.
+There are $350\,064$, $180\,180$ and $2\,713\,200$ such rows for the three
+parameter sets. Each row is stored as two bit masks (positions of the $2$s and
+of the $1$s), and the rows are sorted by decreasing lexicographic key with
+respect to $\succ$. The inner product of two rows is evaluated with four
+popcounts. A node at depth $r$ carries the list of all candidate rows that have
+inner product $\Lambda$ with every row chosen so far and are $\preceq$ the last
+chosen row. The children are the members of this list that satisfy (c) and (d).
+The list passed to a child is the part of the parent's list from the chosen row
+onwards, filtered by inner product $\Lambda$ with the chosen row. Condition (c)
+is checked through a mask recording which adjacent pairs of columns are still
+equal.
+
+The two programs share no code. Both enumerate exactly the sets $\mathcal{S}_r$, so they
+must report identical counts $|\mathcal{S}_r|$ for every $r$. Program B takes the order
+$\succ$ as a parameter; Program A uses $2\succ1\succ0$.
+\section{Results and validation}
+\subsection{The three open cases}
+With the order $2\succ1\succ0$, Programs A and B report identical counts $|\mathcal{S}_r|$
+at every depth, and $\mathcal{S}_V=\varnothing$ in all three cases (Table~\ref{table1}).
+Program B also returns $\mathcal{S}_V=\varnothing$ for the three other orders
+$0\succ2\succ1$, $1\succ0\succ2$ and $1\succ2\succ0$. These produce entirely
+different search trees (Table~\ref{table2}). By Lemmas~\ref{normal} and
+\ref{inherited}, Theorem~\ref{main} follows from any one of these runs.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{r r r r}\toprule
+$r$ & $(14,18;7,1,9;7,4)$ & $(12,15;6,2,10;8,6)$ & $(12,20;4,3,10;6,4)$\\\midrule
+0&1&1&1\\
+1&1&1&1\\
+2&5&11&7\\
+3&71&418&175\\
+4&3\,213&25\,319&8\,699\\
+5&168\,737&761\,090&374\,132\\
+6&4\,255\,126&4\,696\,814&6\,031\,538\\
+7&26\,946\,213&5\,145\,224&19\,949\,112\\
+8&28\,473\,151&1\,588\,411&8\,476\,561\\
+9&943\,271&269\,941&363\,984\\
+10&33\,792&22\,066&5\,949\\
+11&1\,326&0&0\\
+12&15&0&0\\
+13&0&--&--\\
+14&0&--&--\\\bottomrule
+\end{tabular}
+\caption{The numbers $|\mathcal{S}_r|$ of partial normal-form matrices with $r$ rows, for
+the order $2\succ1\succ0$. Programs A and B agree in every entry. For
+$(14,18;7,1,9;7,4)$, Program A was run as three independent jobs, each processing
+every third node of depth $4$; the per-depth totals of the three jobs are shown.}
+\label{table1}
+\end{table}
+As a by-product, in the order $2\succ1\succ0$ no $13$-row matrix of $\mathcal{S}_{13}$
+exists for $(14,18;7,1,9;7,4)$, and no $11$-row matrix of $\mathcal{S}_{11}$ exists for
+either of the other two parameter sets.
+\subsection{Validation of the programs}
+\begin{enumerate}
+\item \textbf{Brute force on all small parameter sets.}
+We took every parameter set with $3\le V\le5$, $B\le6$, $\rho_2\ge1$,
+$K\le2V$ satisfying~\eqref{necessary} ($52$ sets). A third program with no
+symmetry breaking enumerated all labelled solutions, and these were reduced to
+isomorphism classes by an exhaustive canonical form over all row and column
+permutations. For each of the $52$ sets, the isomorphism classes found by Program
+A, by Program B, and by Program B with the order $0\succ2\succ1$ coincide
+exactly with the brute-force classes, including the $10$ sets for which no
+design exists.
+\item \textbf{Agreement on medium parameter sets.}
+For all $58$ admissible parameter sets with $6\le V\le10$, $V-2\le B\le15$
+and $3\le K\le V$ for which both programs finish within a minute, Programs A
+and B report the same total number of normal-form designs. These counts range
+from $0$ to $250\,166$.
+\item \textbf{Known existing designs of comparable size.}
+Programs A and B both find $\BTD(12,16;4,4,12;9,8)$, whose existence was first
+shown in~\cite{rosin1}, and both return the same lexicographically first
+normal-form matrix. Program B also finds a $\BTD(14,21;6,3,12;8,6)$, another
+design first constructed in~\cite{rosin1}, within seconds. An independent
+checker confirms that both matrices are BTDs. So the searches do find designs
+at the size of the open cases when designs exist.
+\end{enumerate}
+\begin{remark}
+Program A is about two orders of magnitude slower than Program B, but it is
+exhaustive in the same sense. For $(14,18;7,1,9;7,4)$ the three jobs of Program
+A together took a few CPU-hours on a shared machine. Program B needed less
+than two minutes for each of the three parameter sets in the order $2\succ1\succ0$.
+\end{remark}
+\subsection{Reproducibility}
+The directory \texttt{code/} contains the sources \texttt{btd.c} (Program A),
+\texttt{btdl.c} (Program B), \texttt{btdl2.c} (Program B with a selectable order
+of the alphabet), the brute-force validation scripts and the run logs. Each
+program compiles with \texttt{gcc -O2} and takes the parameters in the order
+$V\ B\ \rho_1\ \rho_2\ K\ \Lambda$. Program B finishes each of the three cases
+in the order $2\succ1\succ0$ in under two minutes on one core. The runs with
+the other three orders take a few minutes each.
+\begin{table}[p]\centering\small
+\begin{tabular}{r r r r}\toprule
+\multicolumn{4}{c}{$(14,18;7,1,9;7,4)$}\\
+$r$ & $0\succ2\succ1$ & $1\succ0\succ2$ & $1\succ2\succ0$\\\midrule
+0&1&1&1\\1&1&1&1\\2&5&5&5\\3&103&84&90\\
+4&8\,174&4\,985&5\,638\\
+5&836\,637&340\,499&398\,174\\
+6&39\,093\,352&10\,855\,308&13\,004\,830\\
+7&397\,307\,940&83\,064\,401&100\,206\,715\\
+8&586\,052\,380&99\,759\,243&119\,569\,610\\
+9&21\,917\,431&3\,149\,708&3\,819\,165\\
+10&699\,003&88\,415&108\,574\\
+11&24\,497&2\,691&3\,533\\12&458&36&60\\13&0&0&0\\14&0&0&0\\\midrule
+\multicolumn{4}{c}{$(12,15;6,2,10;8,6)$}\\
+$r$ & $0\succ2\succ1$ & $1\succ0\succ2$ & $1\succ2\succ0$\\\midrule
+0&1&1&1\\1&1&1&1\\2&11&11&11\\3&580&482&514\\
+4&57\,344&41\,377&44\,827\\
+5&2\,655\,347&1\,631\,464&1\,790\,714\\
+6&22\,533\,004&12\,542\,978&13\,582\,090\\
+7&31\,317\,792&16\,524\,293&17\,354\,605\\
+8&11\,754\,097&6\,083\,625&6\,173\,293\\
+9&2\,345\,556&1\,206\,403&1\,191\,123\\
+10&217\,624&112\,972&108\,384\\11&0&0&0\\12&0&0&0\\\midrule
+\multicolumn{4}{c}{$(12,20;4,3,10;6,4)$}\\
+$r$ & $0\succ2\succ1$ & $1\succ0\succ2$ & $1\succ2\succ0$\\\midrule
+0&1&1&1\\1&1&1&1\\2&7&7&7\\3&241&158&169\\
+4&21\,428&6\,622&7\,186\\
+5&2\,037\,558&250\,798&262\,275\\
+6&78\,545\,841&3\,894\,618&3\,784\,544\\
+7&558\,508\,245&13\,114\,658&11\,454\,748\\
+8&425\,575\,012&5\,813\,410&4\,444\,827\\
+9&26\,720\,794&280\,603&172\,095\\
+10&597\,983&5\,553&2\,603\\11&0&0&0\\12&0&0&0\\\bottomrule
+\end{tabular}
+\caption{The numbers $|\mathcal{S}_r|$ for other orders of the alphabet (Program B).
+Here ``$0\succ2\succ1$'' means that $0$ is the largest letter.}\label{table2}
+\end{table}
+\clearpage
+\begin{thebibliography}{6}
+\bibitem{handbook} C.~J. Colbourn and J.~H. Dinitz (eds.), \emph{Handbook of
+Combinatorial Designs}, 2nd ed., Chapman \& Hall/CRC, 2007; Chapter VI.2,
+``Balanced ternary designs''.
+\bibitem{greig} M. Greig, Constructions using balanced $n$-ary designs, in:
+\emph{Designs 2002: Further Computational and Constructive Design Theory},
+Kluwer, 2003.
+\bibitem{kaski} P. Kaski and P.~R.~J. \"Osterg\aa rd, Enumeration of balanced
+ternary designs, \emph{Discrete Appl. Math.} \textbf{138} (2004), 133--141.
+\bibitem{lubiw} A. Lubiw, Doubly lexical orderings of matrices,
+\emph{SIAM J. Comput.} \textbf{16} (1987), 854--879.
+\bibitem{rosin1} C.~D. Rosin, Using code generation to solve open instances of
+combinatorial design problems, arXiv:2501.17725, 2025.
+\bibitem{rosin2} C.~D. Rosin, Using reasoning models to generate search heuristics
+that solve open instances of combinatorial design problems, arXiv:2505.23881, 2025.
+\end{thebibliography}
+\end{document}

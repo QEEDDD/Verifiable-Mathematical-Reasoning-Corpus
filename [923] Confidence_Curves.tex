@@ -1,0 +1,1460 @@
+% Standalone article. Compile twice with pdfLaTeX.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage[a4paper,left=28mm,right=28mm,top=26mm,bottom=26mm,headheight=15pt,headsep=7mm,footskip=12mm]{geometry}
+\usepackage{microtype,xcolor,fancyhdr,titlesec,enumitem}
+\usepackage[unicode,colorlinks=true,bookmarksnumbered=true]{hyperref}
+\definecolor{ink}{HTML}{172F48}
+\definecolor{sea}{HTML}{00696C}
+\definecolor{muted}{HTML}{496276}
+\hypersetup{pdftitle={Confidence curves for noisy matrix games},pdfsubject={Instance-dependent sampling and approximate Nash equilibria},linkcolor=sea,citecolor=sea,urlcolor=sea}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted}Confidence curves for noisy matrix games}
+\fancyhead[R]{\small\sffamily\color{muted}Sequential experimental design}
+\fancyfoot[C]{\sffamily\small\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\fancypagestyle{first}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\sffamily\small\color{ink}\thepage}}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\textcolor{sea}{\thesection}}{.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\textcolor{sea}{\thesubsection}}{.65em}{}
+\titlespacing*{\section}{0pt}{2ex plus 1ex minus .3ex}{1.1ex}
+\titlespacing*{\subsection}{0pt}{1.8ex plus .5ex minus .2ex}{.8ex}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.2em}
+\setlist{itemsep=.35ex,topsep=.55ex}
+\raggedbottom
+\clubpenalty=7000 \widowpenalty=7000 \displaywidowpenalty=7000
+\newtheoremstyle{result}{7pt plus 2pt}{7pt plus 2pt}{\itshape}{}{\color{ink}\bfseries}{.}{.55em}{}
+\theoremstyle{result}
+\newtheorem{main}{Theorem}\renewcommand{\themain}{\Alph{main}}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{cor}[thm]{Corollary}
+\newtheorem{prop}[thm]{Proposition}
+\theoremstyle{definition}
+\newtheorem{defn}[thm]{Definition}
+\newtheorem{ex}[thm]{Example}
+\numberwithin{equation}{section}
+\newcommand{\ZZ}{\mathbb Z}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[font=small,labelfont=bf,hypcap=false]{caption}
+\definecolor{ochre}{HTML}{AC4A21}
+\definecolor{mint}{HTML}{DCF2ED}
+\definecolor{sky}{HTML}{E2EDF7}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\NN}{\mathbb N}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\tv}{\mathrm{TV}}
+\newcommand{\kl}{\mathrm{kl}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\TT}{\mathcal T}
+\newcommand{\X}{\mathcal X}
+\newcommand{\WW}{\mathcal W}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv\kern.12em#1}}
+\newcommand{\smallhead}[1]{\smallskip\noindent{\color{sea}\bfseries #1.}\enspace}
+\begin{document}
+\thispagestyle{first}
+\noindent{\sffamily\small\bfseries\color{sea}RESEARCH MANUSCRIPT\hfill 13 DECEMBER 2026}\par
+\vspace{2mm}\hrule height .65pt\vspace{6mm}
+\noindent{\resizebox{\linewidth}{!}{\bfseries\color{ink}Confidence curves for noisy matrix games}\par}
+\vspace{3mm}
+\noindent{\sffamily\color{muted}Universal limits, sharp approximation by affine costs and finite computation\par}
+\vspace{5mm}
+
+\begingroup\small
+\noindent\textbf{\color{sea}Abstract.}
+How can the optimal cost of identifying an approximate Nash equilibrium
+depend on the required confidence? We show that every continuous nondecreasing
+concave function from $[0,1]$ to $[0,1]$ vanishing at zero is a uniform
+scaling limit of such costs. All games at a given size can have the same
+strict pure saddle, the same saddle row and column, and the same multiset
+of entries in each row and each column. Even in dimension three
+we determine the maximal cost ratio up to absolute factors.
+For square games of order $N$, the worst
+multiplicative distortion of the best lower envelope of $r$ affine
+functions of $\log(1/\delta)$ is of order $N^{1/(2r)}$ throughout a
+high-confidence range. The single-line result extends down to constant
+confidence at tolerance one. For fixed tolerance and risk, the worst
+expected cost is $(1-\delta+o(1))N^2$ both pointwise and in the minimax
+sense. Finally, for arbitrary real rectangular
+matrices, tolerances and confidence levels, we give a finite optimization
+over priors that determines the pointwise expected sample complexity
+to any prescribed additive error. Its proof uses one observation per
+simulated query, keeps the original two regret tests, and covers
+unknown independent unit-subgaussian noise. The optimization can be
+extremely large.
+\par\medskip
+\noindent\textbf{MSC 2020}\enspace 62L05, 91A05, 62L12.
+\endgroup
+
+\section{The problem and the results}
+Maiti's COLT problem \cite[\S2]{Maiti} asks for the optimal number
+of noisy entry queries needed to identify an approximate Nash equilibrium
+of a two-player zero-sum matrix game. In particular, it asks for a tight
+description with two coefficients depending only on the matrix and
+the tolerance, of the form
+\begin{equation}\label{eq:affine}
+ H_1(A,\eps)\log(1/\delta)+H_2(A,\eps).
+\end{equation}
+We study the expected number of queries, as in problem M0777 of
+\cite{Cat}. We ask an inverse question first. If the equilibrium and
+the payoffs of all unilateral deviations at that equilibrium are fixed,
+which functions of confidence can occur?
+
+\subsection{The statistical experiment}
+Let $A\in\RR^{n\times m}$ be unknown. The maximizing player uses a
+row distribution $x$ and the minimizing player a column distribution
+$y$. For $z=(x,y)\in\X=\Delta_n\times\Delta_m$ let $v=x^\top Ay$.
+A valid answer satisfies both sets of inequalities
+\begin{equation}\label{eq:regret}
+ (Ay)_i-v\le\eps\quad(1\le i\le n),\qquad
+ v-(x^\top A)_j\le\eps\quad(1\le j\le m).
+\end{equation}
+These are equivalent to the two mixed-deviation inequalities by
+linearity. We assume $\eps>0$, $0<\delta<1$. There is no common bound
+on the entries of alternative games.
+
+Each query returns the chosen entry plus independent centered noise
+$X$ satisfying $\EE e^{sX}\le e^{s^2/2}$ for every real $s$. Initially
+take a fixed unknown law per entry with independent draws. We also
+give the result for a single common law and for independent noise laws
+indexed by round and entry. A procedure may randomize and choose the
+next entry from its history. It must terminate almost surely and return
+a valid answer with probability at least $1-\delta$ for \emph{every}
+matrix of the given size and every allowed noise specification $\nu$.
+Let $\tau$ be its number of queries. Define
+\begin{equation}\label{eq:T}
+ T(A,\eps,\delta)=\inf_{\mathcal A\ \mathrm{admissible}}
+       \ \sup_{\nu}\EE_{A,\nu}\tau_{\mathcal A},
+ \qquad
+ \TT_A(L)=T(A,1,e^{-L}).
+\end{equation}
+This is a pointwise infimum over globally correct procedures. A
+procedure may test a fixed candidate especially quickly on one matrix.
+It must still be correct on every other input. Simultaneous attainment
+by one procedure on all matrices is a different requirement.
+
+\subsection{Overview of the results}
+
+\begin{main}[Realizing a prescribed curve]\label{thm:A}
+Let $h:[0,1]\to[0,1]$ be continuous, nondecreasing and concave,
+with $h(0)=0$. For each sufficiently large integer $p$ set $N=p^6$.
+There are rational $N\times N$ games $A_p(h)$ such that
+\begin{equation}\label{eq:shape}
+ \sup_{0\le t\le1}
+ \left|\frac{\TT_{A_p(h)}(5+p^4t)}{Np}-h(t)\right|
+ \le h(1/p)+O(1/p).
+\end{equation}
+For fixed $p$ all these games have the same unique strict pure saddle,
+the same saddle row and column, and identical entry multisets in
+every corresponding row and every corresponding column. All constants in the error term are absolute.
+\end{main}
+
+In particular the normalized costs can converge to $t$, $\sqrt{t}$,
+$\min(4t,1)$, or a curve with infinitely many changes of slope.
+The theorem is an approximation by a sequence of finite games.
+Theorem~\ref{thm:small} below quantifies how far two costs can
+separate already in three rows and three columns.
+
+For $I\subset (0,\infty)$ write $D_r(N,I)$ for the supremum over
+$N\times N$ games of the least distortion of an $r$-line approximation
+to $\TT_A$ on $I$. More precisely, take the infimum of $D\ge1$ for which
+there are nonnegative $a_i,b_i$ with
+\begin{equation}\label{eq:distort}
+ D^{-1}\TT_A(L)\ \le\ \min_{1\le i\le r}(a_i+b_iL)
+ \ \le\ D\,\TT_A(L)\qquad (L\in I).
+\end{equation}
+
+\begin{main}[Sharp distortion]\label{thm:B}
+For $N\ge2$, $L_0=32\log(2N^2)$ and every integer $r\ge1$,
+\[
+ D_r(N,[L_0,\infty))\asymp N^{1/(2r)},\qquad
+ D_1(N,[5,\infty))\asymp\sqrt N .
+\]
+The constants are universal, including in $r$. The lower bounds
+already hold with a unique strict pure saddle and polynomially bounded
+payoffs, even if the affine coefficients may have either sign.
+\end{main}
+
+Thus a uniformly tight version of \eqref{eq:affine} is impossible.
+On the stated high-confidence range a constant distortion for all
+games requires and is achieved by order $\log N$ lines. The lower
+bound for one line uses only polynomial values of $L$, so fixed
+powers of logarithms of dimension, payoff range and $L$ cannot fix
+the two-coefficient law.
+
+\begin{main}[Finite evaluation at every input]\label{thm:C}
+For $0<e\le1$, the finite calculation in
+Section~\ref{sec:finite} gives a number $D_e(A,\eps,\delta)$ with
+\[
+ |D_e(A,\eps,\delta)-T(A,\eps,\delta)|<e/4.
+\]
+It uses a bounded number of alternative matrices and noise weights,
+with no optimization over sequential procedures. For algebraic inputs
+the calculation uses real polynomial inequalities and effective rational
+tables. A globally correct procedure with target cost below $T+e/4$
+can also be synthesized. The value $T$ is computable from computable
+real inputs. The result includes rectangular games, nonunique equilibria
+and both equalities in \eqref{eq:regret}.
+\end{main}
+
+\subsection{Relation to existing work}
+The lower bounds use the Gaussian change of measure of bandit
+identification \cite{KCG}. Maiti, Jamieson and Ratliff \cite{MJR}
+studied instance dependence for zero-sum games. Poiani, Bernasconi
+and Celli \cite{PBC} developed an asymptotic theory with infinitely
+many answers. Jiang and Zhang \cite{JZ} give an instance-dependent
+upper bound for the bias of an equilibrium estimate. Our criterion
+is finite-confidence success in both inequalities \eqref{eq:regret}.
+
+An important overlap is a publicly posted candidate by
+\texttt{xiao-ba} \cite{Shoal}. It proposes comparison to a support
+and slack expression for Gaussian sampling and worst-case
+conditionally subgaussian sampling. It also gives a grouped
+example against the two-coefficient formula. We credit that
+expression and the antecedent grouped construction. We use a direct
+proof on a high-confidence range and do not assume the candidate's
+validity. The qualitative obstruction to \eqref{eq:affine} predates
+this manuscript. Our main questions beyond this overlap are
+uniform realization with leading constant one, optimal distortion
+for any number of lines and arbitrary-precision computation under
+unknown noise.
+
+A second public candidate \cite{Shoal9} reports the order of the
+minimax cost and a linear competitive gap using a hidden saddle and
+an implicit residual update. We credit both ideas. Theorem~\ref{thm:D}
+gives the leading constant for two expected costs, and
+Corollary~\ref{cor:rect} also treats deterministic budgets. We include
+a proof of the competitive gap for context.
+
+Two constructions in the supplied corpus \cite{VMRC} inform the
+approach. Collection [028] prescribes replication thresholds and
+slow rates by distributing difficulty among components. Here integer
+differences of slopes prescribe numbers of rows. Collection [036]
+controls Gaussian discretization on a fixed mean interval by changing
+component laws. Here a small Gaussian perturbation permits a two-way
+comparison of adaptive experiments, including unbounded alternatives.
+The proofs below give the needed estimates directly.
+
+
+\section{Constructing the confidence curve}\label{sec:inverse}
+
+\subsection{Two lower bounds and a fallback procedure}
+Let $d=nm$. At any risk $s\in(0,1)$ the following query count suffices
+on all games,
+\begin{equation}\label{eq:fallback}
+ B(s)=d\left\lceil 8\eps^{-2}\log(2d/s)\right\rceil .
+\end{equation}
+Take equal samples at each cell and return an exact equilibrium of the
+empirical game, using a measurable rule such as lexicographic selection.
+The subgaussian bound and a union bound put all entry errors within
+$\eps/2$ except with probability $s$. Each of the two terms in a
+deviation then has error at most $\eps/2$. Any computable integer
+overestimate divisible by $d$ works in \eqref{eq:fallback}.
+
+For lower bounds use standard Gaussian observations. Denote their law
+on $A$ by $\PP_A$, and let $N_{ij}$ count queries at cell $(i,j)$.
+For an output event $E$ implying failure on a matrix $A'$,
+\begin{equation}\label{eq:kl}
+ \tfrac12\sum_{ij}\EE_A N_{ij}(A_{ij}-A'_{ij})^2
+ \ \ge\ \kl(\PP_A(E),\PP_{A'}(E))
+ \ \ge\ L\PP_A(E)-\log 2,\qquad L=\log(1/\delta).
+\end{equation}
+Indeed each observation contributes the indicated conditional
+relative entropy. Project the transcript to the event, first stopping
+at a finite cap and intersecting $E$ with termination by that cap,
+then taking limits. The last step uses binary entropy at most $\log 2$.
+
+A second constraint is independent of precision. For $n,m\ge2$,
+\begin{equation}\label{eq:nohit}
+ \PP_A\{N_{ij}=0,\ x_i>0\text{ or }y_j>0\}\le2\delta .
+\end{equation}
+On paths never querying this cell, replacing its value by any other
+real number preserves the path law. If $y_j>0$ and $x_i<1$, a
+positive shift increases the $i$th row gain at strictly positive rate.
+If $x_i=1$ and $y_j>0$, the same shift increases the column gain of
+any other column. If $x_i>0$ and $y_j=0$, a negative shift increases
+the $j$th column gain. Let the two signed shifts diverge and use
+global correctness for each sign. This proves \eqref{eq:nohit}.
+For the event $y_j>0$ alone the upper bound is $\delta$.
+
+\subsection{From a function to a list of integers}
+Fix $p\ge 4$, set $N=p^6$, and for $0\le k\le p$ put
+\[
+ c_k=\sup_{1/p\le u\le1}\frac{(h(u)-k/p)_+}{u},
+ \qquad
+ g_j=\left\lfloor\frac{Np}{2p^4}(c_{j-1}-c_j)\right\rfloor
+ \quad(1\le j\le p).
+\]
+The $c_k$ are decreasing in the weak sense and convex in $k$,
+being a supremum of maxima of two affine functions. Thus the integers
+$g_j$ are nonnegative and nonincreasing. We have $c_0\le p$,
+$c_p=0$. Write $G_k=\sum_{j>k}g_j$, so that
+\begin{equation}\label{eq:floor}
+  0\le\frac{Np}{2p^4}c_k-G_k\le p,\qquad
+  G_0\le p^4/2 .
+\end{equation}
+The basic approximation is
+\begin{equation}\label{eq:envelope}
+ h(t)\le \min_{0\le k\le p}\{k/p+t c_k\}\le h(t)+1/p
+ \qquad(1/p\le t\le1).
+\end{equation}
+The left inequality is the definition. For the other take a
+supporting line $a+bt$ from above to $h$ at the given $t$, with
+$b\ge0$. At $t=1$ take the horizontal line. Concavity and $h(0)=0$
+give $0\le a\le1$. For $k=\lceil pa\rceil$ we have $c_k\le b$,
+which proves the estimate.
+
+\begin{center}
+\begin{tikzpicture}[x=5.3cm,y=3.1cm,>=Stealth,font=\small]
+\draw[->,muted] (0,0)--(1.09,0) node[right]{$t$};
+\draw[->,muted] (0,0)--(0,1.18) node[above]{$h$};
+\draw[muted,dotted] (0,1)--(1,1)--(1,0);
+\node[left] at (0,1){$1$};\node[below] at (1,0){$1$};
+\draw[sea,very thick,domain=0:1,samples=100,variable=\u] plot ({\u*\u},{\u});
+\begin{scope}
+\clip (0,0) rectangle (1,1.1);
+\foreach \i in {2,3,4}{
+\draw[ochre!60,thin] (0,\i/8)--(1,{\i/8+2/\i});}
+\draw[ochre!60,thin] (0,0)--(1,2.82843);
+\draw[ochre!60,thin] (0,.125)--(1,1.95343);
+\foreach \i in {5,6,7,8}{\draw[ochre!60,thin] (0,\i/8)--(1,1);}
+
+\end{scope}
+\node[sea,fill=white,inner sep=2pt] at (.72,.48){$h(t)=\sqrt t$};
+\begin{scope}[xshift=7.25cm]
+\draw[->,muted] (0,0)--(1.09,0) node[right]{$j$};
+\draw[->,muted] (0,0)--(0,1.18) node[above]{$c_{j-1}-c_j$};
+\foreach \i/\y in {1/1,2/.82843,3/.33333,4/.16667,5/.125,6/.125,7/.125,8/.125}{
+\filldraw[fill=sky,draw=ink] ({(\i-.9)/8},0) rectangle ({(\i-.15)/8},\y);
+\node[below] at ({(\i-.5)/8},0){\scriptsize\i};}
+\end{scope}
+\end{tikzpicture}
+\captionof{figure}{Supporting lines and row allocation for $p=8$.
+The left panel shows a selection of upper lines. The right panel
+shows the successive slope differences before multiplication and rounding.}
+\label{fig:inverse}
+\end{center}
+
+\subsection{Preserving all row and column multisets}
+Use row labels $0,\ldots,N-1$ and column labels $1,\ldots,N$.
+Let $\gamma=1/p$, $M=N^2$, $B=N^6$, $b_1=0$ and $b_j=M$
+for $j>1$. Set
+\begin{equation}\label{eq:matrix}
+ A_{0j}=b_j,\qquad
+ A_{ij}=b_j-\gamma-B\one_{\{j=d_i\}}\quad(i>0).
+\end{equation}
+We now specify the $d_i$ and one exception to the first column.
+For each $1\le j\le p$ allocate $p^3$ disjoint pairs of rows other
+than row zero. Each pair consists of an ordinary row and an auxiliary
+row. In the latter replace the column-one entry by $-N^4$. All rows
+outside pairs other than row zero are ordinary. The allocation fits
+since $2p^4\le N-1$. In each pair one row has $d_i=2$ and the other
+has $d_i=j+2$. Give $d_i=j+2$ to the ordinary row in exactly $g_j$
+of these pairs. This is feasible because $c_{j-1}-c_j\le1$ by
+$u\ge1/p$, so $g_j\le p^3/2$. Put $d_i=2$ outside pairs.
+
+Call the $n_0=N-1-p^4-G_0$ ordinary rows with $d_i=2$ the reserve
+rows. Each swap within a pair preserves both column multisets and
+both row multisets. All first-column entries remain fixed. Row zero
+strictly dominates all other rows, and column one uniquely minimizes
+row zero. This proves all structural assertions.
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Set $\eps=1$, $L=5+p^4t$. We first work on $t\in[1/p,1]$.
+Let $S$ be the success event at \eqref{eq:matrix}. Put
+$w_j=\sum_{i>0:d_i=j}x_i$. On $S$,
+\[
+ -1\le b^\top y-1\le v\le(x^\top A)_1+1\le1,\qquad
+ -2\le(x^\top A)_j\le M-Bw_j .
+\]
+In particular $x_i\le (M+2)/B$ for $i>0$. Let $K$ count those
+$j\in\{1,\ldots,p\}$ with $y_{j+2}>0$. Equation~\eqref{eq:nohit}
+on reserve rows implies a cost of at least
+$n_0\EE_A[K\one_S]-n_0p\delta$ there.
+
+For an ordinary nonreserve row $i>0$ with $y_{d_i}=0$, the payoff is
+$b^\top y-\gamma$ and its gain is at least $-\gamma$.
+Increasing the entire row by $1+2\gamma$ increases the gain by
+$(1+2\gamma)(1-x_i)>1+\gamma$ on $S$ for large $p$.
+Use \eqref{eq:kl} with $E_i=S\cap\{y_{d_i}=0\}$. At least $G_K$
+ordinary nonreserve rows are missed because the $g_j$ decrease. The query
+counts in this argument are disjoint from the reserve counts. Adding
+gives the leading constants
+\begin{equation}\label{eq:disjoint}
+ \EE_A\tau\ \ge\
+ \EE_A\!\left[\one_S\left(n_0 K+
+          \frac{2L G_K}{(1+2\gamma)^2}\right)\right]
+       -n_0p\delta-2G_0\log 2 .
+\end{equation}
+After division by $Np$, $n_0/N=1-O(p^{-2})$ and the rounding
+loss in \eqref{eq:floor} is at most $2Lp/(Np)=O(p^{-2})$.
+Factoring out $1-O(p^{-1})$ from the two nonnegative terms and
+using \eqref{eq:envelope} gives a lower bound $h(t)-O(1/p)$.
+
+\smallhead{Upper bound with the same leading constant}
+For each $k$ use the profile $x=e_0$ and put weight $1/(16NM)$ on
+each of columns $2,\ldots,k+2$, the balance on column one, and zero
+elsewhere. The chosen columns include the reserve column. Write
+$R$ for the union of all auxiliary rows and all ordinary rows with
+$y_{d_i}>0$. This leaves $G_k$ other nonzero rows.
+Fix the profile and the sets before taking samples. On \emph{any}
+input matrix $C$ perform the following checks.
+\begin{enumerate}[leftmargin=1.9em,label=(\roman*)]
+\item Test that the estimate of $C_{01}$ has magnitude at most
+$\gamma/8$, using $\lceil 512\gamma^{-2}(L+\log 8)\rceil$ samples.
+With one observation per remaining entry of row zero, require all
+these observations to be in $[3M/4,5M/4]$.
+\item For $i\in R$, use one observation in each supported column
+and require the $y$-weighted mean to be at most $-N^3/32$.
+\item For $i>0$ outside $R$, set $r=\lceil2(L+\log 2)\rceil$.
+Take $\lceil r y_j\rceil$ observations in each supported column
+and require the $y$-weighted mean of cell averages to be at most
+$-\gamma/4$.
+\end{enumerate}
+Return the proposed profile if all checks pass. Otherwise use
+\eqref{eq:fallback} at risk $\delta/2$ on fresh data.
+
+To verify correctness, first suppose $|C_{01}|\le\gamma/4$
+and the other entries of row zero are in $[M/2,3M/2]$. Then
+$(Cy)_0\ge-\gamma/4$, and the largest column gain is at most
+$(k+1)(3M/2+\gamma/4)/(16NM)<1$. An invalid answer requires
+some competing row mean to exceed $1-\gamma/4$. Its weighted
+estimate has variance proxy at most one in (ii) and at most
+$\sum_{j:y_j>0} y_j^2/\lceil r y_j\rceil\le1/r$ in (iii).
+Passing that check has probability at most $\delta/2$ for large $p$,
+since $L\le5+p^4$. If the row-zero bounds fail, one particular test
+in (i) passes with probability at most $\delta/2$.
+Thus no union bound over deviations is needed for false acceptance.
+
+At the target, the means in (ii) are at most $-N^3/16$. For the
+auxiliary rows this follows from $y_1\ge15/16$ and the entry $-N^4$.
+For a covered ordinary row the penalty alone contributes $-N^3/16$
+and $b^\top y<\gamma$. The means in (iii) are at most $-3\gamma/4$. The latter rejection probabilities
+are bounded by $\exp(-r\gamma^2/8)$, with $r\gamma^2\ge 2p$.
+Together with the row-zero and covered-row tails, the rejection
+probability is $O(N^2 e^{-c p})$ for an absolute $c>0$.
+The fallback has polynomial cost. Hence uniformly in $k,t$ the total
+expected cost is at most
+\[
+ N(k+2)+2L G_k+O\big(p^2(L+1)+N+G_0\big)+o(1).
+\]
+Here the $k+2$ term pays for rounding in all competing rows.
+On dividing by $Np$, the extra five in $L$ costs at most
+$10G_0/(Np)$ in the second term. The result is bounded by
+$k/p+t c_k+O(1/p)$. Minimize and use \eqref{eq:envelope}.
+For $t<1/p$, both curves are nonnegative and nondecreasing, so the
+estimate at $1/p$ proves \eqref{eq:shape} on the remaining interval.
+\end{proof}
+
+
+\clearpage
+\section{How many affine costs are necessary?}\label{sec:lines}
+
+\subsection{A short comparison at high confidence}
+Write $s_i=\eps+v-(Ay)_i$ and $s'_j=\eps-v+(x^\top A)_j$.
+For a profile with all these slacks positive put
+\begin{align}
+ U(z)&=\#\{(i,j):x_i>0\text{ or }y_j>0\},\nonumber\\
+ F(z)&=\sum_i\frac{(1-x_i)^2}{s_i^2}
+          +\sum_j\frac{(1-y_j)^2}{(s'_j)^2},
+ & J_A(L)&=\inf_{z\text{ with positive slacks}}\{U(z)+LF(z)\}.
+ \label{eq:cost}
+\end{align}
+The dependence on $\eps$ is suppressed. The feasible set is nonempty
+by the minimax theorem. We include a proof of the part of the
+support and slack comparison from \cite{Shoal} needed here.
+It uses a grid of possible query counts and fresh verification batches.
+
+\begin{lem}\label{lem:high}
+For $n,m\ge2$, $d=nm$ and $L\ge32\log(2d)$,
+\[
+         T(A,\eps,e^{-L})\asymp J_A(L)
+\]
+with universal constants. This holds in all three noise conventions
+of Section~1.
+\end{lem}
+\begin{proof}
+Fix a strict answer $z$. List all its deviation directions as matrices
+$u_\ell$, namely $(e_i-x)y^\top$ and $x(y-e_j)^\top$.
+Write $s_\ell$ for the corresponding slack and $h_\ell=\|u_\ell\|_1/2$
+for half the entrywise absolute sum. These $h_\ell$ are $1-x_i$ and
+$1-y_j$. Omit zero directions. At stage $a=0,1,\ldots$ take independent
+fresh cell averages with counts
+\[
+ k_c=\left\lceil 64\cdot 2^a L\sum_\ell
+           \frac{\|u_\ell\|_1\,|u_{\ell,c}|}{s_\ell^2}
+       \right\rceil .
+\]
+Only the union in $U$ can have nonzero counts. Each estimated gain
+has noise proxy $\sum_{c:u_{\ell,c}\ne0}u_{\ell,c}^2/k_c
+\le s_\ell^2/(64\cdot2^a L)$. Accept if every estimate is at most
+$\eps-s_\ell/2$. On an invalid game, a fixed offending direction
+passes with probability at most $\exp(-8\cdot2^a L)$ conditional on
+reaching the stage. The sum over stages is below $\delta/2$.
+At $A$ the rejection probability is at most
+$(n+m)\exp(-8\cdot2^a L)$.
+
+End at the first stage whose latter bound times $B(\delta/2)$
+is at most one, using that fresh fallback on final rejection.
+The total expected query count at $A$ is bounded by a constant
+times $U+LF$, since a stage costs at most $U+256\cdot2^a L F$
+and the probability of reaching it for $a>0$ is bounded by the
+previous stage's rejection probability. This proves the upper bound.
+
+For the lower bound, let $T_0=\EE_A\tau$ under standard Gaussian
+observations of any admissible procedure. We may suppose
+$0<T_0<\infty$. The zero case is excluded, for example, by two
+games with disjoint sets of valid answers. If one entire row is
+shifted up by $u>0$, then for any event $E$ on which the output
+is invalid in the shifted game and that row has at most $b$ queries,
+\begin{equation}\label{eq:stopped}
+                 \PP_A(E)\le e^{u^2 b/2}\sqrt\delta .
+\end{equation}
+Indeed under the shifted game the square of the likelihood ratio
+back to $A$, times $\exp(-u^2 N_i)$ for row count $N_i$, is the
+exponential martingale with doubled parameter. At the stopping
+time its mean is at most one by Fatou's lemma. Cauchy--Schwarz
+on $E$ gives \eqref{eq:stopped}. The same holds for a column
+shifted down.
+
+Use the grid $b=2^a T_0/d$ for
+$0\le a\le\lceil\log_2(4d)\rceil$ and shifts $u_b=\sqrt{L/(2b)}$.
+For any row, the event $N_i\le b$ and $s_i<u_b(1-x_i)$ makes
+the shifted answer invalid. The column analogue uses $s'_j$ and
+$1-y_j$. By \eqref{eq:stopped} each event has probability at most
+$e^{-L/4}$. With positive probability the output is correct, $\tau\le4T_0$, all the cells in $U$ have
+been sampled, and none of these row or column events occurs. Indeed
+the exceptional probability is at most
+\[
+ \delta+1/4+2d\delta+
+ (n+m)(1+\lceil\log_2(4d)\rceil)e^{-L/4}<1
+\]
+by \eqref{eq:nohit}. On such a record take the smallest $b$ covering
+each count. It is at most $2N_i+T_0/d$ for a row and similarly for
+a column. Every nonzero direction has positive slack and a zero
+direction has slack $\eps$. Its contribution to $LF$ is at most $2b$.
+Summing counts on both sides gives $LF\le8\tau+2(n+m)T_0/d$,
+while $U\le\tau$. Taking the infimum proves the lemma.
+\end{proof}
+
+\subsection{A geometric partition and a matching family}
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+First consider $L\ge L_0$. For square games $N\le U\le N^2$.
+Partition this range into $r$ consecutive bins with endpoint ratio
+$R=N^{1/r}$. In each nonempty bin form a line with intercept the
+upper endpoint and slope the infimum of $F$ there. The minimum $P$
+of these lines satisfies $J_A\le P\le R J_A$. For the first inequality
+use a sequence approaching the infimum in a bin. For the second,
+compare any profile with its bin's line. Repeating a line is harmless.
+Dividing $P$ by $\sqrt R$ and using Lemma~\ref{lem:high} gives
+the desired upper bound.
+
+For the lower bound set $q=(N/16)^{1/r}$. We may suppose $q\ge4$,
+since otherwise $N^{1/(2r)}$ is bounded by eight. We construct a
+game for which $r+1$ confidence levels cannot be served by $r$ lines
+at smaller distortion. Let
+\[
+ L_i=L_0 q^{2i}\quad(0\le i\le r),\qquad
+ M=N^4,\qquad B=N^{10}.
+\]
+Use the formula \eqref{eq:matrix} without auxiliary rows, permitting
+a different $\gamma$ in each row. For $0\le i<r$ allocate a disjoint block of $s_i^*$ columns
+among $3,\ldots,N$. Assign $g_i^*$ rows to each column in that block
+with their large negative entry in that column. Use the following
+sizes and common gap for those rows,
+\begin{equation}\label{eq:blocks}
+ s_i^*=\lfloor q^{i+1}\rfloor,\qquad
+ g_i^*=\lceil N/(4q^{2i+1})\rceil,\qquad
+ \gamma_i^2=L_0g_i^*q^{2i+1}/N .
+\end{equation}
+Take the positive square root. These counts fit because
+\[
+ \sum_{i<r}s_i^*\le \tfrac43 q^r=N/12,\qquad
+ \sum_{i<r}s_i^*g_i^*\le \tfrac N4\sum_{i\ge0}q^{-i}+N/12
+       \le 5N/12 .
+\]
+Fill the remaining nonzero rows with gap $N^3$ and negative
+entry in column two. Row zero and $b$ are as in \eqref{eq:matrix}.
+We still have a unique strict pure saddle.
+
+We show, with constants independent of $r$,
+\begin{equation}\label{eq:corners}
+ \TT_A(L_i)\lesssim Nq^i\quad(0\le i\le r),\qquad
+ \TT_A(qL_i)\gtrsim Nq^{i+1}\quad(0\le i<r).
+\end{equation}
+For the first estimate play row zero, putting column mass
+$1/(16NM)$ on each column in blocks with indices less than $i$
+and all remaining mass on column one. This gives $U=O(Nq^i)$.
+The column contributions to $F$ are $O(N/M^2)$ since the
+column-one slack is at least $15/16$ and $1-y_1\le 1/(16M)$.
+Rows already covered have slack at least $B/(16NM)$, and the
+filler rows have slack at least $N^3$. Together these three
+contributions times $L_i\le L_0(N/16)^2$ are bounded by an absolute
+constant. The remaining blocks give
+\[
+ L_i\sum_{j=i}^{r-1}\frac{s_j^* g_j^*}{\gamma_j^2}
+ \le Nq^{2i}\sum_{j=i}^{r-1}q^{-j}
+ \le \tfrac43 Nq^i .
+\]
+All slacks are positive. This proves the first estimate by
+Lemma~\ref{lem:high}.
+
+For the second estimate, take any strict answer. If at least
+half of block $i$ belongs to $\supp y$, then $U\ge Ns_i^*/2$.
+Otherwise at least $s_i^*g_i^*/2$ rows have their designated column
+missing. As in Section~\ref{sec:inverse}, each nonzero row has
+$x_j\le(M+2)/B<1/2$ (here $j$ indexes rows), and a missed row's
+slack is at most $1+\gamma_i$. Since $\gamma_i^2\ge L_0/4\ge1$,
+\[
+ q L_i F\ \ge\ \frac{q L_i s_i^*g_i^*}{32\gamma_i^2}
+          =\frac{Ns_i^*}{32}.
+\]
+Thus the second estimate follows as well.
+
+Suppose $r$ affine functions give distortion $D$. Some one line
+attains the minimum at both $L_i$ and $L_j$ for $i<j$. The
+interpolation weight of $L_j$ at $q L_i$ is
+$(q-1)/(q^{2(j-i)}-1)\le q^{1-2(j-i)}$.
+That line at $q L_i$ is at most $C D N(q^i+q^{2i+1-j})\le2C D Nq^i$.
+The minimum is bounded below there by $cNq^{i+1}/D$.
+Consequently $D\gtrsim\sqrt q\gtrsim N^{1/(2r)}$.
+No signs of coefficients were used.
+
+Finally, for the one-line bound on all $L\ge5$ put
+$f=\inf F$ over strict answers. An exact saddle gives $f\le2N$.
+For $L\ge L_0$ we have
+\[
+ N+Lf\le J_A(L)\le N^2+Lf .
+\]
+For $5\le L<L_0$, monotonicity and the upper bound at $L_0$
+give $\TT_A(L)=O(N^2)$, while $\TT_A(L)\gtrsim N$.
+Indeed, if no cell of a row is queried and $x_i<1$, shifting
+that row arbitrarily far up shows that this event has probability
+at most $\delta$. At most one $x_i$ is one, giving an expected
+number of visited rows at least $N(1-\delta)-1$. The line
+$(N^2+Lf)/\sqrt N$ therefore has distortion $O(\sqrt N)$
+throughout. This proves both assertions.
+\end{proof}
+
+
+\begin{cor}[Budgets with a tail guarantee]\label{cor:budget}
+Theorem~\ref{thm:B} holds also if the cost is the smallest integer
+$b$ for which a globally admissible procedure has
+$\PP_{A,\nu}(\tau\le b)\ge1-\delta$ for all $\nu$. It still holds if
+the event in this last requirement must include a valid answer.
+\end{cor}
+\begin{proof}
+For the high-confidence upper bound run stage zero only, with fresh
+fallback on rejection. On the target the probability of acceptance
+is at least $1-\delta$ and the answer then is valid. For the lower
+bound, $b=0$ is excluded by the row visitation inequality in the
+preceding proof, applied on the event of no queries. Replace $T_0$
+in the grid by $b$, and require $\tau\le b$ in the good event,
+replacing $1/4$ by $\delta$ in the exceptional probability. The same
+bound on $J_A$ follows. For $5\le L<L_0$ use monotonicity for the
+upper bound. On $\{\tau\le b\}$, summing the row visitation inequality
+gives $b\ge(N-1)(1-\delta)-N\delta$. The rest of the distortion
+argument is unchanged.
+\end{proof}
+
+\subsection{The smallest possible switch}\label{sec:three}
+With two rows, a specified saddle row and the column multisets
+determine the other row. The analogous fact holds with two columns.
+Three by three is therefore the first possible size for the following
+phenomenon.
+
+\begin{thm}[Sharp separation under fixed marginal data]\label{thm:small}
+For $H\ge1$ and $L\ge5$ let $R(H,L)$ be the supremum of
+$\TT_C(L)/\TT_A(L)$ over pairs $A,C\in[-H,H]^{3\times3}$ having
+the same strict pure saddle, identical saddle row and column, and
+identical multisets in each corresponding row and column. Then
+\[
+                         R(H,L)\asymp\min\{H,L\}.
+\]
+Only the two design points are bounded. The set of alternative
+games for global correctness remains unrestricted.
+\end{thm}
+\begin{proof}
+Write $f_A=\inf_z F(z)$ for the score in \eqref{eq:cost} at tolerance
+one over strict answers. Since $U$ lies between three and nine,
+Lemma~\ref{lem:high} gives $\TT_A(L)\asymp1+Lf_A$ above its
+threshold $32\log18$. The same holds down to $L=5$ by monotonicity, the row
+visitation bound and $f_A\le4$ from the saddle. These comparisons
+are uniform in $H$.
+
+For the upper bound index the saddle by $(1,1)$ and write $v_*$
+for its value. The four positive deviation losses at this pair
+are $\Delta_i=v_*-A_{i1}$ and $\Gamma_j=A_{1j}-v_*$ for $i,j>1$.
+The common saddle score is
+\[
+      S=\sum_{i>1}(1+\Delta_i)^{-2}+\sum_{j>1}(1+\Gamma_j)^{-2}.
+\]
+For a strict answer in $A$, $|v-v_*|\le1$ by testing the saddle
+actions, and $s_1,s'_1\le2$. Put $u=\sqrt{F(z)}$. Then
+$1-x_1,1-y_1\le2u$. If $u\ge1/(8\sqrt H)$ then $S\le4\le256Hu^2$.
+Otherwise all nonsaddle numerators before squaring in $F$ are at
+least $3/4$. Moreover
+\[
+ s_i\le 2+\Delta_i+2H(1-y_1)
+      \le 3\sqrt H(1+\Delta_i)\qquad(i>1)
+\]
+and the column analogue holds with $\Gamma_j$. Thus again
+$S\le256H F(z)$. Taking infima gives $f_C\le S\le256H f_A$,
+proving the $O(H)$ bound. The $O(L)$ bound uses $f_C\le4$.
+
+For the reverse inequality put $M=\sqrt H$. Consider
+\[
+ A=\begin{pmatrix}0&M&H\\-1&-H&0\\-M&0&-H\end{pmatrix},
+ \qquad
+ C=\begin{pmatrix}0&M&H\\-1&0&-H\\-M&-H&0\end{pmatrix}.
+\]
+The lower right switch meets every condition. In $A$ take row one
+and $y=(1-1/(2M),1/(2M),0)$. The payoff is $1/2$.
+The two competing row slacks are at least $M/2$, the competing
+column slacks at least $M$, and the first column contributes $1/H$
+to $F$. Hence $f_A=O(1/H)$. Also $f_A\gtrsim1/H$ since $S\ge1/4$.
+In $C$ every strict answer has $Hy_3\le2$ by testing row one
+and column one. If $x_1<1/2$ the row-one term is at least $1/4$
+because row one dominates. Otherwise $1-x_2\ge1/2$ and
+$s_2=1+v+y_1+Hy_3\le5$. Thus $f_C\ge1/100$.
+The costs are respectively of orders $1+L/H$ and $1+L$,
+as claimed.
+\end{proof}
+
+\section{Finite evaluation at arbitrary confidence}\label{sec:finite}
+
+We prove Theorem~\ref{thm:C}. There are two difficulties. Truncating
+an algorithm may be cheap at $A$ but disastrous on alternatives where
+it usually runs longer. Also, even a very fine grid of answers can
+change a binding inequality in \eqref{eq:regret}. We pay for a fresh
+batch whenever the simulation stops prematurely. We discretize
+observations while retaining the exact answer space.
+
+\subsection{Parameters and the one-query comparison}
+Write $e$ for the requested precision parameter. Choose
+\begin{align}
+ N_0&=B(\delta/2),& \rho&=\delta e/(100N_0),& N_*&=B(\rho),\nonumber\\
+ H&=\lceil100 N_0 N_*/e\rceil,& a&=\rho/(100H^2),&
+ \delta_*&=\delta-3\rho .\label{eq:scales}
+\end{align}
+Integer upper bounds may replace the ceilings. Fix rational
+$0<\sigma\le a/4$. Write $G$ for an independent standard normal.
+Total variation is the supremum of probability differences over events.
+
+\begin{lem}\label{lem:noise}
+There is an effective finite rational grid $\mathcal Z$ and a rational
+polytope $\WW$ of probability vectors on it with the following
+properties. If $Z$ has law $w\in\WW$, then $Z+\sigma G$ is centered
+and unit-subgaussian. For every centered unit-subgaussian $X$ there
+is such a $w$ with
+\[
+ d_{\tv}\big(\mathcal L(X+\sigma G),\mathcal L(Z+\sigma G)\big)<a .
+\]
+\end{lem}
+\begin{proof}
+Call $c$ a proxy for $X$ when $\EE\exp(tX)\le\exp(ct^2/2)$ for
+all real $t$. Choose integers $K\ge2,P\ge1$ with
+$\int_{K-1}^\infty 2\exp(-u^2/2)\,du\le\sigma^2$ and
+$1/P\le\sigma^2$. On $\mathcal Z=[-K,K]\cap P^{-1}\ZZ$, let
+$\WW_c$ be the set of laws with proxy $c$. We construct
+\[
+       \WW_{1-2\sigma^2}\subseteq\WW\subseteq\WW_{1-\sigma^2}.
+\]
+Impose zero mean and the probability constraints. With continuous
+values at zero use the functions
+\[
+ f(t,z)=\frac{\exp(tz)-1-tz}{t^2},\qquad
+ g_c(t)=\frac{\exp(ct^2/2)-1}{t^2}.
+\]
+The remaining condition for $\WW_c$ is $\sum_z w_z f(t,z)\le g_c(t)$.
+It is automatic for $|t|\ge4K$ when $c\ge1/2$. For
+$c=1-3\sigma^2/2$ impose it on a rational net of $[-4K,4K]$ of
+radius at most $\sigma^2/(16M)$, with each coefficient and right
+side approximated by a rational to within $\sigma^2/32$. Here
+$M=K^3\exp(4K^2)/6+K\exp(8K^2)$ bounds the absolute derivative of
+the difference. This follows by differentiation under the integrals
+\[
+ f=z^2\int_0^1(1-u)\exp(utz)\,du,\qquad
+ g_c=(c/2)\int_0^1\exp(uct^2/2)\,du .
+\]
+Since $\partial_c g_c\ge1/2$, the two margins of $\sigma^2/4$
+dominate both errors, proving the inclusions. The outer inclusion
+gives the first assertion by addition of proxies.
+
+For the converse let $U=(1-2\sigma^2)X$. Clip $U$ to $[-K+1,K-1]$
+and subtract the mean of the clipped variable to obtain $Y$.
+Then $\EE|U-Y|\le2\sigma^2$. For any differentiable convex function
+$\phi$ with the requisite integrability,
+\[
+ \EE[\phi(U)-\phi(Y)]\ge\EE[(U-Y)\phi'(Y)]\ge0.
+\]
+Indeed $U-Y$ and $\phi'(Y)$ are nondecreasing functions of $U$,
+so their covariance is nonnegative, and $\EE(U-Y)=0$. Apply this
+to exponentials. Round $Y$ to adjacent grid points with conditional
+mean $Y$, obtaining $Z$. This is possible since
+$|Y|\le K-1+\sigma^2$. By Hoeffding's lemma a proxy for $Z$ is
+$(1-2\sigma^2)^2+1/(4P^2)\le1-2\sigma^2$. Also $\EE|X|\le1$ by
+the second moment bound, so $\EE|X-Z|\le5\sigma^2$.
+Pinsker's inequality for shifted normals, averaged over this coupling,
+gives total variation at most $5\sigma/2<a$.
+\end{proof}
+
+\subsection{From a real observation to a finite symbol}
+Take integer $R>\|A\|_\infty$ with
+$2\exp(-(R-\|A\|_\infty)^2/2)\le a$.
+Partition $[-R,R]$ into rational bins of width at most $a\sigma$,
+fixing endpoint conventions. Both tails lead to one overflow symbol.
+For any mixture of normals of standard deviation $\sigma$, replacing
+an interior observation by a uniform point of its bin changes the law
+by at most $a$ in total variation, with overflow kept as a symbol.
+Indeed on the interior the integrated absolute error from bin averages
+is bounded by $a\sigma\int |f'|\le a\sqrt{2/\pi}$ for a normal density
+$f$, and the estimate passes to mixtures.
+
+Choose an integer $J$ with $\PP(|\sigma G|\ge J)\le a$.
+Partition possible entry means within $[-R-K-J,R+K+J]$ into rational
+intervals of width at most $a\sigma$, adding two exterior rays. For
+each bounded interval $I$ and $z\in\mathcal Z$ choose a rational
+probability vector $q_{I,z}$ within $a/2$ in total variation of the
+bin law of $b_I+z+\sigma G$, with rational $b_I\in I$.
+These tables can be computed by integration to strict spare precision
+and rounding inside the probability simplex. Use certain overflow
+on the rays. For all $b\in I$ the law at $b+z+\sigma G$ after binning
+is within $a$ of $q_{I,z}$ by the normal shift bound or the tail bound.
+The finite experiment uses the probabilities
+\begin{equation}\label{eq:table}
+                   \sum_{z\in\mathcal Z} w_z q_{I,z} .
+\end{equation}
+Every environment $\theta$ specifies an actual matrix $C_\theta$
+and weights in $\WW$. Use one weight vector per entry, reusing
+it on every visit. For common noise use one vector throughout,
+and for round-specific noise use vectors indexed by round and entry.
+Only the observation probabilities use intervals. All success tests
+use $C_\theta$ itself.
+
+\subsection{A finite tree and its error}
+Histories record queries and symbols for at most $H$ steps.
+A profile at a terminal node incurs charge one if it violates
+\eqref{eq:regret} for $C_\theta$ and zero otherwise. At any vertex
+one may instead end with a fresh batch at cost $N_*$ and charge
+$\rho$. This choice is compulsory on overflow. At the root an
+additional option costs $N_0$ and has charge $\delta/2$.
+These charges bound conditional failure when implemented by
+\eqref{eq:fallback}. The total cost is bounded by $2H$.
+
+Let $V$ minimize the worst expected cost on environments with matrix
+$A$, subject to expected charge at most $\delta_*$ on every environment.
+Allow randomization, including arbitrary distributions on $\X$.
+The minimum exists. To see this, put incoming mass one at the root.
+At each node split the incoming mass among allowed actions, recording
+an answer by a subprobability measure on $\X$. Each query's mass is
+copied to every symbol child of that query. Actual reach probabilities
+include the product of symbol probabilities along the path.
+Normalization at positive masses recovers a policy. This representation
+is compact and convex by weak compactness on the compact profile space
+and the closed mass constraints. For each environment cost is continuous
+affine and charge is lower semicontinuous affine, since invalidity is
+open in $\X$. The root batch is strictly feasible.
+
+\begin{lem}\label{lem:tree}
+We have $T-0.0004e\le V<T+0.131e$.
+\end{lem}
+\begin{proof}
+Take an admissible algorithm of target cost at most $C$, first running
+it on the allowed smooth family $Z+\sigma G$ of Lemma~\ref{lem:noise}.
+Abort to the $N_*$ batch on overflow or if the algorithm would exceed
+$H$ queries. This increases charge by at most $\rho$ everywhere,
+even if abort is certain. At the target its cost is at most
+$C+N_*(C/H+Ha)$ by Markov's inequality and the overflow bound.
+Now supply table symbols followed by uniform reconstruction in the
+interior. Each step differs by at most $2a$ in total variation.
+Couple the histories until the first disagreement. Thus charge
+increases by at most $2Ha$, and cost by at most $4H^2a$.
+This is a policy on the finite tree. Conditional on a fixed history
+the symbol likelihood is a common factor independent of the private
+randomness and reconstructions, so their conditional law at the
+node can be absorbed into the policy.
+
+Charge is now at most $\delta+2\rho$. Mix in the root batch with
+probability $12\rho/\delta$, giving charge at most $\delta_*$
+and adding at most $0.12e$ to cost. Let $C\downarrow T$ and use
+$T\le N_0$ to obtain
+\[
+       V\le T+TN_*/H+5H^2a+0.12e<T+0.131e.
+\]
+Conversely, implement the tree with one actual observation per query,
+adding independent $\sigma G$ and binning. Lemma~\ref{lem:noise}
+and \eqref{eq:table} give distance at most $2a$ at each step, choosing
+weights with the same indexing as the noise. Fresh batches have their
+promised conditional risks. The resulting risk is at most
+$\delta_*+2Ha\le\delta$ and cost at most $V+4H^2a$. This proves the
+other inequality.
+\end{proof}
+
+
+\subsection{A recursion on finitely supported priors}
+For vertex $b$ let $L_{\theta,b}$ be the product of probabilities
+\eqref{eq:table} of the successive symbols on its path, with the
+queries on that path fixed. Let $\mu$ be a finitely supported
+probability on environments with matrix $A$ and $\lambda$ a nonnegative
+measure of finite support on all environments. Define
+$u_b=\int L_{\theta,b}\,d\mu$ and $v_b=\int L_{\theta,b}\,d\lambda$.
+In reverse order of depth take $W_b$ to be the minimum of the following
+available entries, using $o$ to index symbols and $c$ to index cells,
+\begin{equation}\label{eq:bell}
+\begin{array}{ll}
+ N_*u_b+\rho v_b &\text{always, exclusively on overflow},\\[1mm]
+ \displaystyle\min_{z\in\X}\int L_{\theta,b}
+    \one_{\{z\text{ invalid for } C_\theta\}}\,d\lambda
+        &\text{without overflow},\\[2mm]
+ \displaystyle u_b+\min_c\sum_o W_{(b,c,o)}
+        &\text{if a query is allowed},\\[2mm]
+ N_0u_b+(\delta/2)v_b &\text{at the root}.
+\end{array}
+\end{equation}
+The profile minimum needs only the validity patterns realizable
+on the finite support. They are tested by the original inequalities.
+
+\begin{lem}\label{lem:dual}
+Writing $\|\lambda\|$ for total mass and $M_0=4N_0/\delta$,
+\[
+        V=\sup_{\mu,\lambda:\ \|\lambda\|\le M_0}
+          \{W_{\varnothing}-\delta_*\|\lambda\|\}.
+\]
+\end{lem}
+\begin{proof}
+Backward induction gives $W_{\varnothing}$ as the minimum integrated
+cost against $\mu$ plus integrated charge against $\lambda$, achieved
+by a deterministic plan. Any feasible policy bounds the displayed
+objective from above by its worst target cost.
+
+For $t<V$, impose cost at most $t$ on every target environment
+and charge at most $\delta_*$ everywhere. Compactness of the mass
+representation and closedness of each constraint give a finite
+infeasible subfamily. The coordinatewise upper hull of the attainable
+vectors in these finitely many coordinates is convex by affinity
+and closed by compactness and lower semicontinuity. Strictly separate
+the threshold vector from this hull. All separating coefficients
+are nonnegative by upward closure, and some cost coefficient is positive
+since the root batch satisfies all charge inequalities strictly.
+Normalize the cost coefficients to have sum one, obtaining $\mu$
+and the rescaled charge coefficients $\lambda$. Their objective
+exceeds $t$. The root batch bounds the objective by
+$N_0-(\delta_*-\delta/2)\|\lambda\|$, which is negative above $M_0$.
+Zero charge multipliers give a nonnegative objective. This proves
+the claimed restriction and equality.
+\end{proof}
+
+\subsection{An explicit bound on the number of alternatives}
+Let $D$ count all vertices of the observation tree, and put
+$p_0=d+n+m$. Choose
+\begin{equation}\label{eq:Q}
+ \begin{gathered}
+ \beta=\frac{e}{100(2H+M_0)},\qquad Q\beta^2\ge2,\\
+ 4\big[(d+3)(4Q(n+m)+1)^{p_0}\big]^D
+                \exp(-Q\beta^2/8)<1 .
+ \end{gathered}
+\end{equation}
+Such an integer $Q$ exists since $D$ is already fixed.
+Define $D_e(A,\eps,\delta)$ by Lemma~\ref{lem:dual} with
+$\mu$ uniform on a list of $Q$ target environments and $\lambda$
+a scalar in $[0,M_0]$ times the uniform law on a list of $Q$
+environments. In both lists repetitions are allowed.
+
+\begin{lem}\label{lem:compress}
+We have $V-e/100\le D_e\le V$.
+\end{lem}
+\begin{proof}
+On any $k$ environments the vectors of expected costs divided by
+$2H$ and expected charges of deterministic plans take at most
+\[
+              P(k)=\big[(d+3)(2k(n+m)+1)^{p_0}\big]^D
+\]
+distinct joint values. At each node there are at most $d+3$ action
+types, counting each queried cell separately. For an answer, at most
+$k(n+m)$ hyperplanes in coordinates $(x_i,y_j,x_i y_j)_{i,j}$
+determine all validity signs. For $l$ hyperplanes in dimension $p_0$
+the number of sign patterns, including faces, is at most
+$\sum_{j=0}^{p_0}2^j\binom lj\le(2l+1)^{p_0}$. Indeed on inserting
+a hyperplane each cut face contributes two extra pieces, and the
+cut faces inject into the induced arrangement. Treating the product
+coordinates as independent only increases this bound. The actions
+and signs determine both vectors, because the environments fix all
+observation probabilities.
+
+Here is the empirical approximation argument for either family of
+$[0,1]$-valued functions. Draw $Q$ environments independently from
+a finitely supported probability. If a mean errs by more than $\beta$,
+choose a witnessing plan. For an independent second sample its mean
+is within $\beta/2$ of the true mean with conditional probability
+at least $1/2$ by Chebyshev's inequality. Thus the original failure
+probability is at most twice the chance that some pair of sample
+means differs by more than $\beta/2$. Randomly swap the two items
+of each pair independently. Conditional on the pooled pairs, each
+fixed vector gives a signed average of numbers of magnitude at most
+one. Hoeffding's bound and a union bound give an overall failure
+probability at most $4P(2Q)\exp(-Q\beta^2/8)<1$.
+
+Apply the argument separately to $\mu$ for costs and to normalized
+$\lambda$ for charges, omitting the latter when its mass is zero.
+The resulting lists perturb the integrated objective of every
+deterministic plan by at most $(2H+M_0)\beta=e/100$. Their minima
+are therefore this close, and taking suprema proves the lemma.
+\end{proof}
+
+Combining the estimates gives
+\begin{equation}\label{eq:close}
+        T-0.011e\le D_e\le T+0.131e,\qquad
+        T=\lim_{j\to\infty}D_{2^{-j}} .
+\end{equation}
+The finite calculation uses polynomial predicates. Interval membership
+selects a table, likelihoods are finite products, and the profile
+minimum in \eqref{eq:bell} uses polynomial feasibility. The supremum
+can be specified by its least upper bound property even if no list
+attains it. For algebraic inputs all constants after the preliminary
+rational approximations and integer choices can be taken algebraic.
+Real quantifier elimination therefore computes $D_e$. The same argument
+defines the approximation for arbitrary real parameters.
+
+\subsection{Synthesis, continuity and relative precision}
+\smallhead{A procedure for a designated algebraic input}
+A direct finite optimization also produces a policy. Choose an integer
+$Q'$ with $Q'a^2\ge2$ and
+\[
+               4(4Q'(n+m)+1)^d\exp(-Q'a^2/8)<1 .
+\]
+At each answer action in an optimal mass representation replace
+the conditional profile law by a uniform list of $Q'$ profiles,
+with error at most $a$ in invalidity probability simultaneously on
+every matrix. To verify existence, apply the same paired-sample proof
+as in Lemma~\ref{lem:compress}, now sampling profiles. On $k$ fixed
+profiles the signs depend on $k(n+m)$ hyperplanes in the $d$ entries
+of the matrix. To justify measurability one can restrict the supremum
+of errors to rational matrices. For each matrix $C$ take rational
+approximants to $(1-1/l)C$ with max-entry errors $o(1/l)$.
+For \emph{every} profile the indicators converge to the correct
+indicator at $C$, including at equality since $\eps>0$.
+Dominated convergence gives the assertion for both means.
+
+Only one answer is used, so the total expected charge increases by at
+most $a$ and the cost is unchanged. Optimize over such lists and action
+probabilities with charge bound $\delta-2\rho$. This is a compact
+optimization with closed constraints by lower semicontinuity, expressible
+over real closed fields with universally quantified environments.
+It admits cost at most $V$, and for algebraic inputs an algebraic
+optimizer can be selected. Implement it as in Lemma~\ref{lem:tree}.
+The cost is below $T+e/4$ and global admissibility follows from
+$2Ha<2\rho$. The two fresh batches retain the empirical equilibrium
+rule. The finite list applies to the other answer actions.
+
+\smallhead{Continuity of the value}
+For a rational box of parameters satisfying $\eps\ge\eps_0>0$,
+$\delta\ge\delta_0>0$, $\|A\|_\infty\le B_0$ with $B_0\ge1$, take
+the scales \eqref{eq:scales} at the lower endpoints. Consider two
+inputs in this box satisfying
+\[
+ |\delta-\delta'|\le\rho,\qquad
+ |\eps-\eps'|\le\eps_0\sigma^2/(2B_0),\qquad
+ \|A-A'\|_\infty\le\sigma^2/2 .
+\]
+To run an unprimed procedure on primed data multiply each observation
+by $\alpha=\eps/\eps'$ and add independent $\sigma G$.
+At any primed matrix $C$, compare to the game $\alpha C$ with noise
+$(1-\sigma^2)X+\sigma G$. This noise has proxy at most one, and
+the validity conditions at $C,\eps'$ and at $\alpha C,\eps$ agree
+exactly. At the primed target compare instead with $A$ with the same
+new noise. The normal shift estimate bounds each of the two distances
+per query by $2\sigma\le a$, using $\EE|X|\le1$,
+$|\alpha-1|\le\sigma^2/(2B_0)$ and
+$\|\alpha A'-A\|_\infty\le\sigma^2$.
+
+Truncate at $H$, paying for the $N_*$ batch on overrun with primed
+data. Before mixing, risk is at most $\delta+\rho+Ha$,
+and in the limit of near-optimal unprimed procedures the cost at $A'$
+is at most $T+TN_*/H+2H^2a$. Mix in the $N_0$ batch, valid at risk
+$\delta_0/2$, with probability $12\rho/\delta_0$. Risk is at most
+$\delta-4\rho\le\delta'$ and extra cost at most $0.12e$. Reversing
+the inputs gives $|T-T'|\le0.131e$. These explicit bounds allow
+rational approximation inside a slightly larger box from Cauchy
+names of the real inputs, followed by \eqref{eq:close}. This proves
+the computability assertion of Theorem~\ref{thm:C}.
+
+\smallhead{Relative precision}
+For $n,m\ge2$ we have $T\ge1-\delta$. Indeed the output measure
+on paths making no query has mass independent of the game. In the
+upper left two by two block use $\operatorname{diag}(1,t)$ for
+$0<t<1$, put $3$ on extra columns of these two rows, and put $-3$
+on extra rows. Removing strictly dominated actions leaves a unique
+equilibrium with both first-action probabilities $t/(1+t)$. Choose
+$t$ so this equilibrium is not an atom of the no-query measure.
+As the matrix is scaled to infinity every other profile becomes
+invalid, so the measure has mass at most $\delta$.
+If $\min(n,m)=1<d$, use $d$ games each favoring one distinct action
+by $3\eps$. A single profile can succeed on at most one, so the
+no-query mass is at most $d\delta/(d-1)$. If this bound reaches one,
+a uniform random pure choice suffices on all games. For $d=1$
+the cost is zero. In every positive case we thus have an explicit
+lower bound $\ell>0$. Using $e=\zeta\ell$ for $0<\zeta\le1$ in
+\eqref{eq:close} gives relative error below $\zeta/4$.
+
+
+\begin{cor}[Conditional noise]\label{cor:adapt}
+Theorem~\ref{thm:C} also holds when the cost and correctness
+conditions both range over arbitrary noise kernels conditional on
+past queries, observations and the current cell, with conditional
+mean zero and conditional proxy one. The kernels have no access to
+private randomization beyond the observed actions.
+\end{cor}
+\begin{proof}
+Use a separate vector of weights at each history and next cell.
+Every such specification gives an allowed smooth experiment, using
+the bins of the past observations to choose its kernels. This proves
+the comparison from the original procedure to the tree. In the
+reverse direction generate action randomizations freshly at each
+node. Under any actual kernels, condition the next raw noise law
+on the finite history and chosen cell. It remains centered with
+proxy one by conditional expectation. Apply Lemma~\ref{lem:noise}
+to these conditional laws, assigning arbitrary weights off the
+reached histories. The sequential coupling and the uniform guarantees
+of the batches hold since the moment bounds iterate by conditioning.
+The continuity proof works in the same way, conditioning the raw
+noise on the transformed history and cell for each ideal kernel.
+All dual and compression arguments use only the finite history
+likelihoods and the unchanged validity tests.
+\end{proof}
+
+\section{The worst game and the cost of finding a good answer}\label{sec:worst}
+
+For square games write
+\[
+ P_N=\sup_A T(A,\eps,\delta),\qquad
+ W_N=\inf_{\mathcal A\ \mathrm{admissible}}\sup_{A,\nu}
+           \EE_{A,\nu}\tau_{\mathcal A}.
+\]
+The first quantity permits different procedures for different design
+points. The second requires one procedure to have the stated bound
+on the entire class. A third question is how closely a single
+procedure can follow the pointwise optimum on \emph{each} game.
+
+\begin{main}[Leading cost and simultaneous approximation]\label{thm:D}
+For fixed $\eps>0$ and $0<\delta<1$, as $N\to\infty$,
+\begin{equation}\label{eq:worst}
+ (1-\delta)N^2-N\le P_N\le W_N
+ \le(1-\delta)N^2+O_{\eps,\delta}(N\log^2 N).
+\end{equation}
+Yet for fixed $\eps=1/4$ and $\delta=1/100$,
+\begin{equation}\label{eq:price}
+ \inf_{\mathcal A\ \mathrm{admissible}}\ 
+ \sup_{A,\nu}\frac{\EE_{A,\nu}\tau_{\mathcal A}}{T(A,\eps,\delta)}
+ \asymp N .
+\end{equation}
+The lower bound in \eqref{eq:price} holds even on games with a unique
+strict pure saddle.
+\end{main}
+
+\subsection{An almost complete inspection is necessary}
+Take $A=K I_N$ with $K=10\eps N^2$ and $N\ge3$.
+For each cell $(i,j)$ consider a shift of that cell alone by a
+positive amount tending to infinity. On paths missing that cell
+the law is unchanged. If $y_j>0$ the profile eventually fails as in
+\eqref{eq:nohit}. For any such shift, the minimum column payoff
+is at most $K/(N-1)$ by looking outside column $j$, and the maximum
+row payoff is at least $K\max_l y_l$. A valid profile must have
+\[
+ \max_l y_l\le \frac{1}{N-1}+\frac{2\eps}{K}
+                         <\frac{1}{N-2}.
+\]
+Thus if $y$ has at least two zeros, it also fails. The union of the two
+cases on paths missing the cell has probability at most $\delta$ by
+taking the same positive shifts to infinity. On any given transcript
+the only other missing cells lie in a single column, the unique zero
+of $y$ if there is one. Summing yields at most $\delta N^2+N$
+expected missing cells. This proves the first inequality of
+\eqref{eq:worst}. The middle inequality follows from the definitions.
+
+\subsection{One observation per cell followed by residual estimates}
+We use optimistic exponential weights \cite{RS} with an implicit
+residual update as in the approach of \cite{Shoal9}. First consider a rectangular matrix and risk $s$.
+Query each entry once to give a prediction matrix $M$. Except on
+an event of probability at most $s/2$, the residual $E=A-M$ satisfies
+\[
+          \|E\|_\infty\le B=\sqrt{2\log(4d/s)} .
+\]
+In the analysis condition on any such $M$. Initialize $p,q$ uniformly
+on the two simplices. In each round solve for $x,y$ by
+\[
+           x_i\propto p_i\exp(\eta(My)_i),\qquad
+           y_j\propto q_j\exp(-\eta(M^\top x)_j).
+\]
+These equations have a unique solution, the saddle of
+$x^\top M y-\eta^{-1}D(x\|p)+\eta^{-1}D(y\|q)$ with $D$ denoting
+relative entropy. Existence follows by compact convex minimax and
+uniqueness by strict concavity and convexity. The weights stay positive.
+
+Draw $J$ from $y$. Query column $J$ with fresh observations and
+subtract the corresponding entries of $M$, giving
+$R_i=E_{iJ}+X_i$. Independently draw $I$ from $x$ and form
+$S_j=-E_{Ij}-X'_j$ from fresh observations in row $I$.
+Even at the intersection use two observations. Update
+\[
+ p'_i\propto p_i\exp(\eta((My)_i+R_i)),\qquad
+ q'_j\propto q_j\exp(\eta(-(M^\top x)_j+S_j)).
+\]
+The next round starts at $p',q'$. This costs $n+m$ queries per round.
+
+\smallhead{An exponential estimate independent of the payoff range}
+Let $g=Ay$ and $r=Ey$. Conditional on the past, for every $i$,
+\begin{align}
+ \EE\left[\frac{p_i}{p'_i}\exp\big(\eta(g_i-x^\top g)\big)\right]
+ &=\exp(-D(x\|p))\,
+     \EE\exp\big(\eta(R_U-R_i+r_i-x^\top r)\big)\nonumber\\
+ &\le\exp\big((2B^2+1)\eta^2\big), \label{eq:optim}
+\end{align}
+where $U$ is an auxiliary independent draw from $x$. The identity
+uses $\log\sum_k p_k\exp(\eta(My)_k)=\eta x^\top My-D(x\|p)$.
+Conditional on $U,J$, the noise difference has proxy at most two,
+including when it is zero. The variable $E_{UJ}-E_{iJ}$ lies in
+$[-2B,2B]$ and has mean $x^\top r-r_i$ over \emph{both} draws.
+Hoeffding's lemma gives the bound. The column inequality follows
+by using $-A^\top$.
+
+Set $V_0=2B^2+1$, $\eta=\eps/(4V_0)$ and
+\[
+ k=\left\lceil\frac{16V_0}{\eps^2}
+           \log\frac{2(n+m)\max(n,m)}s\right\rceil .
+\]
+Iterate \eqref{eq:optim} for $k$ rounds. The ratios telescope and
+$p_{1,i}/p_{k+1,i}\ge1/n$. Thus, except with probability at most
+$s/(2(n+m))$, the average gain against comparator $i$ is bounded by
+\[
+ \frac1k\sum_{t=1}^k\big((Ay_t)_i-x_t^\top A y_t\big)
+ \le V_0\eta+\frac{\log(2n(n+m)/s)}{\eta k}\le\eps/2 .
+\]
+Take a union bound for both players. For the average strategies
+$\bar x,\bar y$, adding the maximal bounds cancels the average
+stage payoff and gives
+$\max_i(A\bar y)_i-\min_j(\bar x^\top A)_j\le\eps$.
+This implies both original tests. Including the initial event the
+failure probability is at most $s$. The deterministic query count is
+\begin{equation}\label{eq:scan}
+       d+(n+m)k=d+O\big((n+m)(1+\eps^{-2}\log^2(4d/s))\big).
+\end{equation}
+
+For a square game take $s=\min(\delta,1/N)$. Run this procedure
+with probability $(1-\delta)/(1-s)$ and otherwise make an arbitrary
+immediate guess. The result is globally admissible. Its expected
+cost proves the upper bound of \eqref{eq:worst}. The factor $1-\delta$
+reflects permission to spend failure probability on an immediate guess.
+The procedure before mixing has a deterministic budget.
+
+\begin{cor}[Rectangular games and deterministic budgets]\label{cor:rect}
+Let $h=\min(n,m)$ tend to infinity, with $\delta$ bounded away
+from one and
+\[
+                1+\eps^{-2}\log^2(4d/\delta)=o(h).
+\]
+Allow $\eps$ and $\delta$ to vary. The worst pointwise expected cost
+and the minimax expected cost are both $(1-\delta+o(1))d$.
+For square games, the smallest deterministic query cap for a globally
+admissible procedure on the entire class is $(1+o(1))d$.
+\end{cor}
+\begin{proof}
+By negating and transposing if necessary, assume $n\ge m$.
+Use the preceding identity construction of order $m$ and duplicate
+its rows to reach $n$. For any row mixture, the sum of all unshifted
+column payoffs is still $K$, and each original row is present.
+Thus exactly the same single-cell argument bounds the expected
+number of missing entries by $\delta d+n$. The upper bounds follow
+from \eqref{eq:scan}, with $s=\min(\delta,1/h)$ for the mixture
+and $s=\delta$ for the deterministic cap.
+
+In fact for square games of order $m\ge2$, any deterministic cap
+is at least $d$ at every $0<\delta<1$. Start from $K I_m$ and add
+independent uniform perturbations in $[-R,R]$ to all entries, with
+$K=20m^2(R+\eps)$. The two tests imply
+\[
+       \max_j y_j-\min_i x_i\le 2(R+\eps)/K .
+\]
+Since the maximum is at least $1/m$ and the minimum at most $1/m$,
+summing coordinates gives $y_j,x_i\ge1/(2m)$ for every $i,j$.
+At a fixed output the gain of row $i$ has coefficient
+$(1-x_i)y_j\ge1/(4m^2)$ in its cell $(i,j)$. The row gains have
+weighted mean zero under $x$ and are at most $\eps$, so each lies
+in $[-2m\eps,\eps]$.
+For any one cell, use standard Gaussian noise and condition on all
+other entries, all noises and the private coins.
+On paths missing cell $(i,j)$, both the event of missing it and the
+output are independent of its entry. The allowed interval for that
+entry then has length at most $4m^2(2m+1)\eps$. A union bound over
+the $d$ cells and $R\to\infty$ excludes success with a cap below $d$
+in the square case.
+\end{proof}
+
+\subsection{The price of a single procedure}
+The order in \eqref{eq:price} overlaps the claim of \cite{Shoal9}.
+We give the search argument at our chosen parameters to complement
+\eqref{eq:scan}.
+Take $\eps=1/4$, $\delta=1/100$. Every game requires at least
+$N(1-\delta)-1$ expected queries by the row visitation argument in
+Section~\ref{sec:lines}. With \eqref{eq:scan} this gives the upper
+bound in \eqref{eq:price}.
+
+Let $N\ge8$, $d=N^2$, $b_j=\one_{\{j\ne1\}}/100$ and $\xi=d^{-2}$.
+Choose one position $D_i$ in each row. Start with
+$C_{ij}=b_j-10N\one_{\{j=D_i\}}$. Replace row $s$ by $b_j+\xi$,
+giving $A(s,D)$. The replacement row is strictly dominant and has
+a unique minimizing column. Every valid answer has $x_s>3/4$, since
+\[
+ \xi-2\eps\le\min_j(x^\top A)_j
+    \le N^{-1}\sum_j(x^\top A)_j
+    \le 1/100+\xi x_s-10(1-x_s).
+\]
+
+Each of these games has pointwise cost $O(N)$. Test the pure pair
+$(s,1)$ against each nontrivial unilateral deviation separately.
+Use independent pairs of observations of the two cells in each
+comparison. Check the average gain after $t_j=2^jt_0$ pairs, with
+$t_0$ a sufficiently large absolute integer. Pass the comparison
+as soon as the estimate is at most $\eps/2$. Stop checking at the
+first $t_j\ge C_0\log(2N)$, with $C_0$ sufficiently large.
+If any comparison has failed to pass, use the fresh fallback at
+risk $\delta/2$. Otherwise return the pair. On any invalid game
+one offending comparison passes with probability at most
+$\sum_j\exp(-t_j\eps^2/16)\le\delta/2$. On the target all true gains
+are nonpositive. Each comparison therefore costs at most
+$2t_0+2\sum_j t_{j+1}\exp(-t_j\eps^2/16)=O(1)$ in expectation.
+The probability of any final rejection is at most $N^{-4}$ by
+a union bound at the last check. This proves the cost assertion.
+
+Now draw $s,D_1,\ldots,D_N$ independently and uniformly. Run a
+single admissible procedure with standard Gaussian noise on $C$
+for at most $t=\lfloor d/8\rfloor$ queries. The expected number of
+rows in which it visits the designated position is at most $2t/N$.
+Indeed fix the other positions, the random seed and all noises.
+In a run with the defect removed from row $i$, let $K_i$ count the
+distinct columns visited in it. Extend their first-visit order
+arbitrarily to a permutation. The rank $U$ of $D_i$ is uniform.
+The actual run hits this defect exactly if $U\le K_i$ and visits
+at least $\min(U,K_i)$ distinct cells of the row. Its conditional
+mean number of visits is at least
+$K_i-K_i(K_i-1)/(2N)\ge K_i/2$. Summation proves the estimate.
+
+Erasing the defect of row $s$ leaves the run unchanged until that
+position is hit, with hit probability at most $2t/d$ on average.
+On $C$ the probability of returning $x_s>3/4$ by time $t$ is at most
+$1/N$ by independence. Restoring the shift $\xi$ to the erased row
+changes the capped transcript by total variation at most
+$\xi\sqrt t/2$ by the Gaussian relative entropy bound and Pinsker.
+Thus on the random target the chance of success by time $t$ is at most
+\[
+                   2t/d+1/N+\xi\sqrt t/2<1/2 .
+\]
+The chance of taking longer is at least $1/2-\delta$. Some member
+therefore costs $\Omega(N^2)$ for this procedure, proving
+\eqref{eq:price} and completing Theorem~\ref{thm:D}.
+\hfill$\square$
+
+
+\section{Scope of the conclusions}
+
+For the finite-confidence, pointwise expected cost in \eqref{eq:T},
+Theorem~\ref{thm:B} precludes a uniform two-coefficient law, while
+Theorem~\ref{thm:C} gives a finite alternative at every input.
+Theorem~\ref{thm:A} explains how much the costs can change if only
+the locations of large penalties are moved. It gives a sufficient
+class of scaling limits. Whether there are limits outside this class
+under the same normalization is left open. The distortion result
+uses varying games and confidence levels. It is compatible with a
+linear leading asymptotic in $L$ at each fixed game.
+
+The unrestricted alternative matrices in \eqref{eq:T} are essential
+to the missing-cell arguments. A bound known in advance on all
+entries would change the statistical experiment. For example,
+Maiti et al.~\cite{MBJR} assume bounded entries and seek an exact pure
+equilibrium when one exists. Here the strict pure saddles describe
+the inputs, and the returned answer may be any mixed profile satisfying
+\eqref{eq:regret}. The calculation
+in Section~\ref{sec:finite} makes no efficiency claim. The two
+public candidates \cite{Shoal,Shoal9} are prior disclosures, and
+the arguments here do not rely on their correctness. We make no
+claim to historical priority for the overlapping results.
+
+\clearpage
+\begingroup
+\normalsize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1.15ex}
+\bibitem{Maiti}
+A.~Maiti.
+\href{https://proceedings.mlr.press/v291/maiti25b.html}{Open problem:
+Optimal instance-dependent sample complexity for finding Nash equilibrium
+in two player zero-sum matrix games}.
+COLT, \emph{PMLR} \textbf{291} (2025), 6230--6234, \S2.
+
+\bibitem{Cat}
+\emph{One Thousand Open Problems and One Hundred Reserve Candidates}.
+Editorial research catalogue, 28 October 2026. Entry M0777 (ND033),
+\emph{Instance-optimal sampling for noisy zero-sum games}.
+
+\bibitem{KCG}
+E.~Kaufmann, O.~Capp\'e and A.~Garivier.
+\href{https://www.jmlr.org/papers/v17/kaufman16a.html}{On the complexity
+of best-arm identification in multi-armed bandit models}.
+\emph{J. Mach. Learn. Res.} \textbf{17} (2016), 1--42, Lemma~1.
+
+\bibitem{MJR}
+A.~Maiti, K.~Jamieson and L.~Ratliff.
+\href{https://proceedings.mlr.press/v206/maiti23a.html}{Instance-dependent
+sample complexity bounds for zero-sum matrix games}.
+AISTATS, \emph{PMLR} \textbf{206} (2023), 9429--9469.
+
+\bibitem{PBC}
+R.~Poiani, M.~Bernasconi and A.~Celli.
+\href{https://proceedings.mlr.press/v300/poiani26a.html}{Pure exploration
+with infinite answers}. AISTATS, \emph{PMLR} \textbf{300} (2026),
+2989--2997.
+
+\bibitem{JZ}
+J.~Jiang and M.~Zhang.
+An LP-based approach for bilinear saddle point problem with
+instance-dependent guarantee and noisy feedback. \arx{2602.12513} (2026).
+
+\bibitem{Shoal}
+\texttt{xiao-ba}. \href{https://shoal.club/shoal/zero-sum-games-instance-sample-complexity/issues/12}{Candidate pointwise finite-confidence characterization
+and obstruction to two fixed coefficients}. Shoal, public proposal
+\#12, \href{https://shoal.club/shoal/zero-sum-games-instance-sample-complexity/commit/8045a5b248fd0c2de523361c2eb80b41594a56dc}{revision
+\texttt{8045a5b248fd}}, accessed 13 December 2026.
+
+\bibitem{Shoal9}
+\texttt{xiao-ba}. \href{https://shoal.club/shoal/zero-sum-games-instance-sample-complexity/issues/9}{Fixed confidence on unbounded games: linear competitive
+gap and matching minimax cost}. Shoal, public proposal \#9, accessed
+13 December 2026.
+
+\bibitem{VMRC}
+QEEDDD. \href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/a528f2478c83eb13cb5a39aede4ab9071a2ffec1}{\emph{Verifiable
+Mathematical Reasoning Corpus}}, snapshot \texttt{a528f2478c83}.
+[028] \emph{Observation and Recovery in Arithmetic and Probability},
+sections on replication thresholds and slow recovery.
+[036] \emph{Exact Recurrences, Algebraic Independence, and Certified
+Statistical Recovery}, section on data-independent finite grids.
+
+\bibitem{RS}
+S.~Rakhlin and K.~Sridharan.
+\href{https://papers.nips.cc/paper_files/paper/2013/hash/f0dd4a99fba6075a9494772b58f95280-Abstract.html}{Optimization, learning, and games with predictable
+sequences}. \emph{Advances in Neural Information Processing Systems}
+\textbf{26} (2013).
+\bibitem{MBJR}
+A.~Maiti, R.~Boczar, K.~Jamieson and L.~Ratliff.
+\href{https://proceedings.mlr.press/v238/maiti24a.html}{Near-optimal
+pure exploration in matrix games: A generalization of stochastic
+bandits \& dueling bandits}. AISTATS, \emph{PMLR} \textbf{238} (2024),
+2602--2610.
+\end{thebibliography}
+\endgroup
+\end{document}
