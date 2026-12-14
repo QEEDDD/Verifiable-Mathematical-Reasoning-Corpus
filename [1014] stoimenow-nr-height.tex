@@ -1,0 +1,193 @@
+% Reconstructed from the supplied PDF. The original author TeX was not supplied.
+% Full prose, mathematical statements, proofs, numerical data and references retained.
+% The running title is shortened to avoid the original overflowing page header.
+% Compile with Tectonic or XeLaTeX; recompiled pagination may differ.
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\DeclareMathOperator{\nr}{nr}
+\DeclareMathOperator{\crn}{cr}
+\DeclareMathOperator{\bn}{bn}
+\newcommand{\M}{\mathcal M}
+\newcommand{\D}{\mathcal D}
+\newcommand{\PP}{\mathcal P}
+\title[Maximal noncrossings and Dyck path heights]{Maximal noncrossings of nonnesting matchings and the height of Dyck paths:\\A proof of a conjecture of Lv, Kitaev and Zhang}
+\date{December 12, 2026}
+\begin{document}
+\begin{abstract}
+Lv, Kitaev and Zhang showed that the Stoimenow matchings avoiding their pattern $P_1$ are exactly the nonnesting matchings, and conjectured (Conjecture 5.1 of \emph{Catalan structures arising from pattern-avoiding Stoimenow matchings and other Fishburn objects}) that the statistic $\nr$, the largest $k$ such that a matching contains $k$ pairwise aligned arcs $a_{i_1}<b_{i_1}<a_{i_2}<b_{i_2}<\cdots<a_{i_k}<b_{i_k}$, has the same distribution on these matchings as the height on Dyck paths of the same semilength. We prove the conjecture. Under the standard bijection with Dyck paths, $\nr$ is the number of bounces of a bounce path, which we compute by the greedy algorithm for disjoint intervals. We then show that for every composition $\alpha$ of $n$, the number of Dyck paths whose bounce composition is $\alpha$ equals the number of Dyck paths whose level composition is $\alpha$; both equal $\prod_t\binom{\alpha_t+\alpha_{t+1}-1}{\alpha_{t+1}}$.
+\end{abstract}
+\maketitle
+\section{Introduction}
+A \emph{matching} of $[2n]=\{1,\ldots,2n\}$ is a partition of $[2n]$ into $n$ blocks of size two, called \emph{arcs}; we write an arc as $[a,b]$ with $a<b$. Two arcs $[a,b],[c,d]$ with $a<c$ form a \emph{nesting} if $a<c<d<b$, a \emph{crossing} if $a<c<b<d$, and an \emph{alignment} if $a<b<c<d$. Following Lv, Kitaev and Zhang \cite{LKZ}, a set of $k$ arcs $[a_{i_1},b_{i_1}],\ldots,[a_{i_k},b_{i_k}]$ of a matching $M$ is a \emph{$k$-noncrossing} if
+\[
+a_{i_1}<b_{i_1}<a_{i_2}<b_{i_2}<\cdots<a_{i_k}<b_{i_k},
+\]
+and $\nr(M)$ is the largest $k$ such that $M$ contains a $k$-noncrossing (with $\nr(\varnothing)=0$). Similarly $\crn(M)$ is the largest $k$ such that $M$ contains $k$ mutually crossing arcs.
+
+Stoimenow matchings are the matchings with no left-nesting and no right-nesting, that is, with no two nested arcs whose left endpoints, or whose right endpoints, are adjacent. They are counted by the Fishburn numbers and are one of the classical ``Fishburn objects'' \cite{BCKD,CL}. Let $\M_n$ be the set of Stoimenow matchings with $n$ arcs. In \cite{LKZ} five patterns $P_1,\ldots,P_5$ are introduced, and $\M_n(P_i)$ denotes the set of matchings in $\M_n$ that avoid $P_i$, in the sense that no submatching obtained by deleting arcs is order-isomorphic to $P_i$. Let $\D_n$ be the set of Dyck paths of semilength $n$, and let $h(\mu)$ be the height (maximal $y$-coordinate) of $\mu\in\D_n$. Among other results, Lv, Kitaev and Zhang proved that $|\M_n(P_i)|=C_n$ for $1\le i\le5$, and
+\[
+\sum_{M\in\M_n(P_1)}x^{\crn(M)}=\sum_{\mu\in\D_n}x^{h(\mu)}
+\]
+\cite[Theorem 1.3]{LKZ}. They stated the following conjecture as the closing problem of their paper.
+\begin{conjecture}[{\cite[Conjecture 5.1]{LKZ}}]
+The statistics $\nr$ over $\M_n(P_1)$ and $h$ over $\D_n$ have the same distribution, i.e.,
+\[
+\sum_{M\in\M_n(P_1)}x^{\nr(M)}=\sum_{\mu\in\D_n}x^{h(\mu)}.
+\]
+\end{conjecture}
+The conjecture appears in both arXiv versions of \cite{LKZ} (v1, September 2025; v2, July 2026). The authors note that, through their bijection $\Omega$, it would imply that the height of $(2+2)$- and $(3+1)$-free posets on $n$ elements is distributed like the height of Dyck paths. Together with their Theorem 1.3, it would also imply that height and width over $\PP_n(3+1)$, and $\crn$ and $\nr$ over $\M_n(P_1)$, all have the same distribution.
+
+The starting point is the following lemma of Lv, Kitaev and Zhang.
+\begin{lemma}[{\cite[Lemma 2.1]{LKZ}}]
+For every $n\ge0$, $\M_n(P_1)$ is the set of nonnesting matchings of $[2n]$.
+\end{lemma}
+So Conjecture 1.1 is a statement about nonnesting matchings. We prove it in a refined form.
+\begin{theorem}\label{thm:main}
+For every $n\ge0$,
+\[
+\sum_M x^{\nr(M)}=\sum_{\mu\in\D_n}x^{h(\mu)},
+\]
+where the sum on the left is over all nonnesting matchings of $[2n]$. Consequently Conjecture 1.1 is true. More precisely, for every composition $\alpha=(\alpha_1,\ldots,\alpha_T)$ of $n$, the number of nonnesting matchings $M$ of $[2n]$ whose ``greedy noncrossing'' has block composition $\alpha$ (Definition 2.2) equals the number of Dyck paths in $\D_n$ having exactly $\alpha_{k+1}$ up-steps starting at height $k$ for $0\le k<T$. Both numbers equal
+\begin{equation}\label{eq:product}
+\prod_{t=1}^{T-1}\binom{\alpha_t+\alpha_{t+1}-1}{\alpha_{t+1}}.
+\end{equation}
+\end{theorem}
+The proof has two steps. (i) Under the standard bijection between nonnesting matchings and Dyck paths, $\nr$ becomes the number of bounces of a bounce path (Proposition 2.3). This is the greedy algorithm for a maximum family of pairwise disjoint intervals. (ii) Dyck paths counted by bounce composition and by level composition give the same numbers (1) (Lemmas 3.1 and 3.2). Step (ii) is the $q=t=1$ shadow of Haglund's analysis of the bounce statistic and of his $\zeta$ map \cite{H03,H08}. We give a short self-contained proof adapted to our version of the bounce path.
+\section{Nonnesting matchings and Dyck paths}
+We write a Dyck path $\mu\in\D_n$ as a word $w=w_1\cdots w_{2n}$ in the letters $U$ (up) and $D$ (down) with $n$ letters of each kind, such that every prefix contains at least as many $U$'s as $D$'s. Its height $h(w)$ is the maximum over all prefixes of $\#U-\#D$.
+
+Let $M$ be a nonnesting matching of $[2n]$, and list its arcs as $[l_1,r_1],\ldots,[l_n,r_n]$ with $l_1<l_2<\cdots<l_n$. If $i<j$ and $r_j<r_i$, then $l_i<l_j<r_j<r_i$ is a nesting. Hence
+\begin{equation}\label{eq:order}
+l_1<\cdots<l_n\qquad\text{and}\qquad r_1<\cdots<r_n.
+\end{equation}
+Let $w(M)$ be the word whose $p$-th letter is $U$ if $p$ is a left endpoint and $D$ if $p$ is a right endpoint.
+\begin{lemma}
+$M\mapsto w(M)$ is a bijection from the set of nonnesting matchings of $[2n]$ to $\D_n$. Under it, $l_i$ is the position of the $i$-th $U$ and $r_i$ is the position of the $i$-th $D$.
+\end{lemma}
+\begin{proof}
+By (2), the $i$-th left endpoint and the $i$-th right endpoint are $l_i$ and $r_i$. Every right endpoint in a prefix is preceded there by its own left endpoint, so $w(M)$ is a Dyck word. Conversely, let $w\in\D_n$, and let $l_i$ and $r_i$ be the positions of the $i$-th $U$ and the $i$-th $D$. The prefix ending at $r_i$ contains $i$ letters $D$, so it contains at least $i$ letters $U$; hence $l_i<r_i$. The arcs $[l_i,r_i]$ form a matching. It is nonnesting, because $l_i<l_j<r_j<r_i$ would force $i<j$ and $r_j<r_i$, contradicting the monotonicity of the $r_i$. These two maps are inverse to each other.
+\end{proof}
+For $w\in\D_n$ and $1\le m\le n$, let $u_m=u_m(w)$ be the number of $U$'s preceding the $m$-th $D$ in $w$. Then
+\begin{equation}\label{eq:u}
+u_1\le u_2\le\cdots\le u_n=n,\qquad m\le u_m\le n\quad(1\le m\le n).
+\end{equation}
+The inequality $u_m\ge m$ is the Dyck condition. $u_n=n$ holds because a Dyck word ends with $D$. Conversely, every sequence satisfying (3) comes from exactly one Dyck word, namely $U^{u_1}D\,U^{u_2-u_1}D\cdots U^{u_n-u_{n-1}}D$. So $w\mapsto(u_m)_m$ is a bijection between $\D_n$ and the set of sequences satisfying (3).
+\begin{definition}[bounce sequence]
+Let $w\in\D_n$ with $n\ge1$. Put $b_0=0$, and while $b_{t-1}<n$ put $b_t=u_{b_{t-1}+1}$. Since $u_{b+1}\ge b+1$ by (3), the sequence is strictly increasing and reaches $n$; let $T$ be the index with $b_T=n$. The \emph{bounce number} of $w$ is $\bn(w)=T$, and its \emph{bounce composition} is $\beta(w)=(b_1-b_0,b_2-b_1,\ldots,b_T-b_{T-1})$, a composition of $n$ into $T$ parts. For $n=0$ set $\bn(\varnothing)=0$ and $\beta(\varnothing)=()$. For a nonnesting matching $M$, the block composition of its greedy noncrossing is $\beta(w(M))$.
+\end{definition}
+(Geometrically, $(b_t)$ describes a bounce path that starts at the origin, travels up to the first down-step of the path, then bounces off the diagonal, and so on.)
+\begin{proposition}
+For every nonnesting matching $M$ of $[2n]$, $\nr(M)=\bn(w(M))$.
+\end{proposition}
+\begin{proof}
+For $n=0$ both sides are 0, so let $n\ge1$. Write $w=w(M)$ and keep the notation of Lemma 2.1.
+
+\emph{Reformulation.} The arcs in a $k$-noncrossing, listed in the order of the definition, have increasing left endpoints. By (2), a $k$-noncrossing is therefore a sequence of indices $i_1<i_2<\cdots<i_k$ with $r_{i_s}<l_{i_{s+1}}$ for $1\le s<k$. (The conditions $l_{i_s}<r_{i_s}$ are automatic.)
+
+\emph{Key observation.} For $1\le m,j\le n$,
+\begin{equation}\label{eq:greedy}
+l_j>r_m\iff j>u_m.
+\end{equation}
+Indeed, the $U$'s before position $r_m$ are exactly the first $u_m$ of them.
+
+\emph{The greedy noncrossing.} Define $j_1=1$ and, as long as $u_{j_s}<n$, $j_{s+1}=u_{j_s}+1$. By induction on $s$, $j_s=b_{s-1}+1$, and $j_{s+1}$ is defined exactly when $b_s<n$. For $s=1$ this is $j_1=b_0+1$. If $j_s=b_{s-1}+1$, then $u_{j_s}=b_s$, so $j_{s+1}$ is defined iff $b_s<n$, and then $j_{s+1}=b_s+1$. Hence the greedy sequence $j_1<\cdots<j_T$ has exactly $T=\bn(w)$ terms. Since $j_{s+1}>u_{j_s}$, (4) gives $r_{j_s}<l_{j_{s+1}}$. So it is a $T$-noncrossing, and $\nr(M)\ge\bn(w)$.
+
+\emph{Optimality.} Let $i_1<\cdots<i_k$ be any $k$-noncrossing. We show by induction on $s\le k$ that $j_s$ is defined and $j_s\le i_s$. For $s=1$, $j_1=1\le i_1$. Suppose $j_s\le i_s$ with $s<k$. Monotonicity of $u$ gives $u_{j_s}\le u_{i_s}$. By (4), $r_{i_s}<l_{i_{s+1}}$ means $i_{s+1}>u_{i_s}$. Hence $u_{j_s}<i_{s+1}\le n$, so $j_{s+1}=u_{j_s}+1$ is defined and $j_{s+1}\le i_{s+1}$. Thus the greedy sequence has at least $k$ terms, i.e., $\bn(w)\ge k$. Taking $k=\nr(M)$ gives $\bn(w)\ge\nr(M)$.
+\end{proof}
+\section{Two counts by compositions}
+\begin{lemma}[bounce compositions]
+Let $\alpha=(\alpha_1,\ldots,\alpha_T)$ be a composition of $n\ge1$. The number of $w\in\D_n$ with $\beta(w)=\alpha$ is given by (1).
+\end{lemma}
+\begin{proof}
+Let $b_t=\alpha_1+\cdots+\alpha_t$ ($0\le t\le T$), so $b_0=0$ and $b_T=n$. Identify $w$ with its sequence $u=(u_m)$ satisfying (3). By the definition of the bounce sequence, $\beta(w)=\alpha$ holds iff
+\begin{equation}\label{eq:blocks}
+u_{b_{t-1}+1}=b_t\qquad(1\le t\le T).
+\end{equation}
+If $\beta(w)=\alpha$, the bounce sequence of $w$ is $b_0,\ldots,b_T$, which is (5). Conversely, (5) shows by induction on $t$ that the bounce sequence of $w$ is $b_0,b_1,\ldots$, and it stops at $b_T=n$.
+
+Split $[n]$ into the blocks $B_t=\{b_{t-1}+1,\ldots,b_t\}$ of sizes $\alpha_t$. We claim that the sequences $u$ satisfying (3) and (5) are exactly those obtained as follows:
+\begin{itemize}
+\item for each $t<T$, the first entry of block $B_t$ is $u_{b_{t-1}+1}=b_t$, and the remaining $\alpha_t-1$ entries $u_{b_{t-1}+2}\le\cdots\le u_{b_t}$ form an arbitrary weakly increasing sequence with values in $\{b_t,b_t+1,\ldots,b_{t+1}\}$;
+\item every entry of the last block $B_T$ equals $n$.
+\end{itemize}
+\emph{Necessity.} Let $m\in B_t$. Monotonicity and (5) give $u_m\ge u_{b_{t-1}+1}=b_t$. If $t<T$, then $m\le b_t<b_t+1$, so also $u_m\le u_{b_t+1}=b_{t+1}$. If $t=T$, then $n=b_T\le u_m\le n$.
+
+\emph{Sufficiency.} Let $u$ be built as above. Then (5) holds. Within a block the entries are weakly increasing, because the first entry $b_t$ is a lower bound for the others. Across blocks, the last entry of $B_t$ is at most $b_{t+1}$, which is the first entry of $B_{t+1}$. For $m\in B_t$ we have $m\le b_t\le u_m\le n$. Hence (3) holds.
+
+Distinct choices give distinct sequences. For $t<T$, the number of weakly increasing sequences of length $\alpha_t-1$ with values in a set of $b_{t+1}-b_t+1=\alpha_{t+1}+1$ elements is $\binom{\alpha_t-1+\alpha_{t+1}}{\alpha_t-1}=\binom{\alpha_t+\alpha_{t+1}-1}{\alpha_{t+1}}$. The last block contributes a factor 1.
+\end{proof}
+For $w\in\D_n$ with $n\ge1$, let $y_i$ be the height at which the $i$-th up-step starts. Then
+\begin{equation}\label{eq:y}
+y_1=0,\qquad y_i\ge0,\qquad y_{i+1}\le y_i+1\quad(1\le i<n),
+\end{equation}
+and $w\mapsto(y_i)$ is a bijection from $\D_n$ onto the set of sequences satisfying (6). The inverse sends $(y_i)$ to $U\,D^{y_1+1-y_2}U\,D^{y_2+1-y_3}\cdots U\,D^{y_{n-1}+1-y_n}U\,D^{y_n+1}$. The height of $w$ is attained right after an up-step, so $h(w)=1+\max_i y_i$. Since the $y_i$ start at 0 and increase by at most one at each step, every value $0,1,\ldots,h(w)-1$ occurs among them. The \emph{level composition} of $w$ is $\lambda(w)=(m_0,\ldots,m_{h(w)-1})$, where $m_k=\#\{i:y_i=k\}\ge1$. It is a composition of $n$ into exactly $h(w)$ parts. For $n=0$, $\lambda(\varnothing)=()$.
+\begin{lemma}[level compositions]
+Let $\alpha=(\alpha_1,\ldots,\alpha_T)$ be a composition of $n\ge1$. The number of $w\in\D_n$ with $\lambda(w)=\alpha$ is given by (1).
+\end{lemma}
+\begin{proof}
+Let $Y(\alpha)$ be the set of sequences satisfying (6) in which the value $k$ occurs exactly $\alpha_{k+1}$ times for $0\le k<T$, and no other values occur. We prove $|Y(\alpha)|=\prod_{t=1}^{T-1}\binom{\alpha_t+\alpha_{t+1}-1}{\alpha_{t+1}}$ by induction on $T$. For $T=1$, $Y(\alpha)$ consists of the zero sequence only.
+
+Let $T\ge2$ and $\alpha'=(\alpha_1,\ldots,\alpha_{T-1})$. For $y\in Y(\alpha)$, let $y'$ be obtained by deleting all entries equal to $T-1$.
+
+\emph{$y'\in Y(\alpha')$.} The first entry 0 is not deleted. Let $y_i,y_j$ ($i<j$) be consecutive entries of $y'$. If $j=i+1$ there is nothing to check. Otherwise $y_{i+1}=T-1$, so $y_i\ge T-2$ by (6). As $y_i$ was not deleted, $y_i=T-2$, and then $y_j\le T-2<y_i+1$. The multiplicities are correct by construction.
+
+\emph{Fibres.} Every entry equal to $T-1$ lies in a maximal run of consecutive entries equal to $T-1$. Such a run is not at the start, since $y_1=0<T-1$. The entry just before the run is at least $(T-1)-1$ by (6) and differs from $T-1$ by maximality, so it equals $T-2$. Hence $y$ is obtained from $y'$ by inserting, immediately after each of the $\alpha_{T-1}$ entries of $y'$ equal to $T-2$, a (possibly empty) run of entries $T-1$, with total length $\alpha_T$. Conversely, every such insertion produces a sequence in $Y(\alpha)$. The new steps are $T-2\to T-1$ (up by one), $T-1\to T-1$, and $T-1\to z$, where $z$ is the original successor in $y'$ and so $z\le T-2$. All of them satisfy (6), the multiplicities are right, and distinct insertions give distinct sequences. Therefore each fibre of $y\mapsto y'$ has exactly as many elements as there are ways to distribute $\alpha_T$ identical objects into $\alpha_{T-1}$ boxes, namely $\binom{\alpha_{T-1}+\alpha_T-1}{\alpha_T}$, and $|Y(\alpha)|=|Y(\alpha')|\binom{\alpha_{T-1}+\alpha_T-1}{\alpha_T}$. Induction completes the proof.
+\end{proof}
+\begin{proof}[Proof of Theorem 1.3]
+By Lemmas 3.1 and 3.2, for every composition $\alpha$ of $n$,
+\[
+\#\{w\in\D_n:\beta(w)=\alpha\}=\#\{w\in\D_n:\lambda(w)=\alpha\}.
+\]
+This is trivial for $n=0$. Since $\beta(w)$ has $\bn(w)$ parts and $\lambda(w)$ has $h(w)$ parts, summing over all compositions of $n$ with $T$ parts gives $\#\{w\in\D_n:\bn(w)=T\}=\#\{w\in\D_n:h(w)=T\}$ for every $T$. By Lemma 2.1 and Proposition 2.3,
+\[
+\sum_{M\text{ nonnesting}}x^{\nr(M)}=\sum_{w\in\D_n}x^{\bn(w)}=\sum_{w\in\D_n}x^{h(w)}.
+\]
+Finally, Lemma 1.2 identifies the nonnesting matchings of $[2n]$ with $\M_n(P_1)$, which gives Conjecture 1.1.
+\end{proof}
+\section{Consequences and remarks}
+\begin{corollary}
+Let $p_0(x)=p_1(x)=1$ and $p_{k+1}(x)=p_k(x)-x\,p_{k-1}(x)$. For every $k\ge0$,
+\[
+\sum_{n\ge0}\#\{M\in\M_n(P_1):\nr(M)\le k\}\,x^n=\frac{p_k(x)}{p_{k+1}(x)}.
+\]
+\end{corollary}
+\begin{proof}
+By Theorem 1.3 the left side is the generating function of Dyck paths of height at most $k$. That this is $p_k/p_{k+1}$ is classical (de Bruijn, Knuth and Rice \cite{BKR}; see also \cite{Kreweras}). It follows from the first-return decomposition $G_k=1/(1-xG_{k-1})$, $G_0=1$.
+\end{proof}
+\begin{remark}
+The authors of \cite{LKZ} observe in their Section 5 that Conjecture 1.1, combined with their Theorem 1.3 and their bijection $\Omega$, gives the following statement about $\PP_n(3+1)$, the set of $(2+2)$- and $(3+1)$-free posets on $n$ elements: the height and the width over $\PP_n(3+1)$, the maximal crossing size $\crn$ and the maximal noncrossing size $\nr$ over $\M_n(P_1)$, and the height over $\D_n$ all have the same distribution. Theorem 1.3 therefore establishes all these equidistributions.
+\end{remark}
+\begin{remark}[relation to Haglund's work]
+For Haglund's bounce path, which starts at $(n,n)$, the formula of Lemma 3.1 is the specialization $q=1$ of his formula for the $q,t$-Catalan numbers in terms of compositions \cite{H03}. Lemma 3.2 is the corresponding count by area values, which underlies the $\zeta$ map \cite{H08}. The point of the present note is Proposition 2.3: the maximal size of a family of aligned arcs of a nonnesting matching is a bounce number. We have included the short counting arguments to keep the proof self-contained.
+\end{remark}
+\begin{remark}[joint distribution]
+The equidistribution does not extend to a symmetric joint distribution of $(\crn,\nr)$ on $\M_n(P_1)$. On nonnesting matchings, $\crn(M)=h(w(M))$, since the arcs open at any position pairwise cross. For $n=6$, the number of $w\in\D_6$ with $(h,\bn)=(2,3)$ is 4, while the number with $(h,\bn)=(3,2)$ is 5.
+\end{remark}
+\section{Computational checks}
+As sanity checks only (they are not used in the proofs), we verified the following by exhaustive computer enumeration, using independent brute-force code in Python.
+\begin{itemize}
+\item For $n\le6$, we listed all matchings of $[2n]$, kept the nonnesting ones, and computed $\nr$ as the longest chain in the order ``$r_i<l_j$''. We also enumerated $\D_n$ for $n\le13$, computing $\nr$ through Lemma 2.1. In all cases the distribution of $\nr$ agrees with that of $h$. For example, for $n=6$ both are $x+31x^2+57x^3+33x^4+9x^5+x^6$, and for $n=13$ the coefficients are $1,4095,70929,190696,214058,149501,75140,28405,8099,1702,250,23,1$.
+\item For $n\le11$, the identity $\nr(M)=\bn(w(M))$ holds for every nonnesting matching, and the multisets of bounce compositions and of level compositions over $\D_n$ coincide.
+\item For $n\le6$, we took Stoimenow matchings to be the matchings with no left- or right-nesting, and read $P_1$ off the proof of \cite[Lemma 2.1]{LKZ} as the matching $\{[1,3],[2,7],[4,5],[6,8]\}$. With these choices, $\M_n(P_1)$ has $1,2,5,14,42,132$ elements, and all of them are nonnesting, in agreement with Lemma 1.2. The proof above uses Lemma 1.2 only as proved in \cite{LKZ}.
+\end{itemize}
+\begin{thebibliography}{9}
+\bibitem{BCKD} M. Bousquet-M\'elou, A. Claesson, M. Dukes and S. Kitaev, \emph{$(2+2)$-free posets, ascent sequences and pattern avoiding permutations}, J. Combin. Theory Ser. A \textbf{117} (2010), 884--909.
+\bibitem{CL} A. Claesson and S. Linusson, \emph{$n!$ matchings, $n!$ posets}, Proc. Amer. Math. Soc. \textbf{139} (2011), 435--449.
+\bibitem{BKR} N.~G. de Bruijn, D.~E. Knuth and S.~O. Rice, \emph{The average height of planted plane trees}, in: Graph Theory and Computing, Academic Press, 1972, 15--22.
+\bibitem{H03} J. Haglund, \emph{Conjectured statistics for the $q,t$-Catalan numbers}, Adv. Math. \textbf{175} (2003), 319--334.
+\bibitem{H08} J. Haglund, \emph{The $q,t$-Catalan Numbers and the Space of Diagonal Harmonics}, University Lecture Series \textbf{41}, Amer. Math. Soc., 2008.
+\bibitem{Kreweras} G. Kreweras, \emph{Sur les \'eventails de segments}, Cahiers du B.U.R.O. \textbf{15} (1970), 3--41.
+\bibitem{LKZ} S. Lv, S. Kitaev and P.~B. Zhang, \emph{Catalan structures arising from pattern-avoiding Stoimenow matchings and other Fishburn objects}, arXiv:2509.09115 (v1 2025, v2 2026).
+\end{thebibliography}
+\end{document}

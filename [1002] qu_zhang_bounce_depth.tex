@@ -1,0 +1,311 @@
+% Reconstructed from the supplied PDF; the original TeX source was unavailable.
+% All text, mathematical statements, proofs, tables, and references are retained.
+% Mathematical content has not been corrected or extended during reconstruction.
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{problem}[theorem]{Problem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\kv}{\vec{k}}
+\newcommand{\D}{\mathcal D}
+\newcommand{\Chat}{\widehat C}
+\DeclareMathOperator{\bounce}{bounce}
+\DeclareMathOperator{\depth}{depth}
+\DeclareMathOperator{\area}{area}
+\title[Bounce--depth symmetry for four families of $\kv$-Dyck paths]{Bounce--depth symmetry for four families of $\kv$-Dyck paths: a solution of a problem of Qu and Zhang}
+\date{December 12, 2026}
+\begin{document}
+\begin{abstract}
+For a vector $\kv=(k_1,\ldots,k_\ell)$ of positive integers, Qu and Zhang (\emph{Symmetry of the refined $q,t$-Catalan polynomials for $\kv$-Dyck paths}, arXiv:2510.08196, Adv. Appl. Math. 2026) introduced the statistic \emph{depth} on $\kv$-Dyck paths, a companion of the \emph{bounce} statistic of Xin and Zhang, and observed by computer that the polynomial $\Chat_{\kv}(q,t)=\sum_\pi q^{\bounce(\pi)}t^{\depth(\pi)}$ is $q,t$-symmetric for $\kv=(a,2,c)$, $(a,1,1,d)$, $(a,2,1,d)$ and $(a,1,1,1,e)$. Their Problem~6.3 asks for a proof. We prove the symmetry for all positive integers $a,c,d,e$. The proof rests on two structural lemmas: the filling algorithm defining bounce is a greedy algorithm (each new east step receives the smallest available rank), and the filling algorithm defining depth is a stack. With these, bounce and depth become simple functions of the run lengths of the path; a reduction on the first run then leaves a few explicit cases, each of which is settled by an explicit involution. We also show that $\Chat_{\kv}$ does not depend on the last entry $k_\ell$.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+The $q,t$-Catalan polynomial $C_n(q,t)=\sum_\pi q^{\area(\pi)}t^{\bounce(\pi)}$ of Garsia and Haglund is symmetric in $q$ and $t$, but no bijective proof of this symmetry is known~\cite{Haglund}. Xin and Zhang~\cite{XinZhang} extended area and bounce to $\kv$-Dyck paths, and Qu and Zhang~\cite{QuZhang} introduced a further statistic, depth, obtained from the same filling algorithm as bounce but with ``smallest'' replaced by ``largest''. They proved several area--depth symmetries (one of their conjectures was later settled by Fang~\cite{Fang}) and, in their final section, also studied the pair $(\bounce,\depth)$. They proved that $\bounce=\depth$ on every path when $\ell(\kv)\le2$ or $\kv=(a,1,c)$ \cite[Propositions 5.5 and 5.6]{QuZhang}, remarked that the $(\bounce,\depth)$ polynomial is not symmetric in general (they note that the symmetry is not exhibited when $\ell(\kv)\ge6$), and posed:
+
+\begin{problem}[Qu--Zhang {\cite[Problem 6.3]{QuZhang}}]
+Prove that the polynomial
+\[
+\Chat_{\kv}(q,t)=\sum_{\pi\in\D_{\kv}}q^{\bounce(\pi)}t^{\depth(\pi)}
+\]
+is $q,t$-symmetric when $\kv$ is $(a,2,c)$, $(a,1,1,d)$, $(a,2,1,d)$ or $(a,1,1,1,e)$, where $a,c,d,e$ are positive integers.
+\end{problem}
+The problem appears in both arXiv versions of~\cite{QuZhang} (v1 of October 2025 and v2 of May 2026), where it is supported by computations and the authors suggest MacMahon's partition analysis as a possible tool. We solve it.
+
+\begin{theorem}\label{thm:main}
+For all positive integers $a,c,d,e$ the polynomials
+\[
+\Chat_{(a,2,c)}(q,t),\qquad \Chat_{(a,1,1,d)}(q,t),\qquad
+\Chat_{(a,2,1,d)}(q,t),\qquad \Chat_{(a,1,1,1,e)}(q,t)
+\]
+satisfy $\Chat_{\kv}(q,t)=\Chat_{\kv}(t,q)$.
+\end{theorem}
+Our approach is elementary. In Section~3 we show that the filling algorithm $\eta$ that defines bounce assigns to each east step the \emph{smallest rank still available} (Lemma~3.1), and that the algorithm $\eta_*$ that defines depth always fills the \emph{rightmost unfinished column}, i.e.\ it is a stack (Lemma~3.2). Consequently bounce and depth are explicit functions of the run lengths of the path (Corollary~3.3). In particular the last entry $k_\ell$ plays no role (Corollary~3.4). In Section~4 we remove the first run of east steps, which reduces the problem to paths whose first two letters are both north steps, plus a shorter vector. In Section~5 we treat the four families. In each case bounce and depth agree except on a few explicitly described sets of paths, and on those sets an explicit involution exchanges the two statistics. Section~6 reports the computer checks we ran.
+
+\section{Definitions}
+We follow \cite[Section 2]{QuZhang}. Let $\kv=(k_1,\ldots,k_\ell)$ be a vector of positive integers, $|\kv|=k_1+\cdots+k_\ell$ and $N=|\kv|+\ell$. A \emph{$\kv$-Dyck path} is a word $\pi=\pi_1\cdots\pi_N$ in the letters $S^{k_1},\ldots,S^{k_\ell}$ (north steps of lengths $k_j$) and $W$ (unit east steps) in which the north steps appear in the order $S^{k_1},S^{k_2},\ldots,S^{k_\ell}$, there are $|\kv|$ letters $W$, and the ranks $r_1=0$, $r_{i+1}=r_i+k_j$ if $\pi_i=S^{k_j}$, $r_{i+1}=r_i-1$ if $\pi_i=W$, are all nonnegative. (This is the path from $(0,0)$ to $(|\kv|,|\kv|)$ that never goes below the diagonal; $r_i$ is the starting rank of the $i$-th letter.) Necessarily $\pi_1=S^{k_1}$, and every $W$ starts at a rank $r_i\ge1$. Let $\D_{\kv}$ be the set of $\kv$-Dyck paths. We write every $\pi\in\D_{\kv}$ uniquely as
+\begin{equation}\label{eq:runs}
+\pi=S^{k_1}W^{w_1}S^{k_2}W^{w_2}\cdots S^{k_\ell}W^{w_\ell},\qquad w_j\ge0,
+\end{equation}
+and call $w_j$ the $j$-th \emph{run}. The rank condition says exactly that
+\begin{equation}\label{eq:constraints}
+w_1+\cdots+w_j\le k_1+\cdots+k_j\quad(1\le j\le\ell),\qquad
+w_1+\cdots+w_\ell=|\kv|.
+\end{equation}
+
+\begin{definition}[Filling algorithms {\cite[Def. 2.10, Def. 3.8]{QuZhang}}]
+Consider a tableau of $\ell$ columns in which column $j$ has $k_j+1$ cells, in rows $1,\ldots,k_j+1$ from top to bottom. The labels $1,\ldots,N$ are placed one at a time. If $\pi_i$ is a north step, label $i$ is placed at the top of the leftmost empty column (so the $j$-th north step occupies the top of column $j$). If $\pi_i=W$, label $i$ is placed immediately below an \emph{active entry}, where an entry is active if it is the bottom entry of its column and does not lie in the last row $k_j+1$ of that column. The algorithm $\eta$ uses the \emph{smallest} active entry, the algorithm $\eta_*$ the \emph{largest} active entry.
+\end{definition}
+Both algorithms are well defined: before letter $i$ is placed, the number of empty cells in the columns already started is $\sum_{j\text{ started}}k_j-\#\{W\text{ placed}\}=r_i$, so if $\pi_i=W$ some started column is not full, and its bottom entry is active.
+
+\begin{definition}[Ranking, bounce and depth {\cite[Def. 2.13, Def. 3.12]{QuZhang}}]
+Given a filled tableau $F$, the \emph{ranking tableau} $\gamma(F)$ assigns ranks to the entries: column 1 receives the ranks $0,1,\ldots,k_1$ from top to bottom; for $j\ge2$, if the top entry of column $j$ is $A+1$ and the entry $A$ has rank $a$, then column $j$ receives $a,a+1,\ldots,a+k_j$ from top to bottom. (The entry $A$ lies in a column to the left of $j$, so this is a valid recursion.) The \emph{bounce sequence} $(b_1,\ldots,b_\ell)$ of $\pi$ is the first row of $\gamma(\eta(\pi))$, and the \emph{depth sequence} $(d_1,\ldots,d_\ell)$ is the first row of $\gamma(\eta_*(\pi))$ (the ranking $\gamma_*$ of~\cite{QuZhang} is the same rule applied to $\eta_*(\pi)$). Then
+\[
+\bounce(\pi)=b_1+\cdots+b_\ell,\qquad \depth(\pi)=d_1+\cdots+d_\ell,\qquad
+\Chat_{\kv}(q,t)=\sum_{\pi\in\D_{\kv}}q^{\bounce(\pi)}t^{\depth(\pi)}.
+\]
+\end{definition}
+For example, for $\kv=(4,2,3,1)$ and $\pi=S^4WS^2W^4S^3W^2S^1W^3$ one gets $(b_j)=(0,1,3,4)$ and $(d_j)=(0,1,3,5)$, so $\bounce(\pi)=8$ and $\depth(\pi)=9$ (cf.\ \cite[Examples 2.14, 3.13, 4.17]{QuZhang}; our program reproduces these values).
+
+\section{The two filling processes}
+Fix $\pi\in\D_{\kv}$ and one of the two algorithms. Rows are numbered from the top starting at 1, so the entry in row $t$ of column $j$ has rank $b_j+t-1$ (with $d_j$ in place of $b_j$ for $\eta_*$), where $b_j$ is the rank of the top entry of column $j$. We say that an empty cell has rank $b_j+t-1$ if it lies in row $t$ of a started column $j$. At any moment, a started column that is not full is \emph{open}; its \emph{head} is the rank of its highest empty cell, which equals the rank of its bottom entry plus one. The empty cells of an open column $j$ have the consecutive ranks $h,h+1,\ldots,b_j+k_j$, where $h$ is the head.
+
+The following two facts are immediate from the definitions.
+\begin{description}
+\item[(F1)] A letter $W$ placed below the bottom entry of an open column receives the head of that column as its rank (it occupies the highest empty cell).
+\item[(F2)] If $\pi_{A+1}$ is the $j$-th north step ($j\ge2$), then $b_j$ is the rank of the entry $A$, that is, of the letter $\pi_A$. Thus $b_j=b_{j-1}$ if $w_{j-1}=0$, and otherwise $b_j$ is the rank of the last $W$ of the $(j-1)$-st run. The same holds for $d_j$. Also $b_1=d_1=0$.
+\end{description}
+
+\begin{lemma}[$\eta$ is greedy]\label{lem:greedy}
+Under $\eta$, every letter $W$ receives the smallest rank among all empty cells of the started columns at the moment it is placed.
+\end{lemma}
+\begin{proof}
+List the open columns $c_1,\ldots,c_p$ in increasing order of the labels of their bottom entries, and let $h(c)$ denote the head of $c$. We prove by induction over the letters that at every moment
+\begin{equation}\label{eq:heads}
+h(c_1)\le h(c_2)\le\cdots\le h(c_p)\le h(c_1)+1.
+\end{equation}
+After the first letter there is one open column (column 1, head 1). Suppose \eqref{eq:heads} holds before letter $i$.
+
+If $\pi_i=W$, then $\eta$ places $i$ below the bottom entry of $c_1$, which by (F1) receives rank $h(c_1)$; the head of $c_1$ becomes $h(c_1)+1$ and its bottom label $i$ is now the largest, so the new list is $c_2,\ldots,c_p,c_1$ (or $c_2,\ldots,c_p$ if $c_1$ became full). All heads lie in $\{h(c_1),h(c_1)+1\}$ and $h(c_2)\ge h(c_1)$, so \eqref{eq:heads} holds.
+
+If $\pi_i$ is the $j$-th north step, the new column $j$ is appended at the end of the list with head $b_j+1$. If $\pi_{i-1}$ is the $(j-1)$-st north step, then column $j-1$ is open (as $k_{j-1}\ge1$), is last in the list, and has head $b_{j-1}+1=b_j+1$ by (F2); so \eqref{eq:heads} is preserved. If $\pi_{i-1}=W$, it received the rank $r=b_j$, and by the previous paragraph (applied to the letter $i-1$) $r$ was the minimum head before that letter, so now all heads lie in $\{r,r+1\}$; the new head $r+1$ is at least every head and at most the smallest head plus one. If no column was open, the new column is alone. In all cases \eqref{eq:heads} holds.
+
+By \eqref{eq:heads}, the column $c_1$ chosen by $\eta$ has the minimum head, and since each column's empty cells have ranks at least its head, $h(c_1)$ is the minimum rank of all empty cells.
+\end{proof}
+
+\begin{lemma}[$\eta_*$ is a stack]\label{lem:stack}
+Under $\eta_*$, every letter $W$ is placed in the open column with the largest index $j$.
+\end{lemma}
+\begin{proof}
+We show by induction that, listed by increasing bottom labels, the open columns are listed by increasing index. A north step appends a new column with a larger index and the largest label. A letter $W$ is placed, by definition of $\eta_*$, in the last column of the list; that column keeps the largest bottom label and is either still last or removed. So the order is preserved, and the column used by a $W$ is the open column of largest index.
+\end{proof}
+For a finite multiset $\Phi$ of integers and $1\le i\le|\Phi|$ let $\Phi^{\uparrow}(i)$ be its $i$-th smallest element, and let $\Phi\ominus i$ be $\Phi$ with its $i$ smallest elements removed. For a finite sequence $\Psi$ let $\Psi[i]$ be its $i$-th term, and $\Psi\ominus i$ the sequence with its first $i$ terms removed. For integers $p\le q$ write $[p,q]=\{p,p+1,\ldots,q\}$ (empty if $q<p$), and $\uplus$ for multiset union.
+
+\begin{corollary}[Run recursions]\label{cor:recursions}
+Let $\pi$ be as in \eqref{eq:runs}. Define $\Phi_1=[1,k_1]$, $\Psi_1=(1,2,\ldots,k_1)$, $b_1=d_1=0$, and for $1\le j<\ell$:
+\begin{align*}
+b_{j+1}&=\begin{cases}b_j,&w_j=0,\\\Phi_j^{\uparrow}(w_j),&w_j\ge1,\end{cases}
+&\Phi_{j+1}&=(\Phi_j\ominus w_j)\uplus[b_{j+1}+1,b_{j+1}+k_{j+1}],\\
+d_{j+1}&=\begin{cases}d_j,&w_j=0,\\\Psi_j[w_j],&w_j\ge1,\end{cases}
+&\Psi_{j+1}&=(d_{j+1}+1,\ldots,d_{j+1}+k_{j+1})\cdot(\Psi_j\ominus w_j),
+\end{align*}
+where $\cdot$ is concatenation. Then $(b_j)$ and $(d_j)$ are the bounce and depth sequences of $\pi$. Here $\Phi_j$ is the multiset of ranks of the empty cells just after the $j$-th north step is placed by $\eta$, and $\Psi_j$ lists the ranks of the empty cells just after the $j$-th north step is placed by $\eta_*$, column by column from the open column of largest index to that of smallest index, each column from top to bottom. In particular $w_j\le|\Phi_j|=|\Psi_j|$.
+\end{corollary}
+\begin{proof}
+Induction on $j$. Column 1 has empty cells of ranks $1,\ldots,k_1$ after the first letter. By Lemma~\ref{lem:greedy}, the $w_j$ letters $W$ of the $j$-th run take, under $\eta$, the $w_j$ smallest elements of $\Phi_j$ in weakly increasing order (each takes the current minimum), so the last of them has rank $\Phi_j^{\uparrow}(w_j)$ and $\Phi_j\ominus w_j$ remains. By Lemma~\ref{lem:stack}, under $\eta_*$ they fill the open column of largest index from the top, then the next one to the left, and so on; that is, they take the first $w_j$ terms of $\Psi_j$, the last of them having rank $\Psi_j[w_j]$. Then (F2) gives $b_{j+1}$ and $d_{j+1}$, and the new column $j+1$ adds empty cells of ranks $b_{j+1}+1,\ldots,b_{j+1}+k_{j+1}$ (resp.\ $d_{j+1}+\ldots$), which under $\eta_*$ are the first in the stack order. Finally $|\Phi_j|$ is the rank before the $j$-th run, which bounds $w_j$ by \eqref{eq:constraints}.
+\end{proof}
+
+\begin{corollary}\label{cor:last}
+$\bounce(\pi)$ and $\depth(\pi)$ depend only on $w_1,\ldots,w_{\ell-1}$ and on $k_1,\ldots,k_{\ell-1}$. The map $\pi\mapsto(w_1,\ldots,w_{\ell-1})$ is a bijection from $\D_{\kv}$ onto the set of $(w_1,\ldots,w_{\ell-1})\in\mathbb Z_{\ge0}^{\ell-1}$ with $w_1+\cdots+w_j\le k_1+\cdots+k_j$ for $1\le j\le\ell-1$. Hence $\Chat_{\kv}(q,t)$ does not depend on $k_\ell$.
+\end{corollary}
+\begin{proof}
+By Corollary~\ref{cor:recursions}, $b_1,\ldots,b_\ell$ and $d_1,\ldots,d_\ell$ are computed from $w_1,\ldots,w_{\ell-1}$ and $k_1,\ldots,k_{\ell-1}$. Given $w_1,\ldots,w_{\ell-1}$ satisfying the inequalities, $w_\ell=|\kv|-\sum_{j<\ell}w_j\ge k_\ell>0$ is forced and \eqref{eq:constraints} holds.
+\end{proof}
+
+\section{Removing the first run}
+For $\ell\ge2$, $m\ge1$ and $\kv'=(k_2,\ldots,k_\ell)$ let
+\[
+G_{m;\kv'}(q,t)=\sum_{\substack{\pi\in\D_{(m,\kv')}\\w_1(\pi)=0}}q^{\bounce(\pi)}t^{\depth(\pi)}.
+\]
+\begin{proposition}\label{prop:first}
+Let $\ell\ge2$, $a\ge1$ and $\kv'=(k_2,\ldots,k_\ell)$. Then
+\[
+\Chat_{(a,\kv')}(q,t)=\sum_{m=1}^a(qt)^{(\ell-1)(a-m)}G_{m;\kv'}(q,t)
++(qt)^{(\ell-1)a}\Chat_{\kv'}(q,t).
+\]
+More precisely, the paths with $w_1=u<a$ are in bijection with the paths counted by $G_{a-u;\kv'}$, and the paths with $w_1=a$ with $\D_{\kv'}$, and under these bijections both bounce and depth increase by $(\ell-1)u$.
+\end{proposition}
+\begin{proof}
+Let $\pi\in\D_{(a,\kv')}$ with $w_1=u$. By Corollary~\ref{cor:recursions}, $b_2=d_2=u$ (also for $u=0$), and
+\[
+\Phi_2=[u+1,a]\uplus[u+1,u+k_2],\qquad
+\Psi_2=(u+1,\ldots,u+k_2,u+1,\ldots,a).
+\]
+If $u<a$, let $m=a-u$ and let $\pi'\in\D_{(m,\kv')}$ have runs $(0,w_2,\ldots,w_{\ell-1})$. Its data are $b'_2=d'_2=0$, $\Phi'_2=[1,m]\uplus[1,k_2]$, $\Psi'_2=(1,\ldots,k_2,1,\ldots,m)$, i.e.\ those of $\pi$ shifted by $-u$. The recursions of Corollary~\ref{cor:recursions} commute with shifting all ranks by a constant, so $b_j=b'_j+u$ and $d_j=d'_j+u$ for $2\le j\le\ell$, while $b_1=b'_1=d_1=d'_1=0$. The constraints \eqref{eq:constraints} for $\pi$ read $u+w_2+\cdots+w_j\le a+k_2+\cdots+k_j$, i.e.\ exactly the constraints for $\pi'$. If $u=a$, column 1 is full; let $\pi''\in\D_{\kv'}$ be obtained by deleting the prefix $S^aW^a$. Its data are $b''_1=d''_1=0$, $\Phi''_1=[1,k_2]$, $\Psi''_1=(1,\ldots,k_2)$, which are those of $\pi$ at the second north step shifted by $-a$. Hence $b_j=b''_{j-1}+a$ and $d_j=d''_{j-1}+a$ for $j\ge2$, and the constraints correspond. Summing gives the formula.
+\end{proof}
+
+\begin{corollary}[{\cite[Propositions 5.5, 5.6]{QuZhang}}]\label{cor:equal}
+If $\ell(\kv)\le2$ or $\kv=(a,1,c)$, then $\bounce(\pi)=\depth(\pi)$ for every $\pi\in\D_{\kv}$.
+\end{corollary}
+\begin{proof}
+For $\ell=1$ both are 0. For $\ell=2$, $b_2=\Phi_1^{\uparrow}(w_1)=w_1=\Psi_1[w_1]=d_2$ (and $b_2=d_2=0$ if $w_1=0$). For $\kv=(a,1,c)$ the bijections of Proposition~\ref{prop:first} shift bounce and depth by the same amount, so it suffices to treat $\D_{(1,c)}$ (done) and the paths of $\D_{(m,1,c)}$, $m\ge1$, with $w_1=0$. For these $b_2=d_2=0$ and $\Phi_2=[1,m]\uplus\{1\}$, whose increasing arrangement $(1,1,2,\ldots,m)$ coincides with $\Psi_2=(1,1,2,\ldots,m)$; hence $b_3=d_3$.
+\end{proof}
+
+\section{The four families}
+By Proposition~\ref{prop:first}, Theorem~\ref{thm:main} follows once we show, for each family $\kv=(a,\kv')$, that $\Chat_{\kv'}$ is symmetric and that $G_{m;\kv'}$ is symmetric for every $m\ge1$.
+
+\noindent\textbf{Conventions.}
+Throughout this section $m\ge1$, and $\pi$ ranges over the paths of $\D_{(m,\kv')}$ with $w_1=0$, so that $b_1=b_2=d_1=d_2=0$, and $\bounce(\pi)=b_3+\cdots+b_\ell$, $\depth(\pi)=d_3+\cdots+d_\ell$. We write $x=w_2$, $y=w_3$, $z=w_4$. For integers $p,q$ we use $[p,q]$ both for the set $\{p,\ldots,q\}$ and for the increasing sequence $(p,p+1,\ldots,q)$; it is empty if $q<p$. Sequences are concatenated by juxtaposition; for example $(2)[1,m]=(2,1,2,\ldots,m)$. All multisets $\Phi_j$ and sequences $\Psi_j$ below are exact for every $m\ge1$. When we describe the $i$-th smallest element $\Phi_j^{\uparrow}(i)$ or the $i$-th term $\Psi_j[i]$ by a formula, the formula is asserted for $1\le i\le|\Phi_j|$; we point out explicitly the few cases where a formula needs $m$ to be large enough. Recall from Corollary~\ref{cor:recursions} that $b_{j+1}=\Phi_j^{\uparrow}(w_j)$ and $d_{j+1}=\Psi_j[w_j]$ if $w_j\ge1$, while $b_{j+1}=b_j$, $d_{j+1}=d_j$ if $w_j=0$. In particular, if $b_j=d_j$ and the increasing arrangement of $\Phi_j$ equals $\Psi_j$, then $b_{j+1}=d_{j+1}$.
+
+For a path we call $(\bounce(\pi),\depth(\pi))$ its \emph{weight}. A set of paths is \emph{balanced} if the multiset of its weights is invariant under $(B,D)\mapsto(D,B)$. A polynomial $G_{m;\kv'}$ is symmetric as soon as its paths can be partitioned into balanced sets; a set of paths with $\bounce=\depth$, and a pair of paths with weights $(B,D)$ and $(D,B)$, are balanced.
+
+\subsection{The family \texorpdfstring{$(a,2,c)$}{(a,2,c)}}
+Here $\Chat_{(2,c)}$ is symmetric by Corollary~\ref{cor:equal} ($\ell=2$). For $G_{m;(2,c)}$ we have $\ell=3$, $0\le x\le m+2$, and
+\[
+\Phi_2=[1,m]\uplus\{1,2\},\qquad \Psi_2=(1,2)[1,m].
+\]
+The multiset $\Phi_2$ contains 1 twice, 2 twice (once if $m=1$), and $3,\ldots,m$ once each, so $\Phi_2^{\uparrow}(i)=\lceil i/2\rceil$ for $i\le4$ and $\Phi_2^{\uparrow}(i)=i-2$ for $i\ge4$; and $\Psi_2[i]=i$ for $i\le2$, $\Psi_2[i]=i-2$ for $i\ge3$. Hence the weight $(b_3,d_3)$ is
+\[
+(0,0),(1,1),(1,2),(2,1)\text{ for }x=0,1,2,3,\qquad
+(x-2,x-2)\text{ for }x\ge4.
+\]
+Since $m+2\ge3$, the paths $x=2$ and $x=3$ both exist and form a balanced pair. So $G_{m;(2,c)}$ is symmetric.
+
+\subsection{The family \texorpdfstring{$(a,1,1,d)$}{(a,1,1,d)}}\label{subsec:111}
+Here $\Chat_{(1,1,d)}$ is symmetric by Corollary~\ref{cor:equal} (case $(a,1,c)$ with $a=1$). For $G_{m;(1,1,d)}$ we have $\ell=4$, $0\le x\le m+1$, $0\le y\le m+2-x$, and
+\[
+\Phi_2=[1,m]\uplus\{1\},\qquad \Psi_2=(1)[1,m],
+\]
+and $\Psi_2$ is the increasing arrangement of $\Phi_2$. Hence $b_3=d_3=\sigma(x)$, where $\sigma(0)=0$, $\sigma(1)=1$ and $\sigma(x)=x-1$ for $x\ge2$. Removing the $x$ smallest elements, resp.\ the first $x$ terms, and adding the new column with cell rank $\sigma(x)+1$, we get:
+\[
+\begin{array}{c|l|l}
+x&\Phi_3&\Psi_3\\\hline
+0&[1,m]\uplus\{1,1\}&(1)(1)[1,m]\\
+1&[1,m]\uplus\{2\}&(2)[1,m]\\
+\ge2&[x,m]\uplus\{x\}&(x)[x,m]
+\end{array}
+\]
+For $x\ne1$, $\Psi_3$ is the increasing arrangement of $\Phi_3$, so $b_4=d_4$ and $\bounce=\depth$. For $x=1$ (then $0\le y\le m+1$): $\Phi_3^{\uparrow}(i)=1,2,2$ for $i=1,2,3$ and $=i-1$ for $i\ge3$; $\Psi_3[i]=2,1$ for $i=1,2$ and $=i-1$ for $i\ge2$. With $b_3=d_3=1$ the weights are
+\[
+(2,2),(2,3),(3,2)\text{ for }y=0,1,2,\qquad (y,y)\text{ for }y\ge3.
+\]
+Since $m+1\ge2$, the paths $(x,y)=(1,1)$ and $(1,2)$ exist and form a balanced pair. All other paths have $\bounce=\depth$. Hence $G_{m;(1,1,d)}$ is symmetric.
+
+\subsection{The family \texorpdfstring{$(a,2,1,d)$}{(a,2,1,d)}}\label{subsec:211}
+Here $\Chat_{(2,1,d)}$ is symmetric by Corollary~\ref{cor:equal} (case $(a,1,c)$ with $a=2$). For $G_{m;(2,1,d)}$ we have $\ell=4$, $0\le x\le m+2$, $0\le y\le m+3-x$. The data $\Phi_2,\Psi_2$ are those of the family $(a,2,c)$, so $b_3=\beta(x)$ and $d_3=\delta(x)$ with
+\[
+(\beta(x))_{x\ge0}=(0,1,1,2,2,x-2\ (x\ge4)),\qquad
+(\delta(x))_{x\ge0}=(0,1,2,x-2\ (x\ge3)).
+\]
+The increasing arrangement of $\Phi_2$ is $(1,1,2,2,3,\ldots,m)$ if $m\ge2$ and $(1,1,2)$ if $m=1$; hence $\Phi_2\ominus x$ equals $\Phi_2$, $[1,m]\uplus\{2\}$, $[2,m]\uplus\{2\}$, $[x-1,m]$ for $x=0$, $x=1$, $x=2$, $x\ge3$ respectively (for $m=1,x=3$ it is empty, in accordance with $[2,1]=\varnothing$). Also $\Psi_2\ominus x$ equals $(1,2)[1,m]$, $(2)[1,m]$, $[1,m]$, $[x-1,m]$ for $x=0,1,2,x\ge3$. Adding the new column (cell rank $\beta(x)+1$, resp.\ $\delta(x)+1$) gives:
+\begin{center}
+\resizebox{\textwidth}{!}{$\begin{array}{c|l|l|l|l}
+x&\Phi_3&\Phi_3^{\uparrow}(i)&\Psi_3&\Psi_3[i]\\\hline
+0&[1,m]\uplus\{1,1,2\}&1\ (i\le3),\ 2\ (i=4,5),\ i-3\ (i\ge5)&(1)(1,2)[1,m]&1,1,2\ (i\le3),\ i-3\ (i\ge4)\\
+1&[1,m]\uplus\{2,2\}&1\ (i=1),\ 2\ (2\le i\le4),\ i-2\ (i\ge4)&(2)(2)[1,m]&2\ (i\le2),\ i-2\ (i\ge3)\\
+2&[2,m]\uplus\{2,2\}&2\ (i\le3),\ i-1\ (i\ge3)&(3)[1,m]&3\ (i=1),\ i-1\ (i\ge2)\\
+3&[2,m]\uplus\{3\}&2,3,3\ (i\le3),\ i\ (i\ge3)\quad(m\ge2)&(2)[2,m]&2\ (i\le2),\ i\ (i\ge2)\\
+\ge4&[x-1,m]\uplus\{x-1\}&x-1\ (i\le2),\ x+i-3\ (i\ge2)&(x-1)[x-1,m]&\text{same as }\Phi_3^{\uparrow}(i)
+\end{array}$}
+\end{center}
+In the row $x=3$, if $m=1$ then $\Phi_3=\{3\}$, so $\Phi_3^{\uparrow}(1)=3$. The weight is $(\beta(x)+b_4,\delta(x)+d_4)$, where $(b_4,d_4)=(\beta(x),\delta(x))$ if $y=0$ and $(\Phi_3^{\uparrow}(y),\Psi_3[y])$ if $y\ge1$. We obtain:
+\begin{itemize}
+\item $x\ge4$ (possible only if $m\ge2$): $\beta(x)=\delta(x)$ and $\Psi_3$ is the increasing arrangement of $\Phi_3$, so $\bounce=\depth$.
+\item $x=0$, $0\le y\le m+3$: weights $(0,0)$, $(1,1)$, $(1,1)$, $(1,2)$, $(2,1)$ for $y=0,\ldots,4$, and $(y-3,y-3)$ for $y\ge5$. Since $m+3\ge4$, the paths $y=3$ and $y=4$ form a balanced pair.
+\item $x=1$, $0\le y\le m+2$: weights $(2,2)$, $(2,3)$, $(3,3)$, $(3,2)$ for $y=0,\ldots,3$, and $(y-1,y-1)$ for $y\ge4$. Since $m+2\ge3$, the paths $y=1$ and $y=3$ form a balanced pair.
+\item $x=2$, $0\le y\le m+1$: weights
+\[
+(2,4),(3,5),(3,3),(3,4)\text{ for }y=0,1,2,3,\qquad (y,y+1)\text{ for }y\ge4.
+\]
+\item $x=3$, $0\le y\le m$: for $m\ge2$, weights
+\[
+(4,2),(4,3),(5,3),(5,4)\text{ for }y=0,1,2,3,\qquad (y+2,y+1)\text{ for }y\ge3;
+\]
+for $m=1$, the weights $(4,2),(5,3)$ for $y=0,1$.
+\end{itemize}
+For $m\ge2$, the map on pairs $(x,y)$
+\begin{gather*}
+(2,0)\leftrightarrow(3,0),\quad (2,1)\leftrightarrow(3,2),\quad (2,2)\mapsto(2,2),\quad (2,3)\leftrightarrow(3,1),\\
+(2,y)\leftrightarrow(3,y-1)\quad(4\le y\le m+1)
+\end{gather*}
+is a bijection from the set of paths with $x\in\{2,3\}$ to itself (the paths with $x=2$ have $y\in[0,m+1]$, those with $x=3$ have $y\in[0,m]$; note that $(3,2)$ and $(2,3)$ exist because $m\ge2$), and by the two lists it maps a path of weight $(B,D)$ to one of weight $(D,B)$. For $m=1$ the five paths with $x\in\{2,3\}$ have weights $(2,4)$, $(3,5)$, $(3,3)$, $(4,2)$, $(5,3)$, a balanced set. Hence $G_{m;(2,1,d)}$ is symmetric. We record for later use:
+
+\begin{lemma}\label{lem:balanced}
+For every $m\ge1$, the set of paths counted by $G_{m;(2,1,d)}$ with $x\ge1$ is balanced.
+\end{lemma}
+\begin{proof}
+It is the union of the balanced sets found above for $x=1$, $x\in\{2,3\}$ and $x\ge4$.
+\end{proof}
+
+\subsection{The family \texorpdfstring{$(a,1,1,1,e)$}{(a,1,1,1,e)}}
+Here $\Chat_{(1,1,1,e)}$ is symmetric by Section~\ref{subsec:111} (the family $(a,1,1,d)$ with $a=1$). For $G_{m;(1,1,1,e)}$ we have $\ell=5$, $0\le x\le m+1$, $0\le y\le m+2-x$, $0\le z\le m+3-x-y$, and the weight is $(b_3+b_4+b_5,d_3+d_4+d_5)$. The first steps are as in Section~\ref{subsec:111}: $b_3=d_3=\sigma(x)$, and $\Phi_3,\Psi_3$ are given by the table there. We split according to $x$.
+
+\noindent\textbf{Case $x\ge2$.}
+Here $b_3=d_3=x-1$, $\Phi_3=[x,m]\uplus\{x\}$ and $\Psi_3=(x)[x,m]$. If $x\le m$, put $m'=m-x+1\ge1$. These data are the data $b_2=d_2=0$, $\Phi_2=[1,m']\uplus\{1\}$, $\Psi_2=(1)[1,m']$ of the paths counted by $G_{m';(1,1,e)}$, shifted by $x-1$; and the constraints $y\le m'+1$, $y+z\le m'+2$ are those of $G_{m';(1,1,e)}$ (with $(y,z)$ in the role of $(w_2,w_3)$). By Corollary~\ref{cor:recursions} and invariance under shifts, the paths with this $x$ contribute $(qt)^{3(x-1)}G_{m';(1,1,e)}(q,t)$, which is symmetric by Section~\ref{subsec:111}. If $x=m+1$, the data are $\Phi_3=\{m+1\}$, $\Psi_3=(m+1)$, $b_3=d_3=m$, i.e.\ the data of a path of $\D_{(1,1,e)}$ after its first letter, shifted by $m$, with the constraints $y\le1$, $y+z\le2$ of $\D_{(1,1,e)}$; so $\bounce=\depth$ for these paths by Corollary~\ref{cor:equal}.
+
+\noindent\textbf{Case $x=1$.}
+Here $b_3=d_3=1$, $\Phi_3=[1,m]\uplus\{2\}$, $\Psi_3=(2)[1,m]$, and $0\le y\le m+1$. By Section~\ref{subsec:111}, $(b_4,d_4)=(1,1),(1,2),(2,1)$ for $y=0,1,2$ and $(y-1,y-1)$ for $y\ge3$. The increasing arrangement of $\Phi_3$ is $(1,2,2,3,\ldots,m)$ (or $(1,2)$ if $m=1$), so $\Phi_3\ominus y$ is $\Phi_3$, $[2,m]\uplus\{2\}$, $[2,m]$, $[y,m]$ for $y=0$, $y=1$, $y=2$, $y\ge3$; and $\Psi_3\ominus y$ is $\Psi_3$, $[1,m]$, $[2,m]$, $[y,m]$. Adding the new column we get
+\[
+\begin{array}{c|l|l|l}
+y&(b_4,d_4)&\Phi_4&\Psi_4\\\hline
+0&(1,1)&[1,m]\uplus\{2,2\}&(2)(2)[1,m]\\
+1&(1,2)&[2,m]\uplus\{2,2\}&(3)[1,m]\\
+2&(2,1)&[2,m]\uplus\{3\}&(2)[2,m]\\
+\ge3&(y-1,y-1)&[y,m]\uplus\{y\}&(y)[y,m]
+\end{array}
+\]
+Compare with the table of Section~\ref{subsec:211}: for $y=0,1,2$ and $y\ge3$, the triple $\bigl((b_4,d_4),\Phi_4,\Psi_4\bigr)$ is exactly the triple $\bigl((\beta(x'),\delta(x')),\Phi_3,\Psi_3\bigr)$ of a path counted by $G_{m;(2,1,d)}$ with $x'=y+1$ (namely $x'=1,2,3$ and $x'\ge4$, where $\beta(x')=\delta(x')=x'-2=y-1$). Moreover the remaining run $z$ ranges over $0\le z\le m+3-1-y=m+3-x'$, which is the range of the run $w_3$ for that path. By Corollary~\ref{cor:recursions}, the map $(1,y,z)\mapsto(x',w_3)=(y+1,z)$ is a bijection from the paths with $x=1$ onto the paths counted by $G_{m;(2,1,d)}$ with $x'\ge1$ (note $y\le m+1$ corresponds to $x'\le m+2$), and it lowers both bounce and depth by exactly $b_3=d_3=1$. By Lemma~\ref{lem:balanced}, the paths with $x=1$ form a balanced set.
+
+\noindent\textbf{Case $x=0$.}
+Here $b_3=d_3=0$, $\Phi_3=[1,m]\uplus\{1,1\}$, $\Psi_3=(1)(1)[1,m]$, which is the increasing arrangement of $\Phi_3$; so $b_4=d_4=\psi(y)$, with $\psi(0)=0$, $\psi(y)=1$ for $1\le y\le3$, $\psi(y)=y-2$ for $y\ge3$, where $0\le y\le m+2$. The multiset $\Phi_3\ominus y$ equals $[1,m]\uplus\{1,1\}$, $[1,m]\uplus\{1\}$, $[1,m]$, $[y-1,m]$ for $y=0,1,2,y\ge3$, and the sequence $\Psi_3\ominus y$ is its increasing arrangement; adding the new column (cell rank $\psi(y)+1$) we get
+\[
+\begin{array}{c|l|l}
+y&\Phi_4&\Psi_4\\\hline
+0&[1,m]\uplus\{1,1,1\}&(1)(1)(1)[1,m]\\
+1&[1,m]\uplus\{1,2\}&(2)(1)[1,m]\\
+2&[1,m]\uplus\{2\}&(2)[1,m]\\
+\ge3&[y-1,m]\uplus\{y-1\}&(y-1)[y-1,m]
+\end{array}
+\]
+For $y=0$ and $y\ge3$, $\Psi_4$ is the increasing arrangement of $\Phi_4$, hence $b_5=d_5$ and $\bounce=\depth$.
+
+For $y=1$ ($0\le z\le m+2$): $\Phi_4^{\uparrow}(i)=\lceil i/2\rceil$ for $i\le4$ and $i-2$ for $i\ge4$ (the multiset has two 1's, two 2's, one each of $3,\ldots,m$; for $m=1$ it is $\{1,1,2\}$); $\Psi_4[i]=2,1$ for $i=1,2$ and $i-2$ for $i\ge3$. With $b_4=d_4=1$, $(b_5,d_5)=(1,1),(1,2),(1,1),(2,1),(2,2)$ for $z=0,\ldots,4$ and $(z-2,z-2)$ for $z\ge4$. Since $m+2\ge3$, the paths $z=1$ and $z=3$ form a balanced pair (weights $(2,3)$ and $(3,2)$), and all other paths with $y=1$ have $\bounce=\depth$.
+
+For $y=2$ ($0\le z\le m+1$): $\Phi_4^{\uparrow}(i)=1,2,2$ for $i=1,2,3$ and $i-1$ for $i\ge3$ (for $m=1$, $\Phi_4=\{1,2\}$); $\Psi_4[i]=2$ for $i=1$ and $i-1$ for $i\ge2$. With $b_4=d_4=1$, $(b_5,d_5)=(1,1),(1,2),(2,1)$ for $z=0,1,2$ and $(z-1,z-1)$ for $z\ge3$. Since $m+1\ge2$, the paths $z=1$ and $z=2$ form a balanced pair, and the other paths with $y=2$ have $\bounce=\depth$.
+
+Thus the paths with $x=0$ form a balanced set, and $G_{m;(1,1,1,e)}$ is symmetric.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+In each of the four families, $\Chat_{(a,\kv')}$ is, by Proposition~\ref{prop:first}, a sum of the polynomials $G_{m;\kv'}$ ($1\le m\le a$) and $\Chat_{\kv'}$, each multiplied by a power of $qt$. All of them were shown above to be symmetric.
+\end{proof}
+\begin{remark}
+The proof gives more than symmetry: in each family, all paths except an explicitly described set satisfy $\bounce=\depth$, and the exceptional paths are matched by explicit weight-reversing involutions. Corollary~\ref{cor:last} explains why the last entry ($c$, $d$ or $e$) is irrelevant in Problem~1.1. Lemmas~\ref{lem:greedy} and~\ref{lem:stack} hold for every $\kv$ and may be useful for the general study of the pair $(\bounce,\depth)$, whose polynomial is not symmetric in general~\cite{QuZhang}.
+\end{remark}
+
+\section{Computational checks}
+The proof above is complete without computer assistance. As sanity checks we implemented the filling algorithms $\eta,\eta_*$ and the ranking $\gamma$ literally as defined in Section~2 (Python), and:
+\begin{enumerate}
+\item reproduced the example $\kv=(4,2,3,1)$ above;
+\item confirmed Lemmas~\ref{lem:greedy} and~\ref{lem:stack} (in the form of Corollary~\ref{cor:recursions}) on all 50434 paths of all $\kv$ with $\ell\le5$, $k_i\le3$, $|\kv|\le11$;
+\item checked the symmetry of $\Chat_{\kv}$ for the four families with $1\le a\le10$, last entry $1,2,3$ (36141 paths), and for $a\le16$ with last entry 1; and checked that $\Chat_{\kv}$ does not change when the last entry is changed;
+\item checked every value of $(b_j,d_j)$, and every multiset $\Phi_j$ and sequence $\Psi_j$, stated in Section~5 against the literal algorithm for $1\le m\le12$;
+\item recomputed which $\kv$ with $\ell\in\{3,4,5\}$, $k_i\le4$, $|\kv|\le13$ give a symmetric $\Chat_{\kv}$: they are exactly the vectors of the forms $(a,1,c)$, $(a,2,c)$, $(a,1,1,d)$, $(a,2,1,d)$, $(a,1,1,1,e)$, in agreement with the observations of~\cite{QuZhang}.
+\end{enumerate}
+
+\begin{thebibliography}{4}
+\bibitem{Fang} W.~Fang, On the area-depth symmetry on \L ukasiewicz paths, arXiv:2601.17949 (2026); Discrete Math. Theor. Comput. Sci.
+\bibitem{Haglund} J.~Haglund, \emph{The $q,t$-Catalan Numbers and the Space of Diagonal Harmonics}, University Lecture Series 41, Amer. Math. Soc., 2008.
+\bibitem{QuZhang} M.~Qu and Y.~Zhang, Symmetry of the refined $q,t$-Catalan polynomials for $\kv$-Dyck paths, arXiv:2510.08196 (v1 October 2025, v2 May 2026); Adv. in Appl. Math. (2026).
+\bibitem{XinZhang} G.~Xin and Y.~Zhang, Dinv, area, and bounce for $\kv$-Dyck paths, Adv. in Appl. Math. (2023).
+\end{thebibliography}
+\end{document}

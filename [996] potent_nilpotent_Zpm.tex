@@ -1,0 +1,347 @@
+% Semantic LaTeX transcription of the supplied seven-page PDF.
+% All mathematics is editable; this file needs no external images or fonts.
+% The original mentions a verification script that was not part of the attachment.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,enumitem,microtype}
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{theorem}[conjecture]{Theorem}
+\newtheorem{corollary}[conjecture]{Corollary}
+\newtheorem{proposition}[conjecture]{Proposition}
+\newtheorem{lemma}[conjecture]{Lemma}
+\theoremstyle{remark}\newtheorem{remark}[conjecture]{Remark}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\m}{\mathfrak m}
+\newcommand{\Mat}{\mathrm M}
+\DeclareMathOperator{\End}{End}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\id}{id}
+\setlength{\emergencystretch}{3em}
+\title{Every matrix over $\Z_{p^m}$ is a potent matrix plus a nilpotent matrix of order at most $m$}
+\author{}\date{December 2026}
+\begin{document}
+\maketitle
+\section{Introduction}
+All rings are associative with identity. An element $x$ of a ring is \emph{potent}
+if $x^k=x$ for some integer $k\geq2$, and \emph{nilpotent of order at most $t$}
+if $x^t=0$ (so ``order at most $2$'' means square-zero).
+
+In [DGGL], Danchev, Garc\'ia and G\'omez Lozano proved that every square
+matrix over a finite commutative ring $R$ with $J(R)^2=0$ is a sum of a potent
+matrix and a square-zero matrix [DGGL, Theorem 2.6]; in particular this holds
+over $\Z_{p^2}$ [DGGL, Corollary 2.7]. They observed that the statement fails
+over $\Z_8$: the matrix $2I_n\in\Mat_n(\Z_8)$ is not potent plus square-zero
+[DGGL, Remark 2.9]. For $\Z_{p^r}$ they proved that every matrix is $P+N$
+with $P$ potent and $N^2\in\Mat_n(p^2\Z_{p^r})$ [DGGL, Corollary 2.11].
+The paper ends with the following conjecture (quoted verbatim from [DGGL],
+arXiv:2102.10460v1; the same work appeared in Internat.\ J.\ Algebra Comput.\ in 2022).
+
+\begin{conjecture}[Danchev--Garc\'ia--G\'omez Lozano {\normalfont[DGGL]}]\label{conj:main}
+Suppose $m,n\geq2$ are natural numbers and $p$ is a prime. Then every matrix
+in $\Mat_n(\Z_{p^m})$ is a sum of a potent and of a nilpotent of order at most $m$.
+\end{conjecture}
+The authors note that their results settle the case $m=2$. (In fact [DGGL,
+Corollary 2.11] also gives the case of every even $m$, because
+$N^2\in\Mat_n(p^2\Z_{p^m})$ implies
+$N^m=(N^2)^{m/2}\in\Mat_n(p^m\Z_{p^m})=0$; for odd $m$ it only gives
+$N^{m+1}=0$.) We prove the conjecture in general.
+
+\begin{theorem}\label{thm:main}
+Let $R$ be a finite commutative ring and $m\geq1$ an integer with $J(R)^m=0$.
+Then every $A\in\Mat_n(R)$ can be written as $A=P+N$, where $P$ is potent
+and $N^{\max(m,2)}=0$.
+\end{theorem}
+\begin{corollary}\label{cor:prime}
+Conjecture~\ref{conj:main} is true: for every prime $p$ and all $m,n\geq1$,
+every matrix in $\Mat_n(\Z_{p^m})$ is a sum of a potent matrix and a nilpotent
+matrix $N$ with $N^{\max(m,2)}=0$.
+\end{corollary}
+\begin{proof}
+$\Z_{p^m}$ is a finite commutative local ring with maximal ideal
+$J(\Z_{p^m})=p\Z_{p^m}$, and $(p\Z_{p^m})^m=p^m\Z_{p^m}=0$.
+Apply Theorem~\ref{thm:main}.
+\end{proof}
+\begin{proposition}\label{prop:sharp}
+Let $R$ be a finite commutative local ring with maximal ideal $\m$ and let
+$a\in\m$, $n\geq1$. If $aI_n=P+N$ with $P\in\Mat_n(R)$ potent and $N$
+nilpotent, then $P=0$ and $N=aI_n$. In particular, for $R=\Z_{p^m}$ ($m\geq2$)
+and $a=p$, the matrix $pI_n$ has no decomposition $P+N$ with $P$ potent and
+$N^{m-1}=0$. Hence the order $m$ in Conjecture~\ref{conj:main} and
+Corollary~\ref{cor:prime} cannot be lowered, for any $n\geq1$.
+\end{proposition}
+The construction is completely explicit; a Python implementation, together
+with exhaustive and random checks, is described in Section~5.
+
+\section{Preliminaries}
+\begin{lemma}\label{lem:unit}
+Let $S$ be a finite ring and $g\in S$ a unit. Then $g^d=1$ for some $d\geq1$,
+and hence $g^{d+1}=g$; in particular $g$ is potent.
+\end{lemma}
+\begin{proof}
+The group of units of $S$ is finite, so $g$ has finite order $d$.
+\end{proof}
+\begin{lemma}\label{lem:zero}
+In any ring, an element $x$ that is both potent and nilpotent is $0$.
+\end{lemma}
+\begin{proof}
+If $x^k=x$ with $k\geq2$, then by induction $x=x^{k^j}$ for all $j\geq1$;
+choosing $j$ with $k^j$ larger than the nilpotency index of $x$ gives $x=0$.
+\end{proof}
+Throughout Lemmas~7--9, $R$ is a finite commutative local ring with maximal
+ideal $\m$ and residue field $k=R/\m$. For a finitely generated $R$-module $X$
+we write $\overline X=X/\m X$, a finite-dimensional $k$-vector space, and
+$\overline x$ for the image of $x\in X$.
+
+\begin{lemma}[Nakayama]\label{lem:nakayama}
+Let $M$ be a free $R$-module of finite rank $r$.
+\begin{enumerate}[label=(\alph*)]
+\item If $x_1,\ldots,x_r\in M$ and $\overline x_1,\ldots,\overline x_r$ is a
+$k$-basis of $\overline M$, then $x_1,\ldots,x_r$ is an $R$-basis of $M$.
+\item Every direct summand of $M$ is free.
+\item If $M$ has basis $x_1,\ldots,x_r$ and $g\in\End_R(M)$ induces an
+invertible map $\overline g$ on $\overline M$, then $g$ is invertible.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Write $x_j=\sum_i c_{ij}e_i$ in a basis $e_1,\ldots,e_r$ of $M$.
+The matrix $C=(c_{ij})$ is invertible modulo $\m$, so $\det C\notin\m$,
+i.e.\ $\det C$ is a unit of the local ring $R$, and $C$ is invertible.
+
+(c) Similarly, the matrix of $g$ has determinant whose image in $k$ is
+$\det\overline g\neq0$, so it is a unit.
+
+(b) Let $M=X\oplus Y$. Then $\overline M=\overline X\oplus\overline Y$.
+Choose $x_1,\ldots,x_s\in X$ and $y_1,\ldots,y_t\in Y$ whose images are
+bases of $\overline X$ and $\overline Y$. By (a),
+$x_1,\ldots,x_s,y_1,\ldots,y_t$ is a basis of $M$, so the $x_i$ are linearly
+independent, and they generate $X$: if $x\in X$, write
+$x=\sum a_i x_i+\sum b_j y_j$; projecting to $Y$ along $X$ gives
+$\sum b_j y_j=0$, so $x=\sum a_i x_i$. Hence $X$ is free.
+\end{proof}
+
+\begin{lemma}[Fitting decomposition]\label{lem:fitting}
+Let $M$ be a free $R$-module of finite rank and $\varphi\in\End_R(M)$. Then
+$M=M_0\oplus M_1$ where $M_0,M_1$ are $\varphi$-invariant free submodules,
+$\varphi|_{M_0}$ is nilpotent and $\varphi|_{M_1}$ is an automorphism of $M_1$.
+\end{lemma}
+\begin{proof}
+$M$ is a finite set, so the chains $\ker\varphi\subseteq\ker\varphi^2\subseteq\cdots$
+and $\im\varphi\supseteq\im\varphi^2\supseteq\cdots$ stabilize; fix $L$ with
+$\ker\varphi^L=\ker\varphi^{2L}$ and $\im\varphi^L=\im\varphi^{2L}$.
+Put $M_0=\ker\varphi^L$, $M_1=\im\varphi^L$; both are $\varphi$-invariant.
+If $x\in M_0\cap M_1$, $x=\varphi^L(y)$, then $\varphi^{2L}(y)=0$, so
+$y\in\ker\varphi^{2L}=\ker\varphi^L$ and $x=0$. For $x\in M$,
+$\varphi^L(x)=\varphi^{2L}(z)$ for some $z$, and
+$x=(x-\varphi^L(z))+\varphi^L(z)$ with $x-\varphi^L(z)\in M_0$.
+Thus $M=M_0\oplus M_1$. Clearly $\varphi^L|_{M_0}=0$. Since
+$\varphi(M_1)=\im\varphi^{L+1}=M_1$, $\varphi|_{M_1}$ is a surjective
+self-map of the finite set $M_1$, hence bijective. Freeness follows from
+Lemma~\ref{lem:nakayama}(b).
+\end{proof}
+We also use the Jordan normal form of a nilpotent linear map over an arbitrary
+field: if $\psi$ is a nilpotent endomorphism of a finite-dimensional $k$-vector
+space $V$, there are vectors $v_1,\ldots,v_s,z_1,\ldots,z_t\in V$ and
+integers $k_1,\ldots,k_s\geq2$ such that
+\[
+ \{\psi^a v_i:1\leq i\leq s,\ 0\leq a\leq k_i-1\}\cup\{z_1,\ldots,z_t\}
+\]
+is a basis of $V$, $\psi^{k_i}v_i=0$ for all $i$, and $\psi z_j=0$ for all
+$j$. (The $v_i$ generate the Jordan blocks of size $\geq2$ and the $z_j$ the
+blocks of size $1$.)
+
+\section{The nilpotent case}
+\begin{lemma}\label{lem:nilpotent}
+Let $R$ be a finite commutative local ring with maximal ideal $\m$, $\m^m=0$
+($m\geq1$), let $M$ be a free $R$-module of finite rank and
+$\varphi\in\End_R(M)$ nilpotent. Then $\varphi=\pi+\nu$ with
+$\pi,\nu\in\End_R(M)$, $\pi$ potent and $\nu^{\max(m,2)}=0$. More precisely,
+$\pi^{d+1}=\pi$ for some $d\geq1$, $\nu(M)\subseteq\m W+\sum_i Ru_i$
+and $\nu^j(M)\subseteq\m^j W$ for all $j\geq2$, with $W$ and $u_i$ as in
+the proof.
+\end{lemma}
+\begin{proof}
+The induced map $\overline\varphi$ on $\overline M$ is nilpotent. Choose
+$v_1,\ldots,v_s$, $k_1,\ldots,k_s\geq2$ and $z_1,\ldots,z_t$ as in the
+Jordan normal form above for $\psi=\overline\varphi$. Pick arbitrary
+preimages $u_i\in M$ of $v_i$ and $w_j\in M$ of $z_j$, and put
+\[
+ u_{i,a}=\varphi^a(u_i)\qquad(1\leq i\leq s,\ 0\leq a\leq k_i-1).
+\]
+This is the key point: the chain vectors $u_{i,a}$ are \emph{exact} images
+under $\varphi$, not merely lifts of the $\overline\varphi^a v_i$. Since
+$\overline{u_{i,a}}=\overline\varphi^a v_i$ and $\overline w_j=z_j$, the
+elements $u_{i,a}$, $w_j$ reduce to a basis of $\overline M$; by
+Lemma~\ref{lem:nakayama}(a) they form an $R$-basis of $M$. Let
+\[
+ U=\bigoplus_{i,a}Ru_{i,a},\qquad W=\bigoplus_j Rw_j,\qquad M=U\oplus W,
+\]
+and let $\pi_U,\pi_W$ be the corresponding projections
+($\pi_U+\pi_W=\id_M$). By construction:
+\begin{enumerate}[label=(\roman*)]
+\item $\varphi(u_{i,a})=u_{i,a+1}\in U$ for $0\leq a\leq k_i-2$;
+\item $\varphi(u_{i,k_i-1})=\varphi^{k_i}(u_i)\in\m M$, because
+$\overline\varphi^{k_i}v_i=0$;
+\item $\varphi(w_j)\in\m M$, because $\overline\varphi z_j=0$.
+\end{enumerate}
+Note also $\pi_U(\m M)\subseteq\m U$ and $\pi_W(\m M)\subseteq\m W$.
+
+Define $\Pi\in\End_R(M)$ on the basis by
+\[
+ \Pi(u_{i,k_i-1})=u_{i,0}=u_i\quad(1\leq i\leq s),\qquad
+ \Pi(\text{every other basis vector})=0.
+\]
+Since $k_i\geq2$, the vector $u_{i,0}$ is not of the form
+$u_{i',k_{i'}-1}$, so $\Pi(u_i)=0$ and $\Pi^2=0$; moreover $\Pi(M)\subseteq U$
+and $\Pi(W)=0$. Set
+\[
+ \pi=\pi_U\circ\varphi+\Pi,\qquad
+ \nu=\varphi-\pi=\pi_W\circ\varphi-\Pi.
+\]
+\emph{$\pi$ is potent.} We have $\pi(M)\subseteq U$. Let
+$G=\pi|_U:U\to U$. By (i), $G(u_{i,a})=u_{i,a+1}$ for $a\leq k_i-2$,
+and by (ii), $G(u_{i,k_i-1})=\pi_U\varphi^{k_i}(u_i)+u_i\in u_i+\m U$.
+Hence the map $\overline G$ induced on $\overline U$ permutes the basis
+$\{\overline{u_{i,a}}\}$ (it is a product of disjoint cycles of lengths
+$k_1,\ldots,k_s$), so $\overline G$ is invertible, and $G$ is an
+automorphism of the free module $U$ by Lemma~\ref{lem:nakayama}(c). As
+$\End_R(U)$ is a finite ring, $G^d=\id_U$ for some $d\geq1$
+(Lemma~\ref{lem:unit}). Since $\pi$ maps $M$ into $U$ and agrees with $G$
+on $U$, induction gives $\pi^{j+1}=G^j\circ\pi$ for all $j\geq0$; thus
+$\pi^{d+1}=G^d\circ\pi=\pi$. (If $s=0$ then $U=0$, $\pi=0$, and $0^2=0$.)
+
+\emph{$\nu$ is nilpotent of order at most $\max(m,2)$.} Evaluate $\nu$ on
+the basis:
+\begin{itemize}
+\item for $a\leq k_i-2$: $\nu(u_{i,a})=\pi_W(u_{i,a+1})-0=0$ (by (i),
+and $\Pi(u_{i,a})=0$);
+\item $\nu(u_{i,k_i-1})=\pi_W\varphi^{k_i}(u_i)-u_i\in\m W+Ru_i$ (by (ii));
+\item $\nu(w_j)=\pi_W\varphi(w_j)-0\in\m W$ (by (iii)).
+\end{itemize}
+In particular $\nu(u_i)=\nu(u_{i,0})=0$ (as $0\leq k_i-2$),
+$\nu(W)\subseteq\m W$, and
+\[
+ \nu(M)\subseteq\m W+\sum_i Ru_i.
+\]
+Consequently
+\[
+ \nu^2(M)\subseteq\nu(\m W)+\sum_i R\nu(u_i)
+  =\m\nu(W)\subseteq\m^2W,
+\]
+and by induction $\nu^{j+1}(M)\subseteq\nu(\m^jW)=\m^j\nu(W)
+\subseteq\m^{j+1}W$ for all $j\geq2$. Hence $\nu^j(M)\subseteq\m^jW$
+for every $j\geq2$. Taking $j=\max(m,2)$ and using $\m^m=0$ gives
+$\nu^{\max(m,2)}=0$.
+\end{proof}
+
+\begin{remark}
+In matrix language: in the basis $(u_{i,a})\cup(w_j)$ one has
+\[
+ A=\begin{pmatrix}A_{11}&A_{12}\\ A_{21}&A_{22}\end{pmatrix}
+\]
+with $A_{11}\equiv J$ (a direct sum of nilpotent Jordan blocks of sizes
+$k_i\geq2$) and $A_{12},A_{21},A_{22}\equiv0$ modulo $\m$. By (i), the only
+possibly nonzero columns of $A_{21}$ are those indexed by the vectors
+$u_{i,k_i-1}$, while $\Pi$ maps into the span of the vectors $u_{i,0}$;
+since $k_i\geq2$ these index sets are disjoint, so $A_{21}\Pi=0$---this is
+exactly what the exact choice of the chains buys. The decomposition is
+\begin{gather*}
+ P=\begin{pmatrix}A_{11}+\Pi&A_{12}\\0&0\end{pmatrix},\qquad
+ N=\begin{pmatrix}-\Pi&0\\ A_{21}&A_{22}\end{pmatrix},\\
+ N^j=\begin{pmatrix}0&0\\ A_{22}^{j-1}A_{21}&A_{22}^j\end{pmatrix}
+ \qquad(j\geq2).
+\end{gather*}
+If the chains are only lifted modulo $\m$, the term $A_{22}^{j-2}A_{21}\Pi$
+survives in $N^j$ and one only gets $N^{m+1}=0$.
+\end{remark}
+
+\section{Proof of Theorem 2 and of Proposition 4}
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+\emph{Local case.} Assume first that $R$ is local with maximal ideal
+$\m=J(R)$, so $\m^m=0$. Let $A\in\Mat_n(R)$ and let
+$\varphi\in\End_R(R^n)$ be multiplication by $A$. By Lemma~\ref{lem:fitting},
+$R^n=M_0\oplus M_1$ with $\varphi_0=\varphi|_{M_0}$ nilpotent and
+$\varphi_1=\varphi|_{M_1}$ an automorphism. By Lemma~\ref{lem:nilpotent},
+$\varphi_0=\pi_0+\nu_0$ with $\pi_0^{d+1}=\pi_0$ ($d\geq1$) and
+$\nu_0^{\max(m,2)}=0$. By Lemma~\ref{lem:unit} applied in the finite ring
+$\End_R(M_1)$, $\varphi_1^e=\id_{M_1}$ for some $e\geq1$. Define
+$\pi=\pi_0\oplus\varphi_1$ and $\nu=\nu_0\oplus0$. Then
+$\varphi=\pi+\nu$, $\nu^{\max(m,2)}=0$. Iterating $x^{d+1}=x$ gives
+$x^{jd+1}=x$ for all $j\geq1$; hence, with $D=de$,
+$\pi_0^{D+1}=\pi_0$ and $\varphi_1^{D+1}=\varphi_1$ (as
+$\varphi_1^{e+1}=\varphi_1$), so $\pi^{D+1}=\pi$ with $D+1\geq2$.
+Let $P,N$ be the matrices of $\pi,\nu$ in the standard basis of $R^n$.
+Then $A=P+N$, $P^{D+1}=P$ and $N^{\max(m,2)}=0$.
+
+\emph{General case.} A finite commutative ring is Artinian, hence
+$R\cong R_1\times\cdots\times R_c$ with each $R_l$ local with maximal ideal
+$\m_l$, and $J(R)=\m_1\times\cdots\times\m_c$; thus $J(R)^m=0$ gives
+$\m_l^m=0$ for all $l$. Under $\Mat_n(R)\cong\prod_l\Mat_n(R_l)$ write
+$A=(A_l)_l$ and decompose $A_l=P_l+N_l$ by the local case, with
+$P_l^{D_l+1}=P_l$ and $N_l^{\max(m,2)}=0$. Put $D=D_1D_2\cdots D_c$;
+iterating $P_l^{D_l+1}=P_l$ gives $P_l^{D+1}=P_l$ for every $l$. Then
+$P=(P_l)_l$ satisfies $P^{D+1}=P$, $N=(N_l)_l$ satisfies
+$N^{\max(m,2)}=0$, and $A=P+N$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:sharp}]
+Let $\rho:\Mat_n(R)\to\Mat_n(k)$ be reduction modulo $\m$, a ring
+homomorphism. Since $\rho(aI_n)=0$, we get $\rho(P)=-\rho(N)$, which is
+nilpotent and also potent (as $\rho(P)^k=\rho(P^k)=\rho(P)$). By
+Lemma~\ref{lem:zero}, $\rho(P)=0$, i.e.\ $P\in\Mat_n(\m)$. As $R$ is
+finite, $\m$ is nilpotent, say $\m^r=0$, and then
+$P^r\in\Mat_n(\m^r)=0$; so $P$ is potent and nilpotent, whence $P=0$ by
+Lemma~\ref{lem:zero}, and $N=aI_n$. For $R=\Z_{p^m}$ and $a=p$ we get
+$N^{m-1}=p^{m-1}I_n\neq0$.
+\end{proof}
+
+\begin{remark}
+(1) For $m=1$ (i.e.\ $R$ a finite product of finite fields) and $m=2$,
+Theorem~\ref{thm:main} recovers [DGGL, Proposition 2.2 and Theorem 2.6]
+with a short self-contained proof.
+
+(2) In [DGGL, Remark 2.9] the authors also exhibit rings of characteristic
+$p$ and $p^2$ with $J(R)^3=0\neq J(R)^2$ over which some scalar matrices
+are not potent plus square-zero. Theorem~\ref{thm:main} shows that over
+every finite commutative ring with $J(R)^3=0$ every matrix is potent plus a
+nilpotent of order at most $3$.
+
+(3) Finiteness of $R$ is used only to know that automorphisms of finite free
+modules have finite order (Lemma~\ref{lem:unit}) and in the Fitting
+decomposition. For a nilpotent matrix $A$ over an arbitrary commutative local
+ring with $\m^m=0$, the proof of Lemma~\ref{lem:nilpotent} still gives
+$A=P+N$ with $N^{\max(m,2)}=0$ and $P$ mapping $R^n$ into a free direct
+summand $U$ on which it acts invertibly.
+\end{remark}
+
+\section{Computer verification}
+The accompanying script \texttt{verify\_potent\_nilpotent.py} (pure Python 3)
+implements the construction literally over $\Z_{p^m}$: it computes the
+Fitting idempotent $E$ (the idempotent power of $A$), chooses bases of
+$\im E$ and $\im(I-E)$, computes a Jordan chain basis of the nilpotent part
+modulo $p$, lifts the chain generators and forms the exact chains
+$u,Au,\ldots,A^{k-1}u$, and builds $P$ and $N$ as above. For each test
+matrix it checks $A=P+N$, $N^{\max(m,2)}=0$ and $P^k=P$ for some $k\geq2$.
+It was run on all matrices of $\Mat_2(\Z_4)$, $\Mat_2(\Z_8)$,
+$\Mat_2(\Z_9)$, $\Mat_2(\Z_{16})$ and $\Mat_2(\Z_{27})$ ($608\,226$
+matrices) and on $4000$ random and adversarially structured matrices
+(conjugates of Jordan-type nilpotent matrices plus multiples of $p$, with
+mixed block sizes and added unit blocks) with $p\in\{2,3,5\}$,
+$2\leq m\leq6$ and $1\leq n\leq7$; all checks pass. It also confirms by
+exhaustive search over all $P\in\Mat_2(\Z_{p^m})$ that $pI_2$ has no
+decomposition with $N^{m-1}=0$ for $(p,m)\in\{(2,3),(2,4),(3,3)\}$, in
+accordance with Proposition~\ref{prop:sharp}. These computations are sanity
+checks only; the proof above is complete and does not depend on them.
+
+\begin{thebibliography}{DGGL}
+\bibitem[DGGL]{DGGL} P.~Danchev, E.~Garc\'ia and M.~G\'omez Lozano,
+\emph{Decompositions of matrices into potent and square-zero matrices},
+arXiv:2102.10460v1 (2021); Internat.\ J.\ Algebra Comput.\ \textbf{32} (2022),
+doi:10.1142/S0218196722500126.
+\bibitem[AF]{AF} F.~W.~Anderson and K.~R.~Fuller, \emph{Rings and Categories
+of Modules}, 2nd ed., Springer, 1992.
+\bibitem[AM]{AM} M.~F.~Atiyah and I.~G.~Macdonald, \emph{Introduction to
+Commutative Algebra}, Addison--Wesley, 1969.
+\end{thebibliography}
+\end{document}
