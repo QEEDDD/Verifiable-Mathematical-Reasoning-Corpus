@@ -1,0 +1,374 @@
+% Self-contained source. Run pdflatex twice. No shell escape or external assets.
+% The first two listings form one C++ file. The last is a Python check.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[sc]{mathpazo}
+\usepackage[scaled=.90]{helvet}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{microtype,booktabs,array,xcolor,fancyhdr}
+\usepackage[a4paper,left=25mm,right=25mm,top=25mm,bottom=24mm,
+            headheight=24pt,headsep=14pt,footskip=29pt]{geometry}
+\usepackage{tikz,listings,textcomp}
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
+            bookmarksnumbered=true,pdfencoding=auto]{hyperref}
+\definecolor{ink}{HTML}{152E40}
+\definecolor{accent}{HTML}{994325}
+\definecolor{soft}{HTML}{4F6371}
+\definecolor{rulecolor}{HTML}{A5B5BB}
+\definecolor{wash}{HTML}{F2F6F7}
+\hypersetup{pdftitle={Failure of convexity between successive Turan points},
+ pdfsubject={The hanging curtains conjecture, part (b)},
+ pdfkeywords={acyclic orientations, Turan graphs, finite differences}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 1pt minus .7pt}
+\setlength{\abovedisplayskip}{7pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{7pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\setlength{\emergencystretch}{1em}
+\linespread{1.045}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\folio}[1]{{\sffamily\bfseries\fontsize{8.3}{10}\selectfont
+  \textls[90]{#1}}}
+\fancyhead[L]{\color{ink}\folio{HANGING CURTAINS}\hspace{.7em}\textcolor{accent}{\folio{10(B)}}}
+\fancyhead[R]{\color{soft}\folio{DISCRETE CONVEXITY}}
+\fancyfoot[L]{\color{soft}\sffamily\small Extremal graph theory\quad
+ \textcolor{rulecolor}{/}\quad 17 December 2026}
+\fancyfoot[R]{\color{ink}\sffamily\bfseries\small\thepage\quad\textcolor{rulecolor}{/}\quad 6}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulecolor}\leaders\hrule height .45pt\hfill}}
+\newcommand{\opener}[2]{%
+ \pdfbookmark[1]{#1}{front}
+ {\color{accent}\folio{#1}\par}\vspace{3pt}
+ {\color{ink}\fontsize{25}{28}\selectfont\bfseries #2\par}\vspace{4pt}}
+\newcommand{\sect}[2]{\par\vspace{6pt}\phantomsection
+ \pdfbookmark[1]{#2}{sec#1}%
+ {\color{accent}\sffamily\bfseries\large #1\hspace{.65em}}%
+ {\color{ink}\bfseries\fontsize{16}{19}\selectfont #2\par}\nobreak}
+\newcommand{\lead}[1]{\textcolor{ink}{\bfseries #1}\enspace}
+\newcommand{\minor}[1]{{\sffamily\bfseries\small\color{accent}#1}\enspace}
+\newcommand{\absnote}[1]{\begingroup\color{soft}\setlength{\parskip}{0pt}%
+ \noindent\textcolor{accent}{\sffamily\bfseries Abstract.}\enspace #1\par\endgroup
+ \vspace{4pt}\noindent\textcolor{rulecolor}{\rule{\linewidth}{.45pt}}\par}
+\newcommand{\strip}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{7pt}%
+ \noindent\colorbox{wash}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\par\endgroup\smallskip}
+\newcommand{\tabnote}[1]{\par{\footnotesize\sffamily\color{soft}#1\par}}
+\newcommand{\sourceitem}[2]{\par\noindent\hangindent=2em\hangafter=1%
+ \makebox[2em][l]{\textcolor{accent}{\sffamily[#1]}}#2\par}
+\newcommand{\refmark}[1]{\hyperlink{ref#1}{\textsf{[#1]}}}
+\newcommand{\source}[2]{\hypertarget{ref#1}{}\sourceitem{#1}{#2}}
+\newcommand{\Turan}{Tur\'an}
+\newcommand{\dd}{\Delta^2}
+\newcommand{\AO}{A}
+\newcommand{\qend}{\unskip\nobreak\hfill\(\square\)}
+\raggedbottom
+
+\lstset{basicstyle=\ttfamily\fontsize{9.2}{10.75}\selectfont,
+ columns=fullflexible,keepspaces=true,showstringspaces=false,
+ keywordstyle=\bfseries\color{ink},commentstyle=\itshape\color{soft},
+ stringstyle=\color{accent},numbers=left,numberstyle=\sffamily\tiny\color{soft},
+ numbersep=8pt,xleftmargin=19pt,aboveskip=6pt,belowskip=4pt,
+ morekeywords={uint64_t,Mask},upquote=true}
+\newcommand{\vtx}[2]{\node[fill=white,draw=ink,line width=.65pt,circle,
+ inner sep=0pt,minimum size=12.2pt,font=\sffamily\bfseries\scriptsize] at (#1) {#2};}
+\begin{document}
+\opener{TWO COUNTEREXAMPLES ON TEN VERTICES}{Failure of convexity between\\ successive \Turan{} points}
+\absnote{We compute the maximum number of acyclic orientations at six edge counts on ten vertices. Its second difference is negative at 15 and 20 edges, both inside the first \Turan{} interval. The two central maximizers are the Petersen graph and a blow-up of the five-cycle. A weighted enumeration and a separate orbit count certify uniqueness up to isomorphism at all six edge counts.}
+
+\sect{1}{Two decreases in the slope}
+For a finite simple graph \(G\), write \(A(G)\) for its number of acyclic orientations. Put
+\[
+ a_n(m)=\max_{\lvert V(G)\rvert=n,\;\lvert E(G)\rvert=m} A(G),
+ \qquad d_n(m)=a_n(m)-a_n(m-1).
+\]
+The complete \(r\)-partite graph \(T_r(n)\) with part sizes differing by at most one defines the \Turan{} point \(t_r(n)=|E(T_r(n))|\), where \(1\le r\le n\).
+Cameron's part (b) \refmark{1} asks for convexity between successive points. On the integers this means
+\(\dd a_n(m)=d_n(m+1)-d_n(m)\ge0\) at every interior index.
+
+\strip{\lead{Theorem 1.} On the interval from \(t_1(10)=0\) to \(t_2(10)=25\), the maximum satisfies
+\[
+   \dd a_{10}(15)=-312\qquad\text{and}\qquad
+   \dd a_{10}(20)=-2\,614.
+\]
+Both values violate part (b). The six maxima below are over all simple graphs.}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
+\toprule
+\(m\) & \(a_{10}(m-1)\) & \(a_{10}(m)\) & \(a_{10}(m+1)\)&\(d_{10}(m)\)&\(d_{10}(m+1)\)&\(\dd a_{10}(m)\)\\
+\midrule
+15 & 10\,008 & 16\,680 & 23\,040 & 6\,672 & 6\,360 & \textcolor{accent}{\(\mathbf{-312}\)}\\
+20 & 64\,920 & 91\,110 & 114\,686 & 26\,190 & 23\,576 & \textcolor{accent}{\(\mathbf{-2\,614}\)}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\lead{Why the first interval counts.} The graph \(T_1(10)\) is empty and \(T_2(10)=K_{5,5}\). Schumacher marks zero as a \Turan{} point in Table~7.2 and studies the first interval in Figure~7.14 \refmark{2}. All three indices of each test lie strictly inside that interval.
+
+\lead{Scope.} A function can lie below the chord joining the two endpoints and still have decreasing slopes at some interior indices. Our result addresses exact convexity. The description \emph{roughly convex} in \refmark{3} allows a less rigid shape. No assertion about part (a) is needed.
+
+\lead{Proof outline.} Section~2 identifies the maximizers and gives the counting recurrence. Section~3 proves that the enumeration covers all graphs with the correct multiplicities. Appendices A--C give the full computation and a separate check of each witness.
+
+\newpage
+\sect{2}{The six extremal graphs}
+\lead{Theorem 2.} At each edge count in Table~1 there is a unique maximizing graph up to isomorphism. The column \(g\) specifies a representative on vertices \(0,\ldots,9\). Bit \(\binom j2+i\) of its decimal mask is one precisely when \(ij\) is an edge, for \(i<j\). The least significant bit has index zero.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+\(m\)& \(g\) &\(A(G)\)& labelled maximizers & \(\lvert\mathrm{Aut}(G)\rvert\)\\
+\midrule
+14 & 4982531829907 & 10\,008 & 453\,600 & 8\\
+15 & 7187703924875 & 16\,680 & 30\,240 & 120\\
+16 & 12148324500702 & 23\,040 & 1\,814\,400 & 2\\[2pt]
+19 & 13299737172403 & 64\,920 & 453\,600 & 8\\
+20 & 14073572456523 & 91\,110 & 11\,340 & 320\\
+21 & 4000322618443 & 114\,686 & 75\,600 & 48\\
+\bottomrule
+\end{tabular*}
+\tabnote{Table 1.\enspace Each row satisfies (labelled maximizers) \(\times\) (automorphism group order) \(=10!\).}
+\end{center}
+
+\begin{center}
+\begin{minipage}[t]{.48\linewidth}\centering
+\begin{tikzpicture}[line cap=round,line join=round]
+\foreach \i in {0,...,4} {
+ \coordinate (a\i) at (90-72*\i:1.78);
+ \coordinate (b\i) at (90-72*\i:.86);}
+\draw[ink,line width=.75pt] (a0)--(a1)--(a2)--(a3)--(a4)--cycle;
+\draw[accent,line width=.85pt] (b0)--(b2)--(b4)--(b1)--(b3)--cycle;
+\foreach \i in {0,...,4} \draw[ink,line width=.75pt] (a\i)--(b\i);
+\foreach \i/\x/\y in {0/0/3,1/1/5,2/4/8,3/6/9,4/2/7} {
+ \vtx{a\i}{\x}\vtx{b\i}{\y}}
+\end{tikzpicture}\par
+\minor{15 edges}\small Petersen graph
+\end{minipage}\hfill
+\begin{minipage}[t]{.48\linewidth}\centering
+\begin{tikzpicture}[line cap=round,line join=round]
+\foreach \i in {0,...,4} {
+ \coordinate (a\i) at (90-72*\i:1.78);
+ \coordinate (b\i) at (90-72*\i:1.05);}
+\foreach \i/\j in {0/1,1/2,2/3,3/4,4/0} {
+ \draw[ink,line width=.7pt] (a\i)--(a\j) (b\i)--(b\j);
+ \draw[accent,line width=.7pt] (a\i)--(b\j) (b\i)--(a\j);}
+\foreach \i/\x/\y in {0/0/5,1/1/4,2/6/7,3/8/9,4/2/3} {
+ \vtx{a\i}{\x}\vtx{b\i}{\y}}
+\end{tikzpicture}\par
+\minor{20 edges}\small Five-cycle with doubled vertices
+\end{minipage}
+\end{center}
+In the right-hand graph each radial pair is independent. Consecutive pairs in cyclic order span a \(K_{2,2}\). The labels in both drawings are those of Table~1. Cameron previously gave the Petersen count of \(16\,680\) and its symmetry group \href{https://cameroncounts.wordpress.com/2012/04/12/counting-colourings-of-graphs/}{in a 2012 account of graph colourings}.
+
+\lead{Counting orientations.} For an edge \(e\), deletion and contraction give
+\(A(G)=A(G-e)+A(G/e)\), merging parallel edges. This follows from Stanley's evaluation \(A(G)=(-1)^{|V(G)|}\chi_G(-1)\) \refmark{4} and the chromatic recurrence. If the neighbours of \(v\) are \(u_1,\ldots,u_d\) and \(H=G-v\), iteration gives
+\begin{equation}
+ A(G)=A(H)+\sum_{i=1}^{d} A\bigl(H+\{u_i u_j:i<j\le d\}\bigr).
+ \label{vertex}
+\end{equation}
+Contracting \(vu_i\) after deleting \(vu_1,\ldots,vu_{i-1}\) adds exactly the indicated pairs to \(H\). Deleting all incident edges leaves an isolated vertex. Each recursive call in \eqref{vertex} therefore uses one fewer vertex.
+
+\lead{A symmetry check.} In the doubled cycle, the five radial pairs are exactly the classes of vertices with identical open neighbourhoods. Every automorphism permutes these classes as a symmetry of the five-cycle. All ten cycle symmetries lift, and each of the five pairs can be interchanged independently. This gives \(10\cdot2^5=320\), explaining the order at \(m=20\).
+
+\newpage
+\sect{3}{Certification over all labelled graphs}
+One witness supplies a lower bound. To prove a negative second difference, the values on both sides of the witness need upper bounds too. We compute all six maxima with one enumeration, keeping the number of labelled graphs represented by each branch.
+
+\lead{Degree sequences.} Generate nonincreasing sequences \(9\ge d_0\ge\cdots\ge d_9\ge0\) with sum \(2m\). At any position the current entry cannot exceed the remaining sum or the previous entry, and multiplying it by the number of slots left must cover the remaining sum. These are the bounds in \texttt{degrees}. If degree \(d\) occurs \(c_d\) times, the initial weight is \(10!/\prod_d c_d!\), counting assignments of the degrees to the labels.
+
+\lead{Rows.} Row \(i\) decides the edges from \(i\) to later vertices. Partition the later vertices by target degree and their incidence vectors to vertices \(0,\ldots,i-1\). Each class is consecutive. This holds initially by sorting. Choosing a prefix of each class as neighbours splits it into at most two consecutive classes, and deleting the next row vertex preserves this property. Vertices in a class have equal residual degrees.
+
+\lead{Weights.} In a class of size \(s\), try every possible neighbour count \(t\). The \(\binom{s}{t}\) subsets of that size give disjoint sets of labelled completions. Permuting the class to send a chosen subset to its prefix preserves every completed row and gives a bijection of completions preserving \(A\). Hence we explore only the prefix and multiply its weight by \(\binom{s}{t}\). Induction over the classes and rows proves exact labelled multiplicities, including when isomorphic graphs occur at several leaves.
+
+\lead{Example.} At the cubic sequence, the first vertex can have any three of nine neighbours. Keeping the first three multiplies the weight by \(84\). Row 1 then faces two classes of sizes two and six. If its two remaining neighbours both belong to the second class, this choice contributes a further factor of \(15\).
+
+A class of residual degree zero forces \(t=0\). A row must meet its residual demand before advancing. A demand exceeding the available vertices makes completion impossible. At a leaf every demand is met, so each accepted graph has exactly \(m\) edges.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular*}{.92\linewidth}{@{\extracolsep{\fill}}rrr@{}}
+\toprule
+\(m\)& terminal visits & sum of weights \(=\binom{45}{m}\)\\
+\midrule
+14&224\,619&166\,871\,334\,960\\
+15&458\,387&344\,867\,425\,584\\
+16&853\,940&646\,626\,422\,970\\
+19&3\,343\,288&2\,438\,362\,177\,020\\
+20&4\,562\,766&3\,169\,870\,830\,126\\
+21&5\,709\,934&3\,773\,655\,750\,150\\
+\bottomrule
+\end{tabular*}
+\tabnote{Table 2.\enspace Terminal visits count actual calls, including repetitions.}
+\end{center}
+
+\lead{Completion of the proofs.} Applying \eqref{vertex} at the leaves gives Table~1. Subtracting the pairs of slopes on page~1 proves Theorem~1. Each witness has \(10!/|\mathrm{Aut}(G)|\) distinct labellings, exactly the weighted total at the maximum. Thus one orbit exhausts all maximizers, proving Theorem~2. The listings below reproduce both tables and check the orbit sizes.\qend
+
+\newpage
+\sect{A}{Exact enumeration in C++17}
+Concatenate the two C++ listings in page order as \texttt{enum.cpp}. Use a system with 32-bit or wider \texttt{int} and a 64-bit unsigned integer type. Compile and run with
+\begin{center}\small\ttfamily
+g++ -std=c++17 -O3 enum.cpp -o enum \ \&\&\ ./enum > rows.txt
+\end{center}
+In \texttt{countA}, \(j\) is the largest nonisolated vertex. Its neighbours enter \eqref{vertex} in increasing order. A mask below \(2^{21}\) uses only the first seven vertices up to trailing isolates, which makes the cache independent of the recursion depth.
+\begin{lstlisting}[language=C++,firstnumber=1]
+#include <algorithm>
+#include <cstdint>
+#include <iostream>
+using namespace std;
+using Mask = uint64_t;
+constexpr int pos(int j) { return j*(j-1)/2; }
+Mask edge(int i,int j) { return Mask(1) << (pos(j)+i); } // i < j
+int memo[1<<21], target[10], rem[10], best;
+Mask witness, visits, total, winners;
+Mask binom[11][11];
+int countA(Mask g) {
+    if (!g) return 1;
+    if (g < (1<<21) && memo[g]) return memo[g];
+    int j=9;
+    while (!(g>>pos(j))) --j;
+    Mask h=g & ((Mask(1)<<pos(j))-1);
+    int a=countA(h);
+    for (int i=0;i<j;++i) if (g & edge(i,j)) {
+        Mask w=h;
+        for (int k=i+1;k<j;++k)
+            if (g & edge(k,j)) w |= edge(i,k);
+        a+=countA(w);
+    }
+    if (g < (1<<21)) memo[g]=a;
+    return a;
+}
+void row(int i,Mask g,Mask w);
+void extend(int i,int j,Mask g,Mask w) {
+    if (!rem[i]) { row(i+1,g,w); return; }
+    if (rem[i]>10-j) return;
+    int s=j+1;
+    Mask low=(Mask(1)<<i)-1;
+    while (s<10 && target[s]==target[j] &&
+           !(((g>>pos(s))^(g>>pos(j))) & low)) ++s;
+    int b=rem[j] ? min(s-j,rem[i]) : 0;
+    for (int t=0;t<=b;++t) {
+        if (t) { --rem[i]; --rem[j+t-1]; g |= edge(i,j+t-1); }
+        extend(i,s,g,w*binom[s-j][t]);
+    }
+    rem[i]+=b;
+    for (int k=j;k<j+b;++k) ++rem[k];
+}
+\end{lstlisting}
+The function \texttt{extend} reads the first \(i\) bits in each column with the mask \texttt{low}. It advances \(s\) to the end of the current class. Each iteration adds one more neighbour after the initial choice \(t=0\). The final two lines before the closing brace restore the residual demands. The graph and the weight are passed by value.
+
+\newpage
+\sect{B}{Weights and output}
+The remaining lines start a new row, distribute labels over target degrees, and add the terminal weights. Each output row gives \(m\), terminal visits, maximum, witness mask, total weight and weight attaining the maximum, in that order.
+\begin{lstlisting}[language=C++,firstnumber=43]
+void row(int i,Mask g,Mask w) {
+    if (i==10) {
+        ++visits;
+        total+=w;
+        int a=countA(g);
+        if (a>best) { best=a; witness=g; winners=0; }
+        if (a==best) winners+=w;
+        return;
+    }
+    for (int k=i;k<10;++k) if (rem[k]>=10-i) return;
+    extend(i,i+1,g,w);
+}
+void degrees(int i,int sum,int cap) {
+    if (i==10) {
+        copy(target,target+10,rem);
+        Mask w=1;
+        for (int j=0,k;j<10;j=k) {
+            k=j+1;
+            while (k<10 && target[k]==target[j]) ++k;
+            w*=binom[10-j][k-j];
+        }
+        row(0,0,w);
+        return;
+    }
+    for (int d=min(sum,cap);d*(10-i)>=sum;--d) {
+        target[i]=d;
+        degrees(i+1,sum-d,d);
+    }
+}
+int main() {
+    for (int n=0;n<=10;++n) {
+        binom[n][0]=1;
+        for (int j=1;j<=n;++j)
+            binom[n][j]=binom[n-1][j-1]+binom[n-1][j];
+    }
+    for (int m : {14,15,16,19,20,21}) {
+        visits=total=winners=best=witness=0;
+        degrees(0,2*m,9);
+        cout << m << ' ' << visits << ' ' << best
+             << ' ' << witness << ' ' << total << ' ' << winners << endl;
+    }
+}
+\end{lstlisting}
+\lead{Integer bounds.} All acyclic orientations arise from total orders, so even the partial sums in \eqref{vertex} are at most \(10!\). Masks use 45 bits and each total is at most \(2^{45}\). In a row with \(j\) available vertices, the product of the class factors counts subsets of a fixed size and is at most \(\binom{j}{\lfloor j/2\rfloor}\). Even an unfinished branch has weight at most
+\[
+ 10!\prod_{j=1}^9\binom{j}{\lfloor j/2\rfloor}=8\,065\,516\,032\,000\,000 < 2^{64}.
+\]
+
+\newpage
+\sect{C}{Witness and symmetry checks}
+Save this listing as \texttt{check.py} and run \texttt{python3 check.py < rows.txt} with Python 3.10 or later and assertions enabled. Every nonempty acyclic orientation has a sink. A prescribed nonempty set \(I\) of sinks must be independent, and all incident edges are then forced. Inclusion--exclusion gives a second count, with \(A(\varnothing)=1\),
+\[
+ A(G)=\sum_{\varnothing\ne I\subseteq V(G),\ I\ \mathrm{independent}}(-1)^{|I|+1}A(G-I).
+\]
+The function \texttt{aut} extends each partial permutation by every unused image preserving degrees and all previous adjacencies. Its leaves are exactly the automorphisms.
+\begin{lstlisting}[language=Python,firstnumber=1,basicstyle=\ttfamily\fontsize{8.7}{9.8}\selectfont]
+from functools import cache
+from math import comb, factorial
+import sys
+
+expected = {14:10008, 15:16680, 16:23040, 19:64920, 20:91110, 21:114686}
+for line in sys.stdin:
+    m, visits, best, g, total, winners = map(int, line.split())
+    assert expected.pop(m) == best and 0 <= g < (1 << 45)
+    assert total == comb(45, m) and g.bit_count() == m
+    V = range(10)
+    def adj(i, j):
+        i, j = sorted((i, j))
+        return i != j and (g >> (j*(j-1)//2+i)) & 1
+    N = [sum(1 << j for j in V if adj(i, j)) for i in V]
+
+    @cache
+    def independent(s):
+        if not s:
+            return True
+        i = (s & -s).bit_length()-1
+        return not (N[i] & s) and independent(s & (s-1))
+
+    @cache
+    def ao(s):
+        if not s:
+            return 1
+        a, t = 0, s
+        while t:
+            if independent(t):
+                a += (-1)**(t.bit_count()+1) * ao(s ^ t)
+            t = (t-1) & s
+        return a
+
+    def aut(p):
+        i = len(p)
+        if i == 10:
+            return 1
+        return sum(aut(p+[j]) for j in V if j not in p
+                   and N[i].bit_count() == N[j].bit_count()
+                   and all(adj(i,k) == adj(j,p[k]) for k in range(i)))
+    h = aut([])
+    assert ao(1023) == best and winners*h == factorial(10)
+    print(m, ao(1023), h)
+assert not expected
+\end{lstlisting}
+{\small\color{ink}\bfseries References\par}
+\begingroup\fontsize{9.2}{10.7}\selectfont\setlength{\parskip}{2pt}
+\source{1}{P. J. Cameron, \href{https://cameroncounts.github.io/web/problems/cameronconjs.html}{\emph{Peter Cameron's conjectures}}, final entry, part (b).}
+\source{2}{R. U. Schumacher, \href{https://openaccess.city.ac.uk/id/eprint/17910/}{\emph{Improving the capacity of radio spectrum: exploration of the acyclic orientations of a graph}}, PhD thesis, City, University of London, 2017, Table~7.2 and Fig.~7.14.}
+\source{3}{P. J. Cameron, C. A. Glass, K. Rekv\'enyi and R. U. Schumacher,
+ \emph{Acyclic orientations and poly-Bernoulli numbers}, \href{https://arxiv.org/abs/1412.3685v3}{arXiv:1412.3685v3} (2022), p.~21.}
+\source{4}{R. P. Stanley, \href{https://doi.org/10.1016/0012-365X(73)90108-8}{Acyclic orientations of graphs}, \emph{Discrete Math.} \textbf{5} (1973), 171--178.}
+\endgroup
+\end{document}
+

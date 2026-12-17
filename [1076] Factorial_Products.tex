@@ -1,0 +1,926 @@
+% Single-source research manuscript. Compile twice with pdfLaTeX.
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=25mm,top=24mm,bottom=25mm,headheight=15pt,
+headsep=8mm,footskip=12mm]{geometry}
+\usepackage{microtype,booktabs,fancyhdr,xcolor,titlesec,fancyvrb,enumitem}
+\definecolor{ink}{HTML}{152740}
+\definecolor{accent}{HTML}{006D64}
+\definecolor{grayblue}{HTML}{465F76}
+\usepackage[unicode,colorlinks,linkcolor=accent,citecolor=accent,urlcolor=accent,
+pdftitle={Perfect powers next to products of factorials and the Hickerson conjecture}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{ink}Perfect powers and products of factorials}
+\fancyhead[R]{\sffamily\small\color{accent}\nouppercase{\leftmark}}
+\fancyfoot[L]{\sffamily\footnotesize\color{grayblue}NUMBER THEORY\quad / \quad RESEARCH DRAFT}
+\fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\fancypagestyle{first}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\sectionmark}[1]{}
+\titleformat{\section}{\large\bfseries\color{ink}}{\color{accent}\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{10pt}{6pt}
+\titleformat{\subsection}{\normalsize\bfseries\color{accent}}{\thesubsection}{.7em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\newtheoremstyle{numbered}{7pt}{6pt}{\itshape}{}{\bfseries\color{accent}}{.}{.5em}{}
+\theoremstyle{numbered}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\lab}[1]{\textbf{\color{accent}#1.}\enspace}
+\newcommand{\pg}[1]{\clearpage\markboth{#1}{#1}}
+\newcommand{\J}{\mathcal J}
+\newcommand{\vp}{v_p}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\JP}{Jordan--P\'olya}
+\newcommand{\fact}{\mathcal F}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\pr}{\mathcal P}
+\newcommand{\Sset}{\mathcal S}
+\newcommand{\lam}{\lambda}
+\newcommand{\source}[2]{\href{https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/lean/OAI/NumberTheory/Beal/#1.lean}{\texttt{#2}}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus .6pt minus .5pt}
+\setlength{\emergencystretch}{1.6em}
+\linespread{1.16}
+\raggedbottom
+\setlist{leftmargin=1.45em,itemsep=3pt,topsep=3pt}
+\begin{document}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{3pt}
+\thispagestyle{first}
+{\sffamily\bfseries\small\color{accent}DIOPHANTINE EQUATIONS\hfill 16 DECEMBER 2026\par}
+\vspace{7pt}
+{\bfseries\color{ink}\fontsize{23}{27}\selectfont
+Perfect powers next to products of\\factorials and the Hickerson conjecture\par}
+\vspace{7pt}
+{\large\color{grayblue}A proposed classification using cyclic heights and congruences\par}
+\vspace{6pt}\hrule\vspace{8pt}
+
+\lab{Abstract}
+We give a computer-assisted argument that precisely eight nontrivial
+perfect powers differ by one from
+a nonempty product of factorials with indices at least two. All eight are
+squares and all lie above the product. The same argument gives the four
+nontrivial decompositions of a factorial into smaller factorials conjectured
+by Hickerson. The common step is a classification of consecutive blocks
+after multiplication by four. A cyclic height estimate bounds the largest
+index. For a block ending at \(n\ge2^{20}\), simultaneous congruences
+replace enumeration of the possible lists of factorials. The exact verification program
+appears in the appendix.
+
+\section{Two classification problems}
+Let \(\J\) consist of all integers \(F=\prod_{j=1}^r t_j!\) with
+\(r\ge1\) and \(t_1\ge\cdots\ge t_r\ge2\). These are the
+\JP\ numbers greater than one. Repetitions are allowed.
+
+\begin{theorem}[Perfect powers]\label{pow}
+For integers \(y,k\ge2\) and \(F\in\J\), one has \(|F-y^k|=1\)
+if and only if
+\[
+ k=2,\quad F=y^2-1,\quad
+ y\in\{3,5,7,11,17,31,71,161\}.
+\]
+\end{theorem}
+For instance, \(161^2-1=25\,920=6!\,3!\,3!=5!(3!)^3\).
+With just one factorial the list gives \(4!+1=5^2\),
+\(5!+1=11^2\) and \(7!+1=71^2\).
+
+\begin{theorem}[Hickerson]\label{hick}
+If \(n!=a_1!\cdots a_k!\) with \(k\ge2\) and
+\(n-2\ge a_1\ge\cdots\ge a_k\ge2\), then the complete list is
+\[
+\begin{array}{ll}
+9!=7!\,3!\,3!\,2!,&10!=7!\,6!,\\
+10!=7!\,5!\,3!,&16!=14!\,5!\,2!.
+\end{array}
+\]
+\end{theorem}
+
+\lab{Status}
+The proof uses the cyclic comparison from the December 2026 OpenAI
+release \cite{O} and builds on Berish's signed-integer argument \cite{B}.
+It uses no conjectural form of \(abc\). The comparison is an external
+input. The derivations and computations here have not been formally
+verified in Lean or independently refereed. No priority claim is made.
+\pg{The common equation}
+\section{A block of consecutive integers}
+Brocard asked about \(n!+1\) in 1876 and Ramanujan independently in
+1913 \cite{BG}. Berish \cite{B} has posted a proof for one factorial.
+The conclusion for unrestricted products in Theorem~\ref{pow} requires
+controlling the multiplicities of all their prime factors. In particular
+the number of copies of \(2!\) has no prescribed bound.
+
+Hickerson's conjecture is the exact classification associated with the
+finiteness question of Erd\H{o}s \cite{E,G}. Nair and Shorey
+\cite[Theorems 3--5]{NS} covered \(a_1+1<e^{80}\) and gave a conditional
+proof using Baker's explicit \(abc\). Recent formal work \cite{P} addresses
+finiteness. Tong and Lan \cite{TL} treat the two-factor conjecture of
+Sur\'anyi. We use the following statement to handle both problems.
+
+\begin{theorem}[Block classification]\label{block}
+Let \(d\ge2\), \(x=n-d+1\), \(b=t_1<x\), and set
+\[
+ Q=\prod_{i=0}^{d-1}(n-i),\qquad
+ F=4Q=\prod_{j=1}^r t_j!,\quad t_1\ge\cdots\ge t_r\ge2.
+\]
+The solutions, including every list of indices, are as follows.
+\end{theorem}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}rrrl@{}}
+\toprule
+\(n\)& \(d\)& \(4Q\)& Lists \((t_1,\ldots,t_r)\)\\\midrule
+9&2&288&\((3,3,2,2,2),\ (4,3,2)\)\\
+10&3&2\,880&\((5,3,2,2),\ (5,4),\ (6,2,2)\)\\
+16&2&960&\((5,2,2,2)\)\\
+36&2&5\,040&\((7)\)\\
+81&2&25\,920&\((5,3,3,3),\ (6,3,3)\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{proof}[Deduction of Theorem \ref{hick}]
+Cancel \(a_1!\) and take \(d=n-a_1\). Append two copies of \(2!\)
+to the remaining list, producing \(4Q\) with largest index \(<x=a_1+1\).
+Conversely delete two copies of \(2!\) from any list in the table that
+contains them, and restore \((n-d)!\). This gives exactly the four
+displayed decompositions.
+\end{proof}
+\lab{Squares}
+If \(F=y^2-1\in\J\), then \(y\) is odd. Put \(n=(y+1)/2\), so
+\(F=4n(n-1)\). For \(n-1>b\) the table gives \(y=17,31,71,161\).
+Otherwise \(b!\le4b(b+1)\), so \(b\le5\) by induction from \(6\).
+For \(2\le n\le6\) the five products are \(8,24,48,80,120\).
+All except \(80\) belong to \(\J\), since a factor of five would force
+\(5!\mid80\). This gives the other four roots. If \(F=y^2+1\), then
+\(3\nmid F\), forcing \(b=2\) and \(F\) a power of two. For odd \(y\ge3\)
+this is impossible modulo four. Section~\ref{odd} handles larger exponents.
+\pg{Cyclic comparison}
+\section{A height inequality for a signed integer}\label{height}
+We use \(\log\) for natural logarithms, \(\lambda=\log_2\) for
+binary logarithms, and \(v_p(p)=1\). The following statement
+strengthens the estimate of \cite[Proposition 2]{B} at order two
+away from 2 and 3. All decimal constants represent exact rationals.
+
+\begin{lemma}\label{signed}
+For an integer \(X\) with \(\log|X|\ge27\), write
+\(a=v_p(X),\ t=v_p(X-1)\) at each prime. Then
+\[
+ \sum_p \bigl(h_p(t)-f(a)\bigr)\log p
+ \le \tfrac13\log|X|+5,\qquad
+ f(a)=\begin{cases}0&a=0,\\(1-a/6)_+&a>0,\end{cases}
+\]
+where \(s_+=\max(s,0)\). The values of \(h_p(t)\) are
+\[
+\begin{array}{c|ccccc}
+t &0,1&2&3,4&5,\ldots,11&\ge12\\ \hline
+h_p(t)&0&.62\,\ind_{p\ge5}&.40t&.44t&.46t.
+\end{array}
+\]
+\end{lemma}
+\lab{External comparison and normalization}
+Here and on the next page, links to declarations in \cite{O} specify
+the exact version used. We recall how the
+\source{Cyclic/Global}{Cyclic.Global} bound with
+\source{Cyclic/Local}{Shape.Local} specializes. Its inputs are
+\source{SpectralBound/Inequality}{Spectral.inequality},
+\source{Cyclic/Bridge}{global\_of\_spectral} and
+\source{Cyclic/LocalEstimate}{localBridge}.
+We take the hexagonal shape with a primitive cube root of unity,
+\(q=31/8\), and the two rows \((z,1),(-z,1)\), \(z^2=X\).
+The set \(R=\{z,-z,1/z,-1/z\}\) avoids \(0,1,-1\) and is closed
+under conjugation over \(\Q\) and inversion. Both finite row minima
+are zero since \(z\) is integral. At infinity one can take
+\[
+ A=\tfrac13\log|X|+1\ge9,\qquad
+ \log(|X|^{1/3}+1)\le A .
+\]
+If for every \(p\) and every embedding into \(\overline{\Q}_p\)
+the two rows admit local gains averaging at least \(g_p\), with
+\(g_p\) finitely supported, the cited bound gives
+\[
+ \sum_p g_p\log p\le
+ A+\tfrac12\log3+\max(0,\log6+\mathcal B(q)),
+ \quad
+ \mathcal B(q)=2\log q+2\Big(\frac{q\log q}{q-1}-\log(q-1)\Big)-4.83 .
+\]
+Here \(3|R|/2\le6\). Take \(u=\ind_{p=2}\), \(v=\tfrac12\ind_{p=3}\)
+and \(\ell_p=u+v\). By
+\source{Cyclic/FiberNumbers}{Fiber.expense\_six}, the two terms
+after \(A\), plus \(\sum_p\ell_p\log p=\log2+\tfrac12\log3\),
+sum to at most \(3.002\). Thus it suffices to realize
+\[
+                  g_p=h_p(t)-f(a)-\ell_p .
+\]
+This local formulation permits a different test at each prime.
+\pg{The order-two estimate}
+\subsection{Local tests for Lemma \ref{signed}}
+We give the details of the specialization to include the extra gain
+at \(t=2\). A jet \(D\) in the sense of \source{Jets}{Jet}
+has additive error of valuation at least the smaller input valuation,
+and product-rule error of valuation at least the sum of the input
+valuations. Write \(J(w;c,d)\) when \(v_p(w)=c\) and
+\(v_p(Dw)\ge d\) for every such jet. For a nonzero integer \(w\)
+of order \(c\), we have \(J(w;c,\max(0,c-1))\)
+by \source{Jets/Cast}{JBound.intCast} and \source{Jets/Cast}{JExact.intCast}. This follows also by first
+using the product rule at 1, then addition on integers, then factoring
+off \(p^c\).
+
+\lab{Inactive test}
+For \(r^2=X\), the product rule gives
+\(v_p(2rD r)\ge a-\ind_{a>0}\). Consequently
+\(J(r;a/2,a/2-E)\) with \(E=\ind_{a>0}+u\).
+The inactive test in \source{Cyclic/Local}{Shape.Local} admits
+any gain at most
+\[
+              \min(-v,-v-E+a/6).
+\]
+In particular \(-f(a)-\ell_p\) is allowed at both roots. This
+settles all cases with \(h_p(t)=0\).
+
+\lab{Orders at least three}
+Here \(X,1\) are units with jet bounds \(J(\,\cdot\,;0,0)\) and
+\(J(X-1;t,t-1)\). The two-root test
+\source{Cyclic/FiberLocal}{Fiber.Input.gain} with zero tax gives
+mean at least \(jt-\ell_p\) if
+\[
+ 3\le M\le t,\quad j\le\frac{2(M-1)}{3M},\quad
+ j\le\frac{C\sqrt{1-M^{-2}}-2}{q-1},
+ \qquad C=\sqrt q\big(e^{-\sigma_+/2}+e^{-\sigma_-/2}\big),
+\]
+where \(\sigma_+=\tfrac14\log(4/3)\) and \(\sigma_-=\tfrac14\log12\).
+Use \((M,j)=(3,.40),(5,.44),(12,.46)\) on the respective ranges.
+Indeed \source{Cyclic/FiberNumbers}{Fiber.valid\_six} gives the third
+bound at \(M=3\) even for \(j=.40026\), implying
+\(C\ge(2+(q-1).40026)/\sqrt{8/9}>3.3418\).
+Substitute \(\sqrt{24/25}>.97979\) and \(\sqrt{143/144}>.995\)
+for the other two.
+
+\lab{Order two at \(p\ge5\)}
+The previous test needs \(M\ge3\). We use
+\source{Cyclic/Local}{Shape.Local.active} directly. Choose the sign of
+\(r\) so that \(w=r-1\) has order two, since \((r-1)(r+1)=X-1\)
+and \(p\) is odd. Apply the jet rules to \(X-1=2w+w^2\). Modulo
+terms of valuation at least two, we obtain
+\[
+ D(X-1)\equiv D(2w)+D(w^2)
+  \equiv 2D w+wD(2)+2wD w\equiv 2(1+w)D w.
+\]
+Here \(D(2)\) is integral. Since \(2(1+w)\) is a unit, the integer
+jet bound gives \(J(w;2,1)\), also valid for \(-w\).
+Use the short sign for \(r\), the long sign for \(-r\).
+The arguments of the two tests are then \(r-1=w\) and
+\(-r+1=-w\), respectively.
+All wild and determinant corrections vanish. Depth is two, so
+\(c=2,d=1\) are admissible in both active tests. Their scores
+\(2(e^{-\sigma_\pm/2}\sqrt{3q}-2)/(q-1)\) have mean
+\((C\sqrt3-4)/(q-1)>.62\). This proves Lemma~\ref{signed}.
+\hfill\(\square\)
+\pg{From pairs to long blocks}
+\section{An upper bound that allows arbitrary multiplicities}
+Put \(W(0)=0\). For \(j\ge1\) use the decreasing majorant
+\[
+\begin{array}{c|rrrrrrr}
+ j&1&2&3&4&5&6,\ldots,11&\ge12\\ \hline
+ W(j)&388&290&204&172&80&66&0 .
+\end{array}
+\]
+\lab{An adjacent pair}
+Let \(U=V+1\), \(V\ge1\). Applying Lemma~\ref{signed} to \(U,-V\)
+gives
+\begin{equation}\label{pair}
+             38\lambda(UV)\le4820+\sum_{p\mid UV} W(v_p(UV))\lambda p.
+\end{equation}
+In fact the contribution at a prime of order \(j\) is
+\(h_p(j)-f(j)\). The difference from \(.46j\), multiplied by 300,
+is bounded by \(W(j)\), with an extra 186 for \(j=2,\ p=2,3\).
+For \(6\le j\le11\) the difference after scaling is \(6j\).
+Now \(300(.46-1/3)=38\) and \(3000\lambda e+186\lambda6<4820\).
+If \(\log V<27\), the left side of \eqref{pair} is already below 4820.
+
+\lab{The odd length}
+In Theorem~\ref{block} divide the \(d\) terms into adjacent pairs,
+except for one triple if \(d\) is odd. For a triple \(z-1,z,z+1\)
+apply \eqref{pair} to \(U=z^2\), \(V=z^2-1\).
+The product over all \(\floor{d/2}\) tests is \(Q\) for even \(d\)
+and \(zQ\) otherwise. Thus we gain one further factor of size at
+least \(x\) while keeping exactly the same set of primes.
+For example, in the block \(8,9,10\) the test uses \(81\) and
+\(80\). The order at 3 rises from two to four. The bound
+\(W(4)\le W(2)\) ensures that this increase does not hurt.
+More generally, an arbitrary number of additional factorials may
+increase prime orders, which is why we use a monotone majorant.
+
+\begin{lemma}\label{key}
+Write \(J_p=v_p((d-1)!)+2\ind_{p=2}\),
+\(S(b)=\sum_{p\le b}W(\floor{b/p})\lambda p\) and
+\(D=d+(d\bmod 2)\). Then
+\begin{align}
+ 38\max\bigl(D\lambda x,\lambda(b!)-2\bigr)
+ &\le S(b)+776\bigl(\lambda((d-1)!)+2\bigr)
+       +4820\floor{d/2}.\label{master}
+\end{align}
+\end{lemma}
+\begin{proof}
+Fix \(p\le b\), and choose \(i\) maximizing \(v_p(n-i)\).
+For \(j\ne i\), \(v_p(n-j)\le v_p(j-i)\). The other orders
+therefore sum to at most \(v_p(i!(d-1-i)!)\le v_p((d-1)!)\).
+In particular
+\begin{equation}\label{focus}
+             v_p(n-i)\ge v_p(F)-J_p\ge v_p(b!)-J_p .
+\end{equation}
+If \(J_p=0\), one test carries the whole order, possibly doubled.
+It costs at most \(W(\floor{b/p})\). If \(J_p\ge1\), at most
+\(1+J_p\) tests contain \(p\), costing at most \(388(1+J_p)\le776J_p\).
+There are no larger primes. Sum \eqref{pair} and use \(Q\ge b!/4\).
+\end{proof}
+\pg{Uniform bounds}
+\section{Bounding the indices and the length}\label{bounds}
+Suppose \(n\ge2^{20}\), and write \(L=\lambda n\), \(B=\lambda b\).
+The interval from \(x\) to \(n\) contains no prime since \(x>b\).
+Bertrand's postulate gives \(x>n/2\).
+Inequality \eqref{focus} with \(p=2\) and the bounds
+\(v_2((d-1)!)\le d-1\), \(v_2(n-i)\le L\) give
+\[
+        A=v_2(F)\le L+d+2.
+\]
+For \(2\le t\le256\), the program verifies
+\(\lambda(t!)\le7v_2(t!)\). If \(b\le256\), this gives
+\(d(L-1)<\lambda F\le7(L+d+2)\), so \(d\le12\).
+
+If \(b\ge257\) then for every \(2\le t\le b\),
+\[
+                   \lambda(t!)\le (B-1)v_2(t!).
+\]
+For \(t\ge257\) put \(s=\lambda t\). The binary digit formula
+gives \(v_2(t!)\ge t-s-1\). Integrating the logarithm gives
+\(\lambda(t!)\le t(s-1.44)+1.45+s\le(t-s-1)(s-1)\).
+The last inequality follows from \(.44t\ge s^2+s+1\)
+at \(s=8\) and thereafter by differentiation. Smaller \(t\)
+use \(B-1>7\).
+For every factorial factor apply this bound, then sum. Since
+\(\lambda F\ge 2+d\lambda x\), \(x>b\), and \(x>n/2\), this gives
+\[
+ d\max(B,L-1)<(B-1)(L+d+2),\qquad
+ d<\frac{(B-1)(L+2)}{\max(1,L-B)}\le(B-1)(B+3).
+\]
+The last ratio is largest at \(L=B+1\). Since \(v_2(b!)\ge b-B-1\),
+we have \(L\ge b-B-3-d>b-B^2-3B\ge2B+2\)
+for \(B\ge8\). Substitution gives \(d<2B\).
+
+\subsection{An elementary cutoff}
+For real \(w\ge2\),
+\[
+ \sum_{w/2<p\le w}\lambda p\le w+\lambda w.
+\]
+Indeed for \(m=\floor w\) all such primes divide
+\(\binom{m}{\floor{m/2}}\le2^m\), except possibly \((m+1)/2\)
+when \(m\) is odd. With \(w=b,b/2,b/4,b/8\) the respective
+weights are at most \(388,290,172,66\), and smaller primes cost zero.
+Thus \(S(b)\le584.25b+916B\) for \(b\ge16\).
+If \(B\ge18\), then \(d<2B\), \(\lambda((d-1)!)\le2B^2\).
+Inequality~\eqref{master} and integration give
+\[
+ 38\bigl(b(B-1.45)-2\bigr)
+ \le584.25b+916B+776(2B^2+2)+4820B .
+\]
+After division by \(b=2^B\), the left side exceeds 628 and
+the right side is below 588 at \(B=18\). The separation increases
+thereafter. We have proved
+\[
+         b<2^{18},\qquad d\le12\ (b\le256),\qquad d<2B\ (b>256).
+\]
+\pg{A simultaneous congruence test}
+\section{Excluding the remaining intervals}\label{sieve}
+The difficulty is that bounding \(b\) leaves an arbitrary product of
+factorials of indices at most \(b\). The possible \(n\) can still have
+thousands of digits. We give two applications of \eqref{focus}.
+They only require lower bounds on the orders, not their exact values.
+
+\subsection{A congruence for each prime}
+If \(v_p(F)\ge e_p\) is guaranteed, put \(q_p=p^{e_p-J_p}\)
+when \(e_p>J_p\) and omit this prime otherwise. By \eqref{focus},
+\[
+              n\equiv i_p\pmod{q_p},\qquad 0\le i_p<d .
+\]
+For any selection of these pairwise coprime moduli put
+\(M=\prod q_p\) and \(r_p=(M/q_p)^{-1}\bmod q_p\), using least
+nonnegative residues. The Chinese remainder theorem gives
+\begin{equation}\label{crt}
+       n\equiv\sum_p i_p(M/q_p)r_p\pmod M .
+\end{equation}
+In particular all constant digit vectors give the small residues
+\(0,\ldots,d-1\). They cannot represent \(n\) if \(d\le n<M\).
+
+\subsection{\texorpdfstring{Large indices, \(257\le b<2^{18}\)}{Large indices from 257}}
+Cover the indices by successive intervals \([s,t]\) starting at 257,
+with \(t=\min(2^{18}-1,s+\floor{s/100})\). Test each
+\(2\le d\le2(1+\floor{\lambda t})\).
+Write \(\theta(w)=\sum_{p\le w}\lambda p\). The identity
+\[
+ S(b)=388\theta(b)-
+ \sum_{(j,c)\in\mathcal C} c\,\theta(b/j),\quad
+ \mathcal C=\{(2,98),(3,86),(4,32),(5,92),(6,14),(12,66)\}
+\]
+allows us to use \(t\) in the positive term and \(s\) in all subtractions.
+The function \texttt{cap} rounds the resulting right side of
+\eqref{master} divided by \(38D\) upwards to an integer.
+All logarithms are enclosed using \(k_i=\floor{\lambda(i^{128})}\),
+so \(k_i\le128\lambda i<k_i+1\).
+With \(u=1+\texttt{cap}(s,t,d)\) we have \(n<2^u\).
+Discard the interval if \(u\le20\) or if our lower bound
+for \(\lambda(s!)\) is at least \(du+2\), since \(s!\le4Q<2^{du+2}\).
+
+For each remaining interval take \(e_p=v_p(s!)\) in increasing
+prime order until \(M\ge2^{u+48}\). For the \(k\) selected moduli set
+\(T=2^{96}\), \(w_p=\ceil{Tr_p/q_p}\). By \eqref{crt},
+\[
+  \left(\sum_p i_p w_p\bmod T\right)
+       \le 2^{48}+k(d-1).
+\]
+Indeed before rounding the residue is \(Tn/M<2^{48}\), and the total
+rounding increment is at most \(k(d-1)\). The bound is smaller than \(T\).
+The same test includes every constant vector.
+\pg{Small indices and exact checks}
+Split the digits into two sets and enumerate their partial sums
+modulo \(T\). For each sum \(a\) from the first set, binary search
+counts second sums in the intervals of width \(2^{48}+k(d-1)\)
+starting at \(-a\) and \(T-a\), including endpoints.
+The lists retain multiplicities. Exactly \(d\) vectors pass in
+every case. Since all constant vectors pass and the search counts
+vectors with multiplicities, no nonconstant assignment can pass. Across
+5,036 tests this counts \(2\,684\,689\,796\) possible assignments
+using at most 30 moduli in a test.
+
+\subsection{\texorpdfstring{Small indices, \(2\le b\le256\)}{Small indices through 256}}
+Now \(b!\) alone need not give a large modulus. We use linear
+inequalities valid for every factorial in the product. With
+\(A=v_2(F)\), \(C=v_3(F)\) and \(Y=\lambda F\) we have
+\begin{equation}\label{cone}
+ C\le A,\quad Y\le7A,\quad Y\le A+12C,\quad
+ 100Y\le100A+r_p' C+s_p'v_p(F).
+\end{equation}
+The eight triples \((p,r_p',s_p')\) are the list \texttt{K} in the
+appendix. The program checks each inequality on \(t!\), \(2\le t\le256\),
+by comparing integer powers, then additivity proves
+\eqref{cone} for any product. This is where a bound on the number of
+factorials would otherwise be tempting.
+
+For \(2^l\le n<2^h\), we have \(Y\ge dl+1\).
+Indeed \(d\le12,\ n\ge2^{20}\), and
+\(\prod_{i<d}(1-i/n)\ge1-d(d-1)/(2n)>1/2\).
+Start with \(l=20\) and the largest upper exponent given by
+\texttt{cap} plus one over \(2\le b\le256\).
+Use inclusive intervals \(a\le A\le A_1,\ c\le C\le C_1\),
+initially from zero to \(h+d+2\). Tighten them by \eqref{cone}
+and \(A\le h+d+2\). For \(p\ge5\) use
+\[
+ e_p=\left\lceil\frac{100(dl+1-A_1)-r_p'C_1}{s_p'}\right\rceil
+\]
+and use \(e_2=a,\ e_3=c\). If \(M\) is small, bisect the longest
+integer range still containing more than one value. Otherwise, or at
+a singleton, enumerate the exact classes \eqref{crt} and every
+representative in \([2^l,2^h)\), even if \(M<2^h\).
+After the check on \(A\), every survivor must be 256-smooth in
+\(F\), and its largest prime factor \(p\) must satisfy \(p!\mid F\).
+None passes. There were 4,235 terminal boxes, 2,134,794 assignments
+and 5,406 representatives
+before the check on \(A\), counted with multiplicity.
+
+\subsection{The initial interval}
+For \(n<2^{20}\), the largest prime \(P\le n\) must satisfy
+\(P\le m=n-d\). For descending \(m\), the largest prime \(s\)
+of \(4n!/m!\) must obey \(s\le m\) and
+\(v_2(s!)\le 2+v_2(n!)-v_2(m!)\).
+Failure even with \(m=P\) in the latter bound permits stopping,
+since \(s\) never decreases. Recursion removes every possible next
+factorial in nonincreasing order. It returns precisely the nine lists
+of Theorem~\ref{block}, completing its proof. \hfill\(\square\)
+\pg{Perfect powers}
+\section{Eliminating every odd prime exponent}\label{odd}
+Suppose \(F=|z^p-1|\in\J\) for an odd prime \(p\) and \(|z|\ge2\).
+If \(p\mid k\), choose \(z=y^{k/p}\) for \(F=y^k-1\) and
+\(z=-y^{k/p}\) for \(F=y^k+1\).
+Write \(b\) for the largest factorial index. Since \(F\) is even,
+\(z\) is odd, so \(|z|\ge3\).
+
+\lab{Upper cutoff}
+If \(b\ge2^{21}\), take \(X=1-z^p\) in Lemma~\ref{signed}.
+Then \(|X|=F\), \(|X-1|=|z|^p\ge F/2\), and every positive
+order of \(X-1\) is at least three. As \(F\) is divisible by \(b!\),
+\[
+ \frac1{15}\lambda F
+ \le 5\lambda e+.40+
+ \sum_{q\le b\ {\rm prime}}(1-\floor{b/q}/6)_+\,\lambda q .
+\]
+The dyadic estimate of Section~\ref{bounds} with weights
+\(5/6,2/3,1/3\) bounds the right side by
+\(8+1.25b+2\lambda b\).
+The left side is at least \(b(\lambda b-1.45)/15\), larger already
+at \(b=2^{21}\) and thereafter. Thus \(b<2^{21}\).
+
+\lab{Which prime powers must divide \(z-1\)?}
+The factor \(H=(z^p-1)/(z-1)\) has magnitude at least
+\((|z|^p-1)/(|z|+1)>p\) for \(p\ge3\).
+Every prime \(q\ne p\) dividing \(H\) has
+\(\operatorname{ord}_q z=p\), since if \(z\equiv1\bmod q\)
+then \(H\equiv p\bmod q\). Also \(v_p(H)\le1\), by Fermat's
+little theorem and lifting the exponent when \(z\equiv1\bmod p\).
+Thus \(H\) has a prime factor \(q\ne p\) with \(\operatorname{ord}_q z=p\).
+Since \(q\) is odd, \(2p\mid q-1\), and \(b\ge q\ge2p+1\).
+
+Let \(r=\min(p,7)\) and take the following finite sets of primes.
+\[
+ \Sset_r=\{q\le2^{18}: q\not\equiv1\bmod r\}\quad(r=3,5),
+ \qquad \Sset_7=\{2,3,5,7,11,13\}.
+\]
+For \(p\ge7\) no prime in \(\Sset_7\) is \(1\bmod p\).
+Write \(D_r(m)=\prod_{q\in\Sset_r}q^{v_q(m)}\).
+Since at most a single copy of \(p\) can come from \(H\),
+\[
+ D_r(F)\le c_r|z-1|<2c_r F^{1/p}\le2c_r F^{1/r},
+ \qquad (c_3,c_5,c_7)=(3,5,13).
+\]
+Here \(|z-1|\le |z|+1\le2(|z|-1)<2F^{1/p}\).
+But the integer check \texttt{odd} in the appendix gives
+\[
+ D_r(t!)^r\ge t!\quad(2\le t<2^{21}),\qquad
+ D_r(t!)^r>(2c_r)^r t!\quad(2r+1\le t<2^{21}).
+\]
+Apply the stronger inequality to \(b!\) and multiply the others.
+This contradicts the upper bound. Every \(k\ge3\) either has an odd
+prime divisor or is divisible by four. The latter would make one of
+the eight roots in Section 2 a square. None is, proving
+Theorem~\ref{pow}. \hfill\(\square\)
+
+\lab{Existence for all eight roots}
+One factorization for each \(y^2-1\) is displayed below.
+\begin{center}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}rrl@{\qquad\qquad}rrl@{}}
+\toprule
+\(y\)&\(F\)&Factorization&\(y\)&\(F\)&Factorization\\\midrule
+3&8&\((2!)^3\)&17&288&\(4!\,3!\,2!\)\\
+5&24&\(4!\)&31&960&\(5!(2!)^3\)\\
+7&48&\(4!\,2!\)&71&5\,040&\(7!\)\\
+11&120&\(5!\)&161&25\,920&\(6!(3!)^2\)\\\bottomrule
+\end{tabular}
+\end{center}
+\pg{Consequences and reproducibility}
+\section{Two consequences for factorial ratios}
+
+\begin{corollary}
+Suppose \(s_1+\cdots+s_j=n\), all \(s_i\ge2\), \(j\ge2\).
+Then \(n!/\prod_i s_i!\) belongs to \(\J\) exactly for the following
+partitions, up to permutation.
+\[
+\begin{array}{c|rrrr}
+ n &4&9&10&16\\ \hline
+ (s_i)&(2,2)&(7,2)&(7,3)&(14,2)\\
+ n!/\prod s_i! &6&36&120&120
+\end{array}
+\]
+\end{corollary}
+\begin{proof}
+The case \(n=4\) is direct. For \(n\ge5\), \(\prod_i s_i!>n\),
+because the product of the \(s_i\) is at least their sum, with
+equality only for \(2,2\). Thus the quotient is smaller than
+\((n-1)!\). Appending its factorial representation to the parts
+yields one of the four lists in Theorem~\ref{hick}. The sublists
+summing to \(n\) are exactly those in the last three columns.
+The values \(6,36,120\) are \(3!,(3!)^2,5!\), respectively.
+\end{proof}
+
+\begin{corollary}
+For \(n\ge3\), \(n!\) is a product of strictly smaller factorials
+if and only if \(n\in\J\cup\{9,10\}\).
+If the smaller factorials must be distinct, the same assertion holds
+with \(n\) a product of distinct factorials or \(n\in\{10,16\}\).
+\end{corollary}
+\begin{proof}
+A factor \((n-1)!\) leaves \(n\). For \(n\ge4\) all indices in
+a representation of \(n\) are \(\le n-2\), since \((n-1)!>n\).
+The case \(n=3\) is immediate. Otherwise apply Theorem~\ref{hick},
+noting \(16=(2!)^4\) and that the solution at 9 repeats \(3!\).
+This settles the comparison in Sondow's comment \cite{S}.
+\end{proof}
+
+\lab{How to check the computation}
+The four capital-\texttt{V} listings form one Python 3.10+ program.
+Run the following extraction script next to the source, then run
+\texttt{python3 verify.py} with assertions enabled.
+\begin{verbatim}
+from pathlib import Path
+s = Path("Factorial_Products.tex").read_text()
+pieces = s.split("\\begin{" + "Verbatim}")[1:]
+body = "\n".join(z.split("\n",1)[1].split("\\end{Verbatim}")[0]
+                 for z in pieces)
+Path("verify.py").write_text(body)
+\end{verbatim}
+The verifier uses only integer arithmetic. In \texttt{odd}, each
+interval \([t,h]\) compares a lower bound at \(t\) to an upper bound
+at \(h\). For \(h>256\) it uses \(\lambda(h!)\le h\lambda h\).
+The stronger test is applied to the whole interval if \(h\ge2r+1\).
+Each of the three runs covers 377 intervals.
+\linespread{1.07}\selectfont
+\setlength{\parskip}{5pt plus .6pt minus .5pt}
+\pg{References and checks}
+\section{Sources and scope of verification}
+\lab{Relation to earlier arguments}
+The signed tests in Section~\ref{height} follow Berish \cite{B}.
+The use of the direct active test at order two leads to the
+decreasing weights in Section 4. For a long block, the pair
+\(z^2,z^2-1\) handles three consecutive positions with one test.
+This permits the same weights for blocks of both parities. The
+allocation of whole prime powers between the two neighbors of a
+square root also appears in the corpus manuscripts \cite{V}.
+Equation~\eqref{focus} retains that information in the presence of
+repeated primes across a longer block. The simultaneous bounds
+\eqref{cone} control arbitrary products even when \(b!\) alone
+gives insufficient information.
+
+\lab{Scope}
+The code evaluates the finite tests, including the subdivision of
+the ranges specified above. It does not check the analytic
+comparison. The relevant input from \cite{O} is the cyclic inequality
+itself. A proof of the final statement of Beal's conjecture alone
+would not supply this input. References to code declarations on
+pages 3--4 are hyperlinks to the fixed revision. The publicly posted
+work on finiteness, the single factorial, and the two-factor case
+is cited to distinguish these results from the classifications here.
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{4pt}
+\bibitem{BG} B. C. Berndt and W. F. Galway,
+\href{https://doi.org/10.1023/A:1009873805276}{On the Brocard--Ramanujan
+Diophantine equation \(n!+1=m^2\)}, \emph{Ramanujan J.} \textbf{4}
+(2000), 41--42.
+\bibitem{B} A. Berish,
+\href{https://labs.azerite.ai/papers/brocard-ramanujan/paper-v2.pdf}{A proof
+of the Brocard--Ramanujan conjecture}, revision 2, 15 December 2026,
+\href{https://doi.org/10.5281/zenodo.25237706}{Zenodo 25237706}.
+See also the \href{https://github.com/alex-berish/maths/tree/0e0f23c6a772f68363a1fffc1942779c53d31ef4/brocard-ramanujan}{Lean sources}.
+\bibitem{E} P. Erd\H{o}s and R. L. Graham,
+\emph{Old and New Problems and Results in Combinatorial Number Theory},
+Monographies de L'Enseignement Math\'ematique 28, Geneva, 1980, p.~70.
+See also T.~F. Bloom, \href{https://www.erdosproblems.com/373}{Erd\H{o}s Problem 373}.
+\bibitem{G} R. K. Guy, \emph{Unsolved Problems in Number Theory},
+3rd edition, Springer, 2004, B23 and D25.
+\bibitem{NS} S. G. Nair and T. N. Shorey,
+\href{https://doi.org/10.1016/j.jnt.2015.07.014}{Lower bounds for the greatest
+prime factor of product of consecutive positive integers},
+\emph{J. Number Theory} \textbf{159} (2016), 307--328.
+\bibitem{O} OpenAI, \href{https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/lean/OAI/NumberTheory/Beal}{Lean development for Beal's conjecture},
+revision \texttt{d8a83e95f278}, December 2026. See the linked declarations in Section~\ref{height} and
+\texttt{SpectralBound/Inequality}.
+\bibitem{P} M. V. Prizmic, \href{https://palomar-registry.org/entry?id=PALOMAR-2026-12-15-000022&version=1}{Erd\H{o}s Problem 373 (unconditional, via OpenAI's Lean proof of abc)},
+Palomar registry 2026-12-15-000022, 2026.
+\bibitem{S} J. Sondow, comment of 21 December 2004 on
+\href{https://oeis.org/A075082}{OEIS A075082}. See A001013 and A034878.
+\bibitem{TL} R. Tong and B. Lan, \href{https://github.com/zhan9zhang-dot/GPT/tree/5e72c1c79adc98f7a1b7c00cf01ba7e2685a8d50}{Sur\'anyi's conjecture on the factorial equation \(a!\,b!=c!\)},
+manuscript, 15 December 2026.
+\bibitem{V} QEEDDD,
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/9ca93e0eda1039c169fa7ad08ccfb878dc9af619}{Verifiable Mathematical Reasoning Corpus}, revision \texttt{9ca93e0},
+[827] \emph{Prime-exponent defects in the Brocard--Ramanujan equation}
+and [828] \emph{Prime-allocation stability near the Brocard boundary}.
+\end{thebibliography}
+\endgroup
+\pg{Appendix / Integer verification}
+{\large\bfseries\color{ink}A.1\quad Arithmetic tables and valuation bounds\par}
+The arrays \texttt{H,L} enclose $128\theta$. The arrays \texttt{F,U} enclose $128\lambda(t!)$. The function \texttt{v} uses Legendre's formula. The list \texttt{K} is checked before any congruence tests.
+\begin{Verbatim}[fontsize={\fontsize{8.8}{9.8}\selectfont}]
+from math import factorial, isqrt, prod
+from bisect import bisect_right, bisect_left
+if not __debug__:
+    raise RuntimeError("Enable assertions")
+
+def v(t,p):
+    z=0
+    while t:
+        t//=p
+        z+=t
+    return z
+
+def ceildiv(a,b):return -(-a//b)
+
+def tables(N):
+    isp=bytearray([1])*(N+1)
+    isp[0]=isp[1]=0
+    for p in range(2,isqrt(N)+1):
+        if isp[p]:
+            isp[p*p::p]=bytes((N-p*p)//p+1)
+    P=[]; H=[0]; L=[0]; F=[0]; U=[0]
+    for j in range(1,N+1):
+        k=(j**128).bit_length()-1
+        F.append(F[-1]+k)
+        U.append(U[-1]+k+1)
+        H.append(H[-1]+(k+1)*isp[j])
+        L.append(L[-1]+k*isp[j])
+        if isp[j]: P.append(j)
+    return P,H,L,F,U
+
+def cap(lo,hi,d):
+    q=388*H[hi]
+    for t,c in [(2,98),(3,86),(4,32),(5,92),(6,14),(12,66)]:
+        q-=c*L[lo//t]
+    q+=776*(U[d-1]+2*128)+4820*128*(d//2)
+    return ceildiv(q,128*38*(d+d%2))
+P,H,L,F,U=tables(2**18)
+
+K=[(5,159,2019),(7,391,2324),(11,415,3853),(13,432,4430),
+   (17,507,5626),(19,556,5760),(23,566,7042),(29,654,7566)]
+
+def check():
+    f=1
+    for t in range(2,257):
+        f*=t
+        a,c=v(t,2),v(t,3)
+        z=(f**100-1).bit_length()
+        assert z<=700*a and z<=100*a+1200*c and c<=a
+        for p,r,s in K:
+            assert z<=100*a+r*c+s*v(t,p),(t,p,z-100*a-r*c-s*v(t,p))
+\end{Verbatim}
+\pg{Appendix / Integer verification}
+{\large\bfseries\color{ink}A.2\quad The intervals above 256\par}
+The function \texttt{half} lists residue sums with multiplicities. All digits are integers from zero to $d-1$. The two searches include endpoints.
+\begin{Verbatim}[fontsize={\fontsize{8.8}{9.8}\selectfont}]
+def half(a,d,T):
+    s=[0]
+    for w in a:
+        s=[(x+i*w)%T for i in range(d) for x in s]
+    return s
+
+def large(d,b,u):
+    M=1; qs=[]
+    for p in P:
+        e=v(b,p)-v(d-1,p)-2*(p==2)
+        if e>0:
+            q=p**e; M*=q; qs.append(q)
+        if M>=1<<(u+48): break
+        assert p<b
+    assert M>=1<<(u+48)
+    T=1<<96
+    k=len(qs)
+    w=[ceildiv(T*pow(M//q,-1,q),q) for q in qs]
+    assert k<=30
+    A=half(w[::2],d,T)
+    B=sorted(half(w[1::2],d,T))
+    r=(T>>48)+k*(d-1)
+    n=0
+    for a in A:
+        for t in (-a,T-a):
+            n+=bisect_right(B,t+r)-bisect_left(B,t)
+    assert n==d,(d,b,u,k,n)
+    return k
+
+def grid():
+    stats={}
+    b=257
+    trials=0
+    while b<2**18:
+        h=min(2**18-1,b+b//100)
+        for d in range(2,2*h.bit_length()+1):
+            u=1+cap(b,h,d)
+            if u<=20 or F[b]>=(d*u+2)*128: continue
+            assert b<8192 and d<=26
+            k=large(d,b,u)
+            s=stats.setdefault(d,[0,0,0,0])
+            s[0]+=1
+            s[1:]=map(max,s[1:],[h,u,k])
+            trials+=d**k
+        b=h+1
+    ntests=sum(s[0] for s in stats.values())
+    assert (ntests,trials)==(5036,2684689796)
+    print("Large:",ntests,trials)
+\end{Verbatim}
+\pg{Appendix / Integer verification}
+{\large\bfseries\color{ink}A.3\quad Adaptive congruences through 256\par}
+Each stack entry stores the binary length interval and the two valuation ranges. The test \texttt{possible} uses divisibility by the factorial of the largest prime factor.
+\begin{Verbatim}[fontsize={\fontsize{8.5}{9.3}\selectfont}]
+def possible(Q):
+    g=Q; pmax=0
+    for p in P:
+        if p>256: break
+        while g%p==0:
+            g//=p
+            pmax=p
+    return g==1 and Q%factorial(pmax)==0
+
+def medium(d):
+    # a dyadic interval for n and two inclusive valuation intervals
+    top=max(1+cap(b,b,d) for b in range(2,257))
+    stack=[(20,top,0,top+d+2,0,top+d+2)]
+    leaves=classes=hits=0
+    while stack:
+        l,h,a,A,c,C=stack.pop()
+        y=d*l+1
+        A=min(A,h+d+2)
+        a=max(a,ceildiv(y,7),c)
+        C=min(C,A)
+        c=max(c,ceildiv(y-A,12))
+        if a>A or c>C: continue
+        powers=[(2,a),(3,c)]
+        for p,r,s in K:
+            powers.append((p,ceildiv(100*(y-A)-r*C,s)))
+        qs=[]; M=1
+        for p,e in powers:
+            j=e-v(d-1,p)-2*(p==2)
+            if j>0:
+                qs.append(p**j)
+                M*=qs[-1]
+            if M>=1<<(h+10): break
+        if M<1<<(h+4) and max(h-l-1,A-a,C-c)>0:
+            z=max(h-l-1,A-a,C-c)
+            if z==h-l-1:
+                t=(l+h)//2
+                stack.extend([(l,t,a,A,c,C),(t,h,a,A,c,C)])
+            elif z==A-a:
+                t=(a+A)//2
+                stack.extend([(l,h,a,t,c,C),(l,h,t+1,A,c,C)])
+            else:
+                t=(c+C)//2
+                stack.extend([(l,h,a,A,c,t),(l,h,a,A,t+1,C)])
+            continue
+        leaves+=1
+        w=[(M//q)*pow(M//q,-1,q) for q in qs]
+        R=half(w,d,M)
+        classes+=len(R)
+        for n in R:
+            if n<1<<l: n+=ceildiv((1<<l)-n,M)*M
+            while n<1<<h:
+                hits+=1
+                Q=4*prod(range(n-d+1,n+1))
+                if a<=(Q&-Q).bit_length()-1<=A:
+                    assert not possible(Q),(d,l,h,a,A,c,C,n)
+                n+=M
+    return leaves,classes,hits
+\end{Verbatim}
+\pg{Appendix / Integer verification}
+{\large\bfseries\color{ink}A.4\quad Direct enumeration and the power test\par}
+In \texttt{tiny}, each output starts with $(n,d)$ and continues with the factorial indices. In \texttt{odd}, the primes are restricted to the list from A.1.
+\begin{Verbatim}[fontsize={\fontsize{8.5}{9.3}\selectfont}]
+def tiny():
+    N=2**20
+    P=[0]*N
+    for i in range(2,N):
+        if P[i]==0:
+            P[i::i]=[i]*((N-1)//i)
+    def dfs(g,m,a):
+        if g==1:
+            ans.append(tuple(a))
+        f=1
+        for t in range(2,m+1):
+            f*=t
+            if g%f:break
+            dfs(g//f,t,a+[t])
+    ans=[]
+    def nu(t): return t-t.bit_count()
+    for n in range(2,N):
+        if P[n]==n: prime=n
+        r=P[n]; z=4*n
+        for m in range(n-2,prime-1,-1):
+            r=max(r,P[m+1])
+            if r>m or nu(r)>2+nu(n)-nu(prime): break
+            z*=m+1
+            if nu(r)<=2+nu(n)-nu(m):
+                dfs(z,m,[n,n-m])
+    return ans
+
+def odd():
+    W={p:(p**128).bit_length()-1 for p in P}
+    for r,J in [(3,6),(5,10),(7,26)]:
+        S=[p for p in P if (p%r!=1 if r<7 else p<=13)]
+        t=2; count=0
+        worst=(10**12,0)
+        while t<2**21:
+            h=min(2**21-1,t+t//32)
+            w=0
+            for p in S:
+                if p>t: break
+                w+=v(t,p)*W[p]
+            extra=0 if h<2*r+1 else r*(J**128).bit_length()
+            ub=U[h] if h<257 else h*(h**128).bit_length()
+            assert r*w>=ub+extra,(r,t,h,w,r*w-ub-extra)
+            worst=min(worst,(r*w-ub-extra,t))
+            count+=1
+            t=h+1
+        assert count==377
+        print("Power test:",r,count,worst)
+
+check()
+print("Small solutions:",tiny())
+R=list(zip(*(medium(d) for d in range(2,13))))
+C=tuple(map(sum,R))
+assert C==(4235,2134794,5406)
+print("Medium:",C)
+grid()
+odd()
+\end{Verbatim}
+\end{document}
