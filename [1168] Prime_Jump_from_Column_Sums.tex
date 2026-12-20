@@ -1,0 +1,602 @@
+% Self-contained. Run Tectonic once or pdfLaTeX twice.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=25mm,right=25mm,top=25mm,bottom=24mm,headheight=15pt,headsep=13pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage{microtype,booktabs,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{152D45}
+\definecolor{sea}{HTML}{00645F}
+\definecolor{pale}{HTML}{EAF5F2}
+\usepackage[colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+ pdftitle={The next prime from column sums},
+ pdfsubject={A finite reconstruction and a simultaneous binary formula for primes}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textsc{The next prime from column sums}}
+\fancyhead[R]{\small\color{sea}Elementary number theory}
+\fancyfoot[C]{\small\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\color{ink}\thepage}\renewcommand{\headrulewidth}{0pt}}
+\setlength{\parindent}{1.14em}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\clubpenalty=9000 \widowpenalty=9000
+\newtheoremstyle{articlethm}{7pt}{6pt}{\itshape}{}{\color{ink}\bfseries}{.}{.55em}{}
+\theoremstyle{articlethm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\ZZ}{\mathbb Z}
+\newcommand{\QQ}{\mathbb Q}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\startsection}[1]{\section{\texorpdfstring{\color{ink}#1}{#1}}}
+\newcommand{\topic}[1]{\par\medskip\noindent{\color{sea}\bfseries #1.}\enspace}
+\newcommand{\nxt}{\operatorname{next}}
+\newcommand{\LC}{\operatorname{lc}}
+\newcommand{\pythonpage}[1]{\newpage\section*{\color{ink}#1}}
+\begin{document}
+\thispagestyle{plain}
+\noindent{\small\color{sea}\textsc{Research note}\hfill 18 December 2026}
+\par\vspace{5pt}\hrule height .5pt\vspace{12pt}
+{\noindent\color{ink}\fontsize{24}{27}\selectfont\bfseries
+The next prime from column sums\par}
+\vspace{4pt}
+{\noindent\color{sea}\large A simultaneous binary formula and its least admissible exponent\par}
+\vspace{8pt}
+\begingroup\small
+\noindent\textbf{Abstract.}
+Given column totals over rows $2$ through $N$ of an arithmetic table, we
+recover every prime in $(N,2N]$ as a set bit of one integer. The first
+column and all future rows are absent from the input. A finite Hankel
+determinant recovers the primorial. One greatest common divisor then
+removes all composite indices from a product of Mersenne numbers.
+We characterize the exponents that give the exact product, even if
+arbitrarily high powers are allowed in the gcd. A block evaluation
+avoids a loop over prospective primes. The principal product still
+has quadratic bit length.
+\par\endgroup
+
+\startsection{The formula}
+Let $N\ge2$ be an integer, $\PP$ the primes and $\nxt(N)=\min\{p\in\PP:p>N\}$.
+Write $C_n=\sum_{c=2}^{N} A(c,n)$ for the column totals defined in
+Section~\ref{sec:table}. Reduce the rational series
+\[
+ (1-z)\sum_{n\ge2}C_n z^{n-2}=\frac{U_N(z)}{Q_N(z)},\qquad
+ Q_N(0)=1,\qquad \gcd(U_N,Q_N)=1.
+\]
+Use the absolute leading coefficient $P=|\LC Q_N|$. Sections~\ref{sec:table}
+and~\ref{sec:finite} prove rationality and give a finite calculation of $P$.
+Put $M_j=2^j-1$ and form
+\[
+ L=\floor{\log_2(2N)},\quad E=P^L,\quad t=\ceil{N/2},\quad
+ K=\prod_{j=N+1}^{2N}M_j,\quad D=\frac{K}{\gcd(K,M_E^t)}.
+\]
+Here $x\bmod m$ is the least nonnegative residue and $v_2(x)$ is the
+exponent of $2$ in a nonzero integer $x$.
+
+\begin{theorem}[Simultaneous extraction]\label{thm:main}
+For every $N\ge2$,
+\begin{equation}\label{eq:main}
+ \boxed{\quad B_N=\frac{(1-D^2)\bmod 2^{2N+2}}{2^{N+2}}
+       =\sum_{\substack{N<p\le 2N\\p\in\PP}} 2^{p-N-1}.\quad}
+\end{equation}
+In particular
+\[
+ \boxed{\quad \nxt(N)=N+1+v_2(B_N)=v_2(D^2-1)-1.\quad}
+\]
+\end{theorem}
+\noindent
+For $N=7$ we obtain $P=210$, $D=16\,766\,977$ and $B_7=40$.
+The nonzero bits have indices $3$ and $5$, counting from zero.
+Adding $8$ gives $11$ and $13$. Section~\ref{sec:block} builds $K$ without
+looping through all $N$ factors in the interval.
+\begin{center}
+\setlength{\tabcolsep}{7pt}\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Position $j$ in the interval & 8 & 9 & 10 & \textcolor{sea}{\bfseries 11} & 12 & \textcolor{sea}{\bfseries 13} & 14 \\
+Bit $j-8$ of $B_7$ & 0 & 0 & 0 & \textcolor{sea}{\bfseries 1} & 0 & \textcolor{sea}{\bfseries 1} & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\newpage
+
+\startsection{What the columns encode}\label{sec:table}
+We use the explicit integer table of \cite{table}. The definition here
+suffices for all proofs. No assertion about colorings or accessibility
+degrees is needed. In row $c\ge2$, let $q$ be its least prime factor
+and $e=c+q$. For $n\ge2$, put $A(c,n)=q^n$ if $c$ has at least two
+distinct prime factors. If $c$ is a power of $q$, define
+\[
+ \lambda_c=
+ \begin{cases}
+  2 & 3\mid e,\\
+  3 & 3\nmid e,\ c\equiv1\pmod 3,\\
+  \min\{k\ge3:4(c+3)\mid e^k\} & 3\nmid e,\ c\equiv2\pmod 3.
+ \end{cases}
+\]
+Use $\min\varnothing=\infty$ and $d=\max(0,n-\lambda_c+1)$, with
+$d=0$ for $\lambda_c=\infty$. In this case the entry is
+\begin{equation}\label{eq:row}
+ A(c,n)=q^n+q^d\ceil{\frac{q^{n-1-d}}{2}}-1 .
+\end{equation}
+These cases exhaust the prime powers, since $3\mid c$ implies $q=3$.
+One row already gives $q^n\le A(c,n)\le q^n+q^{n-1}-1<(q+1)^n$.
+We use only sums over rows, so that individual roots are unavailable.
+
+\begin{lemma}[Uniform tail]\label{lem:tail}
+Put $h=1+\floor{\log_2(4(N+3))}$. For $2\le c\le N$ and $n\ge h$,
+\[
+ A(c,n)=\alpha_c q^n+\beta_c,\qquad \alpha_c>0.
+\]
+\end{lemma}
+\begin{proof}
+For a mixed row the pair is $(1,0)$. If $\lambda_c$ is finite,
+then $\lambda_c\le h$. Indeed, if $4(c+3)$ divides some power of $e$,
+each prime in $4(c+3)$ divides $e$ and its required multiplicity is
+at most $\floor{\log_2(4(c+3))}$. Thus $e^h$ suffices.
+In \eqref{eq:row} the pair becomes
+\[
+ \left(1+q^{1-\lambda_c}\ceil{q^{\lambda_c-2}/2},\,-1\right).
+\]
+For $\lambda_c=\infty$, it is $(1+1/(2q),-1/2)$ for odd $q$
+and $(5/4,-1)$ for $q=2$, by the parity of $q^{n-1}$.
+\end{proof}
+
+\begin{proposition}\label{prop:den}
+The reduced denominator is $Q_N(z)=\prod_{p\le N,\ p\in\PP}(1-pz)$.
+It is unchanged by arbitrary rational changes to finitely many totals.
+\end{proposition}
+\begin{proof}
+For $n\ge h$, $C_{n+1}-C_n=\sum_{p\le N} W_p p^n$, where this
+and subsequent sums indexed by $p$ run over primes and
+$W_p=(p-1)\sum_{c:\,q=p}\alpha_c>0$. Each group contains $c=p$.
+The series on page one equals a polynomial plus
+$\sum_{p\le N} W_p p^h z^{h-1}/(1-pz)$.
+Every pole has a nonzero numerator and all other terms are regular
+there. A finite change adds only a polynomial.
+\end{proof}
+\topic{Example of a transient}
+In row $c=5$ we have $e=10$ and $4(c+3)=32$, so $\lambda_5=5$.
+The entries at $n=2,3,4,5$ are $27,137,687,3439$.
+The expression $(1+63/625)5^n-1$ agrees from $n=4$ onward.
+The next section gives two ways of handling the initial discrepancy.
+\newpage
+
+\startsection{Two finite reconstructions}\label{sec:finite}
+Define $b_k=C_{h+k+1}-C_{h+k}$ for $k\ge0$ and
+\[
+ H_j(s)=(b_{u+v+j})_{0\le u,v<s},\qquad j\in\{0,1\}.
+\]
+Take $m=\rank H_0(N-1)$. The following calculation requires no prime
+count as input. It is an exact version of the standard matrix pencil
+method for exponential sums \cite{prony}.
+
+\begin{proposition}\label{prop:finite}
+Using only the unmodified totals from $h$ through $h+2N-1$, one obtains
+\[
+ Q_N(z)=\frac{\det(H_0(m)-zH_1(m))}{\det H_0(m)},\qquad
+ \boxed{\ P=\frac{\det H_1(m)}{\det H_0(m)}=\prod_{p\le N}p.\ }
+\]
+\end{proposition}
+\begin{proof}
+Let $V_s=(p^u)_{0\le u<s,\,p\le N}$ and $w_p=W_p p^h>0$.
+Then $H_j(s)=V_s\operatorname{diag}(w_p p^j)V_s^{\mathsf T}$.
+The Vandermonde matrix has rank equal to the smaller dimension.
+Positivity gives the same rank for both Hankel matrices, and $m$
+is the number of primes through $N$. At $s=m$ both determinants have
+the common nonzero factor $\det(V_m)^2\prod_p w_p$.
+The largest subscript used in $H_1(N-1)$ is $2N-3$, within the stated
+bound. All leading minors through order $m$ are positive.
+\end{proof}
+
+\topic{A version that retains the early columns}
+Set $x_i=C_{i+3}-C_{i+2}$ and $J_j(s)=(x_{u+v+j})_{0\le u,v<s}$.
+Let $R=\rank J_0(N+h)$. Then
+\begin{equation}\label{eq:raw}
+ Q_N(z)=\frac{\det(J_0(R)-zJ_1(R))}{\det J_0(R)} .
+\end{equation}
+Thus even the transient part of the table may be included directly.
+
+\begin{proof}
+Write $x_i=\sum_p W_p p^{i+2}+\delta_i$, where $\delta_i=0$
+for $i\ge h-2$. Let $a=0$ if all errors vanish, and otherwise let
+$a$ be one plus their last nonzero index. Adjoin the first $a$ coordinate
+vectors to $V_s$ to form $Y_s$. For $s\ge m+a$, its first $m+a$
+rows are invertible as a square matrix, since rows $a$ through
+$a+m-1$ give a scaled Vandermonde matrix in the first $m$ columns.
+Now
+\[
+ J_j(s)=Y_s\bigl(\operatorname{diag}(W_p p^{2+j})\oplus T_j\bigr)Y_s^{\mathsf T},
+ \qquad T_j=(\delta_{u+v+j})_{0\le u,v<a}.
+\]
+For $a>0$, $T_0-zT_1$ has constant nonzero antidiagonal $\delta_{a-1}$
+and zeros beyond it. Its determinant is constant and nonzero.
+For $a=0$ the empty determinant equals one. Hence $R=m+a\le N+h$.
+At $s=R$ the extra determinant cancels, proving \eqref{eq:raw}.
+\end{proof}
+\noindent
+For $N=7$, the only nonzero errors come from $c=5$ and are
+$\delta_0=-2/25$ and $\delta_1=-2/5$. Here $m=4$, $a=2$ and $R=6$.
+The $6$-row determinant ratio recovers the same degree-four polynomial
+as the $4$-row tail calculation.
+\par
+The finite bounds assume exact data. Invariance of the infinite
+denominator does not certify a corrupted finite sample.
+\newpage
+
+\startsection{Removing composite indices in one gcd}\label{sec:gcd}
+For positive $a,b$, the Euclidean algorithm gives
+\begin{equation}\label{eq:gcd}
+ \gcd(M_a,M_b)=M_{\gcd(a,b)}.
+\end{equation}
+Indeed $M_a-2^{a-b}M_b=M_{a-b}$ for $a\ge b$, with $M_0=0$.
+In particular $M_a\mid M_b$ if $a\mid b$.
+
+\begin{lemma}\label{lem:remove}
+Suppose the positive integer $E$ is divisible by every composite
+$j\in(N,2N]$ and by no prime in this interval. For every $t\ge\ceil{N/2}$,
+\[
+ \frac{K}{\gcd(K,M_E^t)}=\prod_{N<p\le2N} M_p .
+\]
+\end{lemma}
+\begin{proof}
+For $p>N$ in the interval, \eqref{eq:gcd} gives $\gcd(M_p,M_E)=1$.
+For composite $j$ we have $M_j\mid M_E$. The latter fact by itself
+would not justify multiplying the divisibilities, since the $M_j$
+may share factors.
+
+Fix any prime $\ell$ of the composite-index product. It is odd.
+The multiplicative order $d$ of $2$ modulo $\ell$ is at least two,
+and $\ell\mid M_j$ forces $d\mid j$. There are at most
+$\ceil{N/d}\le\ceil{N/2}$ such indices in $N$ consecutive integers.
+Each contributes at most $v_\ell(M_E)$. Summing valuations shows
+that the entire composite-index product divides $M_E^t$.
+The prime-index product is coprime to this power, proving the claim.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By Proposition~\ref{prop:finite}, $P$ contains every prime through $N$
+once. Every prime factor of a composite $j\le2N$ is at most $j/2\le N$
+and occurs with multiplicity at most $L$. Thus $E=P^L$ satisfies
+Lemma~\ref{lem:remove}. It follows that
+\[
+ D^2=\prod_{N<p\le2N}(1-2^p)^2
+       \equiv 1-\sum_{N<p\le2N}2^{p+1}\pmod{2^{2N+2}}.
+\]
+All terms of degree at least two in the $2^p$ vanish since
+$2(N+1)=2N+2$. The remaining exponents are distinct and lie
+between $N+2$ and $2N+1$. Their sum of powers is less than the
+modulus. This proves the exact residue in \eqref{eq:main}.
+
+Bertrand's postulate gives a prime strictly between $N$ and $2N$.
+The least occupied bit of $B_N$ has index $\nxt(N)-N-1$.
+Since the scaled residue is nonzero,
+$v_2(D^2-1)=N+2+v_2(B_N)$, which proves both successor formulas.
+\end{proof}
+
+\topic{Iteration}
+After one step to $p=\nxt(N)$, the new primorial is exactly $pP$.
+The pair $(N,P)$ therefore evolves to $(p,pP)$ without consulting
+another table row. Starting at $(2,2)$ yields all primes by induction.
+
+\topic{Shorter windows}
+For $1\le w\le N$, replace $2N$ by $N+w$ in the upper limit of $K$
+and use $t=\ceil{w/2}$, keeping $E=P^L$ unchanged. The same proof
+gives exactly the first $w$ bits of $B_N$ with the original modulus.
+A zero result certifies an empty window. The full window guarantees
+a successor without a second query.
+\newpage
+\startsection{Which exponents work?}\label{sec:optimal}
+The previous argument supplies a convenient exponent. We now determine
+the least one for the exact product, allowing the outer power to vary.
+
+\begin{lemma}[Divisibility under arbitrary powers]\label{lem:rigid}
+For positive integers $c,E,t$,
+\[
+                         M_c\mid M_E^t\quad\Longleftrightarrow\quad c\mid E.
+\]
+\end{lemma}
+\begin{proof}
+Only necessity requires proof. For each prime power $r^a$ exactly
+dividing $c$, let $u=r^{a-1}$ and $x=2^u$. The integer
+\[
+ F=\frac{M_{r^a}}{M_u}=1+x+\cdots+x^{r-1}>1
+\]
+satisfies $\gcd(F,x-1)=\gcd(r,x-1)=1$, because iterating
+$y^r\equiv y\pmod r$ gives $x\equiv 2\pmod r$.
+For any prime $\ell\mid F$, the order of $2$ modulo $\ell$ divides
+$r^a$ but does not divide $r^{a-1}$. It equals $r^a$.
+Since $\ell\mid M_c\mid M_E^t$, it follows that $\ell\mid M_E$
+and $r^a\mid E$. This holds for every prime power exactly dividing
+$c$. The case $c=1$ is immediate.
+\end{proof}
+
+\begin{theorem}[Least exponent for the exact quotient]\label{thm:least}
+Let $E\ge1$. The quotient $K/\gcd(K,M_E^t)$ equals
+$\prod_{N<p\le2N}M_p$ for some integer $t\ge1$ if and only if
+\[
+ E_*\mid E \quad\text{and}\quad p\nmid E\ \text{for every prime }N<p\le2N,
+ \qquad E_*=\prod_{p\le N}p^{\floor{\log_p(2N)}} .
+\]
+Whenever these conditions hold, $t=\ceil{N/2}$ works. The least such
+$E$ is $E_*$, which can be computed without factoring $P$ via
+\begin{equation}\label{eq:optimal}
+ E_* = P\prod_{k=2}^{L}\gcd\bigl(P,\floor{(2N)^{1/k}}!\bigr).
+\end{equation}
+\end{theorem}
+\begin{proof}
+The desired gcd must equal the product over all composite indices,
+so Lemma~\ref{lem:rigid} forces each such index to divide $E$.
+No prime $p$ in the interval may divide $E$, since then $M_p$
+would divide the gcd while being coprime to every composite-index
+factor by \eqref{eq:gcd}. Indeed, $2p>2N$.
+
+The least common multiple of the composite indices divides $E_*$.
+Conversely, for $p\le N$ let $y$ be the largest power of $p$ at most
+$2N$. If $y>N$ then $y$ itself is composite. If $y\le N$,
+the composite $(\floor{N/y}+1)y$ belongs to $(N,2N]$. Thus each
+required prime power divides the least common multiple.
+This proves equality, and sufficiency follows from Lemma~\ref{lem:remove}.
+Counting one factor $p$ for each $k$ with $p^k\le2N$ gives
+\eqref{eq:optimal}, since $P$ is squarefree.
+\end{proof}
+\noindent
+The minimum concerns equality of the full quotient $D$. Equality of
+a truncated residue alone is a weaker requirement.
+\topic{Example}
+For $N=7$, the required prime powers are $8,9,5,7$. Their product is
+$2520$. In particular, any exponent missing the factor $8$ fails
+even if $t$ is arbitrarily large. The prime $17$ divides $M_8$ and
+the order of $2$ modulo $17$ is $8$.
+\newpage
+
+\startsection{Building the product without a candidate loop}\label{sec:block}
+The product notation for $K$ conceals a possible loop of length $N$.
+Here is a block implementation using geometric evaluation, a standard
+technique for $q$-factorials \cite{bostan}. Put
+$m=\ceil{\sqrt N}$, $N=am+b$ with $0\le b<m$, $T=N+b$ and $R=2^m$.
+For $s\ge0$ let
+\[
+ F_s(X)=\prod_{j=1}^{s}(2^jX-1)=\sum_{k=0}^{s} f_{s,k} X^k.
+\]
+There are $a$ complete blocks and one initial remainder, so
+\begin{equation}\label{eq:blocks}
+ K=F_b(2^N)\prod_{i=0}^{a-1} F_m(2^T R^i).
+\end{equation}
+Use $f_{s,0}=(-1)^s$. Comparing coefficients in
+$(2X-1)F_s(2X)=(2^{s+1}X-1)F_s(X)$ gives the exact divisions
+\[
+ f_{s,k}=-f_{s,k-1}\frac{2^k(2^{s-k+1}-1)}{2^k-1}\qquad(1\le k\le s).
+\]
+This constructs the coefficients directly. The remainder takes at most
+$m$ terms.
+
+\topic{One convolution for every full block}
+Write $d_j=j(j-1)/2$, $u_k=f_{m,k}2^{Tk}R^{d_m-d_k}$ for
+$0\le k\le m$, and $v_j=R^{d_j}$ for $0\le j<a+m$.
+In the polynomial product
+\[
+ \left(\sum_{k=0}^m u_k X^{m-k}\right)
+ \left(\sum_{j=0}^{a+m-1}v_j X^j\right)=\sum_h w_h X^h,
+\]
+the identity $d_{i+k}=d_i+d_k+ik$ gives
+\begin{equation}\label{eq:pack}
+ w_{m+i}=\sum_{k=0}^{m}u_k v_{i+k}
+        =R^{d_m+d_i} F_m(2^T R^i)>0 \qquad(0\le i<a).
+\end{equation}
+Choose a power of two $\rho>4v_{a+m-1}\sum_k|u_k|$ and evaluate
+the product at $\rho$, obtaining $Z$. Every $|w_h|<\rho/4$.
+For $h=m+i$ the total contribution from lower coefficients to
+$Z/\rho^h$ has absolute value below $\rho/(4(\rho-1))\le 1/2$.
+The higher ones contribute multiples of $\rho$. Thus
+\[
+ w_h=\floor{Z/\rho^h+1/2}\bmod\rho.
+\]
+This rounding step prevents a borrow from a negative coefficient.
+Equation~\eqref{eq:pack} then requires only an exact binary shift.
+
+\topic{Cost}
+The implementation uses $O(\sqrt N)$ coefficient and block iterations
+with arbitrary-size integer operations for \eqref{eq:blocks}.
+Since $\sum_k |f_{m,k}|=\prod_{j=1}^m(1+2^j)\le 2^{m(m+3)/2}$,
+and $Tk,m d_m,m d_{a+m-1}=O(N^{3/2})$, the slot width chosen on
+page~\pageref{pg:code} is $O(N^{3/2})$ bits.
+The packed operands have $O(N^2)$ bits. In fact
+$\log_2 K=\sum_{j=N+1}^{2N}j+O(1)=(3N^2+N)/2+O(1)$.
+The gcd can use $M_E^t\bmod K$ via two modular powers, avoiding
+construction of $2^E$. Neither these powers nor the determinant step
+has constant cost. No speed advantage over a conventional sieve follows.
+\newpage
+\startsection{Examples and relation to prior formulas}\label{sec:examples}
+For $N=7$ the column totals start with $103,570,3448,22058,145660$.
+The reduced denominator and both admissible exponents are
+\[
+ Q_7(z)=1-17z+101z^2-247z^3+210z^4,\qquad
+ E=210^3,\quad E_*=2520 .
+\]
+Here $K=149\,947\,358\,733\,201\,576\,722\,175$.
+The quotient $D=16\,766\,977$ gives $1-D^2\equiv20\,480\pmod{65\,536}$.
+Dividing by $512$ gives $40=2^3+2^5$. The two nonzero bits encode
+both primes in $(7,14]$.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+ $N$ & $B_N\bmod 2^{16}$ (hex) & Set bits in $B_N$ & $v_2(B_N)$ & $\nxt(N)$\\
+\midrule
+ 2 & \texttt{0001} & 1 & 0 & 3\\
+ 7 & \texttt{0028} & 2 & 3 & 11\\
+ 23 & \texttt{20a0} & 5 & 5 & 29\\
+ 47 & \texttt{2820} & 9 & 5 & 53\\
+ 71 & \texttt{0882} & 14 & 1 & 73\\
+ 89 & \texttt{2880} & 16 & 7 & 97\\
+ 97 & \texttt{8a28} & 19 & 3 & 101\\
+ 113 & \texttt{2000} & 18 & 13 & 127\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\noindent
+The code in the appendix was checked from the table for all $2\le N\le48$
+and $N=71,89,97,113$. Both the successor and the entire bit string agreed
+with independent prime enumeration. The proof uses no numerical bound.
+
+\topic{Scope and prior work}
+Golomb \cite{golomb} discusses classical next-prime formulas.
+Shunia \cite{interval} recovers the same interval support by a polynomial
+remainder and \cite[Theorem 4.2]{cyclo} gives a successor identity using
+a cyclotomic value. Here an integer gcd acts on a product indexed by
+exponents. Squaring removes its unknown sign in the binary expansion.
+Theorem~\ref{thm:least} concerns this particular gcd construction.
+These distinctions do not establish priority. The column totals
+supply $P$ and can be dispensed with if $P$ is already available.
+One can even take $E=(N!)^2$, since every composite index splits
+as a product of two integers at most $N$. The role of the table is
+to recover the past prime product from aggregate data.
+
+\begingroup\footnotesize
+\renewcommand{\refname}{\color{ink}\large References}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1.6pt}\setlength{\parskip}{0pt}
+\bibitem{table} \emph{Accessibility of shifted primes and their products},
+Theorems 2 and 3, and \emph{Prime lines in the accessibility table},
+companion working notes, 18 December 2026.
+\bibitem{prony} D. Potts and M. Tasche,
+\href{https://www-user.tu-chemnitz.de/~potts/paper/LAA_Prony.pdf}{Parameter estimation for nonincreasing exponential sums by Prony-like methods},
+\emph{Linear Algebra Appl.} \textbf{439} (2013), 1024--1039.
+\bibitem{bostan} A. Bostan and S. Yurkevich, Fast computation of the $N$-th term of a
+$q$-holonomic sequence and applications, \href{https://arxiv.org/abs/2012.08656}{arXiv:2012.08656}.
+\bibitem{golomb} S. W. Golomb,
+\href{https://msp.org/pjm/1976/63-2/pjm-v63-n2-p11-p.pdf}{Formulas for the next prime},
+\emph{Pacific J. Math.} \textbf{63} (1976), 401--404.
+\bibitem{interval} J. M. Shunia, Prime-interval algebras,
+\href{https://arxiv.org/abs/2607.22347}{arXiv:2607.22347} (2026).
+\bibitem{cyclo} J. M. Shunia, Cyclotomic prime extractors,
+\href{https://arxiv.org/abs/2609.18480}{arXiv:2609.18480} (2026).
+\end{thebibliography}
+\endgroup
+
+\pythonpage{Appendix A. Integer extraction in Python}\label{pg:code}
+\noindent
+The two listings run in order under Python 3.9 or later with only
+the standard library. Here \texttt{P} is the primorial through
+\texttt{n}. The routine returns the successor and the full mask.
+The expression \texttt{B \& -B} isolates the lowest set bit.
+\begingroup\small
+\begin{verbatim}
+from math import gcd, isqrt
+from functools import cache
+
+def coeff(m):
+    c = [(-1)**m]
+    for k in range(1, m+1):
+        num = -(c[-1] << k) * ((1 << (m-k+1))-1)
+        c.append(num // ((1 << k)-1))
+    return c
+
+def tri(j):
+    return j*(j-1)//2
+
+def window(n):
+    m = isqrt(n-1)+1
+    a, b = divmod(n, m)
+    t = n+b
+    f = coeff(m)
+    u = [x << (t*k + m*(tri(m)-tri(k)))
+         for k,x in enumerate(f)]
+    v = [1 << (m*tri(j)) for j in range(a+m)]
+    bound = sum(map(abs,u))*v[-1]
+    s = bound.bit_length()+2
+    U = sum(x << (s*(m-k)) for k,x in enumerate(u))
+    V = sum(y << (s*j) for j,y in enumerate(v))
+    Z = U*V
+    mask = (1 << s)-1
+    K = sum(x << (n*k) for k,x in enumerate(coeff(b)))
+    for i in range(a):
+        h = s*(m+i)
+        w = ((Z + (1 << (h-1))) >> h) & mask
+        K *= w >> (m*(tri(m)+tri(i)))
+    return K
+
+def jump(n, P):
+    K = window(n)
+    E = P ** ((2*n).bit_length()-1)
+    g = gcd(K, pow(pow(2,E,K)-1,(n+1)//2,K))
+    D = K//g
+    B = ((1-D*D) % (1 << (2*n+2))) >> (n+2)
+    return n+(B & -B).bit_length(), B
+\end{verbatim}
+\endgroup
+\noindent
+For the next step set \texttt{p,B = jump(n,P)} and then
+\texttt{n,P = p,p*P}. Each step works for composite starting
+values of \texttt{n} as well.
+\pythonpage{Appendix B. Input from the column totals}
+\noindent
+Only \texttt{row} and \texttt{cell} construct the historical data.
+When column sums are supplied, call \texttt{jump(n,primorial(n,C))}
+directly. The routine uses fraction-free elimination. By the bordered
+minor identity each pivot is the next leading determinant. Both
+matrices have positive leading minors up to their common rank.
+\begingroup\small
+\begin{verbatim}
+@cache
+def row(c):
+    q = next((r for r in range(2,isqrt(c)+1)
+              if c%r == 0), c)
+    z = c
+    while z%q == 0:
+        z //= q
+    if z > 1:
+        return q, 0
+    if (c+q)%3 == 0:
+        return q, 2
+    if c%3 == 1:
+        return q, 3
+    H = 4*(c+3)
+    L = next((j for j in range(3,H.bit_length()+1)
+              if pow(c+q,j,H) == 0), None)
+    return q, L
+
+def cell(c,k):
+    q,L = row(c)
+    if L == 0:
+        return q**k
+    d = 0 if L is None else max(0,k-L+1)
+    return q**k + q**d*((q**(k-1-d)+1)//2) - 1
+
+def primorial(n, C):
+    h = (4*(n+3)).bit_length()
+    y = [C(j) for j in range(h,h+2*n)]
+    b = [v-u for u,v in zip(y,y[1:])]
+    def pivots(d):
+        A = [b[i+d:i+d+n-1] for i in range(n-1)]
+        last = 1
+        for k in range(n-1):
+            p = A[k][k]
+            if p == 0:
+                break
+            for i in range(k+1,n-1):
+                for j in range(k+1,n-1):
+                    x = p*A[i][j]-A[i][k]*A[k][j]
+                    A[i][j] = x//last
+            last = p
+        return last
+    return pivots(1)//pivots(0)
+
+def from_table(n):
+    C = lambda k: sum(cell(c,k) for c in range(2,n+1))
+    return jump(n,primorial(n,C))
+
+assert from_table(7) == (11,40)
+\end{verbatim}
+\endgroup
+\end{document}

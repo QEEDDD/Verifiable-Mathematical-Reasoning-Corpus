@@ -1,0 +1,729 @@
+% Standalone source. Typeset twice with pdfLaTeX or once with Tectonic.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=23mm,top=23.5mm,bottom=23mm,headheight=15pt,headsep=12pt,footskip=26pt]{geometry}
+\usepackage{mathpazo,amsmath,amssymb,amsthm,booktabs,fancyhdr,xcolor}
+\usepackage[OT1]{fontenc}
+\renewcommand{\ttdefault}{cmtt}
+\definecolor{ink}{HTML}{162D47}
+\definecolor{sea}{HTML}{006C65}
+\usepackage[colorlinks=true,urlcolor=sea,linkcolor=sea,citecolor=sea,
+ pdftitle={Integer counting and the next prime},
+ pdfsubject={An interval test and two lower bounds}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\color{ink}\small\textsc{Integer counting and the next prime}}
+\fancyhead[R]{\color{sea}\small Number theory}
+\fancyfoot[C]{\color{ink}\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\thepage}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.8em}
+\raggedbottom
+\newcommand{\sect}[1]{\section{\texorpdfstring{\color{ink}#1}{#1}}}
+\newcommand{\topic}[1]{\par\smallskip{\bfseries\color{sea}#1.}\enspace}
+\newcommand{\nextp}{\operatorname{next}}
+\newcommand{\card}[1]{\lvert #1\rvert}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\U}{\mathcal U}
+\newcommand{\eqp}{\operatorname{Prime}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\mainbox}[1]{\begin{center}\fcolorbox{sea}{white}{\parbox{.935\linewidth}{\vspace{3pt}#1\vspace{3pt}}}\end{center}}
+\begin{document}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\renewcommand{\baselinestretch}{1.07}\selectfont
+\thispagestyle{plain}
+{\small\textsc{\color{sea}Computational number theory}\hfill 18 December 2026}\par
+\vspace{5pt}\hrule height .5pt\vspace{12pt}
+{\color{ink}\fontsize{23}{26}\selectfont\bfseries Integer counting and the next prime\par}
+{\large\color{sea}A twelve-variable test for intervals and two lower bounds\par}
+\vspace{5pt}
+\textbf{Abstract.}
+We reduce the least prime strictly exceeding an arbitrary integer to
+$O(b)$ threshold comparisons of integer point counts, where $b$ is the
+binary input length. Each comparison concerns one set in twelve
+variables, described by a fixed number of polynomial constraints of
+degree at most 18. A sixth Bernoulli polynomial controls the contribution
+from higher prime powers. No individual primality tests are required.
+We prove an exponential obstruction to a direct convex decomposition
+of these sets, and a near-linear lower bound in the numerical input for
+constant-coefficient recurrences representing the prime successor.
+The reduction leaves the bit complexity of the threshold comparison
+open.
+
+\sect{The objective and the result}
+Let $P(N)=\min\{p>N:p\text{ prime}\}$ for $N\ge1$, with
+$b=\lfloor\log_2 N\rfloor+1$. A deterministic algorithm with a bound
+$b^{O(1)}$ for every $N$ would also construct a prime of every prescribed
+bit length $k\ge2$ in polynomial time, by taking $N=2^{k-1}$ and applying
+Bertrand's postulate. This links the question to deterministic prime
+finding~\cite{poly,ni}. The exact successor additionally requires
+excluding all earlier positions.
+
+\mainbox{\textbf{Main result.} Let $C(b)$ bound the bit cost of a
+single comparison specified in Sections~4--5. The successor can be
+computed deterministically in
+\[
+              O\big(b\,C(b)+b^2\big)
+\]
+bit operations. The queries use intervals of length at least six.
+The proof includes the precision and cost of forming the queries.
+A polynomial upper bound on $C(b)$ has not been obtained.}
+
+The reduction uses the same block principle as an earlier
+moment construction~\cite{earlier}. Only two possible prime positions
+remain in the last six integers. A single linear weight separates the
+two outcomes without asking about a singleton. All variables in the
+count have $O(b)$ bits. The number of possible assignments can still be
+exponential in $b$.
+
+Sections~2--5 give the reduction. Section~6 accounts for evaluation
+costs. Sections~7--9 establish lower bounds for two specific approaches.
+Neither lower bound applies to arbitrary algorithms.
+
+\newpage
+\sect{A logarithmic identity using reduced residues}
+Write $\ln$ for the natural logarithm. Let $\Lambda(n)=\ln p$ if
+$n=p^a$, $a\ge1$, and zero otherwise.
+For $\U(d)=\{1\le x\le d:\gcd(x,d)=1\}$ define
+\[
+ A(d,x)=6x^2-6dx+d^2,\quad
+ f(d)=\frac1d\sum_{x\in\U(d)}A(d,x).
+\]
+The convention $\U(1)=\{1\}$ gives $f(1)=1$. We use
+$\varphi(m)=\card{\U(m)}$ with $\varphi(1)=1$.
+
+\topic{Lemma 1}
+For every $n\ge2$,
+\[
+  f(n)=\prod_{p\mid n}(1-p),\qquad
+  (n-1)\Lambda(n)=-\sum_{dm=n} f(d)\varphi(m)\ln d .
+\]
+
+\textit{Proof.}
+Let $B_2(t)=t^2-t+1/6$. Splitting the fractions $j/n$, $1\le j\le n$,
+according to their reduced denominator gives
+\[
+  \sum_{d\mid n}\frac{f(d)}d
+  =6\sum_{j=1}^n B_2(j/n)=\frac1n .
+\]
+The last equality follows by summing squares. M\"obius inversion yields
+$f(n)=\sum_{h\mid n}h\mu(h)$, giving the product formula.
+For clarity we derive the second identity with finite Dirichlet
+convolutions, writing $(u*v)(n)=\sum_{dm=n}u(d)v(m)$.
+
+Let $I(n)=n$, $\one(n)=1$, and $\delta$ be the convolution identity.
+Pointwise multiplication is written by juxtaposition. The classical
+inversions~\cite{dlmf} give
+\[
+ f=\one*(I\mu),\qquad \varphi=I*\mu,\qquad f*\varphi=\delta .
+\]
+Set $(Du)(n)=u(n)\ln n$. Since $D$ obeys the product rule for
+convolution and $\ln n=\sum_{d\mid n}\Lambda(d)$, we have
+\[
+ D\one=\one*\Lambda,\qquad DI=I*(I\Lambda).
+\]
+Differentiate $I*(I\mu)=\delta$ to get
+$I*D(I\mu)=-I\Lambda$. Therefore
+\[
+ (Df)*\varphi
+  = (D\one)*\mu + D(I\mu)* I
+  = \Lambda-I\Lambda .
+\]
+Taking the coefficient at $n$ proves the formula.\hfill$\square$
+
+\topic{Use in an interval}
+The right side requires sums over integer quadruples $(d,m,x,y)$
+with $dm$ in the given interval and $x,y$ reduced residues. It
+contains no prime indicator. The next step deals with the fact that
+$\Lambda$ also detects prime powers.
+
+\newpage
+\sect{A uniform bound for all higher prime powers}
+Set
+\[
+ R(t)=42t^6-126t^5+105t^4-21t^2+1=42B_6(t),
+ \qquad B(n,z)=n^6R(z/n).
+\]
+The homogeneous form $B(n,z)$ has integer coefficients. Put
+\[
+ Q(n)=\sum_{\substack{0\le z<n\\n\mid z^2}}R(z/n).
+\]
+The use of degree six here comes from a Bernoulli multiplication
+identity. It is independent of the degree threshold for the wheel in
+the earlier note~\cite{earlier}.
+
+\topic{Lemma 2}
+For every prime $p$ and $j\ge1$,
+\[
+ Q(p^j)=p^{-5\lfloor j/2\rfloor}.
+\]
+In particular, for any finite interval $J$ of integers at least two
+and any weight $0\le c(n)\le6$ on it, the sum
+$W(J,c)=\sum_{n\in J} c(n)\Lambda(n)Q(n)$ satisfies
+\[
+ 0\le W(J,c)-\sum_{p\in J} c(p)\ln p
+     \le \frac{10}{93}\max_{n\in J}c(n).
+\]
+
+\textit{Proof.}
+For $n=p^j$ the allowed residues are multiples of
+$p^{\lceil j/2\rceil}$. Thus $z/n$ runs through $a/q$,
+$0\le a<q$, where $q=p^{\lfloor j/2\rfloor}$. The multiplication
+formula for Bernoulli polynomials~\cite[Eq. 24.4.18]{dlmf}
+gives $\sum_{a=0}^{q-1}R(a/q)=q^{-5}$.
+It also follows by summing the six-degree polynomial directly.
+All terms in $W$ outside the prime powers vanish. On the primes
+the factor $Q$ is exactly one.
+
+The total excess for unit weights over all higher powers is at most
+\begin{align*}
+ \sum_p\sum_{j\ge2}(\ln p)p^{-5\lfloor j/2\rfloor}
+ &=2\sum_p\frac{\ln p}{p^5-1}\\
+ &\le\frac{32}{31}\sum_{m\ge2}\frac{1}{m^4}
+ \le\frac{32}{31}\left(\frac1{16}+\frac1{24}\right)
+ =\frac{10}{93}.
+\end{align*}
+Here $\ln m\le m/2$ for $m\ge2$. The last estimate bounds the tail
+starting at 3 by $\int_2^\infty t^{-4}\,dt$. Multiplying by the
+largest weight proves the assertion.\hfill$\square$
+
+\topic{Why the bound helps}
+With unit weights, a prime contributes its full logarithm.
+The total error from every proper prime power, even summed over
+unbounded heights, stays below a fixed constant. This permits a
+coarse threshold and removes any need to enumerate prime powers.
+
+\newpage
+\sect{One count in twelve integer variables}
+For the reduction let $b\ge16$, $X=2^{b+2}$, $H=X^{10}$,
+$T=X^{12}$. Let $J=(L,U]$ with $N\le L<U\le 2N+5<X$.
+Use either $c(n)=1$ or, when $U=L+6$, $c(n)=L+7-n$.
+
+The first ten integer coordinates
+\[
+                   (d,m,x,u,e,y,v,h,z,a)
+\]
+each range from $0$ through $X-1$. The other two satisfy
+$0\le r<H$ and $-T<t\le T$. Write $n=dm$ as an abbreviation,
+without adding a coordinate. Call the first ten coordinates valid if
+\[
+\begin{aligned}
+ &d\ge2,\quad m\ge1,\quad L<dm\le U,\\
+ &1\le x,u\le d,\quad xu=1+de,\\
+ &1\le y,v\le m,\quad yv=1+mh,\\
+ &0\le z<n,\quad z^2=na .
+\end{aligned}
+\]
+These equations give a unique inverse and quotient per reduced
+residue, including $y=v=1,h=0$ for $m=1$. The variable $a$ is
+also unique. For valid coordinates put
+\[
+\begin{aligned}
+ P_*&=-H^2 c(n)A(d,x) B(n,z)(d-1),\\
+ D_*&=d n^6(n-1)\big(H+r(d-1)\big).
+\end{aligned}
+\]
+Let $K$ be the number of points in the box satisfying the Boolean condition below.
+\[
+  (\text{valid and } tD_*\le P_*)\quad\text{or}\quad
+  (\text{invalid and }t\le0).
+\]
+This is one fixed family of polynomial inequalities. Substitution
+of $n=dm$ gives degree at most 18, attained by a term in $tD_*$.
+The coefficients have $O(b)$ bits.
+
+\topic{Lemma 3}
+With $K_0=X^{10}HT=X^{32}$ one has
+\[
+          \left|\frac{K-K_0}{H^2}-W(J,c)\right|<\frac1{16}.
+\]
+
+\textit{Proof.}
+Fix a valid tuple. Write
+$V=-c(n)A(d,x)B(n,z)/(dn^6(n-1))$.
+The estimates $|A|\le d^2$, $|B|\le295n^6$ and $d/(n-1)\le2$
+give $|V|\le3540$. Hence
+$|P_*/D_*|\le3540HX<T$. For each $r$ exactly
+$T+\lfloor P_*/D_*\rfloor$ values of $t$ are accepted.
+An invalid tuple contributes exactly $T$ for each $r$. Subtracting
+$K_0$ therefore keeps the signed floors, including negative terms.
+
+After dividing by $H^2$, removing the floors costs at most $1/H$
+per valid tuple. The resulting expression per tuple is
+\[
+ V\sum_{r=0}^{H-1}\frac{d-1}{H+r(d-1)}
+       =V\ln d+E,\qquad |E|\le3540X/H.
+\]
+Indeed the sum is a left Riemann sum of the decreasing function
+$(d-1)/(1+s(d-1))$ on $0\le s\le1$.
+There are at most $X^5$ valid tuples since $d,m,x,y,z$ determine
+the others. Summing $V\ln d$ yields $W(J,c)$ by Lemmas~1--2.
+The total error is at most $3541/X^4<1/16$.\hfill$\square$
+
+\newpage
+\sect{From the count to the exact successor}
+Use $Y=(K-K_0)/H^2$. Even if an implementation supplies an approximate
+count with absolute error at most $H^2/16$, the resulting $Y$ differs
+from $W$ by less than $1/8$. Only integer comparisons are needed below.
+
+\topic{Theorem 4}
+For $b\ge16$ the following two tests suffice.
+\begin{enumerate}
+\item For $J=(N,N+6j]$ and $c=1$, the interval contains a prime
+if and only if $Y>b/2$.
+\item Suppose $J=(L,L+6]$ contains a prime. Let $s_1<s_2$ be the
+two numbers in $J$ coprime to six. With $c(n)=L+7-n$, the first
+prime is $s_1$ if $5Y>3b c(s_1)$, and $s_2$ otherwise.
+\end{enumerate}
+Here $1\le j\le\lceil N/6\rceil$ and all intervals obey the limits
+of Section~4.
+
+\textit{Proof.}
+For every $n$ in these intervals,
+\[
+       \tfrac58 b < \ln n < \tfrac45 b .
+\]
+This follows from $2^{b-1}<n<2^{b+2}$ and
+$2/3<\ln2<7/10$ for the stated range of $b$.
+By Lemmas~2--3, $Y$ differs from the weighted prime sum by
+less than $6(10/93)+1/8<1$, and is at least that sum minus $1/8$.
+This immediately proves the first comparison.
+
+Put $a_1=c(s_1)$ and $a_2=c(s_2)$. The two residues are odd
+and differ by at least two, so $3\le a_1\le6$ and
+$a_2\le a_1-2\le2a_1/3$.
+If $s_1$ is prime then $Y>5ba_1/8-1/8>3ba_1/5$.
+Otherwise the only prime is $s_2$, giving
+$Y<4ba_2/5+1\le8ba_1/15+1<3ba_1/5$.
+These strict margins prove the claim.\hfill$\square$
+
+\topic{Search}
+Start with $l=0$ and $h=\lceil N/6\rceil$. The prefix at $l$ is
+empty, while the prefix at $h$ contains a prime by Bertrand's postulate.
+While $h-l>1$, evaluate the first test at $j=\lfloor(l+h)/2\rfloor$.
+On a positive answer replace $h$ by $j$, otherwise replace $l$ by $j$.
+The invariant is preserved. At termination use the second test with
+$L=N+6l$. It selects the first prime in the first occupied block.
+
+There are at most $\lceil\log_2\lceil N/6\rceil\rceil+1$ comparisons.
+The last test is an aggregate over six integers with two possible prime
+positions. There is no call to a primality tester at either position.
+For $b<16$, one fixed Eratosthenes sieve through $2^{16}$ covers
+every case, including $N=1$.
+
+\topic{Worked example}
+For $N=65\,731$ the first occupied block is $(65\,755,65\,761]$.
+Here $b=17$ and $(s_1,s_2)=(65\,759,65\,761)$. The weighted prime
+sum in that block equals $\ln(65\,761)$, approximately $11.094$,
+whereas the threshold $3bc(s_1)/5$ equals $30.6$.
+The error bound therefore selects $65\,761$, a jump of 30.
+These facts can be checked by an independent small sieve. The example
+illustrates the comparison without evaluating the large count by
+brute force.
+
+\newpage
+\sect{Bit complexity and the remaining step}
+\topic{Accounting for the comparison}
+After clearing denominators the two tests use the integer thresholds
+\[
+           2(K-K_0)>bH^2,\qquad
+           5(K-K_0)>3b c(s_1)H^2.
+\]
+The full box holds $2X^{32}$ points. Each coordinate, coefficient,
+count and intermediate product has $O(b)$ bits. The formula has fixed
+size, so one comparison instance takes $O(b^2)$ bit operations to
+construct by schoolbook arithmetic. In fact the powers of $X$ are
+binary shifts. With fixed templates and unexpanded factors, instance
+construction, midpoint updates and the final threshold arithmetic take
+$O(b)$ bit operations per comparison. The last assertion uses
+$c(s_1)\le6$. This proves the bound $O(bC(b)+b^2)$ stated on page~1.
+
+\topic{A fully charged elementary evaluation}
+Enumerate the first ten coordinates and $r$, eliminating $t$ by the
+floor formula in Lemma~3. This deterministic implementation costs
+$O(X^{20}b^2)$ bit operations per comparison, hence $O(X^{20}b^3)$
+for the search, with $O(b)$ working bits. Even the loop through $r$
+for a single valid tuple has $X^{10}$ iterations. This is an explicit
+finite algorithm of exponential cost.
+
+\topic{The decision problem}
+Let $\mathcal T$ ask for the appropriate threshold bit on the
+well-formed instances of Theorem~4. Restrict the second query to its
+promise of a nonempty block. Then $\mathcal T$ is in deterministic
+polynomial time if and only if the exact successor is. Indeed one
+direction is Theorem~4. In the other, compare $P(N)$ with the right
+endpoint for the first query, and compare $P(L)$ with $s_1$ for the
+second. This equivalence concerns the decision task. It need not hold
+for the entire count $K$.
+
+\topic{Other upper bounds}
+The same decisions can be made using fixed prime power sums, since
+the two elementary tests concern interval counts and first moments.
+Hirsch, Kessler and Mendlovic~\cite[Corollary 1]{hkm} give a
+$\widetilde O(\sqrt N)$ method for these sums. A recent preprint by
+Ni~\cite[Theorems A--B and Proposition 8.5]{ni} reports the smaller
+deterministic time $2^{O(b/\sqrt{\log b})}$. Its bisection preserves
+the initial prime sum at the lower endpoint, so its procedure already
+selects the least prime. The reported bound does not imply $b^{O(1)}$.
+
+The exact count also fits the fixed-description framework in
+\cite[Theorem 10.4]{ni}, if that theorem is used. Encode the parameters
+in one self-delimiting input of length $O(b)$, shift $t$ to a nonnegative
+coordinate, and split the Boolean tests into disjoint sign cases.
+Products and sums take a fixed number of uniquely determined auxiliary
+coordinates of $O(b)$ bits. The weights are one. Our elementary results
+do not depend on that preprint or on its formal verification.
+
+\newpage
+\sect{A limit on replacing products by linear constraints}
+Fixed-dimensional integer point counting in a rational polytope has
+a polynomial-time algorithm~\cite{bar}. The constraints of Section~4
+include products of variables. We quantify the cost of a direct attempt
+to represent exactly the same set by a union of projected convex sets.
+
+\topic{Theorem 5}
+For even $b\ge16$ take $N=2^b-1$ and a unit-weight first query
+$J=(N,N+6j]$ with $1\le j\le\lceil N/6\rceil$. Let $S_b\subset\Z^{12}$
+be the accepted points defining $K$ in Section~4. Suppose
+\[
+ S_b=\bigcup_{i=1}^m
+  \mathrm{proj}_{12}\big( D_i\cap\Z^{12+s}\big)
+\]
+for convex sets $D_i\subset\mathbb R^{12+s}$, where the projection
+keeps the original twelve coordinates. Then
+\[
+                         m\,2^s=\Omega(2^{3b/2}).
+\]
+
+\textit{Proof.}
+Write $n=2^b$, which lies in $J$. Fix $d=n,m'=1$ in the factorization
+$n=dm'$ of Section~4, and put $y=v=1$, $h=r=0$, $t=1$.
+Take any odd integer $x\in[n/3,2n/3]$ and its unique inverse
+$u\in[1,n]$ modulo $n$. Set $e=(xu-1)/n$.
+Independently choose
+\[
+           z=k\sqrt n,\quad a=k^2,\qquad
+           0\le k\le\lfloor\sqrt n/10\rfloor .
+\]
+These are valid integer coordinates. Moreover $A(n,x)\le-n^2/3$
+and $R(z/n)\ge1-21/100-126/10^5>1/2$.
+Thus $P_*/D_*\ge Hn/6>1$. All $\Omega(n^{3/2})$ points so
+obtained belong to $S_b$.
+
+The midpoint of any two distinct chosen points cannot be an accepted
+integer point. For different $x$ the two inverses $u$ differ as well.
+At the midpoint the difference $xu-1-ne$ equals
+$-(x_1-x_2)(u_1-u_2)/4\ne0$. If the two values of $x$ agree, then
+the two values of $z$ differ, and the midpoint violates $z^2=na$
+by $-(z_1-z_2)^2/4$. In either case the invalid branch cannot help,
+since $t=1$.
+
+Choose one lift in one piece for each selected point. Within one piece
+no two lifts have the same parity vector, since their midpoint would
+be integral and would belong to the piece by convexity.
+Hence $m2^{12+s}\gg n^{3/2}$, as asserted.\hfill$\square$
+
+\topic{Boundary of the result}
+This excludes a fixed number of auxiliary integer variables and
+polynomially many convex pieces for this representation. It does not
+exclude signed identities, alternative sets with the same count, or
+methods computing only the threshold bit.
+
+\newpage
+\sect{How short can a recurrence for these primes be?}
+A different strategy is to try to represent the successor by a short
+linear recurrence and use repeated squaring to jump to a given index.
+Here the obstruction concerns actual primes and is independent of
+the construction in Section~4.
+
+\topic{Theorem 6}
+Let $Y$ tend to infinity through the integers. Suppose
+$(a_n)_{Y\le n\le2Y}$ is rational and $a_n\ne0$ exactly at the
+primes. If a homogeneous constant-coefficient recurrence of order $d$
+holds throughout this interval, then
+\[
+               \boxed{d\ge(1-o(1))\,Y/\ln Y.}
+\]
+The coefficients may be complex and may depend on $Y$.
+The same bound holds for a recurrence giving $P(n)$ on
+$Y-1\le n\le2Y$.
+
+A recurrence here means that $a_{n+d}=\sum_{i=0}^{d-1}c_i a_{n+i}$
+at every index for which the window lies in the specified interval.
+There is no claim about nonlinear recurrences or general arithmetic
+circuits.
+
+\topic{Proof, first step}
+It suffices to consider $1\le d<Y/2$. The equations for the $c_i$
+form a consistent rational linear system, so they admit rational
+coefficients. Use these to extend the sequence forward. On the tail
+$Y+d\le n\le 2Y$ the terms have an expression
+\[
+                 a_n=\sum_{\lambda\in E}P_\lambda(n)\lambda^n ,
+\]
+where $E$ consists of distinct nonzero algebraic numbers,
+each polynomial is nonzero, and
+$\sum_{\lambda\in E}(1+\deg P_\lambda)\le d$.
+Indeed the companion matrix in Jordan form gives this expression
+and its zero-eigenvalue part vanishes within $d$ steps.
+The rational companion matrix and rational initial state make $E$
+stable under Galois conjugation. Equivalently, the generating function
+of the forward sequence is rational over $\Q$, and the active bases
+are reciprocals of the poles after cancellation. The prime number
+theorem ensures a prime in the tail for large $Y$, so $E\ne\varnothing$.
+
+\topic{Second step}
+Set $K'=\lfloor(Y-d)/d\rfloor$. For every prime $q\le K'$ the tail
+contains at least $d$ consecutive multiples of $q$. They are all
+composite since $q<Y$. The expression evaluated at $n=qj$ satisfies
+an invertible recurrence of order at most $d$ in $j$. Indeed the
+annihilating factors have roots $\lambda^q\ne0$ with multiplicities
+at most the original ones after equal roots are combined. Therefore
+$d$ consecutive zeros force it to vanish identically.
+
+Group the terms by $\lambda^q$. A group consisting of only one base
+could not vanish. This uses independence of distinct exponential
+polynomials, obtained by successively applying the shift minus each
+other base to its requisite multiplicity. Thus every $\lambda\in E$
+has a distinct partner $\mu\in E$ with $\mu^q=\lambda^q$.
+
+\newpage
+\sect{The rationality constraint on the bases}
+\topic{Lemma 7}
+Let $E$ be a finite nonempty Galois-stable set of nonzero algebraic
+numbers. Let $M$ be squarefree and positive. Suppose for every
+$q\mid M$ prime and $\lambda\in E$ there is a distinct
+$\mu\in E$ with $\mu^q=\lambda^q$. Then $\card E\ge\varphi(M)$.
+
+\textit{Proof.}
+The case $M=1$ is immediate. Choose a finite Galois extension of
+$\Q$ containing $E$ and a primitive $M$th root of unity $\zeta$.
+Its Galois group $G$ acts on the roots of unity by all multipliers
+in $(\Z/M\Z)^\times$, by the cyclotomic theorem.
+Fix $\lambda_0\in E$ and consider the fiber of the map
+$\lambda\mapsto\lambda^M$ above $\beta=\lambda_0^M$.
+Identify that fiber with a nonempty subset
+\[
+ S=\{j\bmod M:\lambda_0\zeta^j\in E\}
+        \subseteq \prod_{q\mid M}\mathbb F_q .
+\]
+From each element of $S$, every single coordinate can be changed
+to a different value while keeping all others fixed. This follows
+from the partner condition and the Chinese remainder theorem.
+
+The stabilizer $G_\beta$ acts on $S$ by affine maps $j\mapsto uj+v$.
+Let $A$ be its image in the affine group, $H$ its multiplier image
+and $T$ the kernel of $A\to H$. The translations in $T$ form a
+subgroup of the cyclic group $\Z/M\Z$, hence a product of the
+coordinates in some set $J$ of primes dividing $M$.
+In particular $|T|=\prod_{q\in J}q$.
+
+For $q\notin J$ the projected affine action factors through the
+abelian group $H$. If its multiplier image is nontrivial, choose one
+map of slope different from one. Its unique fixed point is preserved
+by all commuting maps. Every map with nonidentity slope thus fixes
+only that point. By changing coordinates one at a time, choose a point
+of $S$ avoiding these distinguished points simultaneously.
+
+For its stabilizer $A_*$, projection to $H$ is injective, since
+a nonidentity translation fixes no point. Its multipliers must equal
+one off $J$, by the choice just made. Consequently
+$|A_*|\le\prod_{q\in J}(q-1)$. The orbit of our point has size
+at least $|T||H|/\prod_{q\in J}(q-1)\ge|H|$.
+The orbit of $\beta$ has at least $\varphi(M)/|H|$ elements by
+surjectivity of the cyclotomic action. Their fibers in $E$ are
+disjoint and of equal size. This proves the lemma.\hfill$\square$
+
+\topic{Conclusion of Theorem 6}
+Take $M=\prod_{q\le K'}q$ over primes. Then $d\ge|E|\ge\varphi(M)$.
+When $K'\to\infty$, the prime number theorem gives
+$\ln\varphi(M)=\sum_{q\le K'}\ln(q-1)\sim K'$.
+Thus $Y/d<K'+2\le(1+o(1))\ln Y$.
+Bounded $K'$ gives a stronger linear estimate.
+Finally $P(n)-P(n-1)$ is nonzero exactly at primes, and differencing
+preserves a recurrence on the shorter interval.\hfill$\square$
+
+\newpage
+\renewcommand{\baselinestretch}{1.00}\selectfont
+\setlength{\parskip}{3.0pt}
+\sect{Checks and reproducibility}
+\small
+The source contains a short Python verification script below
+\verb|\end{document}|. It uses only the standard library.
+To extract and run it, save the single TeX file and execute the
+following lines in Python in the same directory.
+\begin{verbatim}
+from pathlib import Path
+s = Path("Prime_Interval_Counting.tex").read_text()
+code = s.split("%%BEGIN check.py\n", 1)[1]
+Path("check.py").write_text(code.split("%%END check.py", 1)[0])
+\end{verbatim}
+Run \texttt{python3 check.py}. The mathematical proofs do not depend
+on the script. Its checks have three purposes.
+\begin{itemize}
+\item Through $n=2048$ it checks the inverse convolution and the
+logarithmic identity exactly, treating each $\ln p$ as a formal label.
+It also checks the sixth-degree identity at every prime power in
+that range by rational arithmetic.
+\item For a small diagnostic grid $H=256$ it eliminates the signed
+coordinate $t$ and sums the resulting floors. The entries below
+are the centered values divided by $H^2$. These tests use deliberately
+small parameters outside the search theorem.
+\item For the midpoint construction at $b=16$, it verifies the
+coordinate ranges and counts $283\,972$ selected points.
+\end{itemize}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Interval & Unit weight & Linear weight\\
+\midrule
+$(1,7]$ & $349879/65536$ & $540965/32768$\\
+$(7,13]$ & $39375/8192$ & $319673/32768$\\
+$(13,19]$ & $175281/32768$ & $361643/32768$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Status}
+The reduction and the two restricted lower bounds do not establish
+a deterministic polynomial-time successor algorithm. A polynomial-time
+comparison of the centered count against the indicated thresholds
+would suffice. None of the results is asserted to have priority.
+
+\begingroup\small
+\renewcommand{\refname}{\color{ink}References}
+\begin{thebibliography}{9}
+\raggedright\setlength{\itemsep}{2pt}
+\bibitem{poly} D.~H.~J.~Polymath,
+\href{https://arxiv.org/abs/1009.3956}{Deterministic methods to find primes},
+arXiv:1009.3956.
+\bibitem{ni} J.~Ni, \href{https://hexagonmath.org/pdf/2612.00123v1}{Exact prime counting and deterministic prime finding in time $N^{o(1)}$},
+Hexagon 2612.00123v1, 2026, Sections 8 and 10.
+\bibitem{earlier} \emph{A sixth-degree formula for prime successors},
+companion note, 18 December 2026.
+\bibitem{dlmf} NIST Digital Library of Mathematical Functions,
+\href{https://dlmf.nist.gov/24.4.E18}{24.4.18},
+\href{https://dlmf.nist.gov/27.5}{Section 27.5} and
+\href{https://dlmf.nist.gov/27.2}{Section 27.2}.
+\bibitem{hkm} D.~Hirsch, I.~Kessler and U.~Mendlovic,
+\href{https://arxiv.org/abs/2212.09857}{Computing $\pi(N)$, an elementary
+approach in $\widetilde O(\sqrt N)$ time}, arXiv:2212.09857.
+\bibitem{bar} A.~I.~Barvinok,
+\href{https://doi.org/10.1287/moor.19.4.769}{A polynomial time algorithm for counting integral points in polyhedra when the dimension is fixed},
+\emph{Mathematics of Operations Research} 19 (1994), 769--779.
+\end{thebibliography}
+\endgroup
+\end{document}
+%%BEGIN check.py
+"""Finite checks for the integer-count reduction. Python 3.9+."""
+from math import gcd, isqrt
+from fractions import Fraction as F
+from collections import Counter
+
+
+def A(d, x):
+    return d*d-6*d*x+6*x*x
+
+
+def B(n, z):
+    return n**6-21*n**4*z*z+105*n*n*z**4-126*n*z**5+42*z**6
+
+
+def addscaled(a, c, b):
+    for k, v in b.items():
+        a[k] += c*v
+
+
+def check(K):
+    phi, f = [0]*(K+1), [0]*(K+1)
+    log = [Counter() for i in range(K+1)]
+    lam = [Counter() for i in range(K+1)]
+    mass = [F(1) for i in range(K+1)]
+    conv = [Counter() for i in range(K+1)]
+    for p in range(2, K+1):
+        if log[p]:
+            continue
+        t, j = p, 1
+        while t <= K:
+            for n in range(t, K+1, t):
+                log[n][p] += 1
+            lam[t][p] = 1
+            mass[t] = F(1, p**(5*(j//2)))
+            t, j = t*p, j+1
+    for n in range(1, K+1):
+        tot = 0
+        for x in range(1, n+1):
+            if gcd(x, n) == 1:
+                phi[n] += 1
+                tot += A(n, x)
+        assert tot % n == 0
+        f[n] = tot//n
+        S = sum(B(n, z) for z in range(n) if z*z % n == 0)
+        if lam[n]:
+            assert F(S, n**6) == mass[n]
+    one = [0]*(K+1)
+    for d in range(1, K+1):
+        for m in range(1, K//d+1):
+            v = f[d]*phi[m]
+            one[d*m] += v
+            addscaled(conv[d*m], -v, log[d])
+    for n in range(1, K+1):
+        assert one[n] == int(n == 1)
+        addscaled(conv[n], 1-n, lam[n])
+        assert not any(conv[n].values())
+
+
+def projected(L, U, local=False, H=256):
+    # Small-grid diagnostic. Eliminate t by exact floor division.
+    out = 0
+    for d in range(2, U+1):
+        for m in range(L//d+1, U//d+1):
+            n = d*m
+            c = L+7-n if local else 1
+            for x in range(1, d+1):
+                if gcd(x, d) != 1:
+                    continue
+                for y in range(1, m+1):
+                    if gcd(y, m) != 1:
+                        continue
+                    for z in range(n):
+                        if z*z % n:
+                            continue
+                        P = -H*H*c*A(d, x)*B(n, z)*(d-1)
+                        den = d*n**6*(n-1)
+                        for r in range(H):
+                            out += P//(den*(H+r*(d-1)))
+    return F(out, H*H)
+
+
+def midpoint(b):
+    assert b%2 == 0 and b >= 16
+    n, X = 2**b, 2**(b+2)
+    H = X**10
+    count = 0
+    for x in range((n+2)//3, 2*n//3+1):
+        if x%2 == 0:
+            continue
+        u = pow(x, -1, n)
+        assert x*u % n == 1
+        count += 1
+    countz = isqrt(n)//10+1
+    for j in range(countz):
+        z = j*isqrt(n)
+        assert z*z == n*j*j and 2*B(n, z) >= n**6
+    assert H*n >= 6
+    return count*countz
+
+
+if __name__ == "__main__":
+    check(2048)
+    for L in (1, 7, 13):
+        print(L, projected(L, L+6), projected(L, L+6, True))
+    print("midpoint witnesses", midpoint(16))
+%%END check.py

@@ -1,0 +1,502 @@
+% Standalone source. Typeset twice with pdfLaTeX or once with Tectonic.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=23mm,top=23.5mm,bottom=23mm,headheight=15pt,headsep=12pt,footskip=26pt]{geometry}
+\usepackage{mathpazo,amsmath,amssymb,amsthm,booktabs,fancyhdr,xcolor}
+\usepackage[OT1]{fontenc}
+\renewcommand{\ttdefault}{cmtt}
+\definecolor{ink}{HTML}{162D47}
+\definecolor{sea}{HTML}{006C65}
+\usepackage[colorlinks=true,urlcolor=sea,linkcolor=sea,citecolor=sea,
+ pdftitle={Prime successors without full interval packing},
+ pdfsubject={Power sums, local bit masks and exact prime successors}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\color{ink}\small\textsc{Prime successors without full interval packing}}
+\fancyhead[R]{\color{sea}\small Number theory}
+\fancyfoot[C]{\color{ink}\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\thepage}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.8em}
+\raggedbottom
+\newcommand{\sect}[1]{\section{\texorpdfstring{\color{ink}#1}{#1}}}
+\newcommand{\topic}[1]{\par\smallskip{\bfseries\color{sea}#1.}\enspace}
+\newcommand{\nextp}{\operatorname{next}}
+\newcommand{\bits}{\operatorname{bits}}
+\newcommand{\wt}{\operatorname{popcount}}
+\newcommand{\fl}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\AND}{\mathbin{\&}}
+\newcommand{\OR}{\mathbin{\vert}}
+\newcommand{\jj}{\mathbb Z}
+\newcommand{\qbin}[2]{\genfrac{[}{]}{0pt}{}{#1}{#2}}
+\newcommand{\hot}[1]{{\bfseries\color{sea}#1}}
+\begin{document}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\renewcommand{\baselinestretch}{1.095}\selectfont
+\thispagestyle{plain}
+{\small\textsc{\color{sea}Research note}\hfill 18 December 2026}\par
+\vspace{5pt}\hrule height .5pt\vspace{12pt}
+{\color{ink}\fontsize{22}{25}\selectfont\bfseries Prime successors without full interval packing\par}
+{\large\color{sea}Power sums, short sieves and measured search costs\par}
+\vspace{3pt}
+
+{\small\textbf{Abstract.}
+We give two ways to find the least prime strictly above $N$ without
+encoding every row of $(N,2N]$ in one integer. An exact reduction uses
+the first three prime moments and stops as soon as a prefix contains
+one or two primes. Its query bound depends on the distance to the third
+prime. A separate implementation processes 64 odd positions at a time.
+For $0\le N<2^{26}$ this suffices without a primality test on a surviving
+position. Larger inputs use a deterministic verifier. We distinguish
+worst-case proofs from the observed speed on one processor.\par}
+
+\sect{The common record and the successor}
+Let $P(N)=\min\{p>N:p\text{ is prime}\}$. The initial motivation
+was an integer table $A(m,a)$, $m\ge2$, $a\ge1$, with
+\[
+ q(m)^a\le A(m,a)<(q(m)+1)^a ,
+\]
+where $q(m)$ is the least prime divisor of $m$ \cite{earlier}.
+These inequalities alone force the same strict records in every column.
+At a prime $m$ the entry is at least $m^a$, above every preceding entry.
+At a composite $m$, Bertrand's postulate supplies an earlier prime
+$q(m)<r<2q(m)\le q(m)^2\le m$, whose entry is larger.
+Thus the next common record is $P(N)$. Neither algorithm reads the table.
+
+\topic{The direct calculation}
+For $N\ge2$ and $1\le h\le N$ let $m,S,Q$ be the count, sum and sum
+of squares of the primes in $(N,N+h]$. If $m=1$ then $P(N)=S$.
+If $m=2$ then
+\[
+ \boxed{\displaystyle P(N)=\frac{S-\sqrt{2Q-S^2}}{2}.}
+\]
+For the two primes $u<v$, $2Q-S^2=(v-u)^2$. Since the interval starts
+at $N$, its smallest prime is the required successor.
+
+\topic{An example}
+At $N=31\,397$ and $h=80$ the triple is
+$(2,62\,946,1\,981\,099\,490)$. The square root is $8$ and the answer
+is $31\,469$, a jump of $72$. Section~2 finds a suitable width without
+knowing that answer. Section~3 accounts for the cost of the moments.
+
+\topic{Two performance questions}
+Section~6 proves a uniform speed comparison against ascending trial
+division for a theoretical extension of the block rule. Section~7
+compares actual implementations on fixed input distributions.
+Only the first of these comparisons is an asymptotic theorem.
+
+\newpage
+\sect{How many prefixes are needed?}
+Write $p_1<p_2<p_3$ for the first three primes above $N$,
+$g=p_1-N$ and $\Delta=p_3-p_1$. All logarithms in query bounds are
+base two and $\log^+u=\max(0,\log u)$. The prefix data are
+\[
+ F_j(x)=\sum_{p\le x}p^j \quad (j=0,1,2).
+\]
+One query gives the triple at one endpoint. Subtraction of the cached
+triple at $N$ gives $(m,S,Q)$. Each component has $O(\log(2N))$ bits.
+
+\topic{Theorem 1}
+For every positive integer $N$, the successor can be computed with
+\[
+ O\big(1+\log\log(g+2)+\log^+(g/\Delta)\big)
+\]
+queries, with no individual primality test in the search interval.
+The case $N=1$ returns $2$ directly.
+
+\textit{Proof.}
+For $N\ge2$, cap the exponent at $E=\lceil\log N\rceil$ and use
+$h(e)=\min(N,2^e)$. At any query return the formula of Section~1
+if $m\in\{1,2\}$. Otherwise label the endpoint empty if $m=0$ and
+crowded if $m\ge3$.
+
+Start with $e=\min(2,E)$, doubling the exponent up to $E$ while
+the interval is empty. Bertrand's postulate guarantees that $h(E)=N$
+is nonempty. The first width is at most four and can never be crowded,
+since all primes above $N$ are odd. Thus if we encounter a crowded
+prefix, we also have a preceding empty one.
+
+Bisect these two exponents until they are consecutive, stopping at
+once on a return value. The first exponent giving a nonempty prefix
+is at most $\max(2,\lceil\log g\rceil)$. Doubling and bisection together
+therefore use $O(1+\log\log(g+2))$ queries.
+
+If still unresolved, the two widths $\ell<r$ have
+$\ell<g$ and $r\le2\ell$. Their distance is at most $g$.
+Bisect the widths, retaining the empty and crowded endpoints.
+Every unresolved bracket has width at least $\Delta+1$ because
+$\ell\le g-1$ and $r\ge g+\Delta$. After $k$ steps its width is at most
+$\lceil g/2^k\rceil$. This proves the bound and termination.\hfill$\square$
+
+\topic{Trace for the example}
+The successive widths are $4,16,256,64,128,96,80$. Their counts are
+$0,0,19,0,7,4,2$. The algorithm stops at width $80$ without resolving
+the two prime locations separately.
+
+\topic{Fixed higher moments}
+For any fixed $K\ge2$ use the sums $F_0,\ldots,F_K$ and return when
+$1\le m\le K$. If $s_i$ are the interval power sums, Newton's identities
+$re_r=\sum_{i=1}^r(-1)^{i-1}e_{r-i}s_i$, $e_0=1$, give the elementary
+symmetric functions through $r=m$. Thus
+$H(X)=\sum_{r=0}^m e_r X^{m-r}$ has roots equal to the negatives of the
+interval primes. The smallest prime exceeds an integer $t$ exactly
+when every coefficient of $H(X-t)$ is positive. Indeed the factors
+are $X+p-t$, and a nonnegative root precludes strictly positive
+coefficients. Bisection recovers the answer without further moment
+queries. The proof above replaces $\Delta$ by $p_{K+1}-p_1$.
+
+\newpage
+\sect{Computing the three sums}
+\topic{Theorem 2}
+The following quotient sieve uses
+$O(N^{3/4}\log^3(2N))$ bit operations on a bit-cost random access
+machine and $O(\sqrt N\log(2N))$ bits of working storage.
+Each operand occupies $O(\log(2N))$ bits.
+
+\textit{Proof.}
+For a given $x$ use the distinct positive quotients
+$\mathcal V_x=\{\lfloor x/i\rfloor:1\le i\le x\}$. They number at most
+$2\sqrt{x}$, include every integer through $\lfloor\sqrt x\rfloor$,
+and are closed under $y\mapsto\lfloor y/p\rfloor$ when $y\ge p$.
+For indexed storage use $y$ for small $y$ and $\lfloor x/y\rfloor$
+in a second array for larger $y$. Each step below uses a constant
+number of operations on $O(\log(2x))$ bits.
+
+For each $y\in\mathcal V_x$, initialize $A_j(y)=\sum_{2\le n\le y}n^j$
+by the usual formulas
+\[
+ y-1,\qquad \frac{y(y+1)}2-1,\qquad
+ \frac{y(y+1)(2y+1)}6-1.
+\]
+Process $p=2,\ldots,\lfloor\sqrt
+x\rfloor$ in order. Skip $p$ if $A_0(p)=A_0(p-1)$. Otherwise visit
+$y\ge p^2$ in decreasing order and apply
+\[
+ A_j(y)\ \longleftarrow\
+ A_j(y)-p^j\big(A_j(\lfloor y/p\rfloor)-A_j(p-1)\big).
+\]
+Before processing $p$, only primes and composites with least prime
+divisor at least $p$ remain. This makes the skip test exact. For a prime
+$p$ the removed composites are precisely $pu$ with $p\le u\le y/p$
+and no prime factor of $u$ below $p$. The difference in parentheses
+counts these cofactors with weight $u^j$. Descending order preserves
+the old value at $\lfloor y/p\rfloor$. Induction gives $A_j(x)=F_j(x)$.
+
+The number of updates at $p$ is at most $\min(2\sqrt{x},x/p^2)$.
+Summing over all integers $p$, splitting at $x^{1/4}$, gives $O(x^{3/4})$.
+Schoolbook arithmetic costs $O(\log^2(2x))$ per update. Apply Theorem~1
+and reuse storage across its $O(\log(2N))$ calls.\hfill$\square$
+
+\topic{Comparison}
+The preceding packed construction~\cite{earlier} explicitly writes
+$\Theta(N\log N)$ bits. The present upper bound is asymptotically
+smaller even than that writing cost. The Python version uses a dictionary
+for clarity. The deterministic access bound above uses the two arrays.
+Hirsch, Kessler and Mendlovic~\cite[Section 5.2]{hkm} give a faster
+$\widetilde O(\sqrt{x})$ method for each fixed prime power sum.
+
+\topic{What is avoided}
+The largest auxiliary index $p$ visited by the sieve is at most
+$\lfloor\sqrt{2N}\rfloor\le N$. No primality query on an integer
+above $N$ is needed. The quotient calculation may still cost more than
+searching directly for a nearby prime.
+
+\topic{Comparison with the earlier Python code}
+Median milliseconds over three calls per function on one pinned core,
+CPython 3.12.16. These examples compare only the two research scripts.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Input & $1327$ & $10\,000$ & $31\,397$ & $100\,000$\\
+\midrule
+Full packing & 5.278 & 202.123 & 929.962 & 8504.466\\
+Three moments & 0.461 & 0.779 & 4.307 & 2.205\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+\sect{An exact short sieve}
+This second algorithm targets machine integers. A block begins at
+$2t+1$, with $t=\lceil N/2\rceil$ initially. Its slots are
+$2(t+i)+1$ for $0\le i<64$. For an odd prime $q$ put
+\[
+ k_q=(\lfloor q/2\rfloor-t)\bmod q,\qquad
+ M_q=\sum_{\substack{j\ge0\\k_q+jq<64}}2^{k_q+jq}.
+\]
+Indeed $2(t+i)+1\equiv0\pmod q$ if and only if $i\equiv k_q\pmod q$.
+For $q\ge67$ at most one bit is set. Define $W$ by taking the
+64-bit complement of the bitwise OR of all $M_q$ through the cutoff.
+A constant block size bounds the temporary mask even when the gap grows.
+
+\topic{Theorem 3}
+Suppose all sieving primes are below the first number of the block.
+If the largest sieving prime $z$ satisfies $z^2\ge 2t+127$, then
+every bit of $W$ is an exact primality indicator. If $W=0$ advance
+$t$ by 64. Otherwise, after any preceding empty blocks, return
+\[
+ \boxed{\displaystyle P(N)=2(t+v_2(W))+1.}
+\]
+For lower cutoffs, the same rule is exact after removing any composite
+survivors in increasing order by a deterministic primality test.
+
+\textit{Proof.}
+Each cleared position has a proper prime divisor. Every composite in
+the block has a prime divisor at most its square root. Under the square
+bound all such positions are cleared. With a lower cutoff, certification
+checks just the remaining positions. Every prime survives either
+procedure. The blocks partition the odd integers strictly above $N$,
+so the first accepted bit is correct. Handle $2$ separately.\hfill$\square$
+
+\topic{A range with no individual tests}
+The implementation answers $N<7$ directly. For $7\le N<97$ it removes
+multiples of the odd primes through $7$, sufficient through the prime $97$
+since $11^2>97$. For $97\le N<10\,000$ it sieves through $97$, sufficient
+through the prime $10\,007$ since $101^2>10\,007$.
+
+For $10\,000\le N<2^{26}$ it uses a cutoff at most $8297$ satisfying
+the square bound in each visited block. The prime $67\,108\,879$
+exceeds $2^{26}$ and $67\,108\,879+126<8297^2$. Thus even the last
+visited block is covered. These boundary primes can each be verified
+by trial division through the square root. The input supplies no prime list. All small moduli are generated at compile time.
+
+\topic{A short example}
+For $N=31\,397$ the odd slots start at $31\,399$. The interval through
+$31\,525$ needs sieving primes only through $177$. The first
+surviving slot is $35$, which gives $31\,399+2\cdot35=31\,469$.
+The bit rule still returns the first prime if the gap spans many blocks.
+
+\newpage
+\sect{Computing sixteen phases at once}
+The code uses scalar constant divisors through $61$. Larger sieving
+primes are grouped sixteen at a time. The vector formulas below operate
+independently in each lane. Their scalar fallback uses ordinary remainders.
+
+\topic{Short inputs}
+For $t<2^{29}$, let $s=\lfloor\log_2 q\rfloor$ and
+\[
+ C=q\lfloor 2^{30}/q\rfloor+\lfloor q/2\rfloor,\qquad
+ z=C-t,\qquad a=\lceil 2^{32+s}/q\rceil .
+\]
+Then $0\le z<2^{31}$ and $a<2^{32}$, since $q$ is odd and exceeds
+$2^s$. The exact phase is
+\[
+ k_q=z-q\left\lfloor\frac{za}{2^{32+s}}\right\rfloor .
+\]
+Indeed the excess of $za/2^{32+s}$ over $z/q$ is less than
+$2^{-1-s}<1/q$. The distance from $z/q$ to the next strictly larger
+integer is at least $1/q$. Hence rounding down gives the true quotient.
+
+\topic{Long inputs}
+Write $t=\sum_{j=0}^3 u_j2^{16j}$ with $0\le u_j<2^{16}$, and set
+$c_j=(-2^{16j})\bmod q$. Form
+\[
+ z=\lfloor q/2\rfloor+\sum_{j=0}^3 c_j u_j .
+\]
+The vector multiply-add interprets the digits as $u_j-32768$ and adds
+the constant $32768\sum c_j$ back with the first term. Since $q\le8297$,
+the coefficients fit in signed 16 bits. Pairwise signed products and
+their sums fit in signed 32 bits. The final nonnegative $z$ is less than
+$2^{32}$, and the final addition is performed modulo $2^{32}$.
+
+With $a=\lceil 2^{32}/q\rceil$, the value $\lfloor za/2^{32}\rfloor$
+is either $\lfloor z/q\rfloor$ or one larger because $z<2^{32}$. The
+provisional remainder lies in $[-q,q-1]$. Add $q$ once if negative.
+The result in both cases is $k_q$ because $z\equiv\lfloor q/2\rfloor-t$.
+
+\topic{Combining lanes}
+Each lane shifts a one by $k_q$ for the low half and by $k_q-32$
+for the high half. The vector shifts treat amounts outside $0$ to
+$31$ as zero outputs, with negative amounts read as unsigned.
+OR reduction of the two halves now gives all forbidden positions.
+The largest group uses 64 batches of 16 primes beyond $61$. The plans
+occupy 36 KiB in the vector build and contain no successor values.
+
+\topic{Scalar phases}
+For the initial primes we use the constant
+$C_q=(\lfloor(2^{64}-1)/q\rfloor-1)q+\lfloor q/2\rfloor$.
+It is larger than every allowed $t$ and fits in a word, so
+$(C_q-t)\bmod q=k_q$ without underflow. For $q<64$, shifting a fixed
+word with bits $0,q,2q,\ldots$ by $k_q$ gives exactly $M_q$ after
+truncation.
+
+\newpage
+\sect{Larger inputs and a uniform comparison}
+\topic{Word bounds}
+For $N\ge2^{26}$, the program uses 11, 20 or 26 batches beyond the first
+17 odd primes, changing at $2^{32}$ and $2^{50}$. It certifies the
+least surviving position, clears it on failure, and repeats.
+The standalone code applies the strong probable-prime test at the
+following deterministic bases~\cite[Theorem 3]{fj}.
+\[
+\begin{array}{ll}
+ x<2^{32} & 2,\ 7,\ 61,\\
+ 2^{32}\le x<2^{64} & 2,\ 325,\ 9375,\ 28178,\ 450775,\ 9780504,\ 1795265022.
+\end{array}
+\]
+Every base is smaller than the tested number in the applicable range.
+The optional library build calls FLINT's deterministic test for odd
+inputs without trial division~\cite{flint}. At the upper boundary,
+positions beyond $2^{64}-1$ are removed before forming the candidate.
+An empty final block reports that the answer is outside the word range.
+
+\topic{Modular multiplication}
+With $R=2^{64}$ and odd modulus $x$, represent $a$ by $aR\bmod x$.
+The inverse of $x$ modulo $R$ starts with $(3x)\mathbin{\mathrm{XOR}}2$
+modulo $32$, checked on the sixteen odd residues. Four replacements
+$I\gets I(2-xI)$ double the precision to at least 64 bits.
+For a product $z$ of two canonical residues, put $v=zI\bmod R$.
+The code subtracts the high words of $z$ and $vx$.
+Their low words agree, giving $(z-vx)/R\in(-x,x)$ exactly.
+Adding $x$ in the negative case gives the required Montgomery product.
+
+\topic{Theoretical extension}
+For arbitrary bit lengths the same procedure can sieve by the fixed
+primes through $61$ and apply a deterministic polynomial-time
+primality test to survivors. Handle small inputs separately.
+The block index may then have arbitrarily many bits, but each mask
+still has just 64 positions. This extension is used for the following
+comparison and is separate from the prefix method of Section~3.
+
+\topic{Theorem 4 (a specified baseline)}
+Let $A(N)$ be the bit cost of this extension with AKS~\cite{aks}.
+Let $T(N)$ be the cost of scanning the odds above $N$ and trial
+dividing each in order by ascending odd primes through the first
+divisor or the square root, even with the prime list supplied. For
+every $\epsilon>0$,
+\[
+ \frac{A(N)}{T(N)}=O_\epsilon(N^{-1/6+\epsilon}) .
+\]
+This comparison is with trial division only. It also holds for a
+simple scan using the same polynomial-time test. The exponent does
+not measure the gain from the vector implementation.
+
+\textit{Proof.}
+Write $b=\bits(N)$. By Bertrand's postulate, $g=P(N)-N\le N$.
+At most $O(g)$ positions require work, giving $A(N)=O(gb^C)$ for an
+absolute $C$. The final prime alone requires $\gg\sqrt N/\log N$
+trial divisions. If $g\le N^{1/3}$, this proves the assertion.
+
+\newpage
+\sect{Long gaps and measured costs}
+\textit{Completion of the proof of Theorem 4.}
+Suppose $g>N^{1/3}$. Fix $0<\eta<1/8$, take
+$z=g^{1/2-\eta}$, $D=g^{1-\eta}$, and apply the lower linear sieve
+\cite[Theorem 2]{linear} to the $g$ integers in $(N,N+g]$. The
+divisibility densities are $1/d$ with remainder at most one in absolute
+value. The sieve dimension is one by Mertens' product theorem, and
+$s=\log D/\log z$ lies in $(2,4)$, where
+$f(s)=2e^\gamma\log(s-1)/s>0$. Taking the sieve tolerance sufficiently
+small gives
+\[
+ \#\{N<m\le N+g:p\mid m\Rightarrow p\ge z\}
+ \gg_\eta g/\log g
+\]
+where $p$ ranges over primes. The total remainder $O(D)$ is absorbed.
+Such integers are odd and $z<\sqrt N$. Each incurs $\gg z/\log z$
+trial divisions. Hence $T(N)\gg_\eta g^{3/2-\eta}/\log^2 g$.
+Dividing the cost bounds gives $O_\eta(b^{C+2}N^{-1/6+\eta/3})$.
+Choosing $\eta$ small enough proves the theorem.\hfill$\square$
+
+\topic{Measurements}
+Times are median nanoseconds per query. The ratio in the last column
+is FLINT time divided by the independent implementation time.
+The library-assisted path uses the same block rule and calls FLINT for
+remaining candidates above the exact small range.
+\begin{center}
+\small\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Bits & FLINT & Assisted & Independent & GMP & Ratio\\
+\midrule
+20 & 8.57 & 48.70 & 47.94 & 1945.52 & 0.179\\
+21 & 179.14 & 57.46 & 60.83 & 2030.83 & 2.945\\
+22 & 197.46 & 69.28 & 72.65 & 2240.54 & 2.718\\
+23 & 211.64 & 85.47 & 88.76 & 2494.38 & 2.384\\
+24 & 227.95 & 114.14 & 112.35 & 2544.85 & 2.029\\
+25 & 227.90 & 142.11 & 145.37 & 2464.74 & 1.568\\
+26 & 280.25 & 226.51 & 216.47 & 2785.77 & 1.295\\
+27 & 302.81 & 211.13 & 446.61 & 2751.64 & 0.678\\
+32 & 401.26 & 323.46 & 584.96 & 3427.91 & 0.686\\
+48 & 1002.09 & 787.74 & 1233.47 & 5457.70 & 0.812\\
+64 & 1898.38 & 1376.59 & 2015.33 & 8894.28 & 0.942\\
+\bottomrule
+\end{tabular}
+\end{center}
+The independent build wins over FLINT at 21--26 bits here and loses
+at 20 bits and in the four larger groups. At 64 bits the assisted build
+takes $1376.59$ ns against $1898.38$ ns for FLINT, a factor of $1.38$.
+The zero-test range uses identical search logic in both builds.
+Differences in their times there reflect measurement and code layout.
+
+\newpage
+\renewcommand{\baselinestretch}{1.04}\selectfont
+\sect{Reproducibility and limits}
+\topic{Protocol}
+The benchmark used one pinned logical processor on a virtualized
+AMD EPYC 9V74, GCC 14.2, C++20, \texttt{-O3 -march=native},
+AVX-512F/BW, FLINT 3.6.0 and GMP 6.3.0. The comparison functions were
+\texttt{n\_nextprime(n,1)} and \texttt{mpz\_nextprime}. The latter
+has a probabilistic contract~\cite{gmp}. Its integers were initialized
+once and input and output conversions were timed.
+
+Each row uses 32\,768 pseudorandom inputs with the stated bit length,
+excluding values with no representable successor. The source fixes the
+seed. After a correctness pass, all four methods saw the same inputs
+in each of twelve timed rounds with rotating method order. The reported
+statistic is the median of the twelve batch averages. It describes
+warm calls in this environment. No pointwise speed ranking follows.
+
+\topic{Checks}
+An independent Eratosthenes sieve checked all $67\,108\,864$ inputs
+$0\le N<2^{26}$. The test harness also checked 100\,000 random word
+inputs, boundaries, a gap of 1550 and the absence of a representable
+successor. The Python selector matched independent prefix tables at
+every $1\le N\le250\,000$. Its own quotient calculations were checked
+at every $1\le N\le5000$ and 153 additional inputs.
+
+\topic{Running the code}
+Use \texttt{python3 Prime\_Moment\_Jump.py 31397 --trace} for the first
+method. Build \texttt{Prime\_Jump64.cpp} with GCC in C++20 mode, adding
+\texttt{-DUSE\_FLINT -lflint} for the assisted build. Instructions for
+the benchmark and validation are in the source header.
+
+\topic{Scope}
+The moment reduction and the word implementation are separate.
+Section~7 times only the latter. The mask covers 64 odd positions
+at a time and the large-input path still checks survivors. The
+moment method avoids those checks at the cost of computing sums.
+The results imply neither priority nor universal superiority over
+other prime-search methods.
+
+\begingroup\small
+\renewcommand{\refname}{\color{ink}References}
+\begin{thebibliography}{9}
+\raggedright\setlength{\itemsep}{2pt}
+\bibitem{earlier} \emph{The next prime from a common record}, Sections 1--4.
+Companion note, 18 December 2026.
+\bibitem{hkm} D.~Hirsch, I.~Kessler and U.~Mendlovic,
+\href{https://arxiv.org/abs/2212.09857}{Computing $\pi(N)$, an elementary
+approach in $\widetilde O(\sqrt N)$ time}, arXiv:2212.09857.
+\bibitem{fj} M.~Fori\v{s}ek and J.~Jan\v{c}ina,
+\href{https://ceur-ws.org/Vol-1326/020-Forisek.pdf}{Fast Primality Testing
+for Integers That Fit into a Machine Word}, CEUR 1326, Theorem 3.
+\bibitem{flint} FLINT team,
+\href{https://flintlib.org/doc/ulong_extras/is_prime.html}{Deterministic
+primality test} and
+\href{https://flintlib.org/doc/ulong_extras/n_nextprime.html}{next-prime search}.
+\bibitem{aks} M.~Agrawal, N.~Kayal and N.~Saxena,
+\href{https://annals.math.princeton.edu/2004/160-2/p12}{PRIMES is in P},
+\emph{Annals of Mathematics} 160 (2004), 781--793.
+\bibitem{linear} T.~Tao,
+\href{https://terrytao.wordpress.com/2015/01/29/254a-supplement-5-the-linear-sieve-and-chens-theorem-optional/}{The linear sieve and Chen's theorem},
+254A, Supplement 5 (2015), Theorem 2.
+\bibitem{gmp} GNU MP 6.3.0,
+\href{https://gmplib.org/manual/Number-Theoretic-Functions}{Number Theoretic Functions}, Section 5.9.
+\end{thebibliography}
+\endgroup
+\end{document}

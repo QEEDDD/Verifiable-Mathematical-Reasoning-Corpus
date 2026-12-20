@@ -1,0 +1,514 @@
+% Standalone source. Typeset twice with pdfLaTeX or once with Tectonic.
+% The final section contains the complete Python program.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=23mm,top=23.5mm,bottom=23mm,headheight=15pt,headsep=12pt,footskip=26pt]{geometry}
+\usepackage{mathpazo,amsmath,amssymb,amsthm,booktabs,fancyhdr,xcolor}
+\usepackage[OT1]{fontenc}
+\renewcommand{\ttdefault}{cmtt}
+\definecolor{ink}{HTML}{162D47}
+\definecolor{sea}{HTML}{006C65}
+\usepackage[colorlinks=true,urlcolor=sea,linkcolor=sea,citecolor=sea,
+ pdftitle={The next prime from a common record},
+ pdfsubject={A triangular-number formula with no prime input}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\color{ink}\small\textsc{The next prime from a common record}}
+\fancyhead[R]{\color{sea}\small Number theory}
+\fancyfoot[C]{\color{ink}\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\thepage}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.8em}
+\raggedbottom
+\newcommand{\sect}[1]{\section{\texorpdfstring{\color{ink}#1}{#1}}}
+\newcommand{\topic}[1]{\par\smallskip{\bfseries\color{sea}#1.}\enspace}
+\newcommand{\nextp}{\operatorname{next}}
+\newcommand{\bits}{\operatorname{bits}}
+\newcommand{\wt}{\operatorname{popcount}}
+\newcommand{\fl}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\AND}{\mathbin{\&}}
+\newcommand{\OR}{\mathbin{\vert}}
+\newcommand{\jj}{\mathbb Z}
+\newcommand{\qbin}[2]{\genfrac{[}{]}{0pt}{}{#1}{#2}}
+\newcommand{\hot}[1]{{\bfseries\color{sea}#1}}
+\begin{document}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\renewcommand{\baselinestretch}{1.075}\selectfont
+\thispagestyle{plain}
+{\small\textsc{\color{sea}Research note}\hfill 18 December 2026}\par
+\vspace{5pt}\hrule height .5pt\vspace{12pt}
+{\color{ink}\fontsize{23}{26}\selectfont\bfseries The next prime from a common record\par}
+{\large\color{sea}A triangular-number formula with no prime input\par}
+\vspace{2pt}
+
+{\small\textbf{Abstract.}
+In an arithmetic table indexed by a shift and a product limit, every column
+sets a strict record at the same rows. We compute all such rows in $(N,2N]$
+from $N$ alone. Two signed sums supported on triangular numbers and one
+modular inverse produce a single integer whose lowest set bit gives the
+next prime. The sums themselves admit a construction in logarithmically
+many operations on wide integers. We give a proof, a bit cost and
+executable code.\par}
+
+\sect{The formula}
+For a positive integer $N$, write $L=2N$, $w=1+\bits(L^2)$ and $B=2^w$,
+where $\bits(t)=1+\lfloor\log_2 t\rfloor$ for $t\ge1$.
+Use $T_j=j(j+1)/2$ and $J=\lfloor(\sqrt{8L+1}-1)/2\rfloor$.
+Form the two signed integers
+\[
+ U=\sum_{j=0}^J(-1)^j(2j+1)B^{T_j},\qquad
+ V=\sum_{j=0}^J(-1)^{j+1}\frac{(2j+1)T_j}{3}B^{T_j}.
+\]
+The second coefficient is integral since $(2j+1)T_j/3=\sum_{i=1}^j i^2$.
+Set $D=U(1-B)^2$ and define
+\begin{align*}
+ Y&=\big[\big(V(1-B)^2-U B^2(3-2B)\big)D^{-1}\big]\bmod B^{L+1},\\
+ H&=\frac B2\,\frac{B^N-1}{B-1},\qquad
+ Z=H\AND\big(H-\fl{Y/B^{N+1}}\big).
+\end{align*}
+Here $D^{-1}$ is a modular inverse, which exists since $D\equiv1\pmod B$.
+Remainders are nonnegative and $\&$ denotes bitwise AND.
+
+\topic{Theorem 1}
+For every $N\ge1$, $Z$ is nonzero and
+\[
+ \boxed{\displaystyle
+ Z=\frac B2\sum_{\substack{N<p\le2N\\p\ \mathrm{prime}}}B^{p-N-1},
+ \qquad \nextp(N)=N+1+\fl{\frac{v_2(Z)}{w}}.}
+\]
+Here $v_2$ counts trailing binary zeros. The index $\nextp(N)$ is the next strict record of every column in Section~2. No table entries, factor lists or earlier
+record positions are inputs. The full interval is encoded in the calculation.
+
+\topic{Cost at a glance}
+Section~5 builds the sums in $O(\log(2N))$ operations on integers of
+$O(N\log(2N))$ bits. Section~6 accounts for their size. The reference
+program in Section~8 uses only integer operations.
+
+\newpage
+\sect{Which information do the columns share?}
+We recall the integer table from the companion notes~\cite{table}.
+Row $m\ge2$ has least prime divisor $q$, and the column index $a\ge1$
+is the number of allowed factors. For a row with at least two distinct
+prime divisors put $A(m,a)=q^a$. For a prime power $m=q^b$ set
+$e=m+q$ and
+\[
+ \lambda=\begin{cases}
+ 2 & 3\mid e,\\
+ 3 & 3\nmid e,\quad m\equiv1\pmod3,\\
+ \min\{s\ge3:4(m+3)\mid e^s\} & 3\nmid e,\quad m\equiv2\pmod3 .
+ \end{cases}
+\]
+Use $\min\varnothing=\infty$ and $d=\max(0,a-\lambda+1)$, with $d=0$
+when $\lambda=\infty$. The corresponding entry is
+\[
+ A(m,a)=q^a+q^d\left\lceil q^{a-1-d}/2\right\rceil-1 .
+\]
+In particular $0\le d\le a-1$, so in every row
+\begin{equation}\label{bounds}
+ q^a\le A(m,a)\le q^a+q^{a-1}-1 < (q+1)^a .
+\end{equation}
+
+\topic{Lemma 2}
+Declare row $2$ a record. For each $m\ge2$, the following are equivalent.
+\begin{enumerate}
+ \setlength{\itemsep}{0pt}\setlength{\topsep}{1pt}
+ \item Row $m$ is a strict record in at least one column.
+ \item Row $m$ is a strict record in every column.
+ \item $m$ is prime.
+ \item $E(m)=\sigma(m)-m-1=0$, where $\sigma(m)=\sum_{d\mid m}d$.
+\end{enumerate}
+
+\textit{Proof.}
+If $m$ is prime, its entry is at least $m^a$, while all earlier
+entries are strictly below $m^a$ by~\eqref{bounds}.
+If $m$ is composite, then $q^2\le m$. Bertrand's postulate~\cite{bertrand}
+supplies a prime $r$ with $q<r<2q\le q^2\le m$. In every column the
+earlier row $r$ has value at least $r^a\ge(q+1)^a>A(m,a)$.
+Finally $E(m)$ is the sum of divisors strictly between $1$ and $m$,
+hence vanishes precisely at a prime.\hfill$\square$
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{8pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Row $m$ & \hot{2} & \hot{3} & 4 & \hot{5} & 6 & \hot{7}\\
+\midrule
+$A(m,1)$ & \hot{2} & \hot{3} & 2 & \hot{5} & 2 & \hot{7}\\
+$A(m,2)$ & \hot{4} & \hot{11} & 5 & \hot{27} & 4 & \hot{52}\\
+$A(m,3)$ & \hot{9} & \hot{35} & 11 & \hot{137} & 8 & \hot{370}\\
+\bottomrule
+\end{tabular}\\[3pt]
+\hot{Bold entries} mark records. The entry $27$ is a record at prime row $5$.
+\end{center}
+\topic{What the algorithm uses}
+The record indicator is $\mathbf 1_{E(m)=0}$. Once this identity is proved
+we can discard all numerical entries of the table. In particular there
+is no call to a least-prime-divisor function in the algorithm. The
+same argument applies to any table satisfying~\eqref{bounds}.
+
+\newpage
+\sect{From triangular numbers to divisor sums}
+We give the series argument over the integers so that evaluating at a
+large power of two will require no real approximation.
+
+\topic{Lemma 3 (Jacobi's identity)}
+For $P(x)=\prod_{m\ge1}(1-x^m)$,
+\begin{equation}\label{jac}
+ F(x)=P(x)^3=\sum_{j\ge0}(-1)^j(2j+1)x^{T_j}.
+\end{equation}
+
+\textit{Proof.}
+Here is a finite derivation of the specialization of Jacobi's triple
+product~\cite{dlmf}. Write $P_n=\prod_{m=1}^n(1-x^m)$, $P_0=1$, and
+$ \qbin{n}{k}_x=P_n/(P_kP_{n-k})$ for $0\le k\le n$, taking zero outside
+this range. The recurrence
+$ \qbin{n+1}{k}_x=\qbin{n}{k}_x+x^{n+1-k}\qbin{n}{k-1}_x$
+follows by taking a common denominator. Induction then gives
+\[
+ \prod_{r=0}^{n-1}(1-yx^r)
+ =\sum_{k=0}^n(-y)^k x^{k(k-1)/2}\qbin{n}{k}_x .
+\]
+Take $n=2s$, $y=zx^{-s}$ and multiply by
+$(-1)^s z^{-s}x^{s(s+1)/2}$. Factoring the negative powers yields
+\[
+ \prod_{r=1}^s(1-zx^{r-1})(1-z^{-1}x^r)
+ =\sum_{i=-s}^s(-z)^i x^{i(i-1)/2}\qbin{2s}{s+i}_x .
+\]
+For fixed $i$ the quotient on the right tends coefficientwise to $1/P(x)$.
+Only finitely many $i$ affect any fixed degree. Multiply the limit by
+$P(x)$ and differentiate in $z$ at $z=1$. On the left only the derivative
+of $1-z$ contributes, giving $-P(x)^3$. On the right pair $i=-j$ with
+$i=j+1$ for $j\ge0$. Their sum after differentiation is
+$-(-1)^j(2j+1)x^{T_j}$. This proves~\eqref{jac}.\hfill$\square$
+
+\topic{The logarithmic derivative}
+Euler's divisor-sum argument~\cite{euler} applied to this cube gives
+\begin{equation}\label{lambert}
+ \frac{-xF'(x)/3}{F(x)}
+ =\sum_{d\ge1}\frac{d x^d}{1-x^d}
+ =\sum_{m\ge1}\sigma(m)x^m .
+\end{equation}
+The first equality follows by differentiating each factor in the
+product. The coefficient of $x^m$ in the middle expression receives
+$d$ precisely when $d\mid m$. Formula~\eqref{jac} shows that both $F$
+and $-xF'/3$ have integral coefficients supported on triangular indices.
+Their first terms are
+\begin{align*}
+ F(x)&=1-3x+5x^3-7x^6+9x^{10}-11x^{15}+\cdots,\\
+ -xF'(x)/3&=x-5x^3+14x^6-30x^{10}+55x^{15}+\cdots.
+\end{align*}
+All coefficients up to degree $L$ in the quotient are determined by just
+$J+1$ possible positions in each of these series.
+
+\newpage
+\renewcommand{\baselinestretch}{1.0}\selectfont
+\sect{Exact extraction of the next record}
+\textit{Proof of Theorem 1.}
+The correction for the divisors $1$ and $m$ starts at $m=2$.
+The derivative of the geometric series gives
+\[
+ \sum_{m\ge2}(m+1)x^m=\frac{x^2(3-2x)}{(1-x)^2}.
+\]
+Subtracting this from~\eqref{lambert} yields the identity
+\[
+ \frac{(-xF'/3)(1-x)^2-Fx^2(3-2x)}{F(1-x)^2}
+     =x+\sum_{m\ge2} E(m)x^m.
+\]
+Reduce modulo $x^{L+1}$, then send $x$ to $B$ in
+$\jj/B^{L+1}\jj$. This is a ring homomorphism because $B^{L+1}$
+vanishes in the target. The denominator is a unit. The operator
+$x\,d/dx$ preserves degree, so the truncated series give exactly $U,V$.
+Consequently
+\begin{equation}\label{digits}
+ Y=B+\sum_{m=2}^L E(m)B^m .
+\end{equation}
+This equality holds as integers. Indeed $0\le E(m)<m^2\le L^2<B/2$,
+so the right side is the least nonnegative residue. There are no
+carries between its base-$B$ digits.
+
+Write $W=\lfloor Y/B^{N+1}\rfloor$. Its digit at position $i$, starting
+with position zero, equals $E(N+1+i)$ for $0\le i<N$. Every digit of $H$
+is $B/2$. Thus $H-W$ has no borrow between positions. Its top bit in
+position $i$ is set precisely when $E(N+1+i)=0$. The AND with $H$ keeps
+just those bits. By Lemma~2 this proves the expression for $Z$.
+
+For $N\ge2$ Bertrand's postulate ensures that at least one bit remains.
+For $N=1$ the prime $2$ supplies that bit. If $i$ is the first occupied
+position, $v_2(Z)=wi+w-1$. Division by $w$ and taking the floor gives
+$i$, as required.\hfill$\square$
+
+\topic{Example}
+For $N=7$, $L=14$, $w=9$, $B=512$ and $J=4$. The only exponents used
+in $U,V$ are $0,1,3,6,10$.
+\begin{center}
+\renewcommand{\arraystretch}{1.13}\setlength{\tabcolsep}{8pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Row $m$ & 8 & 9 & 10 & \hot{11} & 12 & \hot{13} & 14\\
+$E(m)$ & 6 & 3 & 7 & \hot{0} & 15 & \hot{0} & 9\\
+Record bit & 0 & 0 & 0 & \hot{1} & 0 & \hot{1} & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Hence $Z=2^{35}+2^{53}$ and $\nextp(7)=8+\lfloor35/9\rfloor=11$.
+The second bit also identifies the next record at $13$.
+
+\topic{One calculation for many queries}
+Let $R_s=(B^s-1)/(B-1)$, $G=(B/2)R_{L+1}$ and $K=G\AND(G-Y)$.
+For $1\le t\le N$ put $K_t=\lfloor K/B^{t+1}\rfloor$. Then
+\[
+ \nextp(t)=t+1+\fl{v_2(K_t)/w}.
+\]
+Indeed the shift discards the extra zero digit at position $0$ and all
+rows through $t$. A prime remains by Bertrand's postulate or $t=1$.
+Each query uses the same $Y$, with no new series inversion.
+
+\newpage
+\renewcommand{\baselinestretch}{1.055}\selectfont
+\sect{Constructing the triangular sums in parallel}
+\topic{Theorem 4}
+The integers $U,V,Y,Z$ can be constructed using $O(\log(2N))$ operations
+on integers of $O(N\log(2N))$ bits. We count addition, subtraction,
+multiplication, integer division, comparisons, bitwise logic, bit length
+and shifts. The loop bounds depend only on $N$. No loop over the
+potential next records, trial divisors or triangular indices is required.
+
+\textit{Proof.}
+Call the $w$ bits of a base-$B$ digit a slot. With $R_s$ as on page 4,
+let $C_0=R_{J+1}$ and, for $r=1,2,3$, put
+\[
+ C_r=B C_{r-1}C_0\bmod B^{J+1}.
+\]
+The digit of $C_r$ in slot $j$ is $\binom jr$ for $0\le j\le J$.
+Indeed multiplication by $BC_0$ sums the earlier digits. Pascal's
+identity gives the next row of coefficients. There is no carry in
+these slots since $\binom j2\le T_j$ and
+\[
+ \binom j1+3\binom j2+2\binom j3
+ =\frac{(2j+1)T_j}{3}\le L^2.
+\]
+The last inequality uses $j\le L$ and $T_j\le L$. Prepare four integers
+\[
+ u=C_0+2C_1,\quad v=C_1+3C_2+2C_3,\quad
+ S=C_2,\quad O=C_1\AND C_0 .
+\]
+Their digits in slot $j$ are $2j+1$, $(2j+1)T_j/3$, $s_j=T_j-j$
+and the parity of $j$. Each fits in one slot, since $2L+1<B$.
+
+\topic{Moving the slots}
+Process $r=\bits(L)-1,\ldots,0$ in descending order. Using $\gg$
+for a binary right shift, set
+\[
+ f=(S\gg r)\AND R_{L+1},\qquad M=(B-1)f.
+\]
+The mask $M$ covers the entire slot of each entry with bit $r$ of its
+displacement set. For each of $X=u,v,S,O$ simultaneously replace
+\[
+ X\ \longleftarrow\ (X-P_X)\ \OR\ (P_X B^{2^r}),\qquad P_X=X\AND M ,
+\]
+where $\vert$ is bitwise OR. After this step, the original slot $j$
+occupies $j+2^r\lfloor s_j/2^r\rfloor$. This is strictly increasing in
+$j$ because $s_j=j(j-1)/2$ is nondecreasing. Thus the destinations
+never collide and are all at most $L$. At the end the slots are $T_j$.
+
+With $M_o=(B-1)O$, the signed sums are now
+$U=u-2(u\AND M_o)$ and $V=2(v\AND M_o)-v$.
+The subtractions act on entire integers, so negative coefficients
+require no signed slot convention.
+
+\topic{Example of the moves}
+For $N=7$ the displacements are $(0,0,1,3,6)$. After the vacuous move
+by eight, processing steps of size four, two and one gives the slot lists
+\[
+ (0,1,2,3,8),\qquad(0,1,2,5,10),\qquad(0,1,3,6,10).
+\]
+The last list is precisely the support used on page 4.
+
+\newpage
+\sect{Cost and independent checks}
+\textit{Completion of the proof of Theorem 4.}
+Since $D\equiv1\bmod B$, begin with $I=1$ and $k=1$. Until $k=L+1$
+replace $k$ by $\min(2k,L+1)$ and perform
+\[
+ I\ \longleftarrow\ I(2-DI)\bmod B^k.
+\]
+The identity $1-DI(2-DI)=(1-DI)^2$ doubles the number of correct
+base-$B$ digits. We may reduce $D$ to the working precision before
+each multiplication. This takes $\lceil\log_2(L+1)\rceil$ iterations.
+The slot moves take $\bits(L)$ iterations. The small integer square
+root for $J$ can be obtained by binary search in $O(\log(2N))$ steps.
+Powers of $B$ are shifts. All intermediate values have $O(wL)$ bits.
+For $Z>0$, the bit length of $Z\AND(-Z)$ minus one is $v_2(Z)$,
+using two's-complement bit operations.\hfill$\square$
+
+\topic{Bit cost}
+Write $s=w(L+1)$. Each move uses $O(s)$ bit operations since a
+multiplication by $B-1$ is a shift and a subtraction. The fixed number
+of divisions by $B-1$ can use ordinary long division in $O(sw)$ time.
+Using the theoretical $O(b\log(2b))$ multiplication bound for $b$-bit
+integers~\cite{hv}, geometrically increasing precisions cost a total
+$O(s\log(2s))$. Thus an implementation with fast multiplication takes
+$O(N\log^2(2N))$ bit operations. Python's integer library need not
+attain that bound. Even the modulus has $s+1$ bits, exponential in the
+bit length of $N$. This construction gives no speed guarantee over
+a conventional prime search.
+
+\topic{Verification}
+An independent Eratosthenes sieve checked every output bit for each
+$1\le N\le1000$ and the five larger inputs below. The last column
+counts all set bits of $Z$. These finite checks test the implementation.
+Theorem~1 supplies correctness for every positive input.
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$N$ & $\nextp(N)$ & Jump & $w$ & $\wt(Z)$\\
+\midrule
+7 & 11 & 4 & 9 & 2\\
+113 & 127 & 14 & 17 & 18\\
+1\,327 & 1\,361 & 34 & 24 & 166\\
+10\,000 & 10\,007 & 7 & 30 & 1\,033\\
+10\,007 & 10\,009 & 2 & 30 & 1\,033\\
+31\,397 & 31\,469 & 72 & 33 & 2\,916\\
+100\,000 & 100\,003 & 3 & 37 & 8\,392\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+\sect{Scope and related formulas}
+For $N=31\,397$, the answer is
+$31\,469$ even though the procedure never asks for the primality
+of any individual integer in the intervening gap. The low bit is
+read only after the contributions of all nontrivial divisors have
+been combined. In particular the large integer $Y$ carries information
+about every row through $2N$.
+
+At this particular input the two loops run for $16$ iterations each.
+The modulus is a power of two with exponent $33(62\,795)=2\,072\,235$.
+The work within a loop includes operations on integers that can have
+millions of bits.
+
+\topic{Why the table can be omitted}
+All columns give the same yes-or-no information at a record. Taking
+more columns therefore supplies no independent constraint on the
+next record. The calculation replaces the table by another exact
+representation of its common indicator. It derives that representation
+from a divisor identity. There is no extrapolation from a finite list
+of past record gaps.
+
+\topic{Prior work}
+Euler's logarithmic derivative and Jacobi's product identity are
+classical~\cite{euler,dlmf}. Shunia's cyclotomic formula
+\cite[Theorem 4.2]{cyclo} extracts a next prime using a valuation.
+Shunia and Prunescu~\cite{packed} also describe prime generation by
+low bits and arithmetic constructions based on a packed divisor sieve.
+The specific route studied here combines the cubic product, a modular
+quotient and monotone displacements to triangular positions.
+We make no claim of historical priority for the construction or
+for its individual ingredients.
+
+\begingroup
+\small
+\renewcommand{\refname}{\color{ink}References}
+\begin{thebibliography}{9}
+\raggedright\setlength{\itemsep}{5pt}
+\bibitem{table} \emph{Prime lines in the accessibility table}, p.~3,
+and \emph{The next prime from column sums}, Section~2. Companion
+working notes, 18 December 2026. The table is defined in full in Section~2 above.
+\bibitem{bertrand} \href{https://math.stanford.edu/~ksound/Math155Spr12/Bertrand.pdf}
+{\emph{Bertrand's postulate}}. Stanford Math 155 course notes, 2012.
+\bibitem{dlmf} NIST Digital Library of Mathematical Functions,
+\href{https://dlmf.nist.gov/20.5}{Section 20.5, Jacobi's triple product}.
+\bibitem{euler} L.~Euler, \emph{Observatio de summis divisorum}, E243.
+English translation by J.~Bell,
+\href{https://arxiv.org/abs/math/0411587}{arXiv:math/0411587}.
+\bibitem{hv} D.~Harvey and J.~van der Hoeven,
+\href{https://doi.org/10.4007/annals.2021.193.2.4}
+{Integer multiplication in time $O(n\log n)$},
+\emph{Annals of Mathematics} \textbf{193} (2021), 563--617.
+\bibitem{cyclo} J.~M.~Shunia, \emph{Cyclotomic Prime Extractors},
+\href{https://arxiv.org/abs/2609.18480}{arXiv:2609.18480} (2026).
+\bibitem{packed} J.~M.~Shunia and M.~Prunescu,
+\emph{Short Recurrences and Straight-Line Programs for Primes},
+\href{https://arxiv.org/abs/2610.13365}{arXiv:2610.13365} (2026).
+\end{thebibliography}
+\endgroup
+
+\newpage
+\renewcommand{\baselinestretch}{1.0}\selectfont
+\sect{Reference implementation}
+Save this listing as \texttt{record\_jump.py}. Running
+\texttt{python3 record\_jump.py 1327} prints \texttt{1361}.
+\begingroup
+\fontsize{10}{10.25}\selectfont
+\setlength{\parskip}{0pt}
+\begin{verbatim}
+"""Next common column record for positive N. Python 3.8 or newer."""
+from math import isqrt
+
+
+def record_mask(n):
+    """Return (Z,w). Bit w*i+w-1 flags a record at n+1+i."""
+    if not isinstance(n, int) or n < 1:
+        raise ValueError("expected a positive integer")
+    L = 2*n
+    J = (isqrt(8*L + 1) - 1)//2
+    w = 1 + (L*L).bit_length()
+    B = 1 << w
+
+    def ones(k):
+        return ((1 << (k*w)) - 1)//(B - 1)
+
+    # Four packed rows of binomial coefficients.
+    a = ones(J+1)
+    small = (1 << (w*(J+1))) - 1
+    b = ((a*a) << w) & small
+    c = ((b*a) << w) & small
+    d = ((c*a) << w) & small
+    u, v, shift, odd = a + 2*b, b + 3*c + 2*d, c, b & a
+
+    # Route four integers together to the triangular positions.
+    R = ones(L+1)
+    for r in reversed(range(L.bit_length())):
+        flags = (shift >> r) & R
+        selection = (flags << w) - flags
+
+        def move(x):
+            part = x & selection
+            return (x - part) | (part << (w << r))
+
+        u, v = move(u), move(v)
+        shift, odd = move(shift), move(odd)
+    signs = (odd << w) - odd
+    U = u - 2*(u & signs)
+    V = 2*(v & signs) - v
+
+    # One modular inverse by precision doubling.
+    D = U*(1-B)**2
+    A = V*(1-B)**2 - U*B**2*(3-2*B)
+    inv, k = 1, 1
+    while k < L+1:
+        k = min(2*k, L+1)
+        mask = (1 << (w*k)) - 1
+        inv = (inv*(2 - (D & mask)*inv)) & mask
+    Y = (A*inv) & mask
+    H = ones(n) << (w-1)
+    Z = H & (H - (Y >> (w*(n+1))))
+    return Z, w
+
+
+def next_record(n):
+    Z, w = record_mask(n)
+    return n+1 + ((Z & -Z).bit_length()-1)//w
+
+
+if __name__ == "__main__":
+    import sys
+    print(next_record(int(sys.argv[1])))
+\end{verbatim}
+\endgroup
+\end{document}

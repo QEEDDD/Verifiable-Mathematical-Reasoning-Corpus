@@ -1,0 +1,1044 @@
+% Standalone source. Typeset twice with pdfLaTeX or once with Tectonic.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=23mm,top=23.5mm,bottom=23mm,headheight=15pt,headsep=12pt,footskip=26pt]{geometry}
+\usepackage{mathpazo,amsmath,amssymb,amsthm,booktabs,fancyhdr,xcolor}
+\usepackage[OT1]{fontenc}
+\renewcommand{\ttdefault}{cmtt}
+\definecolor{ink}{HTML}{162D47}
+\definecolor{sea}{HTML}{006C65}
+\usepackage[colorlinks=true,urlcolor=sea,linkcolor=sea,citecolor=sea,
+ pdftitle={A sixth-degree formula for prime successors},
+ pdfsubject={Short sieves, exact selection and bit complexity}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\color{ink}\small\textsc{A sixth-degree formula for prime successors}}
+\fancyhead[R]{\color{sea}\small Number theory}
+\fancyfoot[C]{\color{ink}\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\thepage}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.8em}
+\raggedbottom
+\newcommand{\sect}[1]{\section{\texorpdfstring{\color{ink}#1}{#1}}}
+\newcommand{\topic}[1]{\par\smallskip{\bfseries\color{sea}#1.}\enspace}
+\newcommand{\nextp}{\operatorname{next}}
+\newcommand{\ts}{\widetilde O}
+\newcommand{\U}{\mathcal U}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\card}[1]{\lvert #1\rvert}
+\newcommand{\mymod}{\pmod M}
+\begin{document}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\renewcommand{\baselinestretch}{1.07}\selectfont
+\thispagestyle{plain}
+{\small\textsc{\color{sea}Computational number theory}\hfill 18 December 2026}\par
+\vspace{5pt}\hrule height .5pt\vspace{12pt}
+{\color{ink}\fontsize{23}{26}\selectfont\bfseries A sixth-degree formula for prime successors\par}
+{\large\color{sea}Recovering a block of 64 odd integers from a single residue\par}
+\vspace{4pt}
+\textbf{Abstract.}
+In 64 consecutive odd positions above 7, remove multiples of 3, 5 and 7.
+We give a computer-assisted proof that a sum of powers of 542,
+taken modulo $541^7$, identifies every subset of the remaining positions.
+It is a polynomial statistic of degree six. Degree five cannot always
+identify even the first position in this model. We use the statistic to
+extract a prime successor from weighted prime sums, and give an elementary
+algorithm that computes the same statistic by merging sorted sequences
+of composite numbers. We prove bit bounds and report a separate experiment
+on machine integers. All verification programs are in the single source file.
+
+\sect{The selection problem}
+Write $P(N)=\min\{p>N:p\text{ prime}\}$, $g=P(N)-N$, and
+$b=\lceil\log_2(2N+256)\rceil$. The question is whether one can combine
+the prime moments and the short sieve of an earlier note~\cite{old}
+without testing each prospective prime. For $N\ge7$, the first block
+begins at $x=2\lceil N/2\rceil+1$. Its positions are $x+2i$, $0\le i<64$.
+A single residue will determine the first prime in a nonempty block.
+One must also pay for obtaining that residue and locating such a block.
+
+\topic{Results}
+Theorem~1 establishes the exact degree threshold. Theorem~2 gives a
+selection procedure using only weighted sums at block boundaries.
+Theorem~3 accounts for initialization and block computation on a
+bit-cost random access machine. Its bound is
+\[
+ \boxed{\quad O\big((N^{1/3}+g)b^4\big)\text{ bit operations.}\quad}
+\]
+Here and below logarithms are to base two unless specified.
+The machine charges for address lengths, integer arithmetic, and
+reading and writing data. No table of future primes is supplied.
+The streaming implementation uses $O(N^{1/3}b^2)$ bits of storage.
+
+\topic{What the bounds compare}
+Theorem~4 gives a uniform asymptotic speedup over ascending trial
+division. Section~10 compares two small-integer implementations with FLINT.
+There are input sizes at which FLINT wins. Neither the degree theorem
+nor the timing data establish an advantage over every available search
+algorithm. The short-block result concerns a precisely specified family
+of additive statistics, and its proof makes no assumption about prime gaps.
+
+\newpage
+\sect{The exact degree of a block statistic}
+For a phase $w\in\Z/105\Z$ put
+\[
+ U_w=\{0\le i<64:\gcd(w+i,105)=1\},\quad
+ M=541^7=13\,563\,783\,707\,049\,367\,381.
+\]
+For odd $x>7$, use $w\equiv 53x\pmod{105}$, since $2\cdot53\equiv1$.
+Every prime position in the block belongs to $U_w$. For any subset
+$A\subseteq U_w$ set
+\[
+ \boxed{\displaystyle C(A)=\sum_{i\in A}542^i\bmod M.}
+\]
+We always take the least nonnegative residue. It fits in 64 bits.
+
+\topic{Theorem 1 (computer-assisted)}
+For every $w$, the map $A\mapsto C(A)$ is injective on the entire power
+set of $U_w$. Hence $C=0$ if and only if $A$ is empty. The data
+$\sum_{i\in A}i^j$, $0\le j\le6$, with $i^0=1$, suffice to recover $A$.
+No function of all the analogous data through degree five and the phase
+can always return $\min A$ on nonempty subsets.
+
+\textit{Proof.}
+The injectivity assertion is the finite calculation proved in Section~3.
+For the moment assertion expand
+\[
+ 542^i=(1+541)^i\equiv\sum_{j=0}^6 541^j\binom{i}{j}\pmod M.
+\]
+All denominators $j!$ are units modulo $M$. For the lower bound take
+$w=86$ and
+\[
+ A=\{0,8,11,27,30,38\},\qquad B=\{2,3,18,20,35,36\}.
+\]
+Both sets lie in $U_{86}$. Their common vector through degree five is
+\[
+ (6,114,3258,103398,3445314,118077894).
+\]
+Their first indices are 0 and 2. This proves the claim.\hfill$\square$
+
+\topic{The role of the wheel}
+The lower bound concerns subsets allowed by these divisibility conditions.
+It does not require, or assert, simultaneous realization of the two sets
+as actual prime patterns. A different family of statistics may have a
+different threshold.
+
+\topic{Decoding}
+There are at most 31 allowed positions, as is checked by counting
+$\gcd(w+i,105)=1$ for each of the 105 phases.
+Split the sorted list into two halves. Sort all subset sums modulo $M$
+of the first half, keeping their masks. For each subset of the second
+half look up its complement to $C$. The unique match returns $A$.
+At most $2^{15}+2^{16}=98\,304$ entries are generated. This fixed cost
+can be substantial. With $C\bmod541=1$, the set is a singleton and
+$\lfloor C/541\rfloor\bmod541$ directly gives its index.
+
+\newpage
+\sect{Finite proof and reproducible certificate}
+Suppose two subsets collide. Cancel their common positions, translate
+the least remaining index $a$ to zero, and if necessary interchange
+the two subsets. Translation changes the phase to $w+a$ and multiplies
+the difference by the unit $542^{-a}$ modulo $M$. Thus one needs to
+exclude exactly the relations
+\[
+ 1+\sum_{i\in U_w\setminus\{0\}} e_i542^i\equiv0\pmod M,
+ \qquad e_i\in\{-1,0,1\},\quad \gcd(w,105)=1.
+\]
+Padding the translated block with unused positions is harmless. There are
+$\varphi(105)=48$ phases to check.
+
+\topic{Exhaustive calculation}
+Write $U_w=(u_0,\ldots,u_{r-1})$ in increasing order and
+$\ell=\lfloor(r+1)/2\rfloor$. In particular $u_0=0$.
+Compute the following two lists in $\Z/M\Z$, with every sign choice.
+\[
+ L=\left(1+\sum_{j=1}^{\ell-1}e_j542^{u_j}\right),\qquad
+ R=\left(\sum_{j=\ell}^{r-1} e_j542^{u_j}\right).
+\]
+A relation exists exactly when the two lists intersect, since the sign
+choices in $R$ are symmetric. Repeatedly replacing each partial sum
+$t$ by $t,t+z,t-z$ enumerates all choices by induction. The complete
+calculation in the embedded program \texttt{verify.cpp} gives
+\begin{center}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$r$ & Phases & Entries in $L$ per phase & Entries in $R$ per phase & Matches\\
+\midrule
+29 & 21 & 4\,782\,969 & 4\,782\,969 & 0\\
+30 & 21 & 4\,782\,969 & 14\,348\,907 & 0\\
+31 &  6 & 14\,348\,907 & 14\,348\,907 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+The total is $774\,840\,978$ list entries. This proves the missing
+assertion of Theorem~1. The calculation is independent of $N$.
+
+\topic{Arithmetic audit}
+The program keeps complete residues in chained buckets. The bucket
+number affects speed only. Each lookup checks every stored residue
+in its bucket for exact equality. Unsigned wraparound is used for the
+bucket number alone in the verification algorithm. To compute $a+b$
+modulo $M$, subtract $M-b$ from $a$ when $a\ge M-b$ and otherwise
+add directly. The powers use a 128-bit product before reduction.
+All array indices fit in 32 bits and the largest possible number of
+matches across the 48 phases is less than $48\cdot3^{30}<2^{64}$.
+
+\topic{Information content}
+For any additive statistic into an abelian group, recovering the first
+position or emptiness on every subset implies injectivity. Otherwise
+canceling common positions in a collision gives disjoint sets with
+different answers. Thus a phase of size 31 requires at least 31 bits
+in this model. The 64-bit upper bound is not a claim of minimal bit length.
+
+\newpage
+\sect{Selection using one fixed polynomial}
+Put $D_0=2^6\cdot6!$ and form the integer polynomial
+\[
+ f(t)=D_0\sum_{j=0}^6 541^j\binom{(t-1)/2}{j},
+ \qquad F(y)=\sum_{2<p\le y}f(p).
+\]
+The factor $D_0$ clears all denominators. Every odd prime has positive
+weight. The components of the sum and $F(y)$ have $O(\log(2y))$ bits.
+The only prime omitted, 2, is handled with the other small inputs.
+
+\topic{Theorem 2}
+For $N\ge7$ let $h$ be the least positive integer satisfying
+$F(N+128h)>F(N)$. Set $x=2\lceil N/2\rceil+1+128(h-1)$,
+$t=(x-1)/2$, and $Z=F(N+128h)-F(N+128(h-1))$. Then
+\[
+ C=Z(D_0\,542^t)^{-1}\bmod M,\qquad
+ \boxed{P(N)=x+2\min \mathcal D_{53x}(C),}
+\]
+where $\mathcal D_w$ is the decoder of Theorem~1. At most
+$2\lceil\log_2 h\rceil+2$ prefix evaluations suffice.
+
+\textit{Proof.}
+Positivity gives $h=\lceil g/128\rceil$. Evaluate the prefix at $N$
+and then use $1,2,4,\ldots$ blocks until an increase occurs.
+Bisect the last bracket to adjacent block numbers, retaining the values
+at both ends. This proves the call bound. Bertrand's postulate gives
+$g\le N$, so the largest endpoint is at most $3N+256$.
+For an odd $p=x+2i$, the expansion in Section~2 gives
+$f(p)\equiv D_0\,542^{t+i}\pmod M$.
+The two factors being inverted are units. Dividing the block difference
+therefore gives exactly the residue of its prime positions. All earlier
+blocks are empty. For $N<7$ use the successors among $2,3,5,7$.
+\hfill$\square$
+
+\topic{How much a call costs}
+With an endpoint cost $T(b)$ for the indicated range, the total is
+$O((1+\log h)(T(b)+b^2))$ in bit operations, including endpoint selection
+and modular powering. The fixed decoder cost is included in the constant.
+The power-sum algorithm of Hirsch, Kessler and Mendlovic
+\cite[Section 5.2, Corollary 1]{hkm} gives $\ts(\sqrt N)$ time by linearity
+in seven fixed powers. Polynomial factors in $b$ are suppressed here.
+
+Ni's recent preprint~\cite[Corollary 10.5]{ni} reports a deterministic
+$2^{O(b/\sqrt{\log b})}$ bound for fixed polynomial prime sums.
+If that result holds, the same bound follows for the formula above.
+Ni's own bisection~\cite[Proposition 8.5]{ni} already selects the first
+prime by preserving the initial prime sum at its lower endpoint.
+We claim no improvement on that exponent. The next construction
+and its bit bound are independent of this preprint.
+
+\topic{A jump of 132}
+Take $N=1\,357\,201$. The first 128 integers contribute zero weight.
+In the second block $x=1\,357\,331$ and
+$C=9\,975\,508\,889\,941\,053\,192$.
+The recovered offsets are $1,3,10,15,46,48,49,61$. In particular
+$P(N)=1\,357\,333$. The equality of residues is a local calculation.
+Searching the whole interval by equality modulo $M$ alone would lack
+the positivity guarantee used in the proof.
+
+\newpage
+\sect{Computing residues by a stream of multiples}
+We give a direct algorithm with no need for a prime-sum oracle. It uses
+short linear approximations to the hyperbola, as in the approach to
+interval sieving of Helfgott~\cite{helf}. We specify the enumeration
+because the cost of constructing the local sums is essential.
+
+\topic{Theorem 3}
+For every $N\ge1$ there is a deterministic algorithm returning $P(N)$
+without a primality test on an individual candidate. It uses
+$O((N^{1/3}+g)b^4)$ bit operations and $O(N^{1/3}b^2)$ bits of space.
+The working integers have $O(b)$ bits. The code in \texttt{stream.py}
+implements the enumeration. The bit bound uses a comparison-based
+heap and the sorted decoder of Section~2.
+
+\textit{Proof.}
+For $N<128$ a fixed sieve through 131 suffices. Otherwise put
+\[
+ B=128\left\lceil (3N)^{1/3}/128\right\rceil,\qquad
+ J=\lfloor\sqrt{3N}\rfloor.
+\]
+Use windows $(a,a+B]$ starting at $a=N,N+B,\ldots$ while $a<2N$.
+We have $B\le N$ and $a+B\le3N$.
+For $2\le d<B$ generate multiples in the window as arithmetic progressions.
+For $B\le d\le J$ the following construction avoids a loop through all $d$.
+
+\topic{Four lines per run}
+Let $L=1,2,4,\ldots$ and $D=BL\le J$. Split
+$[D,2D)\cap[B,J]$ into runs $d=c+u$, $0\le u<L$, truncating the last
+run if needed. Write $\alpha=a/c^2$. Any integer $y$ with
+$a<(c+u)y\le a+B$ satisfies
+\[
+ 0<y-\frac ac+\alpha u
+ \le\frac{B}{c+u}+\frac{a u^2}{c^2(c+u)}
+ \le\frac{2}{L}.
+\]
+The last inequality uses $a<B^3$ and $D=BL$.
+Choose coprime $v,s$ with $1\le s\le L$ and
+$|s\alpha-v|\le1/L$, using the last continued-fraction convergent
+with denominator at most $L$. If the continued fraction ends earlier,
+use the exact fraction. The usual consecutive-convergent determinant
+identity gives error less than the reciprocal of the next denominator
+for $|s\alpha-v|$.
+
+Consequently $-1<sy+vu-sa/c<3$. It suffices to take
+$z=sy+vu$ among $\lfloor sa/c\rfloor+j$, $0\le j\le3$.
+For each, solve $vu_0\equiv z\pmod s$ with $0\le u_0<s$,
+taking $u_0=0$ for $s=1$. If $u_0$ is inside the run, set
+$y_0=(z-vu_0)/s$. All its possible products occur in
+\[
+                       (c+u_0+sk)(y_0-vk)
+\]
+for consecutive nonnegative $k$ with $u_0+sk$ inside the run.
+
+\newpage
+\sect{Completeness and cost of the stream}
+\textit{Continuation of the proof of Theorem~3.}
+The product is a concave quadratic or a linear function of $k$.
+Binary search on its first differences finds a maximizing index.
+Take the prefix through this index in forward order and the rest
+in reverse order. Each sequence is nondecreasing. Keep just the values
+in $(a,a+B]$. Merge all the sequences, including those for $d<B$,
+with a minimum heap and discard repeated values as they emerge.
+
+Each retained number has a divisor $d$ with $2\le d\le N$ and is
+strictly greater than $N$, so is composite. Conversely every composite
+in the window has a divisor at most $J$. Every such witness is covered
+by a progression or by one of the four lines. This proves exactness.
+
+\topic{From events to a prime}
+Start each 64-position block with the residue of $U_{53x}$. For each
+distinct odd composite event at $x+2i$ in this set, subtract $542^i$
+modulo $M$. Thus the remaining residue is exactly $C(A)$ of the prime
+positions. Skip a zero block and decode the first nonzero block.
+The ordering prevents repeated subtraction. No array of all positions
+in the window is needed. Bertrand's postulate guarantees termination.
+
+\topic{Counting all points, including discarded ones}
+There are at most $B$ runs at each of $O(b)$ scales. At scale $L$,
+successive starts are spaced by $L$. The slopes $a/c^2$ differ by at
+least $aL/(4D^3)\gg1/L^2$, since $a\ge N\gg B^3$. Also
+$\alpha\le B/L^2$ and $L^2\le B$.
+For each fixed $s\le L$ there are $O(1+Bs/L^2)$ possible $v$.
+Each pair $(s,v)$ is eligible for $O(1+L/s)$ starts by the slope
+spacing and the tolerance $1/(sL)$. At each such start the four lines
+supply $O(1+L/s)$ points in total. Hence the number at a scale is
+\[
+ O\left(\sum_{s=1}^{L}(1+Bs/L^2)(1+L/s)^2\right)
+     =O(L^2+B\log(2L))=O(Bb).
+\]
+This count does not rely on cancellation or on average input behavior.
+The small-divisor progressions add $O(\sum_{2\le d<B}(1+B/d))=O(Bb)$
+events per window.
+
+\topic{Bit accounting}
+Each of $O(Bb)$ runs costs $O(b^3)$ bits of work for setup, allowing
+$O(b)$ Euclidean steps and bisections with $O(b^2)$ schoolbook arithmetic.
+The $O(Bb^2)$ points each cost $O(b^2)$, including at most $O(b)$ heap
+comparisons or moves on $O(b)$-bit records. Each of $O(Bb)$ streams
+keeps $O(b)$ bits. All parameters and products are polynomially bounded
+in $N$. The decoder has fixed size. At most $\lceil g/B\rceil$ windows
+are needed, giving the asserted bounds.\hfill$\square$
+
+\newpage
+\sect{Which comparisons hold for every large input?}
+\topic{Theorem 4}
+Let $A(N)$ be the bit cost of Theorem~3 and let $T(N)$ be the bit cost
+of scanning odd candidates strictly above $N$, testing each by ascending
+odd prime trial division until the first divisor or the square root.
+Even when this comparison algorithm receives its list of divisors
+for free, for every $\epsilon>0$ one has
+\[
+          \frac{A(N)}{T(N)}=O_\epsilon(N^{-1/6+\epsilon}).
+\]
+
+\textit{Proof.}
+If $g\le N^{1/3}$, the final prime costs the comparison algorithm at least
+$\gg\sqrt N/\log N$ divisions by the prime number theorem. The claim
+follows from $A(N)=O(N^{1/3}b^4)$.
+
+Otherwise take $0<\eta<1/8$, $z=g^{1/2-\eta}$ and $D=g^{1-\eta}$.
+Apply the lower linear sieve~\cite[Theorem 2]{linear} to the $g$
+integers in $(N,N+g]$. The divisibility density is $1/d$ with
+absolute remainder at most one. The dimension-one product condition
+follows from Mertens' product theorem. Here
+$s=\log D/\log z\in(2,4)$, so the lower sieve function
+$2e^\gamma\ln(s-1)/s$ is strictly positive. With the sieve tolerance
+small in terms of $\eta$, and $O(D)=o(g/\log g)$ total remainder,
+there are $\gg_\eta g/\log g$ integers in the interval with no
+prime divisor below $z$.
+
+All these integers are odd and all are visited. Since $z<\sqrt N$,
+each costs $\gg z/\log z$ trial divisions. Hence
+$T(N)\gg_\eta g^{3/2-\eta}/\log^2 g$. Dividing the bound in Theorem~3
+by this lower bound gives $O_\eta(b^6N^{-1/6+\eta/3})$. Take $\eta$
+small enough and absorb the logarithms.\hfill$\square$
+
+\topic{A cap for long gaps}
+Run the stream through the first $\lceil\sqrt N/B\rceil$ complete
+windows, stopping if the answer appears. If needed, invoke Theorem~2
+from the original $N$ with the algorithm of~\cite{hkm}. Its fixed-degree
+prime sums cost $\ts(\sqrt N)$. This gives the combined time bound
+\[
+                  \ts\left(\min\{N^{1/3}+g,\sqrt N\}\right).
+\]
+The cap can increase space usage. The explicit space bound in
+Theorem~3 applies to the streaming algorithm alone.
+
+\topic{Why this leaves a performance question}
+When $N=p-1$ for a prime $p$, a scan with a deterministic
+polynomial-time primality test~\cite{aks} takes $b^{O(1)}$ time.
+The stream as specified initializes $B-2$ small-divisor progressions
+at a cost of $\Omega(N^{1/3})$. This infinite family rules out a
+pointwise win for that implementation. It supplies no lower bound
+against other possible algorithms using aggregate statistics.
+
+\newpage
+\sect{Fast decoding in smaller blocks}
+When the multiples are already available as local masks, smaller
+subblocks avoid the fixed cost of large subset tables. For $m$ odd
+positions starting at an odd $y>3$, the forbidden class is
+$r=y\bmod3$, since $y+2i\equiv y-i\pmod3$.
+Define the quadratic weight
+\[
+      q_{a,c}(i)=1+ai+c\binom{i}{2}.
+\]
+The sum of this weight is determined by the count, sum and sum of
+squares of the indices.
+
+\topic{Proposition 5}
+On the subsets of $\{0,\ldots,m-1\}\setminus\{i:i\equiv r\pmod3\}$,
+each of the two following statistics is injective for each known $r$.
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}crrrl@{}}
+\toprule
+$m$ & $a$ & $c$ & Modulus & Successive weights reduced modulo it\\
+\midrule
+8 & 1 & 31 & 128 & 1, 2, 34, 97, 63, 60, 88, 19\\
+10 & 3 & 97 & 256 & 1, 4, 104, 45, 83, 218, 194, 11, 181, 192\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textit{Proof.}
+Start with $S=\{0\}$ and for every allowed $i$ replace $S$ by
+$S\cup(S+q_{a,c}(i))$ modulo the indicated modulus. The following
+complete finite check gives final sizes $32,32,64$ for $m=8$ and
+$64,128,128$ for $m=10$. Each equals the number of subsets.
+\begin{verbatim}
+for m,a,c,M in [(8,1,31,128),(10,3,97,256)]:
+    for r in range(3):
+        S = {0}
+        for i in range(m):
+            if i%3 != r:
+                Q = 1+a*i+c*(i*(i-1)//2)
+                S |= {(s+Q)%M for s in S}
+        assert len(S) == 2**sum(i%3 != r for i in range(m))
+\end{verbatim}
+\vspace{-6pt}
+\hfill$\square$
+
+\topic{Ten is sharp for quadratic moments}
+In the 11 odd slots starting respectively at $18\,701$ and $20\,591$,
+the prime positions are $\{0,6,9\}$ and $\{1,4,10\}$. This can be checked
+by division up to 143. Both starts have residue 11 modulo 105.
+The two index vectors have the same count, sum and sum of squares
+$(3,15,117)$. Even the phase modulo 105 and all three local moments
+cannot always determine the first position for width 11. This obstruction
+concerns a decoder supplied only with the indicated local data.
+
+\topic{Relation to the sixth-degree residue}
+For an eight-slot subset, the first three base-541 digits of its
+normalized residue are $\sum1,\sum i,\sum\binom{i}{2}$, since each
+is less than 541. Their linear combination modulo 128 gives the first
+row above. The fast implementation computes this projection directly.
+
+\newpage
+\sect{Computing the multiple positions in parallel}
+The code in \texttt{short.cpp} specializes the block calculation to
+$0\le N<2^{32}$. It returns a 64-bit result, so the last prime can
+lie outside the input range. It uses no separate primality tests on
+survivors. The benchmark on the following page measures only this
+specialization.
+
+\topic{An exact phase from two products}
+Let $x$ be the first odd number in a block and $q$ an odd sieving prime.
+Set $R=2^{52}$, $a_q=\lfloor R/(2q)\rfloor$. If $xq<R$, put
+\[
+  u=(R/2-xa_q)\bmod R,\qquad
+  k_q=\left\lfloor\frac{qu}{R}\right\rfloor.
+\]
+Then $0\le k_q<q$ and $x+2k_q\equiv0\pmod q$.
+Indeed, prior to reduction,
+\[
+ \frac qR(R/2-xa_q)
+   =\frac{q-x}{2}+\frac{xq}{R}
+      \left(\frac{R}{2q}-a_q\right).
+\]
+The first term is an integer, and the second is in $[0,1)$.
+Reduction modulo $R$ changes the expression by a multiple of $q$.
+This proves the formula. AVX-512 IFMA implements the low and high
+52-bit products on eight primes per vector. A scalar version uses the
+same identity. For $q\ge67$ each prime strikes at most one slot.
+For $q\le61$ a shifted periodic word marks every multiple.
+
+\topic{Coverage}
+For $N\ge10\,000$, groups of 32 primes above 61 are used until their
+largest prime $q$ satisfies $q^2\ge x+126$. Every composite is then
+marked. The first two group endpoints are 229 and 421, so for
+$10\,001\le x<68\,000$ the cutoff is at most 421. For larger $x$
+the last available prime, $65\,843$, is below $x$.
+Thus no sieving prime can mark itself.
+The prime $u_*=4\,294\,967\,311$ exceeds all inputs. Trial division
+at compile time checks its primality. Since $u_*+126<65\,843^2$
+and $65\,843u_*<R$, the bounds cover every visited block.
+
+For $7\le N<97$ it is sufficient to sieve through 7 until the first
+survivor, which is at most $97<11^2$. For $97\le N<10\,000$ one
+sieves through 97, since $10\,007<101^2$ is prime. Later slots in
+these short cases need not be correct. The first survivor is exact.
+The first four primes handle smaller inputs.
+
+\topic{Selecting the first occupied octet}
+Let $m$ be the surviving word and let $t$ have every byte equal to 127.
+In $(((m\mathbin{\&}t)+t)\mathbin{\vert}m)\mathbin{\&}\neg t$
+the top bit of a byte is set exactly when that byte was nonzero.
+There is no carry between bytes. In the first occupied byte, two
+four-bit lookup tables contribute partial quadratic weights.
+Adding them modulo 128 and applying the phase table of Proposition~5
+returns its first surviving position. The direct comparison variant
+uses a trailing-zero instruction on $m$ itself.
+
+\newpage
+\sect{Measured costs and their interpretation}
+We timed warm calls on one pinned logical processor of a virtualized
+AMD EPYC 9V74 with AVX-512 IFMA, GCC 14.2, C++20,
+\texttt{-O3 -march=native}, and FLINT 3.6.0.
+For each input length the code draws $32\,768$ pseudorandom integers
+of precisely that length, using a fixed seed. All methods receive
+identical inputs. The comparison uses \texttt{n\_nextprime(n,1)}
+from FLINT~\cite{flint}. Each row reports the median of twelve batch
+averages in nanoseconds per query. Method order rotates in each round.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{9pt}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Input bits & FLINT & Direct mask & Quadratic & FLINT / quadratic\\
+\midrule
+20 & 9.21 & 43.71 & 47.69 & 0.193\\
+21 & 200.77 & 46.06 & 55.36 & 3.627\\
+22 & 184.69 & 45.45 & 52.83 & 3.496\\
+23 & 192.90 & 56.71 & 63.53 & 3.037\\
+24 & 203.81 & 66.02 & 74.69 & 2.729\\
+25 & 219.97 & 81.97 & 88.98 & 2.472\\
+26 & 258.59 & 111.90 & 120.80 & 2.141\\
+27 & 284.57 & 158.78 & 150.27 & 1.894\\
+28 & 286.65 & 207.30 & 196.63 & 1.458\\
+29 & 305.99 & 295.26 & 342.71 & 0.893\\
+30 & 342.83 & 563.66 & 557.17 & 0.615\\
+31 & 343.71 & 682.77 & 718.90 & 0.478\\
+32 & 411.56 & 981.96 & 1051.74 & 0.391\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Interpretation}
+The quadratic version wins on the sampled batches at 21 through
+28 bits. At 20 and 29 through 32 bits FLINT wins. The direct mask
+often beats the quadratic version. These data support the usefulness
+of the short sieve, but do not demonstrate that moment decoding itself
+accelerates the sieve. No timing in this table measures the general
+sixth-degree algorithm, the sorted streams, or an asymptotic prime-sum
+algorithm. The precomputed small-prime constants occupy about 104 KiB
+including group limits. Their construction is outside these warm timings.
+
+\topic{Checks}
+An independent sieve of Eratosthenes verified both variants for every
+$0\le N<2^{26}$. We compared against FLINT near the group cutoffs,
+on the largest $20\,000$ inputs below $2^{32}$ and on the benchmark
+samples. All answers agreed. For the Python stream we compared every
+multiple with multiplicity against direct divisor loops in 1,536 windows,
+and checked 269 successor outputs against FLINT. These are consistency
+checks. The proof for unbounded inputs is given in Sections~2--6.
+
+\newpage
+\renewcommand{\baselinestretch}{1.0}\selectfont
+\setlength{\parskip}{3pt}
+\sect{Reproducing the calculation}
+\small
+The single TeX source contains three programs below
+\verb|\end{document}|. They are plain text between marker lines.
+The following Python code extracts them in the current directory.
+The manuscript compiles independently of the programs.
+\begin{verbatim}
+from pathlib import Path
+s = Path("Prime_Block_Moments.tex").read_text()
+for name in ("verify.cpp", "stream.py", "short.cpp"):
+    part = s.split("%%BEGIN " + name + "\n", 1)[1]
+    Path(name).write_text(part.split("%%END " + name, 1)[0])
+\end{verbatim}
+
+\topic{Verification}
+Use GCC or Clang with unsigned 128-bit integers on a 64-bit machine.
+The final line of the finite check should be
+\texttt{104 30 774840978 0}. The last entry counts all matches.
+As a control, replacing $541^7$ by $541^6$ in this check yielded 54
+matches, with multiplicity across the normalized phases.
+\begin{verbatim}
+g++ -std=c++20 -O3 verify.cpp -o verify
+./verify
+python3 stream.py 31397 1357201
+g++ -std=c++20 -O3 -march=native short.cpp -o short
+./short 31397 1357201
+\end{verbatim}
+Both successor programs should print 31469 and 1357333.
+The Python program accepts nonnegative integers of arbitrary size
+subject to memory and execution time. The C++ program requires
+inputs below $2^{32}$. To run its optional benchmarks with FLINT 3.6.0
+installed on a system with 64-bit \texttt{unsigned long}, use
+\begin{verbatim}
+g++ -std=c++20 -O3 -march=native -DBENCH short.cpp -lflint -o run
+./run check
+./run
+\end{verbatim}
+
+\topic{Scope}
+The degree-six threshold is exact for the specified wheel and subset
+model. This work makes no priority claim. The subpolynomial transfer
+in Section~4 uses a recent preprint whose formal development we have
+not independently rebuilt. The full calculation for the elementary
+stream is supplied here to make its dependencies explicit.
+
+\begingroup\small
+\renewcommand{\refname}{\color{ink}References}
+\begin{thebibliography}{9}
+\raggedright\setlength{\itemsep}{2pt}
+\bibitem{old} \emph{Prime successors without full interval packing}.
+Companion note, 18 December 2026.
+\bibitem{hkm} D.~Hirsch, I.~Kessler and U.~Mendlovic,
+\href{https://arxiv.org/abs/2212.09857}{Computing $\pi(N)$, an elementary
+approach in $\widetilde O(\sqrt N)$ time}, arXiv:2212.09857, Section 5.2.
+\bibitem{ni} J.~Ni,
+\href{https://hexagonmath.org/pdf/2612.00123v1}{Exact prime counting and deterministic prime finding in time $N^{o(1)}$},
+Hexagon 2612.00123v1 (2026), Proposition 8.5 and Corollary 10.5.
+\bibitem{helf} H.~A.~Helfgott,
+\href{https://arxiv.org/abs/1712.09130}{An improved sieve of Eratosthenes},
+arXiv:1712.09130v5, 2019.
+\bibitem{linear} T.~Tao,
+\href{https://terrytao.wordpress.com/2015/01/29/254a-supplement-5-the-linear-sieve-and-chens-theorem-optional/}{The linear sieve and Chen's theorem},
+254A, Supplement 5 (2015), Theorem 2.
+\bibitem{aks} M.~Agrawal, N.~Kayal and N.~Saxena,
+\href{https://annals.math.princeton.edu/2004/160-2/p12}{PRIMES is in P},
+\emph{Annals of Mathematics} 160 (2004), 781--793.
+\bibitem{flint} FLINT team,
+\href{https://flintlib.org/doc/ulong_extras/n_nextprime.html}{Next-prime search},
+\texttt{ulong\_extras.h}. Version 3.6.0 used in the experiments.
+\end{thebibliography}
+\endgroup
+\end{document}
+%%BEGIN verify.cpp
+#include <array>
+#include <cstdint>
+#include <vector>
+#include <numeric>
+#include <algorithm>
+#include <iostream>
+using U=uint64_t;
+constexpr U p=541, M=p*p*p*p*p*p*p;
+U add(U a,U b){return a>=M-b?a-(M-b):a+b;}
+U sub(U a,U b){return a>=b?a-b:(M-b)+a;}
+constexpr int W=23;
+U f[64];
+struct Node{U val;uint32_t next;};
+std::vector<Node> T(14348908);
+std::vector<uint32_t> H(1<<W);
+int sz,n,l;
+U calls=0,hits=0;
+uint32_t key(U x){return (x*0xd3c4395583bc9a6dULL)>>(64-W);}
+void left(int i,U x){
+ if(i==l){auto j=key(x); T[++sz]={x,H[j]};H[j]=sz;++calls;return;}
+ left(i+1,x);left(i+1,add(x,f[i]));left(i+1,sub(x,f[i]));
+}
+void right(int i,U x){
+ if(i==n){for(auto v=H[key(x)];v;v=T[v].next)if(T[v].val==x)++hits;
+ ++calls;return;}
+ right(i+1,x);right(i+1,add(x,f[i]));right(i+1,sub(x,f[i]));
+}
+int main(){
+ std::cout<<M<<std::endl;
+ for(int w=1;w<105;++w)if(std::gcd(w,105)==1){
+  U y=1;n=0;
+  for(int i=0;i<64;++i){
+   if(std::gcd(i+w,105)==1)f[n++]=y;
+   y=__uint128_t(y)*(1+p)%M;
+  }
+  l=(n+1)/2;sz=0;std::fill(H.begin(),H.end(),0);
+  left(1,1);right(l,0);
+  std::cout<<w<<" "<<n<<" "<<calls<<" "<<hits<<std::endl;
+ }
+}
+%%END verify.cpp
+%%BEGIN stream.py
+"""Exact prime successor. Python 3.9+ reference implementation."""
+import heapq
+from math import gcd, isqrt
+M = 541**7
+PW = [pow(542, i, M) for i in range(64)]
+
+
+def cube(n):
+    lo, hi = 0, 1 << ((n.bit_length()+2)//3)
+    while hi-lo > 1:
+        mid = (hi+lo)//2
+        if mid**3 >= n:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+def slope(a, b, length):
+    p0, q0, p1, q1 = 0, 1, 1, 0
+    while b:
+        k, r = divmod(a, b)
+        if q0+k*q1 > length:
+            break
+        p0, p1 = p1, p0+k*p1
+        q0, q1 = q1, q0+k*q1
+        a, b = b, r
+    return p1, q1
+
+
+def branch(c, y, s, v, kr, a, high):
+    for k in kr:
+        z = (c+s*k)*(y-v*k)
+        if z > high:
+            break
+        if z > a:
+            yield z
+
+
+def streams(a, B, bound):
+    for d in range(2, B):
+        yield range((a//d+1)*d, a+B+1, d)
+    L = 1
+    while B*L <= bound:
+        D = B*L
+        end = min(2*D, bound+1)
+        for c in range(D, end, L):
+            width = min(L, end-c)
+            v, s = slope(a, c*c, L)
+            inv = pow(v, -1, s) if s > 1 else 0
+            base = s*a//c
+            for z in range(base, base+4):
+                u = z*inv % s
+                if u >= width:
+                    continue
+                y = (z-v*u)//s
+                kmax = (width-1-u)//s
+                m = c+u
+                lo, hi = 0, kmax
+                while lo < hi:
+                    k = (lo+hi)//2
+                    if s*y-v*m-s*v*(2*k+1) > 0:
+                        lo = k+1
+                    else:
+                        hi = k
+                yield branch(m, y, s, v, range(lo+1), a, a+B)
+                if kmax > lo:
+                    yield branch(m, y, s, v, range(kmax, lo, -1), a, a+B)
+        L *= 2
+
+
+def subsets(U):
+    pairs = [(0, 0)]
+    for i in U:
+        pairs += [((r+PW[i]) % M, m | (1 << i)) for r, m in pairs]
+    return pairs
+
+
+def decode(x, target):
+    U = [i for i in range(64) if gcd(x+2*i, 105) == 1]
+    m = target % 541
+    if m == 1:
+        return x+2*((target//541) % 541)
+    k = len(U)//2
+    table = dict(subsets(U[:k]))
+    for r, tail in subsets(U[k:]):
+        left = table.get((target-r) % M)
+        if left is not None:
+            mask = left | tail
+            if mask:
+                return x + 2*((mask & -mask).bit_length()-1)
+    raise ValueError("unreachable residue")
+
+
+def successor(n):
+    if not isinstance(n, int) or n < 0:
+        raise ValueError("expected nonnegative integer")
+    if n < 128:
+        live = bytearray([1])*132
+        for d in range(2, 12):
+            for k in range(d*d, 132, d):
+                live[k] = 0
+        return live.index(1, max(2, n+1))
+    B = ((cube(3*n)+127)//128)*128
+    bound = isqrt(3*n)
+    for a in range(n, 2*n, B):
+        events = heapq.merge(*streams(a, B, bound))
+        c = next(events, None)
+        for x in range((a+1)|1, a+B+1, 128):
+            T = sum(t for i, t in enumerate(PW) if gcd(x+2*i, 105) == 1)
+            while c is not None and c <= x+126:
+                if c % 2 and gcd(c, 105) == 1:
+                    T -= PW[(c-x)//2]
+                old = c
+                while c == old:
+                    c = next(events, None)
+            if T % M:
+                return decode(x, T % M)
+    raise ArithmeticError("unreachable empty range")
+
+
+if __name__ == "__main__":
+    import sys
+    for value in sys.argv[1:]:
+        print(successor(int(value)))
+%%END stream.py
+%%BEGIN short.cpp
+// C++20. Optional -DBENCH -lflint for a warm benchmark.
+#include <array>
+#include <bit>
+#include <charconv>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <utility>
+using u64 = uint64_t;
+using u128 = __uint128_t;
+constexpr u64 top = ~u64(0);
+constexpr bool small_prime(unsigned x) {
+    if (x<2) return false;
+    for(unsigned i=2;i*i<=x;++i) if(x%i==0) return false;
+    return true;
+}
+// For the 64 odds starting at 2*t+1, select slots divisible by q.
+template<unsigned q> inline u64 multiple_mask(u64 t) {
+    if constexpr (!small_prime(q)) return 0;
+    else {
+        constexpr u64 C=(top/q-1)*q+q/2;
+        const unsigned k=(C-t)%q;
+        if constexpr (q<64) {
+            constexpr u64 pattern=[] {
+                u64 m=0;
+                for (unsigned i=0;i<64;i+=q) m|=u64(1)<<i;
+                return m;
+            }();
+            return pattern<<k;
+        } else return u64(k<64)<<(k&63);
+    }
+}
+template<size_t... I> inline u64 live(u64 t,std::index_sequence<I...>) {
+    return ~(multiple_mask<2*I+3>(t) | ...);
+}
+
+// All templates and types needed here are defined above.
+// Complete prime mask for 10,000 <= n < 2^32; no per-candidate tests.
+#if defined(__AVX512IFMA__)
+#include <immintrin.h>
+#endif
+namespace fused32 {
+constexpr u64 R=1ull<<52, upper=4294967311ull;
+constexpr unsigned K=820; // 6560 odd primes >61, padded to groups of 32
+struct alignas(64) Row { u64 p[8], inv[8]; };
+constexpr auto rows=[]{
+    std::array<Row,K> out{};
+    std::array<bool,68000> composite{};
+    unsigned j=0;
+    for(unsigned p=3;p<composite.size() && j<8*K;p+=2) {
+        if(composite[p]) continue;
+        if(p<261) for(unsigned m=p*p;m<composite.size();m+=2*p) composite[m]=true;
+        if(p<=61) continue;
+        out[j/8].p[j%8]=p;
+        out[j/8].inv[j%8]=R/(2*p);
+        ++j;
+    }
+    return out;
+}();
+constexpr auto limits=[]{
+    std::array<u64,K/4> out{};
+    for(unsigned j=0;j<K/4;j++){
+        const u64 q=rows[4*j+3].p[7];
+        out[j]=q*q;
+    }
+    return out;
+}();
+constexpr bool largeprime(u64 x){
+    for(u64 d=2;d*d<=x;d++) if(x%d==0) return false;
+    return true;
+}
+static_assert(largeprime(upper) && upper>(1ull<<32));
+static_assert(limits.back()>=upper+126 && upper*rows.back().p[7]<R);
+inline u64 mask(u64 x){
+    u64 m=live(x>>1,std::make_index_sequence<30>{});
+    unsigned h=0;
+#if defined(__AVX512IFMA__)
+    auto u=_mm512_set1_epi64(-x), bias=_mm512_set1_epi64(R/2);
+    auto z=_mm512_setzero_si512(), one=_mm512_set1_epi64(1), crossed=z;
+    do {
+        for(unsigned j=0;j<4;j++){
+            auto& r=rows[h++];
+            auto a=_mm512_madd52lo_epu64(bias,u,_mm512_load_si512(r.inv));
+            auto k=_mm512_madd52hi_epu64(z,a,_mm512_load_si512(r.p));
+            crossed=_mm512_or_si512(crossed,_mm512_sllv_epi64(one,k));
+        }
+    }while(limits[h/4-1]<x+126);
+    return m&~u64(_mm512_reduce_or_epi64(crossed));
+#else
+    do {
+        for(unsigned j=0;j<4;j++){
+            auto& r=rows[h++];
+            for(unsigned i=0;i<8;i++){
+                u64 a=(R/2-x*r.inv[i])&(R-1);
+                u64 k=(u128(a)*r.p[i])>>52;
+                m&=~(u64(k<64)<<(k&63));
+            }
+        }
+    }while(limits[h/4-1]<x+126);
+    return m;
+#endif
+}
+struct Tables {
+    unsigned char lo[16]{},hi[16]{},ans[3][128]{};
+    constexpr Tables() {
+        for(unsigned r=0;r<3;r++)for(unsigned a=0;a<256;a++){
+            unsigned sum=0;bool ok=true;
+            for(unsigned i=0;i<8;i++) if((a>>i)&1){
+                if(i%3==r)ok=false;
+                sum+=1+i+31*(i*(i-1)/2);
+            }
+            if(a<16)lo[a]=sum%128;
+            if(a%16==0)hi[a/16]=sum%128;
+            if(ok && a) {
+                if(sum%128==0 || ans[r][sum%128])throw 0;
+                ans[r][sum%128]=1+std::countr_zero(a);
+            }
+        }
+    }
+};
+constexpr Tables T;
+inline u64 decode(u64 x,u64 m) {
+    const u64 t=0x7f7f7f7f7f7f7f7full;
+    u64 flags=(((m&t)+t)|m)&~t;
+    unsigned j=std::countr_zero(flags)-7;
+    unsigned a=unsigned(m>>j)&255;
+    unsigned h=(T.lo[a%16]+T.hi[a/16])%128;
+    u64 y=x+2*j;
+    return y+2*(T.ans[y%3][h]-1);
+}
+template<bool moments> u64 run(u64 n) {
+    if(n<2)return 2;
+    if(n<3)return 3;
+    if(n<5)return 5;
+    if(n<7)return 7;
+    for(u64 x=(n+1)|1ull;;x+=128){
+        u64 m;
+        if(n<97)m=live(x>>1,std::make_index_sequence<3>{});
+        else if(n<10000)m=live(x>>1,std::make_index_sequence<48>{});
+        else m=mask(x);
+        if(m) {
+            if constexpr(moments)return decode(x,m);
+            else return x+2*std::countr_zero(m);
+        }
+    }
+}
+}
+#ifndef BENCH
+int main(int argc,char** argv){
+  for(int j=1;j<argc;j++) {
+    u64 n;auto t=argv[j];auto e=t+std::strlen(t);
+    auto [a,b]=std::from_chars(t,e,n);
+    if(a!=e || b!=std::errc{} || n>UINT32_MAX)return 1;
+    std::printf("%llu\n",(unsigned long long)fused32::run<true>(n));
+  }
+}
+#else
+#include <random>
+#include <vector>
+#include <chrono>
+#include <algorithm>
+#include <string_view>
+extern "C" unsigned long n_nextprime(unsigned long,int);
+extern "C" char flint_version[];
+static_assert(sizeof(unsigned long)==8);
+using namespace fused32;
+using Method=u64(*)(u64);
+static volatile u64 sink;
+u64 standard(u64 n){return n_nextprime(n,1);}
+void compare(u64 n,u64 q){
+ if(run<true>(n)!=q||run<false>(n)!=q)std::abort();
+}
+void check(){
+ const unsigned lim=67108879;
+ std::vector<bool> p(lim+1,true);p[0]=p[1]=false;
+ for(unsigned j=2;j*j<=lim;j++)if(p[j])
+  for(unsigned i=j*j;i<=lim;i+=j)p[i]=false;
+ u64 q=0;
+ for(unsigned j=lim;j>0;j--){
+  if(p[j])q=j;
+  if(j<=(1<<26))compare(j-1,q);
+ }
+ for(u64 j=(1ull<<32)-20000;j<(1ull<<32);j++)compare(j,standard(j));
+ for(u64 z:limits)for(int k=-135;k<=135;k++)if(z+k<=UINT32_MAX)compare(z+k,standard(z+k));
+ std::puts("Independent sieve through 2^26-1 and transitions OK");
+}
+int main(int argc,char** argv){
+ if(argc>1&&std::string_view(argv[1])=="check"){check();return 0;}
+ std::mt19937_64 rng(0x5ce5635c47ad0d7cULL);
+ constexpr int trials=32768,RD=12;
+ Method f[3]={standard,run<false>,run<true>};
+ std::printf("FLINT %s. ns per query.\nbits FLINT direct fused speed\n",flint_version);
+ for(int bits=20;bits<=32;bits++){
+  std::vector<u64> v;
+  for(int i=0;i<trials;i++){
+    u64 n=(rng()>>(64-bits))|(1ull<<(bits-1));
+    v.push_back(n); compare(n,standard(n));
+  }
+  double a[3][RD],med[3];
+  for(int r=0;r<RD;r++)for(int j=0;j<3;j++){
+    int k=(j+r)%3;auto fn=f[k]; u64 s=0;
+    auto t=std::chrono::steady_clock::now();
+    for(auto n:v)s+=fn(n);
+    auto d=std::chrono::steady_clock::now()-t;
+    sink=s;
+    a[k][r]=std::chrono::duration<double,std::nano>(d).count()/trials;
+  }
+  for(int k=0;k<3;k++){
+    std::sort(a[k],a[k]+RD);
+    med[k]=(a[k][5]+a[k][6])/2;
+  }
+  std::printf("%d %.2f %.2f %.2f %.3f\n",bits,med[0],med[1],med[2],med[0]/med[2]);std::fflush(stdout);
+ }
+}
+#endif
+%%END short.cpp
