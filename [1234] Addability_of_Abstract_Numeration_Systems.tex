@@ -1,0 +1,685 @@
+% Standalone manuscript. Compile twice with pdfLaTeX or once with Tectonic.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,booktabs,array}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=27mm,top=26mm,bottom=26mm,headheight=15pt,headsep=7mm,footskip=12mm]{geometry}
+\usepackage{xcolor,fancyhdr,titlesec,enumitem,hyperref}
+\definecolor{ink}{HTML}{172F45}
+\definecolor{teal}{HTML}{006B65}
+\definecolor{slate}{HTML}{476277}
+\definecolor{mist}{HTML}{EFF6F5}
+\hypersetup{colorlinks=true,allcolors=teal,pdftitle={Deciding addability in abstract numeration systems},pdfsubject={Finite automata, linear recurrences, and abelian complexity},pdfauthor={Research manuscript}}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\running}{Abstract numeration systems}
+\fancyhead[L]{\small\sffamily\color{slate}Finite automata and numeration}
+\fancyhead[R]{\small\sffamily\color{teal}\running}
+\fancyfoot[L]{\footnotesize\sffamily\color{slate}Research manuscript\quad / \quad 21 December 2026}
+\fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage}
+\fancypagestyle{front}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\headrulewidth}{0.35pt}
+\titleformat{\section}{\color{ink}\Large\bfseries}{\textcolor{teal}{\thesection}}{.7em}{}
+\titleformat{\subsection}{\color{ink}\large\bfseries}{\textcolor{teal}{\thesubsection}}{.55em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt}{7pt}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt}{5pt}
+\newtheoremstyle{thm}{7pt}{7pt}{\itshape}{}{\bfseries\color{teal}}{.}{.5em}{}
+\theoremstyle{thm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\C}{\mathbb C}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\val}{\operatorname{val}}
+\newcommand{\rep}{\operatorname{rep}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\lead}[1]{\par\smallskip\noindent{\bfseries\color{ink}#1.}\enspace}
+\newcommand{\panel}[1]{\par\medskip\noindent\begingroup\setlength{\fboxsep}{9pt}\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\endgroup\par\medskip}
+\newcommand{\newleaf}[1]{\clearpage\renewcommand{\running}{#1}}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.2em}
+\linespread{1.095}\setlength{\parskip}{2.3pt}
+\setlist{topsep=4pt,itemsep=3pt,parsep=0pt,leftmargin=*}
+\raggedbottom\widowpenalty=9000\clubpenalty=9000
+\begin{document}\thispagestyle{front}
+\noindent{\sffamily\small\color{teal} FORMAL LANGUAGES\hfill NUMBER THEORY\quad / \quad COMBINATORICS}
+\par\vspace{6pt}{\color{ink}\hrule height 1pt}\vspace{15pt}
+{\noindent\fontsize{24}{28}\selectfont\bfseries\color{ink}Deciding addability in abstract\\numeration systems\par}
+\vspace{7pt}
+{\noindent\large\color{slate}A spectral criterion, a polynomial-time test and an application\\to abelian complexity\par}
+\vspace{14pt}
+\noindent\textbf{Abstract.}
+Number the words of an infinite regular language by length and then lexicographically, starting at zero. We characterize when a finite automaton recognizes the triples of words whose indices satisfy $x+y=z$. The test runs in polynomial bit time on an explicit deterministic automaton. Its ingredients are the roots of the recurrence for continuation counts and rational linear equations on the strongly connected components. The necessity proof recovers unrestricted integer digits from two loops. It then uses the possible lengths of suffixes that complete a prefix to zero to constrain the noncontracting spectrum. We classify all addable systems up to synchronous conversion by their exponential growth rate, characterize greedy positional addition, and prove that the abelian complexity of Ding's nine-state sequence is $2$-regular and grows as $\Theta(n^{\log_4(1+\sqrt3)})$.
+
+\section{The question}
+Write $\N=\{0,1,\ldots\}$. For an infinite regular language $L$ on a finite ordered alphabet, let $\rep(n)$ be its word of index $n$ in the order above. Insert a new least letter $\#$ and pad on the left. The system is \emph{addable} when the following language of parallel triples is regular, with any common extra padding allowed.
+\[
+  \{\,(u,v,w)\in(\#^*L)^3:\ |u|=|v|=|w|,\ 
+                       \val(u)+\val(v)=\val(w)\,\}.
+\]
+Here $\val(\#^j\rep(n))=n$. Allowing or removing common extra padding preserves regularity. The same arguments apply when the least digit already serves as padding, provided the padded words of length $N$ list an initial segment of $\N$ once each, in lexicographic order, and deleting initial zeros gives the canonical words.
+
+\panel{\textbf{\color{teal}Main result.} Given the ordered alphabet and an explicit deterministic finite automaton for $L$, addability is decidable in polynomial time. In the positive case an addition automaton can be constructed effectively. The time bound concerns the decision problem.}
+
+Carton, Couvreur, Delacourt and Ollinger ask for decidability for Dumont--Thomas systems and for a test for nonaddability \cite[Problems 6.8 and 6.9]{CCDO1}. The numbering is from the 2024 version. The conference version \cite{CCDO} proves a sufficient condition of Pisot type. Theorem~\ref{main} answers both questions, including systems with several recurrent components.
+
+A second question is how much of an addable system survives conversion to another notation. Theorem~\ref{rates} gives a complete invariant for synchronous conversion. It is a single real number, the exponential growth rate of the number of words.
+
+\newleaf{The criterion}
+\section{Two tests on the given automaton}
+Use a trimmed partial deterministic automaton for the padded language. Write $Q$ for its states, $s$ for the initial state, $f$ for the column of final-state indicators, and $A_{qr}$ for the number of letters taking $q$ to $r$. Put $F_j=A^j f$. Its $q$-entry counts accepted continuations of length $j$ from $q$. For an edge $e:q\xrightarrow{a}r$, the row $b_e$ counts transitions from $q$ with letters smaller than $a$, by destination. Partitioning earlier words at their first differing letter gives, on an accepted path,
+\begin{equation}\label{value}
+  \val(w)=\sum_{i=1}^{N} b_{e_i}A^{N-i} f,\qquad w=a_1\cdots a_N.
+\end{equation}
+The number of padded words of length $N$ is denoted by $C(N)$. It tends to infinity. Put $m=m_{A,f}$, the monic polynomial of least degree with $m(A)f=0$. Only roots visible in these continuation counts enter the test.
+
+\lead{Test S (roots)}
+There is at least one root of $m$ of modulus greater than one. All roots of modulus at least one are simple. Each root of modulus one is a root of unity, and the quotient of any two roots of modulus greater than one is a root of unity. The quotient condition is equivalent to requiring that the expanding roots have a common power equal to a single positive real number greater than one, using conjugation and doubling the exponent if needed.
+
+\lead{Test B (bounded sums)}
+Under S, decompose $f=f_*+f_0$ with $f_0$ the projection onto the roots of modulus one in the cyclic space of $f$. The projection is rational, since these roots form a union of cyclotomic factors. Define
+\[
+  R(w)=\sum_{i=1}^{N} b_{e_i}A^{N-i} f_0 .
+\]
+Test B requires $R(w)$ bounded on all accepted words. Section~\ref{poly} replaces this condition by finitely many linear equations.
+
+\begin{theorem}[Addability]\label{main}
+An abstract numeration system on an infinite regular language is addable if and only if S and B hold. Both tests together take polynomial bit time in the explicit deterministic input.
+\end{theorem}
+
+\lead{Why both tests occur}
+Consider the substitutions below, with initial letter $a$. An address chooses successive children, numbered from zero. All states are final. Both have $F_j=(2^{j+1}-1,1)^{\mathsf T}$ in state order $a,b$, and $f_0=(-1,1)^{\mathsf T}$.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Substitution & Contribution on returning to $a$ & Addable\\
+\midrule
+$a\mapsto aba,\ b\mapsto b$ & $0$ on either return edge & Yes\\
+$a\mapsto aab,\ b\mapsto b$ & $-1$ on the second return edge & No\\
+\bottomrule
+\end{tabular}
+\end{center}
+The move to $b$ occurs at most once. Every later edge contributes zero. The second system permits a loss of one at each repetition of a single loop. Thus the two systems have identical continuation counts from every state and opposite answers.
+
+\newleaf{Unrestricted digits}
+\section{A zero test with unrestricted digits}\label{free}
+
+We first remove every constraint on the words allowed as input. The question is whether a single scalar output of an integer recurrence can be tested for zero, uniformly in the sense that \emph{each} fixed finite digit bound admits its own automaton. The difficult direction will use only the lengths of possible completions.
+
+Let $T$ be an integral $d\times d$ matrix and $h$ an integral column. A word $p_1\ldots p_n$ of integer rows acts by
+\[
+ X_0=0,\qquad X_i=X_{i-1}T+p_i,\qquad
+ X_nh=\sum_{i=1}^n p_iT^{n-i}h .
+\]
+Write $m_{T,h}$ for the monic annihilator of least degree, with $m_{T,0}=1$. A root is \emph{noncontracting} if its modulus is at least one.
+
+\begin{theorem}[Unrestricted digits]\label{freethm}
+The zero language $X_nh=0$ is regular over every alphabet $[-H,H]^d\cap\Z^d$ if and only if one of the following holds.
+\begin{enumerate}
+\item There are no noncontracting roots of $m_{T,h}$.
+\item The noncontracting roots are simple and there are an integer $r\ge1$ and a real $\beta>1$ such that $\lambda^r=\beta$ for each of them.
+\end{enumerate}
+In either case, comparison with any fixed rational threshold is effectively regular for any finite alphabet of integral rows.
+\end{theorem}
+
+\subsection{Construction of the comparison automaton}
+If $T^jh\to0$, integrality gives eventual vanishing. A bounded suffix then suffices. Otherwise group letters into blocks of length $r$ from the right, with an initial short block if necessary. A finite union over length residues implements this convention. At block boundaries the update has the form
+\[
+ X\longmapsto XB+u,\qquad B=T^r ,
+\]
+where $u$ runs through a finite set of integral rows. The short block can be processed from $X=0$ in the same way. Decompose $h=h_++h_-$ with $Bh_+=\beta h_+$ and $\|B^j h_-\|=O(\eta^j)$ for some $\eta<1$. This follows by decomposing the cyclic space into generalized eigenspaces, increasing $\eta$ slightly to absorb polynomial factors.
+
+There is a uniform bound $K$ on $|XB^i h_-|$ for all reachable $X$ and all $i\ge0$, obtained by summing the geometric majorant over the past inputs. Consequently the integer $y=Xh$ changes to $y'$ with
+\begin{equation}\label{escape}
+ |y'-\beta y|\le D,\qquad D=(1+\beta)K+\max_u |u h|.
+\end{equation}
+All constants can be overestimated effectively, for example by algebraic Jordan decomposition and a rational geometric bound for each contracting block.
+
+\newleaf{Reachability and cancellation}
+For a threshold $\tau$, once $|y|>\max\{|\tau|,D/(\beta-1)\}$, the side of $\tau$ is permanent. Before that happens, the integral tuple
+\[
+ (Xh,XBh,\ldots,XB^{d-1}h)
+\]
+ranges over a finite set, since $|XB^i h|\le \beta^i(|y|+K)+K$. Cayley--Hamilton gives its exact update. Two absorbing states suffice outside this set. This proves the constructive direction of Theorem~\ref{freethm}.
+
+\subsection{Two properties of one finite alphabet}\label{reach}
+For necessity, assume $h\ne0$ and divide out the gcd of its coordinates. Let $E$ be the real sum of generalized eigenspaces for the row map $X\mapsto XT$ at the noncontracting roots of $T$, grouping conjugates. Write $S$ for the restriction of this map to $E$. It is invertible. If $E=0$ there is nothing to prove.
+
+\begin{lemma}\label{alphabet}
+One finite digit bound $H$ has both properties below.
+\begin{enumerate}
+\item Every $v\in E$ has a reachable integral row $X$ with $\|X-v\|_\infty\le 1/2$.
+\item For every $L\ge1$, the outputs of length $L$ from zero contain all integers between $-B_L$ and $B_L$, where $B_L\ge d\|T^Lh\|_\infty$. If $T^jh$ never vanishes, $B_L\to\infty$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $U$ be the Euclidean unit ball in $E$. Real inputs in $U$ reach the Minkowski sum $\sum_{i<k} S^i U$ in $k$ steps. Its support function at a unit functional $\ell$ equals $\sum_{i<k}\|(S^*)^i\ell\|$. This tends to infinity because no nonzero orbit of $S^*$ tends to zero, by Jordan form. Divergence is uniform on the unit sphere by compactness and monotonicity. Separation of convex sets now shows that these sums contain arbitrarily large balls. Round each intermediate point of a real trajectory to a nearest integral row coordinatewise. The differences of successive rounded points under the update are legal inputs once
+\[
+ H\ge 1+\tfrac12\big(1+\max_j\textstyle\sum_i|T_{ij}|\big).
+\]
+This proves the first assertion.
+
+Put $a_i=\|T^ih\|_\infty$, $M=\max(1,\max_i\sum_j|T_{ij}|)$, $K=dM$ and $B_L=K\sum_{i<L} a_i$. Choose an integral row $b$ with $bh=1$ and increase $H$ to at least $\max(K,K a_0\|b\|_\infty)$. Multiples of $b$ give the interval at $L=1$. Prepending a signed coordinate row multiplied by $t$, $|t|\le K$, shifts it at the next step by $t a_L$, using a coordinate attaining $a_L$. The translates overlap because $a_L\le M a_{L-1}\le B_L$. Their union gives the required interval at $L+1$. Finally $B_L\ge d a_L$, and each nonzero integral column contributes at least one to the sum.
+\end{proof}
+
+\newleaf{Lengths of completions}
+\subsection{Periodicity forces proportionality}
+Take a deterministic automaton for the zero language for the bound of Lemma~\ref{alphabet}. Let $D_L$ be the set of its states from which some word of length $L$ leads to acceptance. Taking predecessors is a fixed map of a finite power set. Thus $D_L=D_{L+r}$ for all $L\ge L_0$, with $r,L_0\ge1$.
+
+Define $\ell_L(v)=vT^L h$ on $E$. We claim that
+\begin{equation}\label{ker}
+  \ker\ell_L\ \subseteq\ \ker\ell_{L+r}\quad (L\ge L_0).
+\end{equation}
+For $v\in\ker\ell_L$ and every positive integer $t$, reach an integral $X_t$ within $1/2$ of $tv$ in each coordinate. Then
+\[
+ |X_tT^Lh|\le \tfrac d2\|T^L h\|_\infty\le B_L .
+\]
+A length-$L$ suffix cancels this output. The same prefix therefore admits a cancelling suffix of length $L+r$. The outputs contributed by those suffixes belong to a fixed finite set independent of $t$. Divide by $t$ and let $t$ tend to infinity to get \eqref{ker}.
+
+If $\ell_0=0$, the column $h$ lies in the contracting subspace, by duality of the row and column spectral decompositions. Otherwise $\ell_L=\ell_0\circ S^L$ never vanishes identically. Invertibility of $S$ and \eqref{ker} imply $\ell_r=c\ell_0$ for some real $c\ne0$. Thus $(T^r-cI)h$ is contracting. The noncontracting factor of $m_{T,h}$ divides $z^r-c$, with multiplicities, so its roots are simple and $|c|\ge1$.
+
+If $|c|=1$, then $T^Lh$ stays bounded and never vanishes. Every fixed reachable $X$ now admits cancelling words at all sufficiently large lengths by Lemma~\ref{alphabet}. Periodicity gives a cancellation of length $L_0$ for \emph{every} reachable $X$. This contradicts the finite number of suffix outputs at that length, by rounding arbitrary multiples of a $v$ with $\ell_{L_0}(v)\ne0$. Hence $|c|>1$. Doubling $r$ if necessary finishes the proof of Theorem~\ref{freethm}.\hfill$\square$
+
+\lead{One alphabet suffices}
+For $h\ne0$ the necessity proof has used a single bound, computable directly from $T$ and the primitive column proportional to $h$. The larger of the bounds in Lemma~\ref{alphabet}, rounded up, works. Thus regularity at this one bound implies regularity at every bound. The matrix dimension and the size of a B\'ezout row enter the bound, but the state count of a hypothetical recognizer does not.
+
+\begin{corollary}[Scalar digits]\label{scalar}
+For an integer sequence $(W_j)$ satisfying a monic integral recurrence, regularity of $\sum_{j=0}^{n-1}d_jW_j=0$ on all bounded signed digit alphabets, most significant digit first, has exactly the criterion of Theorem~\ref{freethm} for its minimal recurrence. The comparison assertion also holds.
+\end{corollary}
+\begin{proof}
+Use the companion matrix with $T^jh=(W_j,\ldots,W_{j+d-1})^{\mathsf T}$. The annihilators of $h$ are exactly the recurrences of $W$. Scalar digits use just the first coordinate. In the other direction a vector digit at position $j$ contributes its coordinate $i$ at position $j+i$, $0\le i<d$. Reading from the right, a finite window performs the additions with bound $dH$, flushing $d-1$ more places at the end. Regular languages are closed under reversal and inverse finite-state transduction.
+\end{proof}
+
+\newleaf{Two loops}
+\section{Recovering digits from the language}
+Suppose now that addition is regular in the system of Section~1. Any fixed linear equality between the values of finitely many tracks, with integer coefficients and a constant term, is regular. Move all negative terms to the other side, use fixed constant tracks and compose addition relations. Intermediate sums may need longer words. Project out the witnesses, then take the left quotient by arbitrary columns of common padding and restrict to valid inputs. This implements unrestricted existential quantification. These operations, Boolean operations relative to valid tracks, and comparison of words of equal length are effective regular operations.
+
+\subsection{An exponentially growing difference}
+Let $\ell(z)$ be the canonical length of $z$. There is a constant $D$ such that $\ell(2z)\le\ell(z)+D$. Indeed, restrict the adder to triples with identical inputs and canonical output. If the initial region with both inputs padded were longer than the state count, a loop there could be repeated, giving another canonical output for the same sum. Applying this bound to powers of two shows that $C(N)$ grows at least exponentially, since $\ell(z)\le N$ exactly when $z<C(N)$.
+
+There must be a state $q$ with two distinct loops $x<y$ of the same positive length $k$. Otherwise no vertex has two outgoing edges inside its strongly connected component. Two such edges could be closed into loops and repeated to equal lengths. With only single cycles and acyclic vertices as components, the component path, entry and exit data have finitely many possibilities, and the numbers of turns give only polynomial growth.
+
+Fix a word $u$ leading from $s$ to $q$ and a word $w$ leading from $q$ to a final state. Set
+\[
+ W_j=\val(uyx^jw)-\val(uxx^jw)\ge 2^j .
+\]
+Indeed all $2^j$ words with the first loop $x$ and arbitrary choices of the next $j$ loops lie in the half-open lexicographic interval. Formula~\eqref{value} shows $W_j=g(A^k)^jA^{|w|}f$, where $g$ is the difference of the two rows obtained by accumulating the edges of $y$ and $x$ from zero. Each loop returns to the same state, so for arbitrary $z_j\in\{x,y\}$,
+\begin{equation}\label{switch}
+ \val(uz_{m-1}\cdots z_0w)-\val(ux^mw)
+        =\sum_{j=0}^{m-1}\one_{\{z_j=y\}}W_j .
+\end{equation}
+
+For any $H$, use $H$ positive and $H$ negative tracks. At position $j$ choose $y$ on $|d_j|$ tracks of the appropriate sign, choosing $x$ elsewhere. Fixed block substitution with the common ends $u,w$ pulls a regular equality of sums back to the zero test for $W_j$ on all digits $|d_j|\le H$. This is where the full addition relation enters the argument.
+
+\newleaf{Regular families of small width}
+\subsection{A common growth rate}
+By Corollary~\ref{scalar} and $W_j\ge2^j$, there are $p\ge1$, $\beta>1$, $a>0$ and $0<\eta<1$ with
+\begin{equation}\label{principal}
+ V_j:=W_{pj}=a\beta^j+O(\eta^j).
+\end{equation}
+Indeed the expanding terms coalesce after taking the subsequence and their coefficient must be positive. Put $P=kp$, $\rho=\beta^{1/P}$, $X=x^p$ and $Y=x^{p-1}y$. Substituting $X,Y$ into \eqref{switch} replaces $W_j$ by $V_j$.
+
+\begin{lemma}[Thin families]\label{thin}
+Let $K$ be a regular family of valid padded words having at most one word of each length. After subdivision into finitely many length residue classes, on each infinite class the word $v_N\in K$ of length $N$ has
+\[
+ \val(v_N)=a_r\rho^N+c_r+o(1).
+\]
+The rate $\rho$ is the same for all families.
+\end{lemma}
+
+\begin{proof}
+First, $\ell(V_j)\ge Pj-B$ for an absolute constant $B$. Run the adder on $uX^{j+1}w$ plus the padded representation of $V_j$, with output $uYX^jw$. If the second track is longer than the others, the bound holds already. Otherwise, an unbounded excess of $Pj$ over $\ell(V_j)$ would allow a loop between block boundaries in the common $X^j$ region while the second track is still padded. Repetition fixes the difference $V_j$ while making the exponent arbitrarily large. This contradicts $V_i\ge 2^{pi}$.
+
+Write $N=Pm+r$, $0\le r<P$. For a fixed sufficiently large $D$, every value at length $N$ is less than $V_{m+D}$, since $\ell(V_{m+D})>N$. Descending division by $V_{m+D-1},\ldots,V_0$ gives
+\begin{equation}\label{coded}
+ \val(v_N)=o+\sum_{j<m+D} d_j V_j,\qquad 0\le o<V_0,\quad 0\le d_j\le H
+\end{equation}
+with fixed $H$, since $V_{j+1}/V_j$ is bounded and each remainder is less than the last divisor. Monotonicity of the divisors is unnecessary.
+
+For fixed $r$ the relation \eqref{coded} is regular in synchronized blocks. Use $H$ tracks of $X,Y$, the first $d_j$ choosing $Y$, and subtract $H$ copies of the all-$X$ value, always with ends $u,w$. The input track $v_N$ needs exactly $|u|+PD+|w|-r$ extra padding symbols, a fixed number. Increase $D$ to fit all offsets as well. Thus one can intersect with $K$ and choose the lexicographically least pair of offset and digit string by excluding a smaller witness under projection.
+
+To make the alignment explicit, compare two proposed codes for the same $v_N$. The offset is selected in finite control. At each block, the number of tracks choosing $Y$ determines the next digit. A three-valued flag records the first comparison between the two digit strings. Projecting away the second code detects a smaller alternative without any bound on the number of possible divisions. This also works when \(V_0>1\) and the offset is essential.
+
+\newleaf{From ranks to continuation counts}
+Project to these least codes, with the offset as a single initial symbol. Reading one digit simulates the $P$ letters of its block on the tracks, with fixed ends processed separately. The result is a regular language with at most one word of each length $m+D+1$. A regular language of this kind, on sufficiently refined length residues, is eventually a fixed prefix, a fixed nonempty block repeated an arbitrary number of times, and a fixed suffix. To see this, let $b$ be the state count and use residues modulo $\operatorname{lcm}(1,\ldots,b)$. In each infinite residue choose one sufficiently long word and a loop of length at most $b$ after the offset. Pumping by multiples of the modulus in length fills that entire tail. Uniqueness forces the asserted form.
+
+On each such residue, summing the geometric part of \eqref{principal} in \eqref{coded} gives $A'\beta^m+C'$ exactly, by the finite geometric sum formula. The digits at every fixed distance from the right stabilize. The remaining sum therefore converges, since its tails are bounded by a constant times $\sum_{j\ge J}\eta^j$ uniformly in $m$. The offset is fixed on the residue. Using $\beta^m=\rho^{N-r}$ proves the lemma.
+\end{proof}
+
+\subsection{Forcing all visible roots}
+For each state $q$ choose an access word $u_q$. The words of length $|u_q|+j$ with this prefix form a contiguous block among the accepted words of that length. Its size is $(F_j)_q$. The lengths at which the block is empty are ultimately periodic by unary projection. The first and last words in nonempty blocks form regular thin families, by rejecting candidates with a strictly smaller or larger witness of the same length and prefix.
+
+Subtract their ranks and add one. By Lemma~\ref{thin}, with one common period $D$ for the finitely many states, we have vector asymptotics
+\begin{equation}\label{asym}
+ A^jf=a_{j\bmod D}\rho^j+c_{j\bmod D}+o(1).
+\end{equation}
+Empty residues contribute zero. At least one growing coefficient is nonzero by the growth of $C(j)=(F_j)_s$. Taking differences in \eqref{asym} gives
+\[
+ A^j(A^D-\rho^D I)(A^D-I)f\longrightarrow0 .
+\]
+A column whose iterates tend to zero belongs to the contracting subspace. Thus the entire noncontracting part of the minimal annihilator, including multiplicities, divides $(z^D-\rho^D)(z^D-1)$. This proves S.
+
+\lead{A useful normalization}
+The period $D$ may be enlarged by any positive integer factor. On the expanding projection $f_+$ of $f$ one has $A^D f_+=\rho^D f_+$, and $A^D f_0=f_0$. On $f_-=f-f_+-f_0$ the powers decay exponentially. In particular $C(j)^{1/j}\to\rho$, since $C(j)$ is nondecreasing and unbounded and hence its leading coefficient is positive on each residue.
+
+\newleaf{The periodic part}
+\subsection{Boundedness is necessary}
+Read an accepted path backwards. Begin at a final state in phase zero, where phase is the number of edges already read modulo $D$. A reversed edge $e$ in phase $j$ contributes $b_e A^j f_0$ and advances the phase. End at $s$ in any phase. Trim this finite graph to paths of this kind. Its path sums are exactly $R(w)$.
+
+All path sums are bounded if and only if every directed cycle in the trimmed graph has weight zero. Indeed, erase cycles for one direction and repeat a nonzero cycle between fixed end paths for the other. A nonzero cycle would thus give accepted words $uv^t w$, $t\ge0$, with $D$ dividing $|v|>0$ and
+\[
+ R(uv^t w)=c+t\delta,\qquad \delta\ne0.
+\]
+The contribution from $f_+$ is exactly $a'\rho^{t|v|}+b'$ by summing a geometric series over the copies of $v$. The contribution from $f_-$ is bounded uniformly in $t$ by absolute summability. But $uv^*w$ is a regular thin family. On any infinite length residue in Lemma~\ref{thin}, division by $\rho^{t|v|}$ forces agreement of the exponential coefficients. Subtraction then leaves the unbounded term $t\delta$ on one side and a bounded remainder on the other. This proves B.
+
+\subsection{Construction from S and B}
+Now assume only S and B. Choose a common $D$ killing all unit phases and making every expanding root have the same positive $D$th power. The same reversed graph has only zero-weight cycles. Every partial path in the trimmed graph has the weight of a simple path, by cycle erasure. Thus its weight belongs to a finite, effectively enumerable set of rationals. Keeping that weight as a state and reversing the resulting automaton shows that each fiber of $R$ on accepted words is regular.
+
+Clear a common denominator $c>0$ of $f_*=f-f_0$. On three synchronized paths use the row alphabet $b_{e_1}+b_{e_2}-b_{e_3}$, matrix $A$ and column $cf_*$. Its active noncontracting roots satisfy Theorem~\ref{freethm}. For any fixed triple of periodic contributions $R_1,R_2,R_3$, test the output for equality to $c(R_3-R_1-R_2)$. Intersect with the corresponding three fibers and take the finite union. Equation~\eqref{value} gives the exact addition relation. This finishes both logical directions of Theorem~\ref{main}.
+
+\begin{corollary}[Conversion]\label{convert}
+For two addable systems, the synchronous relation of equal values is regular exactly when their exponential rates $\rho$ agree.
+\end{corollary}
+\begin{proof}
+For equal rates use the block diagonal matrix and the difference of the row outputs, clearing denominators and taking a common period as above. Conversely, a regular conversion forces the two canonical lengths to differ by a bounded amount, by pumping the longer track against padding. Hence $C_1(N)\le C_2(N+O(1))$ and conversely. Taking roots gives equality.
+\end{proof}
+
+\newleaf{Polynomial bit complexity}
+\section{A polynomial-time decision procedure}\label{poly}
+The period used in the proof can be large. We give a test that never enumerates its residues. The input is an explicitly listed deterministic automaton with its letter order. Adding an initial padding state and trimming cost polynomial time.
+
+\subsection{Testing the roots}
+Compute $m$ from the first linear dependence of $f,Af,\ldots,A^{|Q|}f$. The entries have polynomial bit length, as do the resulting coefficients by determinant bounds. Write $d=\deg m$. A root of unity of degree at most $b$ has order at most $2b^2$, since $\varphi(t)\ge\sqrt{t/2}$. The latter bound follows by multiplication over prime powers, with a possible loss of $\sqrt{2}$ only at the first power of two.
+
+A quotient of two roots has degree at most $d^2$. Hence failure of the quotient test is expressed by the existence of complex $z,w$ with
+\[
+ m(z)=m(w)=0,\quad |z|,|w|>1,\quad
+ \bigwedge_{i=1}^{2d^4} z^i\ne w^i.
+\]
+Use real and imaginary parts and squared norms. Similarly test for a unit root with $z^i\ne1$ for $1\le i\le2d^2$, for a common root of $m,m'$ of modulus at least one and for existence of an expanding root. These are real feasibility tests in at most four variables with polynomially many polynomials of polynomial degree and coefficient bit length, even after expansion. Fixed-dimensional real quantifier elimination \cite{Renegar} therefore takes polynomial bit time.
+
+\subsection{Computing the periodic projection}
+On the rational space $V=\Span_\Q\{A^if:i\ge0\}$ form the operator
+\[
+ J=\prod_{i=1}^{2d^2}(A^i-I).
+\]
+Under S the kernel is exactly the periodic part and the image is its invariant complement. Indeed on the other primary components every factor is invertible. Solve for $f_0\in\ker J$ with $f-f_0\in J V$. One can form the product on the original integer space before restricting to $V$. Its degree is $O(d^4)$ and its coefficients have polynomial bit length, so matrix multiplication and rational elimination have polynomial bit cost.
+
+\lead{Suffix spaces}
+For each state $q$ compute
+\[
+ E_q=\Span_\Q\{A^j f_0:\text{some accepting continuation from }q
+                         \text{ has length }j\}.
+\]
+Seed final states with $f_0$. For each edge $e:q\to r$ propagate $A E_r$ into $E_q$ until no dimension grows. Induction on paths proves equality with the displayed spaces. Retain independent original power columns. There are at most $|Q|^2$ insertions, so exponents and bit lengths remain polynomial.
+
+\newleaf{Linear equations on components}
+\subsection{A finite test for B}
+For each edge $e:q\to r$ internal to a strongly connected component, $A:E_r\to E_q$ is an isomorphism. The map is injective on the full periodic space and a return path gives the reverse dimension inequality. This includes zero spaces.
+
+\begin{proposition}\label{potential}
+Test B holds if and only if there are rational linear functionals $p_q$ on $E_q$ satisfying, on every internal edge $e:q\to r$,
+\begin{equation}\label{pot}
+ p_r(v)=p_q(Av)+b_e v\qquad (v\in E_r).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Accumulate an integral row $X$ along a prefix by starting at zero and updating $X\gets XA+b_e$. At each state $q$ consider the nonempty set $\mathcal X_q$ of restrictions of reachable rows to $E_q$. For each basis column $A^j f_0$ choose one fixed suffix of length $j$ accepting from $q$. Then $XA^j f_0$ is $R$ of the completed word minus the fixed suffix contribution. Under B these numbers are bounded, and they have a common denominator because the rows are integral. Hence $\mathcal X_q$ is finite.
+
+Each internal edge sends $\mathcal X_q$ injectively into $\mathcal X_r$ by the affine map on the right of \eqref{pot}, using the isomorphism above. A return path shows that the two finite sets have equal cardinality. The edge thus induces a bijection. Averaging the functionals in each set gives \eqref{pot}.
+
+Conversely, at an internal edge with $j$ letters remaining, put $v=A^jf_0\in E_r$ in \eqref{pot}. The contribution $b_ev$ telescopes along each maximal stretch of internal edges. Its two endpoint terms are uniformly bounded because $\{A^j f_0:j\ge0\}$ is finite. An accepting path visits at most $|Q|$ components and has fewer than $|Q|$ intercomponent edges. These last contributions are bounded individually, proving B.
+\end{proof}
+
+Evaluating \eqref{pot} on basis columns gives polynomially many rational linear equations of polynomial bit length. Ordinary linear algebra completes the decision procedure and the proof of Theorem~\ref{main}. In particular, solving these equations avoids building either the comparison automaton or the graph with an explicit period.
+
+\begin{corollary}[Dumont--Thomas addresses]\label{dt}
+For a substitution presented by its images and a prolongable letter generating an infinite word, addability of its Dumont--Thomas system is decidable in polynomial time.
+\end{corollary}
+\begin{proof}
+Use letters as states, all final, with an edge labeled $i$ to the $i$th child, starting at index zero. At depth $N$ the ordered paths list the positions of the $N$th iterate in order. The initial zero loop implements padding. Thus this is the padded automaton of \cite[Section 2]{CCDO1}, and its size is polynomial in the explicit images.
+\end{proof}
+
+\newleaf{Sequence automata}
+\section{When trimming leaves finitely many states}\label{flatten}
+A related question concerns a fixed restricted path language. In a deterministic sequence automaton \cite[Definitions 3.1 and 3.7]{CCDO1}, each edge $e$ carries an integer sequence $u_e$. Write $S$ for left shift on sequences. The accumulated sequence starts at zero and updates by $F\gets SF+u_e$. Acceptance requires a final control state and $F(0)=0$. The \emph{flattening} stores the pair of the control state and $F$. Trimming keeps pairs on accepting paths.
+
+\begin{theorem}\label{flat}
+Suppose the edge sequences satisfy a common linear recurrence such that no two distinct nonzero characteristic roots have a root of unity as quotient. The accepted language is regular if and only if the trimmed flattening is finite.
+\end{theorem}
+
+\begin{proof}
+Finiteness gives an automaton directly. Conversely, take the product of the original finite control with a deterministic recognizer of the accepted language. Consider a path $uvw$ of an accepted word with $v$ a nonempty loop in this product. Write $F(u)$ for the accumulated sequence after $u$, let $\Delta=F(uv)-F(u)$, $l=|v|$, $N=|w|$. All $uv^k w$ are accepted. Comparing consecutive repetitions gives
+\[
+ F(uv^{k+1})-F(uv^k)=S^{kl}\Delta,\qquad
+ \Delta(N+kl)=0\quad(k\ge0).
+\]
+The first identity follows from the common affine update of the loop. The suffix contributes identically in both runs, proving the second identity.
+
+Split the recurrence space into its nilpotent part and the sum at nonzero roots. On the latter, $\Delta(j)$ has the form $\sum_\lambda P_\lambda(j)\lambda^j$. For $k$ large the nilpotent part vanishes and the bases $\lambda^l$ on the progression are distinct. Uniqueness of exponential polynomials forces each $P_\lambda(N+kl)$ to vanish identically. Indeed, to isolate one term, apply a power of each shift minus each other base sufficient to kill that other term. These operators are invertible on the retained polynomial times its exponential. Thus $\Delta$ has only a nilpotent part.
+
+Erase loops in the product along any prefix of an accepted word. Deletion preserves acceptance of the shortened word and preserves the nonzero-root part at the prefix end, since later shifts preserve the decomposition. Simple paths give only finitely many such parts. If the multiplicity of zero is $b$, the nilpotent part depends only on the last $b$ edges, or on the whole path if shorter. This proves finiteness.
+\end{proof}
+
+This answers \cite[Problem 4.8]{CCDO1} affirmatively for scalar weights, allowing a common recurrence for different weights as well. There is also a version for arbitrary degeneracies. Take a common multiple $l$ of all orders of root-of-unity quotients, or $1$ if none occur. Split by input length modulo $l$, reading the initial residue as one short block and the rest in blocks of length $l$. At these cuts store $(F(lj))_{j\ge0}$. A full block shifts this sequence once and adds the sampled block weight. The nonzero bases now have no distinct torsion quotients. Applying Theorem~\ref{flat} to each residue gives equivalence with finiteness of all these trimmed sampled flattenings. The initial block simply fixes one of finitely many starting accumulators, which the proof allows. This equivalence supplies no general algorithm for testing that finiteness.
+
+\newleaf{Greedy representations}
+\section{Classification of greedy positional systems}\label{greedy}
+Bell, Charlier, Fraenkel and Rigo \cite[p.~2]{Bell} ask which numeration systems $U$ admit finite-automaton addition. This is the characterization question in their introduction, separate from their Problem~1 on ultimate periodicity. We take precisely their setting of strictly increasing integers $U_0=1,U_1,\ldots$ with bounded successive ratios.
+
+Fix the digit alphabet from zero through $\sup_n\lceil U_{n+1}/U_n\rceil-1$. A padded word $d_{N-1}\ldots d_0$ is greedy exactly when
+\begin{equation}\label{greed}
+ \sum_{j<k}d_jU_j<U_k\qquad(1\le k\le N).
+\end{equation}
+Indeed, the inequalities force the leading digit to be the quotient at the leading place, and induction applies to the remainder. Conversely, greedy division gives these inequalities. At length $N$ the values are exactly $0,\ldots,U_N-1$ in lexicographic order, since the lower places together contribute less than the place of first disagreement.
+
+\begin{theorem}[Greedy addition]\label{pos}
+Addition on the greedy representations of $U$ is regular exactly under the following conditions.
+\begin{enumerate}
+\item $U$ satisfies a monic integer linear recurrence, allowing a finite transient, and its minimal recurrence polynomial passes test S.
+\item Write $\rho$ for the common modulus of the expanding roots. Choose $p$ so that the expanding roots have $p$th power $\rho^p$ and the unit roots have $p$th power one. With $r=n\bmod p$, write
+\begin{equation}\label{Uasym}
+ U_n=a_r\rho^n+c_r+O(\eta^n),\qquad 0<\eta<1 .
+\end{equation}
+Then $c_r=0$ at every residue for which $\rho a_{r+1}>a_r$, with subscripts read cyclically.
+\end{enumerate}
+The test is effective given a recurrence and initial values for a sequence under the stated promises on $U$.
+\end{theorem}
+
+The expansion follows from the first condition. Each $a_r$ is positive, since $U_n$ increases to infinity. Moreover $\rho a_{r+1}\ge a_r$ by monotonicity. Each $c_r$ is rational, by the rational projection onto the cyclotomic factors of the recurrence. All coefficients are unique for that period, and refining the period repeats the same tests.
+
+\subsection{Why the periodic offsets must vanish at some positions}
+If addition is regular, projection using $x+0=x$ gives regularity of the padded greedy language. Its count $C(n)=U_n$ satisfies a monic integral recurrence by Cayley--Hamilton. The minimal polynomial for this scalar count divides the continuation polynomial. It contains an expanding root by \eqref{asym} and unboundedness. Thus S holds with the rate of Lemma~\ref{thin}.
+
+\newleaf{Sparse digits and bounded gaps}
+Suppose $\rho a_{r+1}>a_r$. There are $\delta>0$ and $n_0\equiv r\bmod p$ such that $U_{n+1}-U_n\ge\delta U_n$ for $n\ge n_0$ in the residue. Choose $h$ a sufficiently large multiple of $p$ that
+\[
+ \sum_{\substack{i\ge1\\ n-ih\ge n_0}}U_{n-ih}<\delta U_n
+ \qquad(n\equiv r\bmod p,\ n\ge n_0).
+\]
+This is possible by uniform positive upper and lower bounds for $U_n/\rho^n$ and a geometric series. Words with ones precisely at $n_0,n_0+h,\ldots,n_0+(t-1)h$ and with no leading zeros are greedy. At any nonzero digit the lower sum fits the gap, and at zero digits \eqref{greed} follows by monotonicity.
+
+These words form a thin regular family as $t\ge1$ varies. By \eqref{Uasym} their values have the form $A\rho^{ht}+t c_r+O(1)$. Lemma~\ref{thin} on an infinite subsequence forces $c_r=0$, by first matching the leading coefficient and then comparing the bounded remainders.
+
+\subsection{Building the language and the adder together}
+Call a residue \emph{flat} if $\rho a_{r+1}=a_r$. At these residues the positive integer gaps $U_{n+1}-U_n$ converge along each residue to $c_{r+1}-c_r$, and hence are bounded by some $G$. Take $n_*$ large enough that $U_{n_*}>G$. At a flat place $n\ge n_*$, a nonzero digit in a greedy word forces
+\[
+ \sum_{j<n} d_j U_j < U_{n+1}-U_n\le G .
+\]
+Thus at most one such high flat place can have a nonzero digit. The language $K$ imposing only this restriction is regular by counting from the right, and is closed under taking suffixes. If there are no flat places take $K$ to be all words.
+
+Put $V_j=U_j-c_{j\bmod p}$. After clearing denominators its minimal recurrence has only simple noncontracting roots with a common real power greater than one. Corollary~\ref{scalar} gives comparisons for all fixed bounded signed digits. On $K$ the correction $\sum d_j c_{j\bmod p}$ is computable by finite control, since only the bottom $n_*$ positions and at most one other position can contribute.
+
+A violation of \eqref{greed} is recognized by guessing a nonempty suffix of length $k$ and comparing its $V$-value minus $V_k$ with $c_{k\bmod p}$ minus its digit correction. The extra term $-V_k$ is implemented by prepending the signed digit $-1$. There are only finitely many thresholds. Excluding these witnesses on $K$ constructs the greedy language exactly. Testing the signed sum of three tracks with the same finite corrections constructs addition. All bounds can be computed from \eqref{Uasym} by algebraic linear algebra and geometric estimates. This proves Theorem~\ref{pos}.\hfill$\square$
+
+\lead{Examples}
+$U_n=2^{n+1}-1$ fails the second condition at every place. In contrast, $U_{2j}=2^{j+1}-1$, $U_{2j+1}=2^{j+1}$ passes it. Here the offset $-1$ occurs at the even places, all of which have gap one.
+
+\newleaf{A normal form up to conversion}
+\subsection{Which exponential rates occur?}
+The two classifications have a common consequence. Recall that a Pisot number is a real algebraic integer $\beta>1$ whose other conjugates have modulus strictly less than one. This includes the integers $2,3,\ldots$.
+
+\begin{theorem}[Classification up to synchronous conversion]\label{rates}
+The possible exponential rates of addable abstract numeration systems are exactly
+\[
+ \big\{\beta^{1/p}:\ \beta\text{ a Pisot number},\ p\in\Z_{\ge1}\big\}.
+\]
+Each rate gives one equivalence class under synchronous conversion of equal values. Every such class contains a greedy positional system.
+\end{theorem}
+
+\begin{proof}
+By S there is an expanding root $\lambda$ of the monic integer polynomial $m$ and a positive integer $p$ for which all expanding roots have the same $p$th power $\beta=\rho^p$. Every conjugate of $\beta$ is the $p$th power of a conjugate of $\lambda$. A conjugate of $\lambda$ cannot have modulus one, since by S it would be a root of unity and so would $\lambda$. Hence every conjugate of $\beta$ distinct from $\beta$ has modulus less than one. This proves necessity.
+
+Conversely, given $\beta$ and $p$, put $K=\Q(\beta)$ and $t_j=\operatorname{Tr}_{K/\Q}(\beta^j)$. These are integers and $t_j=\beta^j+O(\eta^j)$ with $0<\eta<1$. Choose $J$ with $t_J>p+1$ and $t_{j+1}-t_j>p$ for $j\ge J$. Put
+\begin{equation}\label{trace}
+ U_0=1,\qquad U_{pn+i}=t_{J+n}-(p-1-i)
+ \quad(0\le i<p,\ pn+i\ge1).
+\end{equation}
+This gives strictly increasing positive integers with bounded successive ratios. If $P$ is the minimal polynomial of $\beta$, then $z(z^p-1)P(z^p)$ annihilates $U$. The first factor allows for the initial value. The expanding roots are simple with $p$th power $\beta$ and the unit roots are simple roots of unity. The leading term at $pn+i$ is $\beta^{J+n}$. Hence the only residue with a strict increase of the leading term is $i=p-1$, where the offset is exactly zero.
+
+By Theorem~\ref{pos}, the greedy language is regular and addition is regular. The count at length $N$ is $U_N$ and its rate is $\beta^{1/p}$. Corollary~\ref{convert} proves the classification.
+\end{proof}
+
+\lead{Consequence for sets of integers}
+In any two addable systems with the same rate, exactly the same subsets of $\N^t$ have regular synchronized representations, for every fixed arity $t$. Indeed, compose with one conversion relation per track and project, allowing extra leading padding for the witnesses. 
+
+\begin{corollary}[Normalization over all finite alphabets]\label{normal}
+In the setting of Theorem~\ref{pos}, the synchronous graph taking any signed digit word of nonnegative $U$-value to its greedy representation is regular on each fixed finite integer alphabet if and only if the first condition of Theorem~\ref{pos} holds with no unit roots.
+\end{corollary}
+\begin{proof}
+Normalization implies regular addition by normalizing digitwise sums. The range on the greedy digit alphabet gives the greedy language. Thus $U$ is recurrent. Restrict the output to zero to obtain all the signed zero tests of Corollary~\ref{scalar}, excluding unit roots. Conversely, construct the greedy language by Theorem~\ref{pos} and use Corollary~\ref{scalar} to compare the signed input with the greedy output by digitwise subtraction, allowing leading zeros. A negative input has no such output.
+\end{proof}
+
+\newleaf{A nine-state sequence}
+\section{Abelian complexity with a large finite rank}\label{ding}
+For a binary sequence $x$, let $M(n)$ and $m(n)$ be the largest and smallest number of ones among its contiguous factors of length $n$. Its abelian complexity $b(n)$ counts the distinct pairs of counts of zeros and ones at that length. Sliding a window changes its weight by at most one, so
+\[
+ b(n)=M(n)-m(n)+1,\qquad b(0)=1.
+\]
+A sequence is $k$-automatic if a finite automaton with output produces its terms from the base-$k$ expansion of the index. It is $k$-regular if the $\Z$-module generated by its $k$-kernel, the sequences $(b(k^e n+r))_{n\ge0}$ for $0\le r<k^e$, is finitely generated.
+
+Ding \cite[Section 4 and Section 7, question 1]{Ding} asks whether the following sequence $\nu$ has non-$2$-regular abelian complexity. We use exactly the initial block $\nu(0)\cdots\nu(3)=0100$ and, for $n\ge1$, the rules
+\begin{align*}
+ \nu(4n)=\nu(4n+1)&=\nu(n),\\
+ \nu(4n+2)&=1-\nu(2n),&
+ \nu(4n+3)&=\nu(2n+\nu(n)).
+\end{align*}
+
+\begin{theorem}\label{nu}
+The abelian complexity of $\nu$ is $2$-regular. Its first difference is $2$-automatic and, as $n\to\infty$,
+\[
+ b(n)=\Theta(n^\alpha),\qquad \alpha=\log_4(1+\sqrt3).
+\]
+\end{theorem}
+
+\lead{Why the full matrix can mislead}
+The length of a block under a uniform substitution grows by the length of the substitution. That contribution disappears in a comparison between equal-length factors. Subtracting a constant per symbol makes it possible to test a much smaller recurrence, even when the full incidence matrix has several expanding roots.
+
+\subsection{A general comparison principle}
+For $k\ge2$, let a $k$-uniform substitution $\tau$ generate a fixed point starting in state $s$. Let $A$ be the incidence matrix with parent rows, $o$ the binary output column, and $h=c o-d\one$ for fixed integers $c>0,d$. Assume $m_{A,h}$ passes the criterion of Theorem~\ref{freethm}. Then the abelian complexity of the coded fixed point has $k$-automatic first difference and is $k$-regular.
+
+To prove this, read the index $t$ in base $k$ from the left. Start at $s$ and for each digit select the corresponding child, numbering from zero. Let the row $p$ count preceding children by state. Then the update $X\gets XA+p$ gives
+\begin{equation}\label{prefix}
+ Xh=c\sum_{i<t}x(i)-dt .
+\end{equation}
+Indeed the blocks skipped at successive levels partition the prefix $[0,t)$. Initial zeros skip nothing and stay at $s$. This is the weighted form of \eqref{value}.
+
+\newleaf{Comparison of factors}
+For factors starting at $i,j$ with length $n$, use four tracks for $i+n,i,j+n,j$ with signs $+,-,-,+$. The terms in $d$ cancel in \eqref{prefix}. Base-$k$ addition is regular, so by Theorem~\ref{freethm} and projection, comparison of their counts is a regular predicate in $i,j,n$, with arbitrary common leading zeros. An existentially quantified index may be longer than the remaining tracks, as allowed by the padding quotient in Section~4.
+
+Being a maximizing start $i$ is expressed by the absence of a heavier competitor $j$. Being a minimizing start is defined in the same way. Write $\Delta g(n)=g(n+1)-g(n)$. Then
+\begin{align*}
+ \Delta M(n)=1 &\iff \text{some maximizing start $i$ has $x(i+n)=1$},\\
+ \Delta m(n)=0 &\iff \text{some minimizing start $i$ has $x(i+n)=0$}.
+\end{align*}
+For instance, delete the last symbol of a factor attaining $M(n)+1$ to prove necessity in the first line. Appending proves sufficiency. Both increments are in $\{0,1\}$, and the two predicates are regular. Thus $\Delta b$ is automatic.
+
+For completeness, let $\mathcal G$ be the finite $k$-kernel of $\Delta b$, finite since a fixed digit suffix acts by a map of the finite state set. Put $S_g(n)=\sum_{i<n}g(i)$ and $g_j(i)=g(ki+j)$. Then
+\[
+ S_g(kn+r)=\sum_{j<k}S_{g_j}(n)+\sum_{j<r}g_j(n).
+\]
+The module generated by $1$, all $g$ and all $S_g$ is stable under sections and contains $b=1+S_{\Delta b}$. Its submodules are finitely generated. This proves the principle.
+
+\subsection{Verification for the given rule}
+For $n\ge1$ use the state $(a,b',c')=(\nu(n),\nu(2n),\nu(2n+1))$. The children are $(b',a,a)$ and $(c',1-b',b')$ if $a=0$, with the last entry of the second child replaced by $c'$ if $a=1$. In state order $0,\ldots,7$ list the triples
+\[
+ 100,\ 011,\ 010,\ 101,\ 001,\ 111,\ 000,\ 110 .
+\]
+The output is the first bit. Add the initial state $8$ of output zero, whose children are $8,0$. The binary substitution and its square are therefore
+\begin{align*}
+ \sigma&=(12,03,04,15,67,53,62,56,80),\\
+ \tau=\sigma^2&=(0304,1215,1267,0353,6256,5315,6204,5362,8012).
+\end{align*}
+These are strings of state labels. The first four outputs are $0100$, and the child rule proves agreement at every index. Let $A$ be the row incidence matrix of $\tau$ and set $h=12o-7\one$. The following products provide a small direct check of the relevant recurrence.
+
+\newleaf{The visible recurrence}
+\begin{center}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+State & 0&1&2&3&4&5&6&7&8\\
+\midrule
+$h$ &5&$-7$&$-7$&5&$-7$&5&$-7$&5&$-7$\\
+$Ah$ &8&$-16$&$-16$&20&$-16$&8&$-16$&$-4$&$-16$\\
+$A^2h$ &20&$-40$&$-52$&56&$-40$&20&$-40$&$-4$&$-40$\\
+$(A^2-2A-2I)h$ &$-6$&6&$-6$&6&6&$-6$&6&$-6$&6\\
+\bottomrule
+\end{tabular}
+\end{center}
+Applying $A$ to the last row viewed as a column gives zero. In particular
+\[
+ A(A^2-2A-2I)h=0,\qquad \lambda=1+\sqrt3,\quad \mu=1-\sqrt3 .
+\]
+Only $\lambda$ is noncontracting among the three possible roots, and it is simple. The principle yields a $4$-automatic first difference. Grouping binary digits in pairs from the right, with one initial zero if necessary, shows that it is $2$-automatic. The summatory argument with $k=2$ proves $2$-regularity.
+
+\subsection{An explicit alternative comparison}
+There is a direct integer check avoiding algebraic approximations. Let $p_t$ be the signed combination of four preceding-child rows at step $t$ and $Z_t=X_t h$, starting with zeros and using zeros at nonpositive indices. Expanding the update yields
+\begin{align*}
+ Z_t &= 2Z_{t-1}+2Z_{t-2}+e_t,\\
+ e_t &=p_th+p_{t-1}(A-2I)h+p_{t-2}(A^2-2A-2I)h .
+\end{align*}
+All earlier terms vanish by the cubic identity. Since $\|p_t\|_1\le12$, the table gives $|e_t|\le D=12(7+14+6)=324$. Store two successive $Z$ values and the last two rows until the first exit from $[-4D,4D]$. If $Z_t>4D$ at first exit, then $2Z_{t-1}>-5D$ by the recurrence and $Z_{t-2}\le4D$. Thus $Z_{t+1}>2D$, and all later terms stay positive by induction. Negation gives the other exit. This finite procedure decides all factor comparisons used above.
+
+\subsection{The upper growth estimate}
+Put $D(n)=M(n)-m(n)$. Each aligned block of length $4^j$ is a $\tau^j$-image, so its centered weight has magnitude $O(\lambda^j)$ by the cubic identity. Decompose an arbitrary interval into maximal aligned blocks contained in it. At scale $4^j$ their parents must cross one of its two boundaries, with at most three children per such parent. Thus there are at most six blocks per scale, and every length-$n$ interval has centered weight
+\[
+ O\left(\sum_{0\le j\le \log_4 n}\lambda^j\right)=O(n^\alpha).
+\]
+Subtracting the centered weights of two intervals gives $D(n)\le C n^\alpha$.
+
+\newleaf{Uniform lower bounds and rank}
+\subsection{A lower estimate at every length}
+States $3$ and $2$ both occur, for example along the paths $8\to0\to1\to3$ and $8\to0\to2$ in the binary substitution. Let $d_j$ be the difference in the numbers of ones in the coded $\tau^j$-images of $3$ and $2$, in that order. The table and recurrence give
+\[
+ d_1=3,\qquad d_2=9,\qquad d_{j+2}=2d_{j+1}+2d_j\quad(j\ge1).
+\]
+In particular $D(4^j)\ge d_j\ge c\lambda^j$ for some $c>0$ and all $j\ge1$, by induction using $\lambda^2=2\lambda+2$.
+
+The width $D$ is subadditive by splitting each factor at a prescribed position. Choose $B>1$ with $c B^\alpha>2C$. For $n\ge1$ let $N$ be the first power of four at least $Bn$, and write $N=qn+r$, $0\le r<n$. Then $q\le4B$ and
+\[
+ cB^\alpha n^\alpha\le D(N)\le qD(n)+D(r)\le 4B D(n)+C n^\alpha.
+\]
+This proves the lower estimate for every $n$ and finishes Theorem~\ref{nu}.\hfill$\square$
+
+\subsection{A finite rank certificate}
+The low-depth rank growth reported in \cite[Table 2]{Ding} continues one more level. In fact the rational span of the $2$-kernel has dimension at least $63$. For rows $(e,r)$ in increasing lexicographic order, $0\le e\le5$, $0\le r<2^e$, and columns $n=0,\ldots,59,61,65,67$ in that order, the determinant satisfies
+\[
+ \det\big[b(2^e n+r)\big]_{(e,r),n}\equiv578\pmod{1009}.
+\]
+Here is reproducible pseudocode using zero-based half-open slices. Concatenation of state strings is written by juxtaposition. The determinant may be computed by ordinary elimination modulo $1009$.
+\begin{quote}\small\ttfamily
+P = \{80\} \quad (a set of two-letter words)\\
+repeat until unchanged:\\
+\hspace*{1em}P = P union all adjacent pairs in sigma(a)sigma(b) for ab in P\\
+assert size(P) = 33\\
+for each ab in P:\\
+\hspace*{1em}C[ab] = prefix sums of output(tau\^{}6(ab)), starting with 0\\
+for k = 0 to 2175:\\
+\hspace*{1em}W = \{C[ab][i+k] - C[ab][i] for ab in P, 0 <= i < 4096\}\\
+\hspace*{1em}b[k] = max(W) - min(W) + 1
+\end{quote}
+All pairs so generated occur, and every occurring pair arises in an iterate of the initial prefix $80$. Each length up to $2175$ fits across at most two consecutive $4096$-blocks, so this computes exact extrema. The certificate is independent of the proof of finite generation.
+
+
+\newleaf{Scope and antecedents}
+\section{Scope and antecedents}
+\lead{Numeration}
+The valuation by counts of skipped continuations and the sequence automaton formalism have precedents in \cite{CCDO1,CCDO}. The sufficiency proof in Section~\ref{free} uses the bounded-error principle familiar from Pisot numeration \cite{FS,CCDO}. Normalization in real bases \cite{BF} and the recognition of an addition graph on canonical integer representations have different input languages. Here the necessity argument extracts free digits \emph{inside} the given language, even when it is nonpositional. Frougny and Solomyak \cite{FS} prove normalization for minimal Pisot polynomials and an obstruction for minimal non-Pisot Perron polynomials. Corollary~\ref{normal} treats arbitrary recurrence polynomials under the greedy hypotheses. The even-place example in Section~\ref{greedy} admits addition but fails unrestricted normalization. The two loops in \eqref{switch} supply the independent choices needed by the zero test.
+
+Kreczman and Stipulanti \cite[p.~2]{KS} describe their reference [4] as a characterization of addability. The specific result in that reference \cite[Theorem 1]{CCDO} assumes that the incidence polynomial is the minimal polynomial of a Pisot number. The two examples in Section~2 have the same incidence polynomial $(z-2)(z-1)$, and only one admits addition. Our test includes both, and Theorem~\ref{rates} classifies the resulting conversion classes. We use the original question numbers from \cite{CCDO1} throughout.
+
+\lead{Boundary of the decision result}
+The input size in Section~\ref{poly} includes all listed transitions. No complexity guarantee for succinct presentations, determinization, the output automaton, or recovery of a recurrence from a sequence oracle is intended. The argument for arbitrary restricted paths in Section~\ref{flatten} uses regularity as a hypothesis in one direction. The decision theorem for addition exploits the additional structure of ranks in an ordered language.
+
+\lead{Abelian complexity}
+The comparison of extremal factors here accommodates unbounded fluctuations. In related work, Couvreur et al.\ \cite{Couv} give effective methods for generalized abelian complexity in the Pisot setting. Allouche et al.\ \cite[Theorem 7]{ARR} give an automatic sequence with nonregular abelian complexity. Theorem~\ref{nu} concerns the specific sequence of \cite{Ding}. The centered output vector, including the initial state, controls which eigenvalues survive the four-prefix comparison.
+
+\lead{Sources of the approach}
+Three manuscripts in \cite{VMRC} informed the construction. Item 289 illustrates the risk of inferring recurrence from a long initial agreement. Item 1068 uses two aligned blocks and an offset to describe a factor. Item 1140 studies the passage from endpoint data to first differences and uses rank obstructions. Here the comparison of four unbounded counts replaces any need for a bounded table of their values.
+
+The perspectives of \cite{ATG,Live} suggested two questions. What survives a bounded perturbation of a growing quantity? What information about a prefix can be recovered by its possible continuations? Lemma~\ref{alphabet} makes the perturbation integral and cancellable. Equation~\eqref{ker} translates the continuation question into proportionality of linear forms. The proofs use no tensor or state lower bound from those manuscripts.
+
+\lead{Literature status}
+The problem statements cited here can be checked in the specified versions. We did not locate an earlier proof of the general criterion in the sources examined. These comparisons leave open the possibility of independent or earlier work.
+
+\newleaf{References}
+\begingroup
+\renewcommand{\refname}{References}
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{5.5pt}
+\bibitem{ARR}
+J.-P. Allouche, N. Rampersad, M. Rigo, J. Shallit and M. Stipulanti.
+\emph{An example of an automatic sequence with non-regular abelian complexity}.
+2026. \arx{2610.03837v1}.
+
+\bibitem{Bell}
+J. Bell, \'E. Charlier, A. S. Fraenkel and M. Rigo.
+\emph{A decision problem for ultimately periodic sets in non-standard numeration systems}.
+2009. \arx{0907.0620v1}.
+
+\bibitem{BF}
+D. Berend and C. Frougny.
+Computability by finite automata and Pisot bases.
+\emph{Mathematical Systems Theory} \textbf{27} (1994), 275--282.
+
+\bibitem{CCDO1}
+O. Carton, J.-M. Couvreur, M. Delacourt and N. Ollinger.
+\emph{Addition in Dumont--Thomas numeration systems in theory and practice}.
+14 June 2024. \arx{2406.09868v1}. See Problems 4.8, 6.8 and 6.9.
+
+\bibitem{CCDO}
+O. Carton, J.-M. Couvreur, M. Delacourt and N. Ollinger.
+Linear recurrence sequence automata and the addition of abstract numeration systems.
+In \emph{Combinatorics on Words}, LNCS \textbf{15729} (2025), 70--82.
+\href{https://doi.org/10.1007/978-3-031-97548-6_7}{Published version}. \arx{2406.09868v3}.
+
+\bibitem{Couv}
+J.-M. Couvreur, M. Delacourt, N. Ollinger, P. Popoli, J. Shallit and M. Stipulanti.
+\emph{Effective computation of generalized abelian complexity for Pisot type substitutive sequences}.
+2025. \arx{2504.13584v2}.
+
+\bibitem{Ding}
+Y. Ding.
+\emph{Abelian and factor complexity of meta-automatic sequences via ruler words}.
+17 December 2026. \arx{2612.29266v1}. See Table 2 and Section 7, question 1.
+
+\bibitem{FS}
+C. Frougny and B. Solomyak.
+On representation of integers in linear numeration systems.
+In \emph{Ergodic Theory and $\Z^d$ Actions}, London Math. Soc. Lecture Note Ser.
+\textbf{228} (1996), 345--368. \href{https://doi.org/10.1017/CBO9780511662812.014}{Published version}.
+
+\bibitem{KS}
+S. Kreczman and M. Stipulanti.
+\emph{Positionality of Dumont--Thomas numeration systems for integers}.
+2026 revision. \arx{2503.04487v5}.
+
+\bibitem{Live}
+OpenAI. \href{https://github.com/openai/math/blob/main/preprints/An-exponential-two-way-deterministic-state-lower-bound-for-one-way-liveness-September-25-2026/main.pdf}{\emph{An exponential two-way deterministic state lower bound for one-way liveness}}.
+Manuscript dated 25 September 2026.
+
+\bibitem{ATG}
+OpenAI. \href{https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf}{\emph{Arithmetic tensor geometry}}.
+Manuscript dated 9 December 2026.
+
+\bibitem{VMRC}
+QEEDDD. \href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/0e77f4b1282f8d3793f81c0387e984c41c8ed52b}{\emph{Verifiable Mathematical Reasoning Corpus}}, revision \texttt{0e77f4b1282f}.
+Items 289 (\emph{Boyd's floor Pisot family and quartic Salem companions}),
+1068 (\emph{Digits and independence of E-values}) and
+1140 (\emph{Prescribing the orders of nonregular abelian complexity}).
+
+\bibitem{Renegar}
+J. Renegar.
+On the computational complexity and geometry of the first-order theory of the reals, parts I--III.
+\emph{Journal of Symbolic Computation} \textbf{13} (1992), 255--352.
+\end{thebibliography}
+\endgroup
+\end{document}
