@@ -1,0 +1,1017 @@
+% Single-file source. Run XeLaTeX twice or use Tectonic.
+\documentclass[12pt]{article}
+\usepackage[paperwidth=192mm,paperheight=260mm,left=21mm,right=21mm,top=22mm,bottom=22mm,headheight=15pt,headsep=13pt,footskip=28pt]{geometry}
+\usepackage{mathpazo,amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,fancyhdr,titlesec,tikz}
+\usepackage{iftex}
+\ifPDFTeX\usepackage[T1]{fontenc}\else
+\usepackage[no-math]{fontspec}\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic]\fi
+\usepackage[hyphens]{url}
+\definecolor{ink}{HTML}{192E49}\definecolor{sea}{HTML}{006B64}\definecolor{slate}{HTML}{496178}\definecolor{rust}{HTML}{A2441D}\definecolor{pale}{HTML}{EDF6F4}
+\usepackage[colorlinks=true,linkcolor=sea,urlcolor=sea,citecolor=sea,pdftitle={Sharp Renyi entropy and truncated exponentials},pdfauthor={Research manuscript prepared for Keio}]{hyperref}
+\usepackage{bookmark}
+\linespread{1.075}\setlength{\parindent}{1.18em}\setlength{\parskip}{3.7pt}\setlength{\emergencystretch}{1.7em}
+\raggedbottom\clubpenalty=10000\widowpenalty=10000
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\color{ink}\textsc{Sharp R\'enyi entropy}}\fancyhead[R]{\footnotesize\color{slate}\nouppercase{\leftmark}}\renewcommand{\sectionmark}[1]{\markboth{#1}{}}\renewcommand{\headrulewidth}{.32pt}
+\fancyfoot[L]{\footnotesize\color{slate}Research manuscript\enspace $\cdot$\enspace December 2026}\fancyfoot[R]{\small\color{sea}\thepage}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\color{sea}\thesection}{.68em}{}\titlespacing*{\section}{0pt}{12pt}{6pt}
+\newtheoremstyle{result}{6pt}{5pt}{\itshape}{}{\bfseries\color{sea}}{.}{.5em}{}\theoremstyle{result}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}\newtheorem{prop}[theorem]{Proposition}\newtheorem{cor}[theorem]{Corollary}
+\newcommand{\sect}[1]{\clearpage\section{#1}}\newcommand{\lead}[1]{\par\smallskip\noindent{\bfseries\color{ink}#1.}\enspace}
+\newcommand{\partpage}[3]{\clearpage\noindent{\color{rust}\sffamily\footnotesize\bfseries PART #1\enspace / \enspace #2}\par\vspace{1pt}\section{#3}}
+\newcommand{\callout}[1]{\par\smallskip\noindent\begingroup\setlength{\fboxsep}{9pt}\colorbox{pale}{\parbox{\dimexpr\linewidth-18pt\relax}{\color{ink}#1}}\endgroup\par\smallskip}
+\newcommand{\R}{\mathbb R}\newcommand{\N}{\mathbb N}\newcommand{\Z}{\mathbb Z}
+
+\newcommand{\dd}{\mathrm d}\newcommand{\E}{\mathbb E}\newcommand{\PP}{\mathbb P}
+\newcommand{\one}{\mathbf 1}\newcommand{\ind}{\mathbf 1}
+\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\TV}{d_{\rm TV}}\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\eps}{\varepsilon}\newcommand{\shc}{\operatorname{shc}}
+\newcommand{\Aff}{\operatorname{Aff}}\newcommand{\cD}{\mathcal D}
+\numberwithin{equation}{section}
+\begin{document}
+\thispagestyle{empty}
+\noindent{\sffamily\bfseries\footnotesize\color{sea}CONVEX GEOMETRY\quad / \quad INFORMATION THEORY\hfill DECEMBER 2026}
+\par\vspace{5pt}{\color{sea}\hrule height 1pt}\vspace{17pt}
+\noindent{\color{ink}\bfseries\fontsize{25}{29}\selectfont
+Sharp R\'enyi entropy and\\[3pt]truncated exponentials\par}
+\vspace{9pt}
+\noindent{\large\color{slate}The complete one-dimensional profile and the\\[2pt]
+simplex law near Shannon order in every fixed dimension\par}
+\vspace{16pt}
+\noindent\textbf{Abstract.}
+Among log-concave laws of prescribed covariance, which has the least R\'enyi entropy? On the line we obtain the entire curve of sharp constants. In the interval $3/5<p<1$ every extremizer is an affine image of a single truncated exponential. Its truncation point moves analytically from zero to infinity. We give a sign argument that excludes a second slope of the potential, establish the exact power in total variation stability below order one, and determine the two endpoint transitions.
+
+In every fixed dimension $n$, for $p<1$ sufficiently close to one, the minimizing law consists of independent exponentials conditioned on a \emph{single} bound on their sum, up to affine transformations. In particular the optimal constants do not tensorize. The improvement over the unconditioned exponential is smaller than every power of $1-p$. We compute its asymptotic equivalent.
+
+The higher-dimensional proof compares an epigraph to a truncated orthant. A convexity inequality on the angular simplex controls distant supporting planes. A separate estimate on all boundary faces accounts for local changes and the direction of projection. We use the sharp Shannon theorem of OpenAI for compactness at the limiting optimizer.
+\par\vspace{11pt}
+\noindent\begingroup\setlength{\fboxsep}{8pt}%
+\colorbox{pale}{\parbox{\dimexpr\linewidth-18pt\relax}{\small
+\hyperref[angular]{\textbf{I}\enspace The orthant \quad\pageref{angular}}\hfill
+\hyperref[reduce]{\textbf{II}\enspace The line \quad\pageref{reduce}}\hfill
+\hyperref[stab]{\textbf{III}\enspace Stability \quad\pageref{stab}}}}%
+\endgroup\par\vfill
+\noindent{\small\color{slate}Research manuscript prepared for Keio \hfill Proof draft for independent review}\\[4pt]
+{\color{sea}\hrule height .55pt}\vspace{5pt}
+\noindent{\footnotesize\color{slate}2020 MSC\quad 60E15, 52A40, 94A17 \hfill Log-concavity, variance, entropy, stability}
+
+\sect{The fixed-covariance problem}\label{intro}
+For a full-dimensional log-concave probability density $f$ on $\R^n$ put
+\[
+ h_p(f)=\frac{\log\int f^p}{1-p},\quad
+ h_1(f)=-\int f\log f,\qquad
+ J_p(f)=h_p(f)-\tfrac12\log\det\Cov(f).
+\]
+We take upper semicontinuous density representatives. The first formula is for $0<p<\infty$, $p\ne1$. Define $c_n(p)=\inf_f J_p(f)$.
+Both terms of $J_p$ change by the same logarithmic Jacobian under an invertible affine map. Thus the problem is minimization of $h_p$ at any prescribed positive definite covariance. We write $c(p)=c_1(p)$, $U=\frac12\log12$ and $B(p)=-\log p/(1-p)$ with $B(1)=1$.
+
+Let $E_1,\ldots,E_n$ be independent standard exponential variables. Denote their joint law conditioned on $\sum E_i\le a$ by $T_{n,a}$ for $0<a\le\infty$. For $n=1$ its density on $[0,a]$ is
+\[
+ f_a(x)=\frac{e^{-x}}{1-e^{-a}}.
+\]
+At $a=0$ the convention is the uniform law on $[0,1]$ after rescaling.
+
+\begin{theorem}[The line]\label{line}
+Up to invertible affine transformations, the unique minimizer and the sharp constant are as follows.
+\[
+\begin{array}{@{}lll@{}}
+\toprule
+\text{Order}&\text{Minimizer}&c(p)\\ \midrule
+0<p\le3/5&\text{uniform on an interval}&U\\
+3/5<p<1&T_{1,a_p}&J_p(f_{a_p})\\
+1\le p<\infty&T_{1,\infty}&B(p)\\ \bottomrule
+\end{array}
+\]
+On $(3/5,1)$ the map $p\mapsto a_p$ is a strictly increasing analytic bijection onto $(0,\infty)$. For $\delta=1-p$ the number $y=a_p/2$ is the unique positive solution of
+\begin{equation}\label{root}
+\frac{\shc(\delta y)}{\shc(py)}
+=\frac{y(y\cosh y-\sinh y)}{\sinh^2 y-y^2},\qquad
+\shc(t)=\frac{\sinh t}{t}.
+\end{equation}
+\end{theorem}
+
+This answers the remaining range of the question of Bia{\l}obrzeski and Nayar \cite[p.~2]{BN} and proves the prediction in \cite[Conjecture 9]{EP}. Parts II and III below give the proof and quantitative refinements.
+
+\sect{A common cutoff in higher dimensions}
+Write $\gamma_n(s)=e^{-s}s^{n-1}/(n-1)!$ on the positive half-line and $P_n(a)=\int_0^a\gamma_n(s)\,\dd s$. For $a>0$ set
+\[
+ C_a=\Cov(T_{n,a}),\qquad
+ j_{n,p}(a)=nB(p)+
+ \frac{\log P_n(pa)-p\log P_n(a)}{1-p}-\tfrac12\log\det C_a .
+\]
+The density of the sum of the exponentials is $\gamma_n$. Direct integration gives $J_p(T_{n,a})=j_{n,p}(a)$.
+
+\begin{theorem}[The simplex law]\label{main}
+For each fixed $n\ge1$ there is $\eps_n>0$ such that, for $1-\eps_n<p<1$,
+\[
+ c_n(p)= j_{n,p}(R),\qquad
+ \{\text{minimizers}\}=\Aff(T_{n,R}).
+\]
+Here $\Aff$ denotes all invertible affine images. The radius $R$ is the unique large critical point specified in Lemma~\ref{radius}. Put $\delta=1-p$ and let $Z>2$ be the larger root of
+\[
+ Z-2\log Z=\log\frac1{(n+1)\delta}.
+\]
+Then as $\delta\downarrow0$,
+\begin{align}
+ R&=Z/\delta+n+o(1),\label{Ras}\\
+ n B(p)-c_n(p)&\sim
+ \frac{\delta R^{n+1}e^{-R}}{(n+1)(n-1)!}.\label{gap}
+\end{align}
+\end{theorem}
+
+\begin{cor}[Failure of tensorization]\label{tensor}
+For $n\ge2$ and $p$ sufficiently close to one from below, $c_n(p)<n c(p)$. In fact the ratio of the gain in \eqref{gap} to $n(B(p)-c(p))$ tends to infinity.
+\end{cor}
+\begin{proof}
+The two values of $Z$ differ by $\log((n+1)/2)+o(1)$, the smaller value corresponding to $n$. The exponential factor in \eqref{gap} dominates all remaining powers. Alternatively, a parallelotope cannot be an affine simplex in these dimensions.
+\end{proof}
+The neighborhood in Theorem~\ref{main} may depend on dimension. The theorem leaves the rest of the higher-dimensional sub-Shannon range open.
+
+
+\sect{Context and method}
+\lead{What was known}
+The fixed-variance question for general log-concave laws appears explicitly in \cite[p.~2]{BN}. That paper resolves the symmetric one-dimensional problem and gives the unrestricted answer at orders at least two. Melbourne, Nayar and Roberto \cite{MNR} proved the sharp Shannon result and the extension to all orders above one. An unrefereed December 2026 manuscript \cite{EP} gives the exact threshold $3/5$, reduces the remaining interval to at most two slopes, and formulates the truncated-exponential prediction. We include proofs of the reduction and the threshold to make the one-dimensional argument checkable in isolation. The outstanding step is excluding a corner and controlling the full optimal branch.
+
+The Shannon bound $J_1\ge n$ and its rigidity in all dimensions are Theorem 1.2 of \cite{OA}. Our proof of Theorem~\ref{main} uses that result, including its equality statement. The supporting coordinates and the analysis of loss on an orthant boundary build on the corpus paper \cite{VM}. We prove the version needed here. In particular a moving cutoff in the horizontal variables makes the normalization of the missing mass different from the one in \cite{VM}.
+
+\lead{An auxiliary question}
+A convex set in the positive orthant can remove an exponentially small part of a product law. Which directions make the quadratic cost of this removal smallest? Section~\ref{angular} answers this for distant supporting planes. Their aggregate cost is at least the cost after replacing the angular second moment by its full-simplex average. This comparison is exact, even for a continuum of planes. We then show that the other planes cannot profit from their intersection with the distant ones.
+
+\lead{Why precision matters}
+The candidate improves on the product by an amount invisible to a Taylor expansion in the order. An absolute error of size $e^{-R/2}$ would already swamp that gain. We expand at the truncated law itself and control errors by the actual discrepancy from its cutoff. On the line, first variation has a second use. It determines how much bending a log-density costs after one fits the best local slope and moves the endpoints.
+
+\callout{\textbf{Reading order.} Part I proves the fixed-dimension result. Part II can be read independently for the complete line problem. Part III treats stability and the sharpness of its exponents. The last section separates the external inputs from the claims made here.}
+
+\partpage{I}{THE ORTHANT}{The angular comparison}\label{angular}
+Write $s=\sum_{i=1}^n x_i$ and $\theta=x/s$ for $x\ge0$ with $s>0$. Under product exponential measure on $\R_+^n$, $s$ has density $\gamma_n$ and $\theta$ independently has uniform probability $\sigma$ on $\Delta=\{\theta\ge0:\sum\theta_i=1\}$. This follows by the Jacobian $s^{n-1}$. In particular $\int|\theta|^2\,\dd\sigma=2/(n+1)$. Norms are Euclidean.
+
+\begin{lemma}[Angular cost]\label{ang}
+For each bounded convex function $H$ on $\Delta$,
+\[
+ \int_\Delta (|\theta|^2-2/(n+1))H(\theta)\,\dd\sigma\ge0.
+\]
+Suppose $D\ge n+3$ and $G$ is any union of regions $\ell\cdot x>d$ with $\max_i\ell_i=1$ and $d\ge D$. Then
+\begin{equation}\label{cost}
+ \int_G (|x|^2-2s^2/(n+1))e^{-s}\,\dd x\ge0.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For each pair $i<j$, condition on the other coordinates. The difference $\theta_i-\theta_j$ is uniform on $[-u,u]$ where $u=\theta_i+\theta_j$. The even part of the restriction of $H$ is increasing in the absolute difference by convexity. Its covariance with the squared difference is nonnegative, by averaging the product of differences over two independent copies. Now sum over pairs, using
+\[
+ \sum_{i<j}\big[(\theta_i-\theta_j)^2-(\theta_i+\theta_j)^2/3\big]
+ =\tfrac23\big[(n+1)|\theta|^2-2\big].
+\]
+For the second assertion let $g(\theta)=\sup_{\ell,d}(\ell\cdot\theta)_+/d$, taking the empty supremum as zero. Then $0\le g\le1/D$, and $G$ is given by $s g(\theta)>1$. Put
+\[
+ A(t)=\int_{1/t}^\infty s^2\gamma_n(s)\,\dd s,\qquad A(0)=0.
+\]
+Its derivative $e^{-1/t}t^{-n-3}/(n-1)!$ is increasing for $0<t<1/(n+3)$. Thus for $D\ge n+3$ the convex function $A\circ g$ gives \eqref{cost} by the first assertion.
+\end{proof}
+
+\sect{The radial equation}\label{radial}
+For $a>0$ write $u_a=\E T_{n,a}$ for the mean vector, $P=P_n(a)$, $Q=P_n(pa)$. With $m=n+1$ define two costs.
+\begin{align}
+ K_a(x,y)&=\frac{p/P-p^m e^{\delta(s+y)}/Q}{\delta}
+ +\frac{(x-u_a)^t C_a^{-1}(x-u_a)-n}{2P}, \label{K}\\
+ k_a(s)&=\int_\Delta\int_0^\infty K_a(s\theta,y)e^{-y}\,\dd y\,\dd\sigma.
+\end{align}
+Thus the exponential in $k_a$ has coefficient $-p^n/(\delta Q)$. Adding an infinitesimal shell of mass $\gamma_n(a)\,\dd a$ changes the covariance at rate
+$\gamma_n(a)P^{-1}\E_\sigma[(a\theta-u_a)(a\theta-u_a)^t-C_a]$.
+Consequently $j_{n,p}'(a)=-\gamma_n(a)k_a(a)$.
+
+\begin{lemma}[A distant zero]\label{radius}
+For sufficiently small $\delta>0$ there is a unique zero $R$ of $a\mapsto k_a(a)$ on $[Z/(2\delta),\infty)$. It satisfies \eqref{Ras}. With $k=k_R$, for $s\ge D=R/2$,
+\[
+ \operatorname{sign}k(s)=\operatorname{sign}(R-s),\qquad
+ |k(s)|\ge c\min(1,|s-R|).
+\]
+For $D\le s\le .85R$ we have $k(s)\ge c s^2$. Here and below positive constants may depend on $n$.
+\end{lemma}
+\begin{proof}
+By symmetry and integration of the gamma tails, write
+\[
+ k_a(s)=A_a s^2+B_a s+H_a+\frac{p}{\delta P}
+                  -\frac{p^n e^{\delta s}}{\delta Q}.
+\]
+The tuple $(A_a,B_a,H_a,P,Q)$ differs from $(1/(n+1),-1,0,1,1)$ by $O(e^{-a/2})$ for large $a$, uniformly for $p\ge3/4$, and the same bound holds for its derivative. Indeed the omitted integrals of degrees zero to two are bounded by $O((1+a)^{n+1}e^{-pa})$, as are their derivatives. The covariance tends to $I$.
+
+\clearpage
+\noindent On $s,a\ge Z/(2\delta)$ let $V_a(s)$ denote the sum of the first four terms. It is comparable to $s^2$ and has logarithmic derivative $O(1/s)$ in $s$. The logarithm of the ratio
+\[
+ \mathcal R_a(s)=\frac{p^n e^{\delta s}}{\delta Q V_a(s)}
+\]
+has derivative between $\delta/2$ and $2\delta$ for small $\delta$, both at fixed $a$ and along $a=s$ (the extra terms are $O(e^{-s/2})$). The diagonal ratio starts below one and tends to infinity. At $s=a=Z/\delta$ its logarithm is
+\[
+ n\log p-\log\big(1-(n+1)\delta/Z+O(\delta/Z^2)\big)
+ =-n\delta+o(\delta).
+\]
+We used $e^Z=Z^2/((n+1)\delta)$. The zero is therefore within bounded distance, where the derivative is $\delta(1+o(1))$. This proves \eqref{Ras}. The same ratio estimates at fixed $a=R$ imply the other assertions, since $V_R(s)\asymp s^2$, $\delta R\to\infty$ and $\delta R^2\to\infty$.
+\end{proof}
+
+\lead{Value of the candidate}
+Integrate the diagonal derivative to get
+\[
+ nB(p)-j_{n,p}(R)=\int_R^\infty -k_s(s)\gamma_n(s)\,\dd s.
+\]
+At $s=R+t$ with fixed $t\ge0$, the ratio $\mathcal R_s(s)$ is $1+\delta t+o(\delta)$ and $V_s(s)\sim R^2/(n+1)$. Thus
+\[
+ \frac{-k_{R+t}(R+t)}{\delta R^2}\ \longrightarrow\ \frac{t}{n+1}.
+\]
+The absolute value of the quotient is bounded by $C(1+t)^2 t e^{2\delta t}$ by the logarithmic derivative estimate. Since $\gamma_n(R+t)/\gamma_n(R)=(1+t/R)^{n-1}e^{-t}$, dominated convergence gives \eqref{gap} for the candidate. In particular its value lies below $nB(p)$.
+
+\lead{Comparison with the full class}
+We must compare with every log-concave law, including laws that vary with $p$ and approach the proposed extremizer arbitrarily fast. The following sections carry out this comparison.
+
+
+\sect{Supporting coordinates and compactness}\label{support}
+Suppose Theorem~\ref{main} fails in a fixed dimension. There exist $p\uparrow1$ and log-concave laws $X$ outside the proposed affine orbit with $J_p(X)\le j_{n,p}(R)$. We suppress the sequence index. Normalize to covariance $I$ and mean $\one=(1,\ldots,1)^t$. By monotonicity of R\'enyi entropy (convexity of $\log\int f^p$) and \cite[Theorem 1.2]{OA},
+\[
+ n\le J_1(X)\le J_p(X)\le n B(p)\longrightarrow n .
+\]
+We recall the compactness details. In fixed dimension isotropic log-concave laws have uniformly exponential tails, for instance by applying log-concavity of each one-dimensional survival function to the two Chebyshev bounds at $\pm2$ about its mean. Thus a weakly convergent subsequence retains its covariance and mean. The limit is log-concave and full dimensional. By \cite[Theorem 2.1]{SHD} the densities converge locally uniformly in the interior of the limiting support and in $L^1$. They have a common bound $C e^{-c|x|}$ after discarding finitely many terms. Indeed they are uniformly positive on a fixed ball. On the half-sized ball of midpoints with any point $x$, log-concavity bounds them below by a constant times $\sqrt{f(x)}$. Apply the preceding tail bound on this ball. Entropy converges by this bound, since $|u\log u|\le C'\sqrt u$ for bounded $u$. Equality in \cite{OA} and a rotation about the mean give the limiting density $e^{-s}\ind_{x\ge0}$.
+
+\lead{Epigraphs}
+Write $f=e^{-V}$ with $V$ closed convex. In coordinates $v=(x,T-s)$ the epigraph $T\ge V(x)$ tends to $\R_+^m$. More precisely every compact subset of the open orthant is eventually included and compact subsets outside the closed orthant are eventually excluded. Inclusion follows from local convergence. For exclusion, if epigraph points converged outside the orthant, their convex hull with a fixed interior ball would contain a smaller ball outside the orthant. There the limiting epigraph condition would fail on a set of positive measure, contradicting almost everywhere convergence of the densities along a subsequence. Indeed the limiting density is either zero or $e^{-s}$ off the coordinate hyperplanes.
+
+\sect{The exact projected functional}\label{proj}
+Following the supporting-plane construction of \cite{VM}, choose an exterior point tending to $\one-e_i$ for each facet of the limiting orthant, using a diagonal sequence. Its nearest point on the epigraph tends to $\one-e_i$ by interior inclusion. The inward unit normal there tends to $e_i$, since any limit supports the orthant at that point. Let $\ell_i(v)$ be the corresponding nonnegative supporting affine function with unit gradient. Solve $\sum_i\lambda_i\nabla\ell_i=\one$. Then $\lambda_i\to1$, and $w_i=\lambda_i\ell_i(v)$ define affine coordinates tending to the identity. Write $w=(x,y)$, reusing $x$ for the horizontal coordinates, and $s=\sum_{i\le n}x_i$.
+
+The epigraph becomes a closed convex $K\subset\R_+^m$ containing each interior compact set eventually and touching each facet at a point tending to $\one-e_i$. Also
+\[
+ s+y=T+\text{constant},\quad
+ \beta=\partial_T w\ge0,\quad \sum\beta_i=1,\quad
+ \beta\to e_m,\quad K+\R_+\beta\subset K.
+\]
+Let $\mu_q$ denote product exponentials of rate $q$ on the $m$-orthant, $\mu=\mu_1$, $W\sim\mu(\cdot\mid K)$ and $\Pi_\beta$ orthogonal projection onto $\beta^\perp$. The original law is affinely equivalent to $\Pi_\beta W$, by projecting $e^{-T}\ind_{T\ge V(x)}\,\dd x\,\dd T$ to the original variables. On the new fibers the conditional law in arclength is a translated exponential of rate $1/|\beta|$. Its integrated $p$-th density power is $|\beta|^\delta/p$. Factoring this out of the joint integral gives the identity
+\begin{equation}\label{Phi}
+\begin{split}
+ \Phi(K,\beta)&:=J_p(\Pi_\beta W)-n B(p)\\
+ &=\frac{\log\mu_p(K)-p\log\mu(K)}{\delta}-\log|\beta|
+ -\tfrac12\log\det_{\beta^\perp}\Cov(\Pi_\beta W).
+\end{split}
+\end{equation}
+Set $K_*=\{w\ge0:s\le R\}$ and $\beta_*=e_m$. Its quotient is $T_{n,R}$. From now on all complements are taken inside the orthant. Write $F=K^c$, $F_*=K_*^c$, $\chi=\ind_F-\ind_{F_*}$, $b=1-\beta_m$, and $K_R(x,y)$ for the function \eqref{K} at $a=R$.
+
+\sect{Expansion at the moving cutoff}\label{expand}
+Put $u=s+y$, $L_\delta(u)=1+u^2+(e^{\delta u}-1)/\delta$, and
+\[
+ M=b+\int|\chi|L_\delta(u)\,\dd\mu .
+\]
+Then $M\to0$ by dominated convergence, using $\delta<1/4$.
+\begin{lemma}[First variation]\label{taylor}
+Uniformly along the sequence,
+\begin{equation}\label{exp}
+ \Phi(K,\beta)-\Phi(K_*,e_m)
+ = b+\int \chi K_R\,\dd\mu+O(M^2).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Use variables $v=\mu(K)$ and $z=(\mu_p(K)-v)/\delta$. Their changes are bounded by $CM$ since the density ratio is $p^m e^{\delta u}$. The entropy term equals
+\[
+ \log v+\delta^{-1}\log(1+\delta z/v).
+\]
+This has uniformly bounded second derivatives near $(1,0)$, by the integral formula $\delta^{-1}\log(1+\delta t)=\int_0^t(1+\delta h)^{-1}\dd h$. Here $z\to0$ by dominated convergence on $F$. Differentiating the two logarithms at $K_*$ gives the first term of \eqref{K} with the displayed sign since $\chi$ counts deletions.
+
+The normalized covariance is smooth in mass, first and second raw moments in this neighborhood. The projected determinant of a positive definite matrix $A$ equals $\det(A)\beta^t A^{-1}\beta/|\beta|^2$, by the cofactor formula in an orthonormal basis. At $K_*$ the joint covariance is $\diag(C_R,1)$, so the direction derivative of that determinant vanishes. Differentiating the horizontal covariance against deletion gives
+\[
+ -P_n(R)^{-1}\int\chi\big[(x-u_R)(x-u_R)^t-C_R\big]\,\dd\mu .
+\]
+The log determinant therefore supplies exactly the second term in \eqref{K}. Finally $-\log|\beta|=b+O(b^2)$ because $\beta_i\ge0$ and $\sum_{i\le n}\beta_i=b$. All raw moment changes are $O(M)$, which proves the assertion.
+\end{proof}
+
+\sect{Loss on the inner part of the orthant}\label{core}
+Keep $D=R/2$ and define
+\[
+ r=b+\int_{F,\ s\le D}(1+|x|^2)\,\dd\mu,\quad
+ L(t)=1-2t+t^2/2,\quad H(x,y)=\sum_{i=1}^n L(x_i)-y .
+\]
+\begin{lemma}[Inner estimate]\label{inner}
+Along any such sequence, for some $c>0$ eventually,
+\begin{align}
+ b+\int_{F,\ s\le D} K_R\,\dd\mu&\ge c r,\label{inner1}\\
+ \int_{F,\ s\le D} L_\delta(s+y)\,\dd\mu&=O(r).\label{inner2}
+\end{align}
+\end{lemma}
+\begin{proof}
+We detail the moving-boundary version of the orthant argument in \cite{VM}. Write $d=\beta_{1:n}/\beta_m$, and let $q(y)$ be the horizontal integral of $1+|x|^2$ over the missing section with $s\le D$, against product exponentials. For $0\le t\le y$, a missing $x$ at $y$ with $x\ge(y-t)d$ translates to a missing $x-(y-t)d$ at $t$. The cutoff is preserved. The remaining strips have weighted measure at most $C b(y-t)$ by a union bound. Change of variables on the translated part gives
+\[
+ q(y)\le C(1+(y-t)^2)q(t)+C b(y-t).
+\]
+Averaging $t$ over $[0,1]$ for $y\ge1$ yields $q(y)\le C(1+y^2)r$. In particular any fixed polynomial weight in $y$ times $e^{\delta y}$ costs $O(r)$, with uniformly small relative tails.
+
+On $0\le s\le D$, $(e^{\delta s}-1)/\delta=O(1+s^2)$, and
+\[
+ \sup_{0\le s\le D}
+ \frac{e^{\delta s}-1-\delta s}{\delta(1+s^2)}
+ \le \tfrac12\delta e^{\delta D}=o(1)
+\]
+by \eqref{Ras}. These bounds prove \eqref{inner2}. They also give
+$\int_{F,s\le D}|K_R-H|\,\dd\mu=o(r)$ by expanding \eqref{K}. The coefficients at $R$ have exponentially small errors, and the mixed exponential term is bounded using $e^{\delta y}-1\le\delta y e^{\delta y}$.
+
+\clearpage
+\noindent Suppose \eqref{inner1} fails, pass to $r>0$, and extract a subsequence with normalized cost tending to a nonpositive limit. Since $r\to0$, pass further so $\beta_i/r\to\alpha_i$ for $i\le n$ and
+\[
+ \nu_j=r^{-1}\ind_{F,s\le D}\mu \ \Longrightarrow\ \nu .
+\]
+These finite measures are tight by their second moments. The limit is supported on the orthant boundary. First moments converge. Write $e=\lim\int |x|^2\dd\nu_j-\int |x|^2\dd\nu\ge0$ after extraction. We have
+\begin{align}
+ 1&=\sum_i\alpha_i+\int(1+|x|^2)\,\dd\nu+e,\label{mass}\\
+ 0&\ge\sum_i\alpha_i+\int H\,\dd\nu+e/2.\label{sign}
+\end{align}
+
+\lead{The strata}
+For each nonempty $J\subset\{1,\ldots,m\}$ let $S_J$ have exactly the coordinates in $J$ zero. Put $k=|J|$ and write $z$ for the remaining coordinates. On $S_J$ the measure $\nu$ has a nonnegative convex density $h_J(z)$ with respect to product exponentials on the free coordinates. At the origin this means a scalar mass. On a facet $h_J$ vanishes at the limiting contact point.
+
+Choose $\eta>0$ so $\nu$ gives zero mass to the cuts $w_i=\eta$ for $i\in J$. Restrict to the normal cube $[0,\eta]^J$ and project onto $z$. On any compact box inside the positive $z$-orthant the cutoff $s\le D$ eventually plays no role. The density there is
+\[
+ H_{j,\eta}(z)=\frac1r\int_{[0,\eta]^J}\ind_F(u,z)e^{-\sum u_i}\,\dd u.
+\]
+Join points $v$ of the lower faces of the cube to $c=\eta\one$ by $u=(1-t)v+tc$. These pyramids partition the cube up to null sets with Jacobian $\eta(1-t)^{k-1}$. The point $(c,z)$ belongs to $K$ eventually, and the missing portion is $0\le t<f_j(v,z)$ up to endpoints. Convexity of the epigraph of this entrance time in $(t,z)$ makes $f_j$ convex in $z$ for fixed $v$.
+
+
+\clearpage
+\noindent For every fixed $\epsilon>0$ the segments with $t\ge\epsilon$ lie in an interior compact set, so $f_j\to0$ uniformly. The density is thus within factors $1\pm o(1)$ of the convex function
+\[
+ \frac{\eta}{r}\sum_{\text{lower faces}}\int e^{-\sum v_i} f_j(v,z)\,\dd v,
+\]
+using counting measure for $k=1$. Bounded local integrals of nonnegative convex functions bound their suprema on smaller boxes by averaging on balls. Secant slopes then give local equicontinuity. Weak convergence identifies the locally uniform limit. Letting $\eta\downarrow0$ through continuity values gives the claimed density by the same compactness argument. On a facet the normal segment over the moving contact lies in $K$ by convexity and interior inclusion at its other end. Local uniform convergence gives the asserted zero.
+
+\lead{Vertical motion}
+When $m\notin J$, translate $z$ by $t\beta_{J^c}/\beta_m$ with $t\ge0$. A missing point shifted back along the recession direction is missing unless a normal coordinate becomes negative. The lost strips and exponential weights therefore give
+\[
+ H_{j,\eta}(z+t\beta_{J^c}/\beta_m)\le H_{j,\eta}(z)
+ +\frac{t\eta^{k-1}}{r\beta_m}\sum_{i\in J}\beta_i .
+\]
+First take the subsequence limit, then $\eta\downarrow0$. Hence $h_J(z+t e_y)\le h_J(z)+c_J t$ with $c_{\{i\}}=\alpha_i$ and $c_J=0$ for $k>1$.
+
+\lead{Sign and equality}
+For convex $g$, $\int_0^\infty L g e^{-t}\dd t\ge0$ when integrable. Subtract the secant through $2\pm\sqrt2$. The difference has the sign of $L$, which annihilates affine functions. Equality forces affinity. Also $\int (1-y)h_J\ge-c_J$ under product exponentials if $m\notin J$, by the nonpositive covariance of $y$ with $h_J-c_J y$ on each vertical line. Equality forces constancy of this difference in $y$.
+
+\clearpage
+\noindent Write $\int_J$ for integration on the free coordinates against product exponentials. The right side of \eqref{sign} equals $e/2$ plus the sum over $J$ of
+\[
+ (k-1)\nu(S_J)+
+ \sum_{\substack{i\le n\\i\notin J}}\int_J L(z_i)h_J
+ +\ind_{\{m\notin J\}}\left(c_J+\int_J(1-y)h_J\right).
+\]
+Each displayed contribution is nonnegative. Thus $e=0$, strata of codimension at least two carry no mass, and on each facet the density is affine in each variable separately. The equality assertions extend from almost every section by continuity. A separately affine convex function is affine, since on each box it is multiaffine with a positive semidefinite Hessian of zero diagonal. Nonnegativity and the interior contact force it to vanish. The vertical terms then force every $\alpha_i=0$, contradicting \eqref{mass}.
+\end{proof}
+
+\lead{The reason for the cutoff}
+The argument has retained every boundary stratum, including the vertex, while discarding any loss at $s>D$. Near $R$ the exponentially growing term in \eqref{K} has the same size as the quadratic term. Replacing it by its first-order expansion there would reverse the conclusion for some perturbations.
+
+\begin{center}
+\begin{tikzpicture}[scale=.88]
+\fill[pale] (0,0)--(5,0)--(0,5)--cycle;
+\fill[sea!14] (0,0)--(2.5,0)--(0,2.5)--cycle;
+\draw[slate,->] (0,0)--(6.6,0) node[right]{$x_1$};
+\draw[slate,->] (0,0)--(0,5.6) node[above]{$x_2$};
+\draw[sea,thick,dashed] (0,2.5)--(2.5,0);
+\draw[ink,very thick] (0,5)--(5,0);
+\draw[rust,thick] (0,4.1)--(6.2,1.1);
+\draw[rust,thick] (2.1,5)--(4.35,0);
+\node[sea,anchor=west] at (6,4.5){\small Inner part $s\le R/2$};
+\draw[sea] (5.85,4.5)--(5.3,4.5)--(.95,1.3);
+\node[ink,anchor=west] at (6,3.5){\small Proposed cutoff $s=R$};
+\draw[ink] (5.85,3.5)--(5.15,3.5)--(2.6,2.4);
+\node[rust,anchor=west] at (6,2.5){\small Competing planes};
+\draw[rust] (5.85,2.5)--(5.4,2.5)--(5.1,1.64);
+\end{tikzpicture}
+
+{\footnotesize\color{slate}A horizontal section in two dimensions. The comparison integrates over all ray directions.}
+\end{center}
+
+\sect{Removing the vertical dependence}\label{vertical}
+Let $K^+=K+\R_+ e_m$ and $F^+=(K^+)^c$. The sum is closed since all coordinates are nonnegative. Then $F^+\subset F$ and the vertical sections of $F^+$ are initial intervals. For $s>D$ the difference costs very little:
+\begin{equation}\label{strip}
+ \int_{F\setminus F^+,\ s>D} L_\delta(s+y)\,\dd\mu
+ \le C b e^{-cD}.
+\end{equation}
+Indeed for any point in this difference there is $t\le y$ with $(x,t)\in K$. Consequently $(x+(y-t)d,y)\in K$ for $d$ as in Lemma~\ref{inner}. If $d=0$ the difference is empty. Otherwise intersect the convex section $K_y$ with each line parallel to $d$. The possible points outside the section preceding its interval have length at most $y|d|$. For $\delta<1/4$ the weighted density on $s>D$ is bounded by $C e^{-D/4}e^{-(|x|+y)/4}$, integrable over the perpendicular coordinates uniformly in the line direction. This proves \eqref{strip}. It applies also to $|K_R|$ since $|K_R|\le C L_\delta$ by the coefficient estimates of Lemma~\ref{radius}.
+
+Average $K_R(x,y)$ in $y$ against $e^{-y}\dd y$ and call the result $\overline K(x)$. Both $K_R(x,\cdot)$ and $\ind_{F^+}(x,\cdot)$ are nonincreasing. Their covariance is nonnegative. Since $F_*$ is independent of $y$, we obtain
+\begin{equation}\label{verticalcost}
+ \int_{s>D}\chi K_R\,\dd\mu\ge
+ \int_{s>D}(\ind_{F^+}-\ind_{F_*})\overline K\,\dd\mu-O(be^{-cD}).
+\end{equation}
+Permutation symmetry gives $C_R^{-1}=aI+h\one\one^t$ with $a>0$ (take $h=0$ when $n=1$). Thus
+\begin{equation}\label{angcost}
+ \overline K(x)= k(s)+\frac{a}{2P_n(R)}
+                  \left(|x|^2-\frac{2s^2}{n+1}\right).
+\end{equation}
+For $D<s\le .85R$ we have $\overline K(x)\ge c s^2$ uniformly, because $|x|^2\ge s^2/n$ and $e^{.85\delta R}/(\delta R^2)=o(1)$.
+
+\sect{Planes close to the origin}\label{planes}
+Represent $F^+$ as the union of strict separating half-spaces
+$\ell\cdot x+a y>d_0$ within the orthant. Always $a\le0$ by vertical recession. If $\max_i\ell_i>0$ normalize that maximum to one. Let $G$ be the union for normalized planes with $d_0\ge D$. All other points of $F^+$ form $A=F^+\setminus G$. We have $G\subset\{s>D\}$. At each fixed $y$ the horizontal intercepts of the planes defining $G$ are at least $D$. Lemma~\ref{ang} and \eqref{angcost} imply
+\[
+ \int(\ind_G-\ind_{F_*})\overline K\,\dd\mu
+ \ge \int |\ind_G-\ind_{F_*}|\,|k(s)|\,\dd\mu=:L_1 .
+\]
+Here the angular term for $F_*$ vanishes and $k$ has the required sign. Define
+\[
+ L_2=\int_{A,\ D<s\le .85R}s^2\,\dd\mu,\qquad
+ \Lambda=r+L_1+L_2 .
+\]
+These quantities tend to zero by dominated convergence. In particular
+\begin{equation}\label{below}
+ \mu(F\cap\{s\le .8R\})\le C\Lambda .
+\end{equation}
+For $s\le D$ this follows from $r$, and up to $.8R$ from the lower bound on $k$, the definition of $L_2$ and \eqref{strip}.
+
+\begin{lemma}[Contraction of the remaining cuts]\label{contract}
+For some $c>0$ one has
+\[
+ \int_{A,\ s>.85R} L_\delta(s+y)\,\dd\mu\le C e^{-cR}\Lambda .
+\]
+\end{lemma}
+\begin{proof}
+Every point in $A$ lies in a cut whose strict side contains one of the $n+1$ points $0,((D+1)e_i,0)$. Indeed if all horizontal coefficients are nonpositive the intercept must be negative, and otherwise take a maximizing coordinate. Group the cuts by such witnesses $v$. The union in each group is open relative to the orthant and every segment from a point in that union to $v$ remains in $F^+$.
+
+\clearpage
+\noindent On $.85R\,2^j<s\le1.70R\,2^j$, $j\ge0$, use the map
+\[
+ w'=v+q(w-v),\qquad q=(8\cdot2^j)^{-1}.
+\]
+Then $s'\le D+1+1.70R/8<.8R$ for large $R$. Moreover
+\[
+ (s+y)-(s'+y')\ge(1-q)(s+y-D-1)\ge c_0(s+y)
+\]
+with an absolute $c_0>0$. The density gain absorbs $L_\delta$ for small $\delta$. After the change of variables the integral on that piece is at most
+\[
+ C q^{-m}e^{-c R 2^j}\mu(F\cap\{s\le .8R\}).
+\]
+Summing over $j$ and the finitely many witnesses proves the lemma by \eqref{below}. No bound on the number or the slopes of the planes is needed.
+\end{proof}
+
+\lead{First-order conclusion}
+The positive contribution from the inner set is $c r$ by Lemma~\ref{inner}. Equations \eqref{verticalcost} and \eqref{angcost} give at least $L_1+cL_2$ on the rest, up to the errors in \eqref{strip} and Lemma~\ref{contract}. In applying the latter to $\overline K$, use $|\overline K(x)|\le C L_\delta(s)$, directly from its formula. Thus eventually
+\begin{equation}\label{firstlower}
+ b+\int\chi K_R\,\dd\mu\ge c\Lambda .
+\end{equation}
+
+\lead{The possible loss at the zero}
+It remains to compare the Taylor error with $\Lambda$. The only place where the first-order radial cost can vanish is $s=R$. A perturbation concentrated in an extremely narrow band there has a small linear cost per unit mass. The next estimate uses the exponentially low density of that band to control the square of its mass.
+
+
+\sect{Absorbing the error and proving the simplex law}\label{absorb}
+Let $h=|\ind_G-\ind_{F_*}|$. We claim
+\begin{equation}\label{square}
+ \left(\int h L_\delta(s+y)\,\dd\mu\right)^2\le C e^{-cR}L_1 .
+\end{equation}
+Outside $|s-R|<1$ this follows from Cauchy--Schwarz, the lower bound on $|k|$ and $\int_{s>D}L_\delta^2\,\dd\mu\le Ce^{-cR}$. Inside the band, fix $(\theta,y)$ and write $v=\int_{|s-R|<1}h\,\dd s$. Since $0\le h\le1$,
+\[
+ v^2\le 4\int_{|s-R|<1}h\,|s-R|\,\dd s .
+\]
+Indeed the centered interval of length $v$ minimizes that integral. Throughout the band $\gamma_n(s)\asymp\gamma_n(R)$ and $L_\delta(s+y)\le C(1+R)^2 e^{\delta R}(1+y)^2e^{\delta y}$. Integrating in $(\theta,y)$ and using Cauchy--Schwarz gives the bound $C(1+R)^4 e^{2\delta R}\gamma_n(R)L_1$ for the squared band integral. This proves \eqref{square}.
+
+The remaining contributions to $M$ are $O(r)$ by \eqref{inner2} and \eqref{strip}, $O(e^{-cR}\Lambda)$ by Lemma~\ref{contract}, and that of $A$ with $D<s\le.85R$. The square of the last is at most $Ce^{-cR} L_2$ again by Cauchy--Schwarz. Therefore $M^2=o(1)\Lambda$. By \eqref{exp} and \eqref{firstlower},
+\[
+ \Phi(K,\beta)-\Phi(K_*,e_m)\ge c'\Lambda .
+\]
+Our supposed competitors force $\Lambda=0$. Then $\beta=e_m$, and $M=0$ gives $F=F_*$ almost everywhere. The quotient has the proposed law, a contradiction. This proves Theorem~\ref{main}. The argument by sequences yields an order interval in each fixed dimension without specifying a numerical endpoint.
+
+\callout{The term $L_1$ controls deviations of the cutoff on either side of the crossing. The square estimate is why a comparison at the exact finite radius can identify the optimizer even for perturbations smaller than the gain in \eqref{gap}.}
+
+
+\partpage{II}{THE LINE}{Reduction to at most one corner}\label{reduce}
+We now treat the line using only the compactness facts reviewed in Section~\ref{support} from Part I. Fix $0<p<1$, $\delta=1-p$. A minimizer exists. Indeed the compactness argument of Section~\ref{support} for centered variance-one laws, up to and including the exponential bound, uses no entropy theorem. Dominated convergence applies to $f^p$.
+
+\lead{Rearrangement with equality}
+Use the layer representation of $f$ by intervals $I_t=\{f>t\}$ of lengths $\ell_t$. Choose a level with law $\ell_t\,\dd t$ and then a uniform point on its interval. Replacing each interval by $(0,\ell_t)$ preserves all power integrals. The rearrangement is log-concave because
+\[
+ \ell_{s^{1-v}t^v}\ge(1-v)\ell_s+v\ell_t\quad(0<v<1)
+\]
+for positive lengths, by the interval inclusion from log-concavity. The conditional variances are unchanged, and the distance of two original centers is at most half the difference of their lengths in absolute value by nesting. The variance of centers, expressed by two independent copies, therefore increases weakly. Equality requires almost every pair to share an endpoint. If lengths are nonconstant choose, by Fubini, a nested pair of distinct lengths sharing an endpoint and such that almost every other interval shares an endpoint with each. Nesting forces that same common endpoint. Constant lengths give a uniform density. We may thus study decreasing minimizers with support starting at zero, and recover every minimizer up to reflection and translation.
+
+\lead{Compact support}
+If the support is unbounded, truncate at $B$ and renormalize. Let $\epsilon=\int_B^\infty f$ and $v=\int_B^\infty f^p/\int f^p$. By the exponential bound, $\sup_{x>B}(1+x^2)f(x)^{1-p}\to0$, so the lost moments through degree two and $\epsilon$ are $o(v)$. The change in $h_p$ is
+\[
+ \frac{\log(1-v)-p\log(1-\epsilon)}{\delta}
+ =-v/\delta+o(v).
+\]
+The change in log standard deviation is $o(v)$, contradicting optimality.
+
+
+\sect{The potential and its variations}\label{var}
+Write $f=e^{-V}$ on its support interior $(0,L)$. If the second derivative measure of $V$ has two distinct support points there, choose finite nonzero restrictions $\rho_1,\rho_2$ on disjoint compact subintervals. Together with $1,x$, the functions $\int(x-t)_+\dd\rho_i(t)$ span four dimensions by taking second derivatives. Some nonzero linear combination $w$ satisfies $\int x^i w f=0$ for $0\le i\le2$. It is bounded and Lipschitz, $|w''|\le C V''$, and
+\[
+ (\log(1\pm\epsilon w))''
+ =\frac{\pm\epsilon w''}{1\pm\epsilon w}
+ -\frac{\epsilon^2(w')^2}{(1\pm\epsilon w)^2}
+\]
+in distributions. Thus $f(1\pm\epsilon w)$ are log-concave for small $\epsilon$, with unchanged mass and moments. Strict concavity of the power integral gives a contradiction by averaging. This uses the degrees-of-freedom argument described in \cite[Section 3.2]{MNR}. So $V$ is affine or has a single interior knot. This recovers the reduction of \cite[Theorem 4]{EP}.
+
+For the rest of Part II put $\mu=\E X$, $S=\Var X$, $\sigma=\sqrt S$ and
+\[
+ R_f(x)=\frac{f(x)^{p-1}}{\int f^p},\qquad
+ G(x)=\frac{(x-\mu)^2-S}{2S}+\frac p\delta(1-R_f(x)).
+\]
+A variation $V+\epsilon\phi$ with renormalization gives derivative $\E[G(X)\phi(X)]$ for $J_p$. Indeed the density derivative is $f(\E\phi-\phi)$, and differentiating the variance centers the square. In particular $\E G=0$.
+
+Suppose the slopes are $0\le\lambda<\beta$ on either side of $a\in(0,L)$. Varying the initial slope, jump and knot in both directions is permissible in the full class, even if $\lambda=0$. Together with constants, the variations span $1,x,(x-a)_+,\ind_{x>a}$, by differentiating under the integral. Consequently
+\begin{equation}\label{piece}
+ \int_I G f=\int_I x G f=0
+ \qquad (I=(0,a),\ (a,L)).
+\end{equation}
+Adding a convex hinge gives $\cD(t)=\E[(X-t)_+G(X)]\ge0$ for every $t$. On the interior $\cD''=fG$.
+
+
+\sect{Incompatible signs at a knot}\label{knot}
+On $(a,L)$ one has $G'''=-p\delta^2\beta^3 R_f<0$. The function $\cD$ and its derivative vanish at $a,L$. Because $\cD\ge0$, $G$ must be positive just inside either end of this interval. Indeed its analytic formula there extends past the endpoints, so a negative sign would contradict the double zero by integration. By \eqref{piece} it is negative somewhere in between. Thus $G'$ is negative somewhere and later positive. Since $G''$ decreases strictly, $G'$ is concave and the earlier secant slopes are positive. We obtain
+\begin{equation}\label{triple}
+ G'(a+)<0,\qquad G''(a+)>0,\qquad G(a)>0.
+\end{equation}
+The last inequality follows from the first one and positivity just to the right.
+
+Let $m,v,\kappa$ denote the mean, variance and third central moment on the left, and $m_p$ the mean there at rate $p\lambda$. Put $d=\mu-m>0$, $b=a-m$ and $z=a-\mu=b-d$. Write $\E_l$ for left conditional expectation. Multiplying the first variation by $X-m$ on the left in \eqref{piece} gives
+\begin{equation}\label{balance}
+ \frac{\kappa}{2}=dv+\frac{p S}{\delta}\E_l R_f\,(m_p-m).
+\end{equation}
+This excludes $\lambda=0$. For positive slope $m_p>m$, so $d<\kappa/(2v)$. For independent left observations $X_1,X_2$ we have
+\[
+ m+\frac{\kappa}{2v}
+ =\frac{\E[(X_1+X_2)(X_1-X_2)^2]}{2\E[(X_1-X_2)^2]}
+ \le a/2.
+\]
+Simultaneous reflection about $a/2$ preserves the squared difference and favors the smaller sum under the density proportional to $e^{-\lambda(X_1+X_2)}$.
+
+Hence $\mu<a/2$ and $z>\mu\ge\sigma$. For the last inequality the survival function $B$ of a nonnegative log-concave law is log-concave by Pr\'ekopa's theorem \cite{Pr}. Since $B(0)=1$, $B(s+t)\le B(s)B(t)$. Integrating gives $\E X^2\le2\mu^2$. On the right $(X-\mu)^2>S$, so $v+d^2<S$ by averaging.
+
+
+\sect{How long can the first interval be?}
+Put $T=z^2/S>1$. Writing out \eqref{triple} gives
+\[
+ \beta>\frac{z}{pS R_f(a)},\qquad
+ p\delta\beta^2 S R_f(a)<1,\qquad
+ pR_f(a)<p+\delta(T-1)/2 .
+\]
+Combining the first two yields
+\begin{equation}\label{forced}
+ \delta T<p R_f(a)<p+\delta(T-1)/2,\qquad
+ \delta<2/(T+3),\quad p>1/2 .
+\end{equation}
+Also $1/\beta<\sigma$, since $1+\delta(T-3)/2\le\sqrt T$. For $T\le3$ it is at most one and for $T>3$ it is below $2T/(T+3)<\sqrt T$.
+
+Scale so $\lambda=1$, retaining all symbols. The zeroth moment on the left gives
+\[
+ pS\E_l R_f=\big((3p-1)S+\delta(v+d^2)\big)/2\ge p v .
+\]
+Therefore
+\begin{equation}\label{Hp}
+ 0<d\le H_p(a):=\frac{\kappa}{2v}-\frac{p(m_p-m)}{\delta}
+ < D_a:=\frac{\kappa}{2v}-\frac v2 .
+\end{equation}
+Indeed $m_p-m\ge\delta v$ by integration of minus the mean derivative, which equals the variance. Variance decreases with rate, as its derivative is minus the third central moment. Every decreasing density on $[0,a]$ is a mixture of uniforms on $[0,Y]$ by layers, with third central moment $\E[Y(Y-\E Y)^2]/4\ge0$.
+
+On the right let $r=\E[X-a\mid X>a]$ and $w=\PP(X>a)$. The truncated exponential has $r\le1/\beta$ and second moment about $a$ at most $2r^2$. Hence $d=w(b+r)$ and
+\begin{equation}\label{Sbd}
+ S\le v+w(b^2+2br+2r^2)\le v+d(b+2r)\le v+3bd
+\end{equation}
+using $r<\sigma<z<b$. We next establish two scalar inequalities that force the upper bound in \eqref{Hp} to have the wrong sign.
+
+
+\sect{Two moment inequalities}\label{momineq}
+\begin{lemma}\label{two}
+For the exponential of rate one conditioned on $[0,a]$, $a>0$,
+\[
+ \kappa<2v^2,\qquad b^2-3v>11 b D_a .
+\]
+\end{lemma}
+\begin{proof}
+Write $u=e^a$, $U_0=u-1$, $B_0=(a-1)u+1$, and
+\[
+ V=U_0^2-a^2 u,\qquad K=2U_0^3-a^3u(u+1).
+\]
+Differentiating the log partition function $\log((1-e^{-ra})/r)$ at rate $r=1$ gives $m=1-a/U_0$, $v=V/U_0^2$, $\kappa=K/U_0^3$ and $b=B_0/U_0$. On clearing positive denominators the assertions become $Q>0$, $P>0$, where
+\begin{align*}
+ Q&=2V^2-KU_0\\
+  &=u^3(a^3-4a^2)+u^2(2a^4+8a^2)-u(a^3+4a^2),\\
+ P&=(2VB_0^2-6V^2)U_0-11 B_0(KU_0-V^2)\\
+  &=u^5(2a^2-15a+7)+u^4(9a^4-29a^3+26a^2+60a-35)\\
+  &\quad+u^3(11a^5-15a^4+47a^3-90a^2-90a+70)\\
+  &\quad+u^2(6a^4-7a^3+94a^2+60a-70)\\
+  &\quad+u(-11a^3-32a^2-15a+35)-7.
+\end{align*}
+Here is an integer certificate for all derivatives at zero. A monomial $a^j u^i$ contributes $(N)_j i^{N-j}$ at order $N\ge j$ and zero otherwise, with falling factorials and $0^0=1$. For $0\le N<40$ the derivatives vanish before orders $8,10$ respectively, then are positive with minima $224,22680$. The following finite loops reproduce these claims directly from the display.
+
+\begin{small}
+\begin{verbatim}
+for (F,start,minimum) in [(Q,8,224),(P,10,22680)]:
+    values = []
+    for N in range(40):
+        d = 0
+        for (c,i,j) in terms(F):     # coefficient of u^i a^j
+            if j <= N:
+                d += c * product(N-h for h in range(j)) * i**(N-j)
+        values.append(d)
+    assert values[:start] == [0]*start
+    assert min(values[start:]) == minimum
+\end{verbatim}
+\end{small}
+
+\clearpage
+\noindent For $N\ge40$ the sign test can again be given entirely in integers. For each $i\ge3$ present, the polynomial
+\[
+ T_i(X)=\sum_j c_{ij}\,i^{5-j}(X+40)_j
+\]
+has positive leading and constant coefficients and nonnegative intervening coefficients. For $i=1,2$ use $T_1+T_2$, with $T_i$ defined by the same formula. The following table lists the smallest coefficient from degree zero through the actual degree. It can be checked by multiplying at most five linear factors in each term.
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+ & $T_1+T_2$ & $T_3$ & $T_4$ & $T_5$\\
+\midrule
+$Q$ & 4 & 9 & --- & ---\\
+$P$ & 12 & 11 & 36 & 250\\
+\bottomrule
+\end{tabular}
+\end{center}
+Indeed the contributions are $i^{N-5}T_i(N-40)$, so a positive combined polynomial suffices for $i=1,2$ since $T_2$ is itself positive there. This proves both strict inequalities.
+\end{proof}
+
+\lead{Consequences for a knot}
+By \eqref{Hp}, \eqref{Sbd} and Lemma~\ref{two},
+\[
+ (b-d)^2\ge b^2-2bd>3v+9bd\ge3S .
+\]
+Thus $T>3$ and \eqref{forced} gives $p>2/3$. Moreover $m,v<1$ by their formulas and $d<D_a<v/2$, whence $\mu<3/2$. If $a\ge6$ then $\sigma\le\mu$ implies $T>(2a/3-1)^2$. Substituting into \eqref{forced} gives
+\begin{equation}\label{dela}
+ \delta a<\frac{18a}{4a^2-12a+36}\le1 .
+\end{equation}
+These are exactly the restrictions needed below. We will show that $H_p(a)$ cannot be positive in either range allowed by these inequalities.
+
+
+\sect{The unique truncation point}\label{branch}
+On $[0,a]$ with rate one, let $J(a)=J_p(f_a)$. Keeping the same notation for its moments, we have
+\[
+ J(a)=\frac{\log((1-e^{-pa})/p)-p\log(1-e^{-a})}{\delta}
+              -\tfrac12\log v,\qquad aJ'(a)=H_p(a).
+\]
+For the derivative, vary the rate on the fixed interval and use scale invariance. The variance derivative is $-\kappa$ and the log-normalizing derivatives give $-p(m_p-m)/\delta$. With $w=(e^a-1)^{-1}$, $w_p=(e^{pa}-1)^{-1}$ and $y=a/2$ this gives
+\[
+ \frac{H_p(a)}a=
+ \frac{p(w_p-w)}{\delta}
+ -\frac{a w(1+w)(a\coth y-2)}{2v}.
+\]
+Since $v=1-y^2/\sinh^2y>0$, substitution shows $H_p(a)<0$ precisely when
+\begin{equation}\label{F}
+ F_p(y)=\delta y(y\cosh y-\sinh y)\sinh(py)
+       -p(\sinh^2y-y^2)\sinh(\delta y)>0.
+\end{equation}
+Equivalently the left side of \eqref{root} is smaller than the right. All multipliers in this sign comparison are strictly positive and analytic at positive arguments.
+
+\begin{lemma}[One crossing]\label{cross}
+At $p=3/5$, $F_p<0$ on $(0,\infty)$. For $3/5<p<1$ it is first positive and then negative with exactly one simple positive zero.
+\end{lemma}
+\begin{proof}
+Set $t=\delta/(1+p)\in(0,1/4]$, so $p=(1-t)/(1+t)$. For odd $N\ge5$ define $d_N=4(1+t)(1+p)^{-N}F_p^{(N)}(0)$. The addition formulas give
+\begin{align*}
+ d_N={}&t(1+t)N((N-1)(1+t)-2)+1-t-(1-t)(1+2t)^N\\
+ &+t^{N-2}\big[(1-2t)(1+t)^2N(N-1)\\
+ &\hspace{65pt}{}+2t^2(1+t)N+2(1-t)t^2\big].
+\end{align*}
+Lower powers vanish, $d_5=0$ and $d_7=14t(1-t)(1+t)^5(1-4t)$.
+
+\clearpage
+\noindent The useful quantity is $c_N=d_N/(N(N-1)t)$. By the binomial expansion,
+\begin{align*}
+ c_N={}&1+3t^2-\frac4{N-1}+t^{N-3}A_N\\
+ &-(1-t)\sum_{k=3}^N\binom{N-2}{k-2}
+               \frac{2^k t^{k-1}}{k(k-1)},\\
+ A_N={}&(1-2t)(1+t)^2+\frac{2t^2(1+t)}{N-1}
+                       +\frac{2(1-t)t^2}{N(N-1)} .
+\end{align*}
+The negative sum is concave in $N$, since binomial coefficients extended by zero have nonnegative second differences in the upper argument. The centered step-two difference of $-4/(N-1)$ is
+\[
+ -\frac{32}{(N-3)(N-1)(N+1)} .
+\]
+As $0<A_N<2$, the remaining term contributes at most $2(1+t^4)t^{N-5}$ to that difference. This is smaller than the displayed magnitude for $N\ge7$. Check at $7$ with $t=1/4$, then increase $N$ by two. The exponential bound contracts by at least a factor of $16$, whereas the ratio for the rational expression is $(N-3)/(N+3)\ge2/5$.
+
+Thus $c_N$ is strictly concave on the odd indices from $5$ on and tends to $-\infty$. At $p=3/5$ all coefficients after order seven are negative. For larger $p$ the nonzero Taylor coefficients change sign once, from positive to negative. Divide by the largest power with positive coefficient. The resulting function has strictly negative derivative on the positive axis by termwise differentiation. It starts positive and eventually becomes negative, since one higher negative power dominates the positive part. Its zero is simple.
+\end{proof}
+
+\lead{Dependence on the order}
+For $p>3/5$ the left side of \eqref{root} decreases strictly with $p$ at every $y>0$, by strict increase of $\shc$ on the positive line. The crossing therefore moves strictly rightward, and the implicit function theorem yields analyticity. Its limit at $3/5$ is zero by the endpoint sign. For fixed $a>0$,
+\[
+ \lim_{p\uparrow1}H_p(a)=\frac{\kappa}{2v}-v<0
+\]
+by Lemma~\ref{two}. Hence $a_p\to\infty$.
+
+
+\sect{Exclusion of the second slope}\label{endline}
+At $p=2/3$ the left side of \eqref{root} is $1/\cosh(y/3)$. At $y=3$ the sign of $F_{2/3}(3)$ is positive by
+\begin{align*}
+ &3(3\cosh 3-\sinh 3)\cosh1-\sinh^2 3+9\\
+ &\quad>\tfrac32(7.38^2+7.38)+9.5-(7.4^3+1)/4>0 .
+\end{align*}
+Indeed $7.38<e^2<7.4$ follows by summing the exponential series to degree eight and bounding its tail by a geometric series of ratio $1/5$ starting with the ninth term. Lemma~\ref{cross} and monotonicity in \eqref{root} now yield $H_p(a)<0$ for $a\le6$ and $p\ge2/3$ with $p<1$.
+
+For $a\ge6$ and $\delta a\le1$, divide $H_p(a)/a$ by $w(1+w)$. The positive term becomes
+\[
+ \frac p\delta(e^{\delta a}-1)\frac{1-e^{-a}}{1-e^{-pa}}
+ \le\frac{e^{\delta a}-1}{\delta}
+ \le (e-1)a<2a
+\]
+by concavity of $1-e^{-x}$ and the chord bound on $[0,1]$ for the exponential. The subtracted term $a(a\coth y-2)/(2v)$ is at least $2a$. Thus $H_p(a)<0$ also in this range.
+
+\begin{proof}[Proof of Theorem~\ref{line}]
+A knot would require $p>2/3$ and, if $a\ge6$, also \eqref{dela}. Both cases contradict $H_p(a)>0$ from \eqref{Hp}. Every decreasing minimizer is therefore log-affine on a bounded interval. Lemma~\ref{cross} gives the claimed minimum for $3/5\le p<1$, including the uniform limit at zero tilt. For $p<3/5$ use $h_p\ge h_{3/5}$ and equality of all orders on a uniform law. Section~\ref{reduce} recovers the entire equality class. At and above one the statement follows from \cite{MNR}. For clarity the equality argument above one is given on the next page.
+\end{proof}
+
+\sect{The upper orders and the two limits}\label{transition}
+For a log-concave density $e^{-V}$ on $\R^n$, the function
+\[
+ g(q)=\log\left(q^n\int e^{-qV}\right)
+      =\log\int e^{-qV(z/q)}\,\dd z
+\]
+is concave for $q>0$ by convexity of the perspective and Pr\'ekopa's theorem. Its tangent at one gives $h_p\ge h_1+n(B(p)-1)$ for $p>1$. In dimension one \cite{MNR} gives the Shannon inequality and equality class, so equality at any $p>1$ must be exponential. The same reasoning with \cite{OA} yields $c_n(p)=nB(p)$ for $p\ge1$.
+
+\begin{prop}[Two different transitions]\label{trans}
+Write $x=p-3/5$. As $x\downarrow0$,
+\begin{align*}
+ a_p^2&=\frac{13125}{26}x+\frac{54665625}{35152}x^2+O(x^3),\\
+ c(p)&=U-\frac{4375}{416}x^2+\frac{10565625}{140608}x^3+O(x^4).
+\end{align*}
+At $3/5$ the value is $C^1$ and fails to be $C^2$. At one it is $C^\infty$ and fails to be real analytic.
+\end{prop}
+\begin{proof}
+Set $u=a^2$. The expression
+\[
+ J_p(f_a)-U=\frac{\log\shc(pa/2)-p\log\shc(a/2)}{\delta}
+              -\tfrac12\log(12v/a^2)
+\]
+extends analytically across $(x,u)=(0,0)$. Its terms through total degree three are
+\[
+ -\frac{xu}{24}
+ +\left(\frac{13}{315000}+\frac{41x}{36000}\right)u^2
+ -\frac{79u^3}{47250000}.
+\]
+For the coefficient calculation use
+\begin{align*}
+ \log\shc(a/2)&=u/24-u^2/2880+u^3/181440+O(u^4),\\
+ \tfrac12\log(12v/a^2)&=-u/40+37u^2/100800-u^3/168000+O(u^4).
+\end{align*}
+Apply the implicit function theorem to the $u$ derivative and substitute the resulting series. This gives the expansions above. Both series already appear for the tilted family in \cite{EP}. Theorem~\ref{line} makes them expansions of the unrestricted optimum.
+
+
+\clearpage
+\noindent At the other end let $a=a_p$, $\delta=1-p$, $z=\delta a$, $r=e^{-a}$, $q=e^{-pa}$. The stationarity equation of Section~\ref{branch} reads
+\begin{equation}\label{station}
+ e^z-1=\frac{z}{2p}\frac{1-q}{1-r}
+              \frac{a(1+r)/(1-r)-2}{v}.
+\end{equation}
+Since $a\to\infty$, division by $z$ shows $(e^z-1)/z\sim a/2$, hence $z\to\infty$. Every fixed polynomial in $a,\delta^{-1},z$ times $r$ or $q$ now vanishes faster than any power of $\delta$, since $\delta^{-1}\le a$ eventually. For $Z$ of Theorem~\ref{main} with $n=1$, taking logarithms gives
+\[
+ z-2\log z=\log(1/(2\delta))
+       +\delta(1-2/z+2/z^2)+O(\delta^2).
+\]
+As the derivative of the left side tends to one, first $z-Z=O(\delta)$ and then
+\[
+ a=Z/\delta+1+\frac{2}{Z(Z-2)}+O(\delta).
+\]
+In particular the gain is
+\begin{equation}\label{gain1}
+ B(p)-c(p)\sim \frac{Z^2}{2e\delta}\exp(-Z/\delta).
+\end{equation}
+For a direct derivation expand the exact difference
+$[p\log(1-r)-\log(1-q)]/\delta+\frac12\log v$ to get
+$r[(e^z-p)/\delta-a^2/2+o(1)]$. Equation \eqref{station} reduces the bracket to $1+z(z-2)/(2p\delta)+o(1)$.
+
+To justify smoothness, write the equation as
+\[
+ z-\log\left(1+\frac{z(z-2\delta)}{2p\delta}D\right)=0,
+ \quad D=\frac{1-q}{1-r}
+ \left(1+\frac{2ar}{(1-r)(a-2)}\right)\frac1v.
+\]
+All fixed partial derivatives of $D-1$ in $(\delta,z)$ along the root are smaller than every power of $\delta$, by the preceding estimates. The left side has $z$ derivative tending to one, and all derivatives have polynomial bounds in $\delta^{-1}$ because $z=O(\log(1/\delta))$. Implicit differentiation gives such bounds for all derivatives of $a$. The exact difference above therefore has every derivative flat at one. Its extension by zero is smooth and is positive immediately to the left. This proves the asserted failure of analyticity.
+\end{proof}
+
+
+\partpage{III}{STABILITY}{Sharp powers in total variation}\label{stab}
+For probability laws with densities let $\TV(f,g)=\tfrac12\int |f-g|$. Set
+\[
+ d(f,\mathcal A)=\inf_{g\in\mathcal A}\TV(f,g),\qquad
+ \mathcal A_p=\{\text{affine images of the line optimizer at }p\}.
+\]
+The distance allows arbitrary invertible affine maps. This keeps it invariant under the same transformations as $J_p$.
+
+\begin{theorem}[Stability on the line]\label{stability}
+For every fixed $0<p<1$ there is $c_p'>0$ such that
+\[
+ J_p(f)-c(p)\ge c_p'\, d(f,\mathcal A_p)^{\,\nu_p},
+ \qquad \nu_{3/5}=4,\qquad \nu_p=2\quad(p\ne3/5).
+\]
+No smaller power works. In fact a quartic bound holds uniformly for $p$ in each compact subinterval of $(0,1)$.
+\end{theorem}
+
+\begin{theorem}[Stability close to one]\label{stabn}
+In each fixed dimension, for some $b_n,\eta_n>0$ and all $1-\eta_n<p<1$,
+\[
+ J_p(f)-c_n(p)\ge b_n\, d(f,\Aff(T_{n,R}))^2.
+\]
+\end{theorem}
+\begin{proof}
+Otherwise take a sequence $p\uparrow1$ with positive distance and the ratio of deficit to squared distance tending to zero. Since distance is at most one, the Shannon compactness argument still applies. Section~\ref{absorb} gives a lower bound $c\Lambda$ and $M^2\le C\Lambda$ along the extracted sequence. Use quotient coordinates $x-dy$, where $d=\beta_{1:n}/\beta_m$. Replacing $K$ by $K_*$ costs at most $C\int|\chi|\,\dd\mu$ in total variation, by the conditional densities. On $K_*$ the last coordinate is independently exponential. Translating $T_{n,R}$ by $-dy$ costs at most $C|d| y$ uniformly for $R$ large. Indeed overlap with the translate has common density at least $e^{-\sum d_i y}$ times the original on $s\le R-\sum d_i y$, and the omitted shell has bounded radial density. Integrating costs $O(b)$. Thus distance is $O(M)$, a contradiction.
+\end{proof}
+
+\sect{A fitted exponential on a moving interval}\label{fit}
+We prove the line assertion by separating bending of the potential from a change of slope. Work sequentially. Let $p_j\to p\in(0,1)$, and take log-concave $f_j$ tending, after normalization, to the minimizing law $g$ of order $p$ on $[0,1]$, with log-density of slope $-a\le0$. We assume the compactness conclusions of Section~\ref{support}. These apply to any sequence of vanishing deficits by dominated convergence and Theorem~\ref{line}, followed by one fixed affine map. Write $c_0=1/2$.
+
+Take a supporting line to $\log f_j$ at $c_0$, exponentiate to obtain $q_j$, and write
+\[
+ f_j=q_j e^{-V_j}=q_j s_j,\qquad V_j\ge0,\qquad V_j(c_0)=0.
+\]
+The $V_j$ are convex, taking value $+\infty$ off the support. Local uniform convergence of the logarithms on $(0,1)$ and the secant slope bounds imply that $q_j$ converges locally uniformly on $\R$ to the exponential extension of $g$. Choose $l_j,r_j$ so
+\[
+ \int_{l_j}^{c_0} q_j=\int_{-\infty}^{c_0} f_j,\qquad
+ \int_{c_0}^{r_j} q_j=\int_{c_0}^\infty f_j.
+\]
+These endpoints exist for large $j$ and converge to $0,1$ by strict increase of interval mass and local convergence. Define $I_j=[l_j,r_j]$, $g_j=q_j\ind_{I_j}$ and
+\[
+ h_j=\TV(f_j,g_j)=\int_{I_j}q_j(1-s_j)=\int_{I_j^c}f_j .
+\]
+On each side separately, removed and added masses are equal. We have $h_j\to0$.
+
+\begin{lemma}[Cost of bending]\label{bend}
+Along every such sequence, eventually
+\[
+ J_{p_j}(f_j)-J_{p_j}(g_j)\ge c h_j
+\]
+for some $c>0$ along the sequence.
+\end{lemma}
+The endpoints in this construction are essential. A very steep short piece near a support edge can be absorbed in part by a translation of that edge. The two mass constraints determine how much of the perturbation remains.
+
+\sect{The positive linear functional}\label{linear}
+First consider just the limiting optimizer $g$. Use the notation $\mu,S,R_g,G$ of Section~\ref{var}. One has
+\[
+ \int Gg=\int xGg=0,\qquad G(0)=R_g(0)>0,\quad G(1)=R_g(1)>0.
+\]
+The moments follow from normalization and a slope variation. For the endpoint identities extend or shorten the supporting exponential at either end and renormalize. Per unit mass added at $z$ the derivatives of entropy and log standard deviation are $(R_g(z)-p)/\delta$ and $((z-\mu)^2-S)/(2S)$, respectively. At stationarity they agree, giving the identities.
+
+\begin{lemma}[Strict inequality for convex variations]\label{hinge}
+For every nonnegative convex $v$ on $(0,1)$ integrable against $g$ and vanishing at $c_0$, one has
+\[
+ \int_0^1 G v g\ge0 ,
+\]
+with equality only for $v=0$.
+\end{lemma}
+\begin{proof}
+If $a>0$, $G'''<0$ and $G$ has at most three zeros counted with multiplicity by Rolle's theorem. If $a=0$, it is a quadratic. Positivity at the two ends and the vanishing integral now force exactly two simple interior zeros. The sign pattern is positive, negative, positive. Subtract the secant of $v$ through these zeros. Its integral against $Gg$ is zero and the difference of $v$ from the secant has the sign of $G$ wherever it is nonzero. Equality implies affinity and then the interior zero and nonnegativity give the claim.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{bend}]
+Suppose $h_j>0$ and the upper limit of the quotient by $h_j$ is nonpositive along a subsequence. Write
+\[
+ \nu_j=h_j^{-1}(g_j-f_j)\ind_{I_j}\,\dd x,\qquad
+ \tau_j=h_j^{-1} f_j\ind_{I_j^c}\,\dd x .
+\]
+Both are probability measures. Extract $\nu_j\Rightarrow\nu$ supported on $[0,1]$. On interior compact sets $V_j\to0$ uniformly. Thus $V_j/h_j$ has bounded local integrals by $1-e^{-u}\sim u$ and positivity of $q_j$ there. Convexity gives local uniform convergence along a subsequence to $v\ge0$ with $v(c_0)=0$. Hence $\nu|_{(0,1)}=vg\,\dd x$.
+
+\clearpage
+\noindent In particular there is no atom at $c_0$. The masses of $\tau_j$ on the two sides of $I_j$ tend to $\lambda_0=\nu([0,c_0])$ and $\lambda_1=\nu([c_0,1])$. On each side of nonzero mass the conditional overshoot tends to zero with all polynomial moments and every fixed exponential moment tending to that of zero. To see this on the right, fix $\epsilon>0$. The density at $1+\epsilon/2$ tends to zero and at $c_0$ to a positive number. The secant bound implies that beyond $1+\epsilon/2$ the density decreases at least exponentially at a rate tending to infinity, or vanishes there. Integration of the translated density bounds the conditional excess tail beyond that point by the same exponential. Since $r_j\to1$, first taking the limit and then $\epsilon\downarrow0$ proves the assertion. Reflection handles the left side. Consequently $\tau_j\Rightarrow\lambda_0\delta_0+\lambda_1\delta_1$ with the same moment control, where here $\delta_z$ denotes point mass.
+
+\lead{Accounting for the entropy}
+Use the following functions on the entire line, with $\delta_j=1-p_j$, $A_j=\int g_j^{p_j}$, mean $\mu_j$ and variance $S_j$ of $g_j$.
+\[
+ R_j=q_j^{p_j-1}/A_j,\quad
+ B_j(x)=\frac{(x-\mu_j)^2}{2S_j}-\frac{R_j(x)}{\delta_j},\quad
+ C_j(t)=\frac{t^{p_j}-t}{\delta_j}.
+\]
+Their limiting versions carry no subscript. The $B_j,R_j$ have uniformly bounded exponential growth. The identity
+\begin{equation}\label{splitpower}
+ \frac{\int f_j^{p_j}-A_j}{\delta_j A_j}
+ =\frac{h_j}{\delta_j}\int R_j\,\dd(\tau_j-\nu_j)
+       +\int q_j R_j C_j(s_j)\,\dd x
+\end{equation}
+separates a bounded multiple of $h_j$ from a nonnegative term. The change of log standard deviation is $O(h_j)$ by the moment controls. Our assumption on the quotient and \eqref{splitpower} therefore make the entire right side $O(h_j)$, since $\delta_j$ stays away from zero. Expanding both logarithms to first order yields the next formula.
+
+
+\clearpage
+\begin{equation}\label{limbend}
+ \frac{J_{p_j}(f_j)-J_{p_j}(g_j)}{h_j}
+ =\int B_j\,\dd(\nu_j-\tau_j)
+       +\frac1{h_j}\int q_j R_j C_j(s_j)\,\dd x+o(1).
+\end{equation}
+The endpoint identities imply $B(0)=B(1)=B_*=1/2-p/\delta$. Therefore the first integral tends to $\int (B-B_*)vg$. On interior compact sets the second integral converges to the corresponding integral of $R_g v g$ because $C_j(t)/(1-t)\to1$ as $t\to1$ uniformly in these orders. Their combined interior contribution is $\int Gvg$.
+
+\lead{Endpoint atoms}
+We give a strictly positive contribution for every atom of $\nu$ at an endpoint. Consider the right. The function $s_j$ is nonincreasing to the right of $c_0$. After passage to a subsequence either $s_j\ge1/2$ throughout the right inner half up to null sets, or $s_j\le1/2$ throughout the outer right tail. In the first case $C_j(t)\ge c(1-t)$ for $1/2\le t\le1$. On a shrinking neighborhood of the right endpoint, $R_j$ is bounded below uniformly, so the lower limit includes at least $c'\nu(\{1\})$. Formally use $x>1-\epsilon$ on $I_j$, then let $\epsilon\downarrow0$ after the weak limit. In the second case $C_j(t)\ge ct$ for $0\le t\le1/2$. The integral just beyond $r_j$ contributes at least $c'\lambda_1\ge c'\nu(\{1\})$ by the overshoot estimate. The same argument holds independently at zero. These contributions use disjoint regions from a fixed interior compact interval, exhausting the interior afterwards.
+
+We have proved that the lower limit in \eqref{limbend} is at least
+\[
+ \int_0^1 G v g + c'\big(\nu(\{0\})+\nu(\{1\})\big)>0 .
+\]
+The inequality follows from Lemma~\ref{hinge} and total mass one. This contradicts the assumed upper limit and proves Lemma~\ref{bend}.
+\end{proof}
+
+\sect{From slope to distance}\label{distance}
+\begin{proof}[Proof of Theorem~\ref{stability}]
+Let $t_j$ be the absolute log-slope of $q_j$ times $r_j-l_j$, and $a_j$ the optimal tilt at order $p_j$, zero in the uniform regime. In the normalization of Section~\ref{fit}, $t_j,a_j\to a$. We have
+\begin{equation}\label{tvfit}
+ d(f_j,\mathcal A_{p_j})\le h_j+C|t_j-a_j|.
+\end{equation}
+Indeed rescale $I_j$ to $[0,1]$ and orient the fitted density to be decreasing. The normalized exponential family there has $L^1$ derivative bounded by one, since its log derivative in the rate is its mean minus the argument.
+
+At $p>3/5$ the simple crossing in Lemma~\ref{cross} gives a strictly positive second derivative at the minimizing tilt. Below $3/5$ the quadratic coefficient at zero is $(3/5-p)/24>0$, directly from the first-order term in $u=t^2$ of the log formula in Section~\ref{transition}. These estimates give a uniform local lower bound $c|t_j-a_j|^2$ on $J_{p_j}(g_j)-c(p_j)$ for limits different from $3/5$. At the transition the second derivative in $u$ is strictly positive by Proposition~\ref{trans}, uniformly in a neighborhood. The one-sided first derivative at the optimal $u$ is nonnegative if that optimum is zero. Thus
+\[
+ J_{p_j}(g_j)-c(p_j)\ge c(t_j^2-a_j^2)^2\ge c|t_j-a_j|^4 .
+\]
+Combine with Lemma~\ref{bend} and \eqref{tvfit}. A sequence violating the theorem would have vanishing deficit because distances are bounded. Compactness places it in exactly the setting just treated, which proves the asserted global estimates.
+
+For the optimality of the powers use the densities of tilt $a+t$ on $[0,1]$ at fixed $p$, $t\downarrow0$. The deficits have orders $t^2$ or $t^4$ as above. We show that distance from the affine orbit is at least a positive constant times $t$.
+
+\clearpage
+\lead{Completion of the sharpness argument}
+If an affine image approximates these laws within $o(t)$ in total variation, its support interval must have length tending to one and endpoints tending to $0,1$. Indeed the original densities are bounded above and below on $[0,1]$, and those of the image are bounded above and below on its interval by positive constants divided by its length. Comparing mass in the intersection first bounds the length away from zero and infinity. The symmetric difference of the intervals then has length $o(t)$, proving the stronger endpoint error $o(t)$. For positive $a$ the reversed orientation is impossible by the limiting density. At zero tilt it makes no difference. The resulting affine image differs from the reference density of rate $a$ on $[0,1]$ by $o(t)$ in $L^1$, by smoothness in the endpoints on the intersection. But the rate derivative is nonzero in $L^1$. This proves optimality.
+\end{proof}
+
+\lead{A uniform critical estimate}
+In the notation of the proof, near $3/5$ the one-sided derivative in the squared tilt at zero for $p_j\le3/5$ is exactly $(3/5-p_j)/24$. Hence for sufficiently small deficits and $p$ in a fixed neighborhood of $3/5$ one has
+\[
+ J_p(f)-c(p)\ge c\left[d(f,\mathcal A_p)^4+
+                  |p-3/5|\,d(f,\mathcal A_p)^2\right].
+\]
+Indeed above the transition $(t^2-a_p^2)^2$ bounds $a_p^2(t-a_p)^2$ as well as $(t-a_p)^4$, and $a_p^2\asymp p-3/5$. Below it, use the derivative just calculated. The same compactness argument handles all larger deficits. Combining Theorems~\ref{stabn} and \ref{stability} extends this estimate on the line to $p_0\le p<1$ for any fixed $p_0>0$, with a constant depending on $p_0$. For $0<p<1/2$ we can simply use $h_p\ge h_{1/2}$, with unchanged optimizer and value. Hence one constant works throughout $(0,1)$.
+
+\callout{Changing a fitted slope is quadratically expensive away from the critical order. At the critical order that cost becomes quartic. Bending the log-density incurs a linear cost in the mass that the fit fails to retain.}
+
+
+\sect{Sharpness in dimension and examples}\label{examples}
+The power two in Theorem~\ref{stabn} is optimal for every fixed order in its interval. On the unit simplex use $g_t(x)=e^{-t s}/Z_t$, where $Z_t=\int_{x\ge0,s\le1}e^{-ts}\dd x$. The law at $t=R$ is a rescaling of the optimizer. At $t=R+h$ the deficit is $O(h^2)$ by stationarity and smoothness.
+
+Suppose an affine image of $g_R$ with linear part $A$ matched $g_{R+h}$ to within $o(|h|)$ in total variation. Both probabilities of their support intersection tend to one. Since both reference densities have uniform positive upper and lower bounds on the fixed simplex for $t$ close to $R$, this forces $|\det A|$ bounded above and away from zero, then the volume of the symmetric difference to be $o(|h|)$. Thus $|\det A|=1+o(|h|)$. Bounded densities and the total variation estimate give
+\[
+ \int g_{R+h}^2=\frac{\int g_R^2}{|\det A|}+o(|h|)=\int g_R^2+o(|h|).
+\]
+But $(\log\int g_t^2)'=2(\E_t s-\E_{2t}s)>0$ for $t>0$, since $(\E_t s)'=-\Var_t(s)<0$. This contradiction proves sharpness.
+
+\lead{Numerical scale on the line}
+The table illustrates the unique zero in \eqref{root}. It uses bisection of \eqref{station} with high precision. No entry is used for a sign or equality decision in the proof.
+
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$p$ & $a_p$ & $\exp(2c(p))$ & $B(p)-c(p)$\\ \midrule
+$0.61$&$2.282608$&$11.976507$&$2.5953\cdot10^{-2}$\\
+$2/3$ &$6.566704$&$11.306439$&$3.7091\cdot10^{-3}$\\
+$0.75$&$12.566438$&$9.987984$&$3.6922\cdot10^{-5}$\\
+$0.80$&$18.127674$&$9.313221$&$2.6028\cdot10^{-7}$\\
+$0.90$&$48.303766$&$8.225263$&$8.0942\cdot10^{-20}$\\
+$0.95$&$117.679945$&$7.781365$&$1.8849\cdot10^{-49}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At order $2/3$, for example, the inequality is $(\int f^{2/3})^6\ge e^{2c(2/3)}\Var(f)$ for every log-concave density on the line. The exact constant is given by Theorem~\ref{line}.
+
+\sect{Scope, provenance and reproducibility}\label{scope}
+\lead{The prior problem}
+Bia{\l}obrzeski and Nayar \cite[p.~2, final remark after Corollary 2]{BN} asked for minimization at fixed variance over all log-concave densities on $\R$ in the range $0<p<2$. The already known upper orders and uniform branch are credited in Section~\ref{intro} and the discussion following Theorem~\ref{main}. The precise remaining prediction in \cite[Conjecture 9]{EP} is that minimizers for all $3/5<p<1$ consist exactly of the affine copies of an optimal finite truncated exponential. Their tilt on $[0,1]$ is the image of $f_a$ under $x\mapsto x/a$, with parameter $a$. The Jacobian and standard deviation scale by the same factor, so this change preserves the problem and its sharp constant.
+
+\lead{Dependence on previous work}
+The one-dimensional argument uses the compactness of log-concave laws, the rearrangement and perturbation methods of \cite{MNR,EP}, and \cite{MNR} for the known upper orders. Its exclusion of a second slope and the global crossing proof are in Sections~\ref{knot}--\ref{endline}. The one-dimensional profile requires no higher-dimensional entropy theorem. Theorem~\ref{main} and the higher-dimensional stability statement use the sharp Shannon inequality and rigidity of \cite{OA}. The inner comparison in Section~\ref{core} adapts the boundary analysis from \cite{VM}, with its proof included. The angular comparison, moving radial equation, and treatment of the remaining cuts are the additional steps that produce the finite simplex cutoff.
+
+\lead{Limits of the conclusions}
+The dimension-dependent interval has no explicit lower endpoint here. We do not assert a classification of all orders in dimensions two and above. The claim of a complete profile concerns the line. The public statement of Conjecture 9 is recent and unrefereed. The literature comparison does not establish priority. The arguments in this manuscript are submitted for independent checking.
+
+\lead{Verification}
+The scalar certificate of Section~\ref{momineq} requires integer arithmetic only. The finite part checks derivatives of two explicit polynomials, and the translated polynomials handle every larger index. The source includes the complete certificate and the figure. This manuscript was developed with AI-assisted derivation and internal adversarial checks. It has received neither external peer review nor formal proof verification.
+
+\clearpage
+\markboth{References}{}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{9pt}
+\bibitem{BN} M. Bia{\l}obrzeski and P. Nayar.
+\href{https://arxiv.org/abs/2108.10100}{R\'enyi entropy and variance comparison for symmetric log-concave random variables}.
+\emph{IEEE Transactions on Information Theory} \textbf{69} (2023), 3431--3438.
+See \href{https://arxiv.org/pdf/2108.10100}{arXiv:2108.10100v2}, p.~2.
+
+\bibitem{MNR} J. Melbourne, P. Nayar and C. Roberto.
+\href{https://doi.org/10.1007/s00440-025-01431-3}{Minimum entropy of a log-concave variable with fixed variance}.
+\emph{Probability Theory and Related Fields} \textbf{194} (2026), 2173--2191.
+Preprint \href{https://arxiv.org/abs/2309.01840}{arXiv:2309.01840}.
+
+\bibitem{EP} Anonymous.
+\href{https://doi.org/10.5281/zenodo.24725892}{The exact R\'enyi order threshold for uniform entropy minimisers under log-concavity}.
+Evidence Press, version 0.1.0-candidate. Manuscript dated 25 November 2026, released 1 December 2026.
+\href{https://evidencepress.org/releases/renyi-uniform-threshold-three-fifths/}{Release record} and
+\href{https://github.com/ipitchford/renyi-uniform-threshold-three-fifths/blob/main/manuscript.tex}{manuscript source}. See Theorem 4, Conjecture 9 and the expansion of the tilted family.
+
+\bibitem{OA} OpenAI.
+\href{https://github.com/openai/math/blob/main/preprints/A-sharp-entropy-bound-and-the-simplex-inequality-for-isotropic-constants-October-5-2026/isotropic-simplex.pdf}{A sharp entropy bound and the simplex inequality for isotropic constants}.
+Preprint 101, 5 October 2026. Theorem 1.2 is the external sharp Shannon result used in Part I.
+
+\bibitem{VM} QEEDDD, Verifiable Mathematical Reasoning Corpus.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/blob/0e77f4b1282f8d3793f81c0387e984c41c8ed52b/\%5B1096\%5D\%20Joint_Stability_for_Functional_Mahler.tex}{[1096] Joint stability and equality in the functional Mahler inequality}.
+Repository manuscript at commit \texttt{0e77f4b1282f}, sections on the orthant estimate and supporting coordinates.
+
+\bibitem{SHD} D. Schuhmacher, A. H\"usler and L. D\"umbgen.
+\href{https://doi.org/10.1524/stnd.2011.1073}{Multivariate log-concave distributions as a nearly parametric model}.
+\emph{Statistics \& Risk Modeling} \textbf{28} (2011), 277--295.
+See \href{https://arxiv.org/abs/0907.0250}{arXiv:0907.0250}, Theorem 2.1.
+
+\bibitem{Pr} A. Pr\'ekopa.
+On logarithmic concave measures and functions.
+\emph{Acta Scientiarum Mathematicarum (Szeged)} \textbf{34} (1973), 335--343.
+\end{thebibliography}
+\end{document}
+

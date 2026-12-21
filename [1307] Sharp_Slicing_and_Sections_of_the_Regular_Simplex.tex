@@ -1,0 +1,936 @@
+% Single-file source. Run XeLaTeX twice or use Tectonic.
+\documentclass[12pt]{article}
+\usepackage[paperwidth=192mm,paperheight=260mm,left=21mm,right=21mm,top=22mm,bottom=22mm,headheight=15pt,headsep=13pt,footskip=28pt]{geometry}
+\usepackage{mathpazo,amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,fancyhdr,titlesec,tikz}
+\usepackage{iftex}
+\ifPDFTeX\usepackage[T1]{fontenc}\else
+\usepackage[no-math]{fontspec}\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic]\fi
+\usepackage[hyphens]{url}
+\definecolor{ink}{HTML}{192E49}\definecolor{sea}{HTML}{006B64}\definecolor{slate}{HTML}{496178}\definecolor{rust}{HTML}{A2441D}\definecolor{pale}{HTML}{EDF6F4}
+\usepackage[colorlinks=true,linkcolor=sea,urlcolor=sea,citecolor=sea,pdftitle={Sharp slicing and sections of the regular simplex},pdfauthor={Research manuscript prepared for Keio}]{hyperref}
+\usepackage{bookmark}
+\linespread{1.075}\setlength{\parindent}{1.18em}\setlength{\parskip}{3.7pt}\setlength{\emergencystretch}{1.7em}
+\raggedbottom\clubpenalty=10000\widowpenalty=10000
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\color{ink}\textsc{Sharp slicing}}\fancyhead[R]{\footnotesize\color{slate}\nouppercase{\leftmark}}\renewcommand{\sectionmark}[1]{\markboth{#1}{}}\renewcommand{\headrulewidth}{.32pt}
+\fancyfoot[L]{\footnotesize\color{slate}Research manuscript\enspace $\cdot$\enspace December 2026}\fancyfoot[R]{\small\color{sea}\thepage}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\color{sea}\thesection}{.68em}{}\titlespacing*{\section}{0pt}{12pt}{6pt}
+\newtheoremstyle{result}{6pt}{5pt}{\itshape}{}{\bfseries\color{sea}}{.}{.5em}{}\theoremstyle{result}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}\newtheorem{prop}[theorem]{Proposition}\newtheorem{cor}[theorem]{Corollary}
+\newcommand{\sect}[1]{\clearpage\section{#1}}\newcommand{\lead}[1]{\par\smallskip\noindent{\bfseries\color{ink}#1.}\enspace}
+\newcommand{\partpage}[3]{\clearpage\noindent{\color{rust}\sffamily\footnotesize\bfseries PART #1\enspace / \enspace #2}\par\vspace{1pt}\section{#3}}
+\newcommand{\callout}[1]{\par\smallskip\noindent\begingroup\setlength{\fboxsep}{9pt}\colorbox{pale}{\parbox{\dimexpr\linewidth-18pt\relax}{\color{ink}#1}}\endgroup\par\smallskip}
+\newcommand{\R}{\mathbb R}\newcommand{\N}{\mathbb N}\newcommand{\Z}{\mathbb Z}
+
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\cov}{\operatorname{Cov}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\aff}{\operatorname{aff}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\trans}{\mathsf T}
+\newcommand{\gau}[2]{\lVert #1\rVert_{#2}}
+\newcommand{\sa}{s_{\rm low}}\newcommand{\sbx}{s_{\rm up}}
+\newcommand{\entry}[2]{\noindent\hyperref[#1]{\textbf{#2}}\dotfill\pageref{#1}\par}
+\begin{document}
+\thispagestyle{empty}
+\noindent{\small\sffamily\bfseries\color{sea}CONVEX GEOMETRY\enspace / \enspace PROBABILITY}\hfill{\small\color{slate}22 December 2026}\par
+\vspace{6pt}\hrule height .65pt\vspace{15pt}
+{\noindent\fontsize{26}{31}\selectfont\bfseries\color{ink}Sharp slicing and sections\\of the regular simplex\par}
+\vspace{6pt}
+{\noindent\large\color{sea}Barycentric heights, equality and stability\par}
+\vspace{13pt}
+\noindent\textbf{Abstract.}
+How large or small can the density of a random vector be at its mean when its covariance is fixed? We determine both extrema for every real concavity parameter. At the threshold for a positive lower bound, projections of harmonic measure give a family of exact minimizers. Below it, a sharp power of the peak height restores the lower bound.
+
+For the upper bound we match the first moment on each ray and use the simplex inequality for isotropic constants from the October 2026 preprint of OpenAI. Applied to the regular $N$-simplex of edge length $\sqrt2$, this gives the central $k$-section maximum proposed by Dirksen. A separate lift for arbitrary convex bodies recovers the classical unrestricted maximum. The two answers are, respectively,
+\[
+ \boxed{\displaystyle\frac{1}{k!}\sqrt{\frac{N+1}{N-k+1}}}
+ \qquad\text{and}\qquad
+ \boxed{\displaystyle\frac{\sqrt{k+1}}{k!}} .
+\]
+We classify the maximizing planes and prove a linear estimate for their displacement, uniform in ambient dimension at fixed codimension for central sections. Two explicit log-concave densities disprove the bounds in Conjectures 3(ii) and 4(i) of Fradelizi and Mar\'in Sola. These counterexamples and the lower theory are independent of the simplex inequality.
+
+\vfill
+\noindent{\small\color{slate}\textbf{Research manuscript.} The external theorem used for the upper bounds is specified in \S\ref{input}. The text includes derivations of the reductions and stability estimates. It makes no claim of verified priority.}
+\clearpage
+\section{The geometric question}\label{first}
+Write $\Delta_N=\conv(e_1,\ldots,e_{N+1})\subset\R^{N+1}$ in its Euclidean affine hull $A$, and $c=(1,\ldots,1)/(N+1)$. A central plane contains $c$. All volumes below use the induced Euclidean metric.
+\begin{theorem}[Sections of the regular simplex]\label{main}
+Let $1\le k<N$, $d=N-k$. For every affine $k$-plane $P\subset A$,
+\[
+ k!\,\vol_k(\Delta_N\cap P)\le
+ \begin{cases}
+ \sqrt{(N+1)/(d+1)} & \text{if }c\in P,\\
+ \sqrt{k+1} & \text{without a centering constraint}.
+ \end{cases}
+\]
+In the first problem the maximizing planes are precisely the affine spans of $c$ and any $k$ vertices. In the second they are precisely the affine spans of $k$-faces. In each problem, among planes meeting the simplex, the relative deficit controls the distance to the finite set of maximizers linearly, with a constant depending on $N,k$.
+\end{theorem}
+The first assertion gives the maximum proposed by Dirksen \cite[\S4]{D}. His linear subspace has dimension $k+1$ in our notation, since intersecting it with $A$ costs one dimension. He proved the proposed value with a further restriction on projections. The cases $k=1,2,N-1$ and the unrestricted maximum are known \cite{W,NT}. In the central case Part VI improves the stability constant to one depending only on the codimension $d$. Prescribing a positive distance from $c$ gives a separate problem.
+\begin{center}
+\begin{tikzpicture}[scale=1.03,line join=round]
+\foreach \x in {0,6.35}{
+\begin{scope}[shift={(\x,0)}]
+\coordinate (a) at (-1.95,-.92);\coordinate (b) at (1.67,-1.12);
+\coordinate (c) at (1.04,1.4);\coordinate (d) at (-1.24,.86);
+\draw[slate,densely dashed] (a)--(c);
+\draw[slate] (a)--(b)--(c)--(d)--cycle (b)--(d);
+\end{scope}}
+\coordinate (m) at (-.10,1.13);
+\filldraw[fill=sea!16,fill opacity=.8,draw=sea,thick] (-1.95,-.92)--(1.67,-1.12)--(m)--cycle;
+\draw[sea,densely dashed] (-.14,-1.02)--(m);
+\fill[ink] (-.12,.055) circle (1.8pt) node[right] {$c$};
+\fill[sea] (m) circle(1.65pt);
+\filldraw[fill=rust!14,draw=rust,thick] (4.4,-.92)--(8.02,-1.12)--(5.11,.86)--cycle;
+\draw[slate,densely dashed] (4.4,-.92)--(7.39,1.4);
+\foreach \a/\b in {-1.95/-.92,1.67/-1.12,1.04/1.4,-1.24/.86}{
+\fill[ink] (\a,\b) circle (1.15pt);
+\fill[ink] (6.35+\a,\b) circle (1.15pt);}
+\node[below,ink] at (0,-1.29) {\small Central area $1/\sqrt 2$};
+\node[below,ink] at (6.35,-1.29) {\small Unrestricted area $\sqrt 3/2$};
+\end{tikzpicture}
+\end{center}
+\noindent{\small\color{slate}Two sections of a regular tetrahedron in parallel projection. On the left, the third vertex of the section bisects the opposite edge. On the right, all three vertices are vertices of the tetrahedron.}
+
+\sect{Two heights and a comparison problem}\label{intro}
+Let $f$ be nonnegative and integrable on $\R^d$, $d\ge1$, with positive mass and finite second moment. Write $p=f/\int f$, $b=\int xp(x)\dd x$, and $\Sigma=\int (x-b)(x-b)^\trans p(x)\dd x$. Consider the affine invariants
+\[
+ H(f)=p(b)\sqrt{\det\Sigma},\qquad
+ J(f)=\|p\|_\infty\sqrt{\det\Sigma}.
+\]
+An invertible affine change of variables multiplies the two density values by the reciprocal of the absolute Jacobian and $\sqrt{\det\Sigma}$ by the Jacobian's absolute value. We may consequently work in isotropic coordinates $b=0$, $\Sigma=I_d$. We take the essential supremum and allow $J=+\infty$.
+
+We assume the positivity set is convex, with $f^s$ concave there for $s>0$, $\log f$ concave for $s=0$, or $f^s$ convex for $s<0$. This defines $s$-concavity. The classes decrease as $s$ increases by the power-mean inequality. A separating hyperplane shows that $b$ lies in the interior of the support. There the continuous representative defines $p(b)$. Statements about full densities are up to null sets.
+
+\callout{\textbf{Comparison problem.} Among functions of prescribed concavity, find the sharp range of the density at the mean after whitening. If its infimum vanishes, what is the least power of the peak that restores a positive lower bound?}
+
+The first question has two distinct geometric answers. A body matching the first radial moment retains the barycenter and compares the two neighboring moments. For the reverse bound, the correct comparison measure is determined by a supporting plane and a ball whose center moves with that plane.
+
+\lead{Reading guide}
+\entry{range}{I\quad Extremal values and functional conjectures}
+\entry{radial}{II\quad Moment comparison and the simplex bound}
+\entry{sections}{III\quad Slices, lifts and displacement of planes}
+\entry{poisson}{IV\quad Harmonic measure and the lower threshold}
+\entry{geom}{V\quad Quantitative rigidity at the upper bound}
+\entry{fixed}{VI\quad Constants independent of ambient dimension}
+\entry{notes}{Sources, dependencies and scope}
+
+\partpage{I}{EXTREMAL VALUES}{Two thresholds for barycentric height}\label{range}
+Put $\kappa_d=|B_2^d|$, $P_d=d+2$, $V_d=\kappa_d P_d^{d/2}$ and
+\[
+ \sa=-\frac{2}{d+2},\qquad \sbx=-\frac{1}{d+2}.
+\]
+For $r\ge0$ let $h_s(r)=(1-sr)_+^{1/s}$ if $s\ne0$, and $h_0(r)=e^{-r}$. The gauge $\gau{x}{K}=\inf\{r>0:x\in rK\}$ is used for convex bodies with $0$ in the interior.
+\begin{theorem}[Sharp extrema]\label{ext}
+Over the class in \S\ref{intro}, the extrema of $H$ are
+\[
+\begin{array}{lcc}
+\toprule
+\text{Parameter}&\inf H&\sup H\\
+\midrule
+s<\sa&0&+\infty\\
+\sa\le s\le\sbx&V_d^{-1}&+\infty\\
+s>\sbx&V_d^{-1}&U_{d,s}\\
+\bottomrule
+\end{array}
+\]
+where
+\begin{equation}\label{upper}
+ U_{d,s}=
+ \frac{\prod_{j=1}^d (1+js)}
+ {\sqrt{d+1}\big[(1+(d+1)s)(1+(d+2)s)\big]^{d/2}} .
+\end{equation}
+The finite maximum occurs exactly for positive multiples of
+$h_s(\gau{x-b}{T})$ for a simplex $T$ with centroid zero. Above $\sa$ the minimum occurs exactly for uniform laws on ellipsoids. At $\sa$ all minimizing probability densities in isotropic coordinates are
+\[
+ \frac{(1-2u\cdot x/P_d)^{-P_d/2}}{V_d}
+ \,\ind_{\{|x+u|^2<P_d+|u|^2\}},\qquad u\in\R^d .
+\]
+\end{theorem}
+Below $\sa$, put $\beta=-1/s$ and $D=d+2-2\beta$. We will prove the sharp combined inequality
+\[
+ \boxed{(V_d H)(V_d J)^D\ge1.}
+\]
+Every smaller nonnegative exponent gives infimum zero. The equality cases for this combined inequality are exactly uniform ellipsoids.
+
+\sect{Two functional slicing conjectures}\label{counter}
+For centered log-concave functions, Fradelizi and Mar\'in Sola \cite[pp.~6--8]{FMS} write $\widetilde L_f=H(f)^{1/d}$ and $L_f=J(f)^{1/d}$. Their Conjecture 3(ii) proposes $\widetilde L_f\le 2^{-1/2}$. Conjecture 4(i) proposes $L_f\le 2^{-1/2}$ for even functions. Both are false.
+
+\lead{A direct calculation}
+Let $K$ have centroid zero and $g(x)=e^{-\gau{x}{K}}$. Write $L_K^d=\sqrt{\det\cov(K)}/|K|$, using the uniform law of $K$. Integrate
+$g(x)=\int_0^\infty e^{-t}\ind_{tK}(x)\dd t$. The mass is $d!|K|$, the mean is zero, and the covariance is $(d+1)(d+2)\cov(K)$. Thus
+\begin{equation}\label{eg}
+ H(g)=J(g)=\frac{[(d+1)(d+2)]^{d/2}}{d!}\,L_K^d .
+\end{equation}
+
+\begin{prop}[Counterexamples]\label{false}
+Conjecture 3(ii) fails in every $d\ge2$. Conjecture 4(i) fails in every $d\ge3$.
+\end{prop}
+\begin{proof}
+For a centered simplex, the elementary moment formula in \S\ref{input} gives $H(g)=1/\sqrt{d+1}$. As $2^d>d+1$ for $d\ge2$, this is larger than $2^{-d/2}$. For example the triangle gives $\widetilde L_g=3^{-1/4}$.
+
+For the cube $K=[-1,1]^3$, $\cov(K)=I_3/3$ and $g=e^{-\|x\|_\infty}$ is even. The exact squared ratio is
+\[
+ \left(\frac{J(g)}{2^{-3/2}}\right)^2
+ =\frac{(20/6)^3}{(3!)^2}=\frac{250}{243}>1 .
+\]
+For each further coordinate multiply by $e^{-|t|}$. Mass and covariance factor, so $J$ is multiplied by $2^{-1/2}$ each time.
+\end{proof}
+These calculations use no extremal theorem. Theorem~\ref{ext} replaces the first proposed bound by the sharp $(d+1)^{-1/(2d)}$. In dimension one the interval and the Laplace profile give precisely $2^{-1/2}$ for the upper height. In dimension two the even bound also holds, as verified in \S\ref{upperproof}. Thus the two starting dimensions for failure in Proposition~\ref{false} are exact.
+
+\sect{The external simplex inequality}\label{input}
+For a convex body $K\subset\R^m$ define
+\[
+ \ell(K)=L_K^m=\frac{\sqrt{\det\cov(K)}}{|K|},\qquad
+ S_m=\frac{m!}{(m+1)^{(m+1)/2}(m+2)^{m/2}} .
+\]
+\callout{\textbf{External input \cite[Theorem 1.1]{OA}.} For every convex body $K$ in dimension $m$ one has $\ell(K)\le S_m$, with equality if and only if $K$ is a simplex.}
+This theorem is used in dimension $d$ for the central upper estimate and in dimension $N$ for the lift in \S\ref{peak}. We use the result as stated in a recent preprint. Its proof is external to this manuscript. The lower estimates, both counterexamples and the local perturbation calculations use no such input.
+
+\lead{Checking the normalization}
+The edge vectors $e_i-e_{m+1}$ of $\Delta_m$ have Gram matrix $I_m+\mathbf1\mathbf1^\trans$. Its determinant is $m+1$, hence $|\Delta_m|=\sqrt{m+1}/m!$. Under the uniform law the barycentric coordinates $X_i$ satisfy
+\[
+ \E X_i=\frac1{m+1},\qquad
+ \E X_iX_j=\frac{1+\delta_{ij}}{(m+1)(m+2)} .
+\]
+Indeed, successive beta integrals give $\E\prod_i X_i^{a_i}=m!\prod_i a_i!/(m+\sum_i a_i)!$ for nonnegative integral exponents. Subtracting the mean shows that on the tangent space $\mathbf1^\perp$ the covariance is
+\begin{equation}\label{standard}
+ \cov(\Delta_m)=\frac{I_m}{(m+1)(m+2)},\qquad
+ \ell(\Delta_m)=S_m .
+\end{equation}
+Every simplex is an affine image of this one, so \eqref{standard} suffices to check the values in \S\ref{counter} independently.
+
+\lead{Codimension two without the recent preprint}
+When $d=2$ the needed inequality and uniqueness are classical \cite{Me,Sa}. Indeed the expected squared area of the triangle of three independent uniform points divided by $|K|^2$ equals $3\ell(K)^2/2$, by expanding the squared determinant in centered coordinates. The planar extremal theorem for this moment thus suffices. In particular, the central bound, rigidity and uniform stability for $k=N-2$ use only the planar result in place of \cite{OA}.
+
+\lead{Why the mean matters}
+Raw second moments above a displaced point contain a positive rank-one term. Matching the first moment in each direction will center a comparison body automatically. For peak heights this argument loses its sharpness, which motivates the higher-dimensional lift.
+
+\partpage{II}{UPPER BOUNDS}{Matching the first moment on rays}\label{radial}
+Throughout Part II assume $s>\sbx$. Translate and rescale the values to put $g(x)=f(b+x)/f(b)$, so $g(0)=1$ and $\int xg(x)\dd x=0$. On the interior of its positive set let
+\[
+ \phi(x)=\begin{cases}(1-g(x)^s)/s & s\ne0,\\
+                         -\log g(x)&s=0.\end{cases}
+\]
+This potential is convex with $\phi(0)=0$. Extend it by $+\infty$ off that interior, ignoring boundary values. Thus $\phi(r\theta)/r$ is nondecreasing for $r>0$ and $g=h_s(\phi)$ on the interior, extending the formula for $h_s$ to arguments where $1-s\phi>0$.
+
+\lead{Finiteness}
+Continuity near zero and integrability imply that $\{g\ge1/2\}$ is bounded. An unbounded convex set containing a ball has infinite volume. Choose $R$ beyond it. On any ray reaching past $R$, $\phi(r\theta)\ge c_s r/R$ for $r\ge R$ with $c_s>0$. This gives an integrable bound through moment two at infinity since $s>\sbx$. A subgradient of $\phi$ at zero, or continuity inside the support, suffices near zero. Along each ray on a bounded interval away from zero no divergence is possible either. For $s<0$, if $g(x_j)\to\infty$, take a ball $B$ where $g\ge c>0$ and integrate over $(1-\lambda)x_j+\lambda B$. The limiting lower bound $|B|c\lambda^{d+1/s}$ contradicts integrability as $\lambda\downarrow0$. For $s\ge0$ use fixed $\lambda=1/2$.
+
+\lead{The comparison body}
+For $1\le j\le d+2$, integration by parts gives
+\[
+ a_j=j\int_0^\infty r^{j-1}h_s(r)\dd r
+     =\frac{j!}{\prod_{i=1}^j(1+is)} .
+\]
+Indeed $((1-sr)h_s(r))'=-(1+s)h_s(r)$ on the positive interval, giving $(1+js)a_j=j a_{j-1}$ with $a_0=1$.
+Set $p_*=d+1$ and define $K$ by its radial function
+\begin{equation}\label{defK}
+ \rho_K(\theta)^{p_*}=\frac{p_*}{a_{p_*}}\int_0^\infty r^{p_*-1}g(r\theta)\dd r .
+\end{equation}
+
+\sect{Convexity by matching quantiles}\label{quant}
+The construction \eqref{defK} is a normalized Ball body \cite{Ball,Bob,MG}. We give the convexity argument also for negative $s$ so that the parameter range is explicit.
+\begin{lemma}\label{convexity}
+$K$ is a convex body with centroid zero.
+\end{lemma}
+\begin{proof}
+Write $p=p_*$ locally and $I=a_p/p$. For a radial boundary point $x$ one has
+\[
+ I=\int_0^\infty r^{p-1}g(rx)\dd r
+  =\int_0^\infty F_x(t)\dd t,\qquad F_x(t)=t^{-p-1}g(x/t).
+\]
+Because $s\ge-1/(p+1)$, the function $g^{-1/(p+1)}$ is convex, extended by infinity outside the positive interior. Its perspective
+$F_x(t)^{-1/(p+1)}=t g(x/t)^{-1/(p+1)}$ is jointly convex in $(x,t)$ for $t>0$.
+
+For radial boundary points $x,y$, let $a(u),b(u)$ be the quantiles of $F_x/I,F_y/I$, $0<u<1$. The densities are positive and continuous on intervals, so $a'=I/F_x(a)$ and $b'=I/F_y(b)$. Set $z=(1-\lambda)x+\lambda y$, $w=(1-\lambda)a+\lambda b$. Convexity and the power-mean inequality yield
+\[
+ F_z(w)^{-1/(p+1)}
+ \le (1-\lambda)(a'/I)^{1/(p+1)}
+      +\lambda(b'/I)^{1/(p+1)}
+ \le (w'/I)^{1/(p+1)}.
+\]
+Integrating gives $\int F_z\ge\int_0^1 F_z(w)w'\dd u\ge I$. Therefore $z\in K$ by homogeneity. The same holds for $z=0$ directly. This proves convexity by including the segments to zero. The radial bounds from \S\ref{radial} enclose $K$ between two balls. Continuity of the radial function follows by dominated convergence, since a ray from zero meets the support boundary at most once. Hence $K$ is compact.
+
+Finally polar integration gives $a_{d+1}\int_K x\dd x=\int xg(x)\dd x=0$.
+\end{proof}
+Only the middle power $d+1$ in \eqref{defK} ensures this exact centering.
+
+\sect{A sign change and two inequalities}\label{cross}
+Write $h_K(x)=h_s(\gau{x}{K})$, $M=\int g$, $M_0=a_d|K|$. On a ray use normalized radius $r$ by setting $G(r)=g(r\rho_K(\theta)\theta)$, $h(r)=h_s(r)$. By construction
+\[
+ \int_0^\infty r^d(G-h)\dd r=0.
+\]
+The slope $\phi(r\rho_K(\theta)\theta)/r$ is nondecreasing. Its passage through $1$ makes $G-h$ nonnegative before a crossing $t$ and nonpositive after it. This includes termination of the support by a jump. For $s>0$, if the ray continues beyond $1/s$, the slope stays below $1$ up to $1/s$, so moment matching would be impossible. Unless $G=h$ almost everywhere there is a crossing $0<t<\infty$.
+
+Subtracting a multiple of the matched moment gives two exact errors,
+\begin{align}
+ D_0&=\int_0^\infty r^{d-1}(G-h)\dd r
+ =\int_0^\infty r^{d-1}|G-h|\,|1-r/t|\dd r,\label{Dzero}\\
+ D_2&=\int_0^\infty r^{d+1}(h-G)\dd r
+ =\int_0^\infty r^d|G-h|\,|r-t|\dd r.\label{Dtwo}
+\end{align}
+Both vanish for the identical profiles. Integrating with the appropriate radial factors gives
+\begin{equation}\label{order}
+ M\ge M_0,\qquad
+ A:=\int xx^\trans g(x)\dd x\ \preceq\
+ A_0:=a_{d+2}|K|\cov(K).
+\end{equation}
+Here $\preceq$ denotes positive semidefinite order. Indeed the difference of the matrices is the integral of
+$\rho_K(\theta)^{d+2} D_2(\theta)\theta\theta^\trans$ against spherical area measure. The formulas for the model integrals follow by integrating the constant profile on $K$ and replacing its radial moments by those of $h_s$.
+
+Already $M=M_0$ forces $g=h_K$ almost everywhere. The unweighted moment comparison for positive concavity is part of the Ball-body inclusion theory \cite[Lemma 3.1]{MG}. We retain both signed errors for quantitative control in Part V.
+
+\sect{Sharp upper bound and its factors}\label{upperproof}
+Both $g$ and $h_K$ have mean zero. Since $\cov(g)=A/M$ and $g(0)=1$, \eqref{order} gives the exact factorization
+\begin{equation}\label{factor}
+ \frac{H(f)}{U_{d,s}}
+ =\frac{\ell(K)}{S_d}
+ \left(\frac{M_0}{M}\right)^{(d+2)/2}
+ \left(\frac{\det A}{\det A_0}\right)^{1/2} .
+\end{equation}
+Indeed $H(f)=\sqrt{\det A}/M^{(d+2)/2}$ and
+\[
+ \frac{\sqrt{\det A_0}}{M_0^{(d+2)/2}}
+ =C_{d,s}\ell(K),\qquad
+ C_{d,s}=\frac{a_{d+2}^{d/2}}{a_d^{(d+2)/2}},\quad
+ C_{d,s}S_d=U_{d,s}.
+\]
+The first factor in \eqref{factor} is at most one by \cite[Theorem 1.1]{OA}. The other factors are at most one by \eqref{order}. Equality requires a simplex $K$ and $M=M_0$, hence $g=h_K$. Conversely every centered simplex gives equality because its gauge is convex and the prescribed model has precisely that comparison body.
+
+\lead{Even functions}
+If $g$ is even, then $K=-K$. Conversely each symmetric body occurs through its profile $h_K$. Thus, without the external simplex inequality,
+\begin{equation}\label{even}
+ \sup_{f\ {\rm even}}J(f)=\sup_{f\ {\rm even}}H(f)
+ =C_{d,s}\sup_{K=-K}\ell(K).
+\end{equation}
+The supremum on the left runs over $s$-concave functions. In $d=2$, the parallelogram maximizes $\ell(K)$ among symmetric bodies by \cite[Corollary 2.10]{Me}. A square gives $\ell(K)=1/12$, so at $s=0$ the sharp even value of $J$ is $6/12=1/2$. The even body maximum in general dimension is a separate question.
+
+\lead{Loss of a finite upper bound}
+For $s\le\sbx$ use $g_R=(1+|x|)^{-d-2}\ind_{\{|x|\le R\}}$. Its power $-1/(d+2)$ is convex on its support. The mass has a finite positive limit, while each diagonal second moment grows as a positive constant times $\log R$ and the off-diagonal entries vanish. Therefore $H(g_R)\to\infty$. This finishes the upper part of Theorem~\ref{ext}.
+
+\partpage{III}{SECTIONS}{A sharp inequality for convex bodies}\label{sections}
+Let $B\subset\R^N$ be a convex body, $N=d+k$, $d,k\ge1$. Use an orthogonal splitting $\R^N=E\oplus F$, $\dim F=k$. Let $\pi$ be projection onto $E$, $D=\pi B$, $B_x=\{y\in F:x+y\in B\}$, and
+\[
+ f(x)=|B_x|_k,\quad b=\pi b_B,\quad
+ \Gamma=\pi\cov(B)\pi^\trans,\qquad
+ Q(x)=\frac{|B_x|_k\sqrt{\det\Gamma}}{|B|}.
+\]
+The section function is upper semicontinuous by compactness and the reverse Fatou inequality on a common bounded domain. The inclusion
+$(1-t)B_x+t B_y\subset B_{(1-t)x+ty}$ and Brunn--Minkowski give concavity of $f^{1/k}$ on $D$. Fubini identifies $f/|B|$ as the projected density, with mean $b$ and covariance $\Gamma$. In particular $Q(b)=H(f)$ and $\max_D Q=J(f)$. A maximum on the boundary is approached along segments from the interior, by concavity.
+
+\begin{theorem}[Sharp section bounds]\label{body}
+With $R_{N,k}=N!/\big(k![(N+1)(N+2)]^{d/2}\big)$,
+\begin{align}
+ V_d^{-1}&\le Q(b)\le\frac{R_{N,k}}{\sqrt{d+1}},\label{centralbd}\\
+ \max_{x\in D}Q(x)&\le R_{N,k}\sqrt{\frac{k+1}{N+1}}.\label{peakbd}
+\end{align}
+Both upper bounds are attained by simplices with the respective splittings of Theorem~\ref{main}. The lower bound is attained by a product with a $d$-dimensional ellipsoid as base. All equality cases are described below.
+\end{theorem}
+\begin{proof}[Proof of \eqref{centralbd}]
+Apply Theorem~\ref{ext} at $s=1/k$ and use
+$\prod_{j=1}^d(1+j/k)=N!/(k!k^d)$. The lower part of that theorem is proved independently in Part IV.
+\end{proof}
+For a unit-volume body in isotropic position $\cov(B)=L_B^2 I_N$, so the quantity being estimated is simply $L_B^d|B_x|_k$.
+
+\sect{Which fibers can give equality?}\label{fibereq}
+Translate the projected mean to $0$. In the upper equality case of \eqref{centralbd}, the closure of the positive set is a centered $d$-simplex $D=\conv(v_0,\ldots,v_d)$ and
+\[
+ |B_x|_k=|B_0|_k(1-\gau{x}{D})^k \qquad (x\in\operatorname{int}D).
+\]
+Interior continuity justifies the pointwise formula. Choose any lift $z_i\in B$ of $v_i$ and set
+\[
+ C=\conv\big((\{0\}\times B_0)\cup\{z_0,\ldots,z_d\}\big).
+\]
+For $x=t v$, $v\in\partial D$, $0\le t<1$, a convex combination of the lifts projects to $v$. Thus $C_x$ contains a translate of $(1-t)B_0$. Consequently $|C|\ge|B|$ by integration. Since $C\subset B$, the two convex bodies agree. In particular $\bar z=(\sum_i z_i)/(d+1)$ lies in the central fiber.
+
+Conversely, form this hull from a $k$-body in the central fiber and lifts whose mean belongs to that body. For $x=t v$ as above, the barycentric coordinates of $x$ in $D$ have minimum $(1-t)/(d+1)$. In any representation of a lift of $x$, equal amounts of all $d+1$ vertex weights can be absorbed into the central fiber using $\bar z$. On removing their common minimum, the remaining vertex weights are exactly those for $tv$ obtained from $v$ with total weight $t$. Thus the fiber is a translate of $(1-t)B_0$. Its density has projected mean zero and gives equality.
+
+\lead{Lower equality}
+The lower extremizer in \eqref{centralbd} has ellipsoidal base and constant fiber volume on its interior. Equality in Brunn--Minkowski implies that any two interior fibers are translates, since their volumes agree. For intervals this is immediate. Inclusion of interpolated fibers and equality of volumes force equality of sets, so the translation vectors, chosen by fiber centroids, interpolate affinely. Taking closures now gives a product of an ellipsoid and a $k$-body up to a shear and translation. Conversely all such products give equality. Closure recovers the whole body because every boundary point is approached along a segment to an interior point.
+
+\sect{The lift for the largest translate}\label{peak}
+Let $u=(f/\max f)^{1/k}$ on $D$. Put $I_j=\int_D u^j$ for $j>0$ and choose a centered $k$-simplex $S$ in $F$. Form the convex body
+\[
+ C=\{(x,y):x\in D,\quad y\in u(x)S\}.
+\]
+Concavity of $u$ and $0\in S$ give convexity. Upper semicontinuity gives closedness. For the uniform law on $C$, the projected density is $u^k/I_k$ and the conditional transverse means vanish. The covariance is block diagonal with blocks $\Gamma$ and $(I_{k+2}/I_k)\cov(S)$. Hence
+\begin{equation}\label{lift}
+ \ell(C)=J(f)S_k (I_{k+2}/I_k)^{k/2}.
+\end{equation}
+
+\begin{lemma}\label{ratio}
+$I_{k+2}/I_k\ge (k+1)(k+2)/((N+1)(N+2))$.
+\end{lemma}
+\begin{proof}
+If $u(x_0)=1$, the sets $(\{u\ge t\}-x_0)/(1-t)$ are nested increasingly for $0<t<1$ by interpolation with $x_0$. Write $W(t)$ for their volumes. By layer integration,
+\[
+ \frac{I_{k+2}}{I_k}=\frac{k+2}{k}
+ \frac{\E[T^2 W(T)]}{\E[W(T)]},
+ \qquad T\sim{\rm Beta}(k,d+1).
+\]
+Two increasing functions of the same variable have nonnegative covariance, by subtracting their values on an independent copy and multiplying the differences. Now $\E T^2=k(k+1)/((N+1)(N+2))$.
+\end{proof}
+Applying $\ell(C)\le S_N$ in \eqref{lift} proves
+\[
+ J(f)\le\frac{S_N}{S_k}
+ \left(\frac{(N+1)(N+2)}{(k+1)(k+2)}\right)^{k/2}
+ =R_{N,k}\sqrt{\frac{k+1}{N+1}},
+\]
+as asserted. This proof also works for any nonzero upper semicontinuous concave $u\ge0$ on a convex body $D$, normalized to have maximum one, and $f=u^k\ind_D$.
+
+\sect{Equality in the lift and the regular simplex}\label{reg}
+Equality in \eqref{peakbd} makes $C$ a simplex. Choose $x_0$ extreme in $\{u=1\}$. For each vertex $v$ of $S$, a linear form exposing $v$ has strictly positive maximum on $S$. The same form on the transverse coordinate exposes the face $\{u=1\}\times\{v\}$ of $C$. Thus $(x_0,v)$ is a vertex of $C$. There are exactly $d$ remaining vertices. Their projections $x_1,\ldots,x_d$ together with $x_0$ must be affinely independent, since $D$ has dimension $d$. The fibers above $x_i$ for $i\ge1$ are singletons in $C$, necessarily at transverse coordinate zero. It follows that $u$ is precisely the barycentric coordinate of $x_0$.
+
+Returning to $B$, take the convex hull of its fiber over $x_0$ and one lift of each $x_i$, $1\le i\le d$. Its fibers have volume $f(x_0)u(x)^k$, hence the hull equals $B$ by containment and volume. Conversely any such hull has the stated barycentric profile, the lift is a simplex, and $W$ in Lemma~\ref{ratio} is constant. This proves all assertions of Theorem~\ref{body}.
+
+\lead{Proof of the volume and equality claims in Theorem~\ref{main}}
+For $B=\Delta_N$, \eqref{standard} gives $Q(x)=k! R_{N,k}|B_x|_k/\sqrt{N+1}$. Substitution proves both bounds. At central equality, the hull description of \S\ref{fibereq} uses $d+1$ vertex lifts, chosen among the vertices of $\Delta_N$. Every one of the remaining $k$ vertices must lie in the central fiber, since an extreme point of a compact generating hull belongs to its generating set.
+
+Conversely, the plane through $c$ and $k$ vertices imposes equality of the other $m=d+1$ coordinates. The section is a simplex with final vertex the average of the other $m$ vertices. Its edge Gram matrix is $I_k+\mathbf1\mathbf1^\trans/m$, of determinant $(N+1)/m$. This gives the claimed volume. At unrestricted equality the fiber over the exposed vertex $x_0$ is a $k$-face of $\Delta_N$. Every such face realizes the second value by \eqref{standard}.
+
+\lead{A case beyond lines, planes and hyperplanes}
+For $N=5$ and $k=3$ the central maximum is $\sqrt{2}/6$. Up to relabeling it is attained at $x_4=x_5=x_6$. Its four vertices are $e_1,e_2,e_3$ and $(e_4+e_5+e_6)/3$. The unrestricted maximum is $1/3$. This is the first dimension in which $3\le k\le N-2$ is possible, and the central calculation requires only the classical planar input of \S\ref{input}.
+
+\sect{First variation of a central section}\label{tilt}
+For a plane $P$ let $\Pi_P$ project orthogonally onto its direction and $a_P$ be its point nearest $c$. Use the distance
+\[
+ d(P,P')=\|\Pi_P-\Pi_{P'}\|_{\op}+|a_P-a_{P'}|.
+\]
+Write $v(P)$ for section volume, $v_*$ for the appropriate maximum and $\mathcal P_*$ for its maximizing planes. We prove, on planes meeting $\Delta_N$,
+\begin{equation}\label{planestab}
+ \dist(P,\mathcal P_*)\le C_{N,k}\,(1-v(P)/v_*) .
+\end{equation}
+For central planes near the maximizer selected in \S\ref{reg}, write the first $k$ coordinates as $x$, the last $m=d+1$ as $y$ and put $a=\mathbf1_k/(N+1)$. The plane has the unique graph representation
+\[
+ y=\frac{1-\mathbf1^\trans x}{m}\mathbf1_m+Z(x-a),\qquad
+ \mathbf1_m^\trans Z=0.
+\]
+Its volume element is $\sqrt{\det(I_k+\mathbf1\mathbf1^\trans/m+Z^\trans Z)}\dd x$, a relative change $O(\|Z\|^2)$. All matrix norms in this finite chart are equivalent. Write $x=r\theta$ with $\theta\ge0$, $\sum\theta_i=1$. Nonnegativity of $y$ cuts the ray at
+\[
+ r_Z(\theta)=\min_j\frac{1-m(Za)_j}{1-m(Z\theta)_j}
+ =1-m\max_j (Z(a-\theta))_j+O(\|Z\|^2)
+\]
+uniformly for small $Z$. The Jacobian in the radial variable is proportional to $r^{k-1}$. Averaging over the uniform law of $\theta$ (a point for $k=1$) yields
+\begin{equation}\label{firstv}
+ 1-v(P)/v_* =km\,\E_\theta\max_j(Z(a-\theta))_j+O(\|Z\|^2).
+\end{equation}
+The maximum is nonnegative since the sum is zero. If its mean vanishes, $Z$ kills every $a-e_i$. These span $\R^k$ because $\mathbf1^\trans a<1$. Compactness on the matrix unit sphere gives a strictly positive minimum for the leading coefficient. Graph coordinates and the projection metric are locally comparable, proving \eqref{planestab} near each central maximizer.
+
+\sect{Planes close to a face}\label{face}
+For the unrestricted problem, fix a maximizing face with $k+1$ active coordinates. Write $x\in\R^{k+1}$, $\sum x_i=1$, for coordinates on its affine span. An orthogonal graph over that span takes the form
+\[
+ \left(x-\frac{\mathbf1^\trans z(x)}{k+1}\mathbf1_{k+1},\,z(x)\right)
+\]
+with $z$ affine into $\R^d$. Its parameter domain is
+\[
+ D_z=\{x:z(x)\ge0,\quad x_i\ge\mathbf1^\trans z(x)/(k+1)\ \forall i\}
+ \subset \Delta_k.
+\]
+For $t=\max_i|z(e_i)|$ small the volume Jacobian is $1+O(t^2)$. The chart distance to the face plane is comparable to $t$, as follows from writing the direction as a linear graph and evaluating the offset at the face centroid.
+
+If the local linear estimate failed, take $t_j\downarrow0$ and $z_j$ with deficit $o(t_j)$. Then $|\Delta_k\setminus D_{z_j}|=o(t_j)$. After a subsequence $z_j/t_j$ converges uniformly on $\Delta_k$ to an affine map $w$ with maximum vertex norm one. Each component is nonnegative everywhere, since a strictly negative value would exclude a fixed relatively open set of positive volume. Choose $e_i$ with $\mathbf1^\trans w(e_i)>0$ and $l\ne i$. On a relatively open patch of the facet $x_l=0$ near $e_i$ this sum is bounded below by some $\eta>0$.
+
+For $x=(1-r)y+r e_l$ over a smaller closed patch of positive facet measure and $0\le r<\eta t_j/(3(k+1))$, uniform convergence gives $\mathbf1^\trans z_j(x)\ge\eta t_j/2$. Thus $x$ is excluded. This loses volume at least $c_0 t_j$ for a fixed $c_0>0$, a contradiction. The same argument uses an endpoint for $k=1$.
+
+Finally the planes meeting the simplex form a compact family. Section volume is upper semicontinuous by transporting orthonormal frames and using closedness of the simplex. Away from neighborhoods of the finitely many maximizers, the deficit therefore has a positive minimum. This proves \eqref{planestab} globally on that family and completes Theorem~\ref{main}. Formula \eqref{firstv} and parallel inward translations of a face show that the linear order cannot be improved.
+
+\partpage{IV}{LOWER BOUNDS}{A projected Poisson kernel}\label{poisson}
+In this part write $P=d+2$, $r=\sqrt P$, $V=V_d$ and $\gamma=P/2$. For $u\in\R^d$ define
+\[
+ L=(P+|u|^2)^{1/2},\quad l(x)=1-2u\cdot x/P,\quad
+ q_u(x)=P l(x)-|x|^2=L^2-|x+u|^2 .
+\]
+Write $E_u=\{q_u>0\}$ and let $m_u=l^{-\gamma}$ on $E_u$, zero elsewhere. The affine function $l$ is positive even on the closure, because $P l\ge |x|^2$ there and $l(0)=1$.
+\begin{lemma}[A moving ball with fixed moments]\label{pk}
+For every $u$,
+\[
+ \int m_u=V,\qquad \int x m_u(x)\dd x=0,\qquad
+ \int xx^\trans m_u(x)\dd x=V I_d .
+\]
+\end{lemma}
+\begin{proof}
+Project a uniform point $\Theta$ of $S^{d+1}\subset\R^{d+2}$ to the first $d$ coordinates $Z$. Its projection is uniform on the unit ball. Indeed the ratio of the sum of the first $d$ squared Gaussian coordinates to the sum of all $d+2$ squares has law $\mathrm{Beta}(d/2,1)$ and the direction is independent and uniform.
+
+Set $w=u/L$, $W=(w,0,0)$. With respect to normalized sphere area, the Poisson kernel at $W$ is
+\[
+ \frac{1-|w|^2}{(1-2w\cdot Z+|w|^2)^{P/2}} .
+\]
+Under $x=L(Z-w)$ the resulting projected probability law has density $m_u/V$, since $1-|w|^2=P/L^2$ and $l(x)=(1-2w\cdot Z+|w|^2)/(1-|w|^2)$.
+
+The Poisson integral reproduces the harmonic polynomials $y_i$ and $y_i y_j-\delta_{ij}|y|^2/P$ at $W$. Since $|\Theta|=1$, it follows that $\E Z=w$ and $\cov(Z)=(1-|w|^2)I_d/P$ under that law. Scaling by $L$ and translating gives the three identities.
+\end{proof}
+The two extra coordinates ensure both the uniform projected reference law and the power $\gamma$ required by the covariance constraint.
+
+\sect{The exact lower deficit}\label{low}
+Normalize $p$ to have mean zero and identity covariance. Suppose $s\ge\sa$. The function $(p/p(0))^{-1/\gamma}$ is convex on the positive interior. A supporting affine function at zero is $l(x)=1-2u\cdot x/P$ for some $u$. Consequently
+\[
+ p(x)\le p(0)m_u(x)\quad (x\in E_u)
+\]
+almost everywhere. On the complement the inequality is reversed. Since $\int q_u p=P-d=2$ and $\int q_u m_u=2V$ by Lemma~\ref{pk}, we obtain the identity
+\begin{equation}\label{losslower}
+ \boxed{\displaystyle 2(VH-1)=\int_{\R^d}|q_u(x)|\,|p(x)-p(0)m_u(x)|\dd x.}
+\end{equation}
+This proves the lower bound. Equality holds only for $p=m_u/V$ since the sphere $\partial E_u$ is null. All these densities are $\sa$-concave. For $s>\sa$, a nonconstant $l$ cannot occur. Indeed along a direction on which $l$ varies, the power $l^{-\gamma s}$ is strictly convex for positive $s$ and strictly concave for $\sa<s<0$. At $s=0$ the logarithm $-\gamma\log l$ is strictly convex. These are incompatible with the assumed concavity. Hence only $u=0$ remains, which gives uniform ellipsoids after undoing the affine normalization.
+\begin{center}
+\begin{tikzpicture}[scale=.89]
+\foreach \x/\u in {0/0,4.55/0.7,9.1/1.55}{
+\begin{scope}[shift={(\x,0)}]
+\pgfmathsetmacro{\Lx}{sqrt(1+\u*\u)}
+\fill[sea!9] (-\u,0) circle(\Lx);
+\draw[sea,thick] (-\u,0) circle(\Lx);
+\draw[slate,thin] (-\u-\Lx-.17,0)--(-\u+\Lx+.17,0);
+\fill[rust] (-\u,0) circle(2pt);
+\draw[ink,very thick] (-.095,0)--(.095,0) (0,-.095)--(0,.095);
+\node[ink] at (-\u,-2.21) {\small $|u|/r=\u$};
+\end{scope}}
+\end{tikzpicture}
+\end{center}
+\noindent{\small\color{slate}Isotropic minimizers at the threshold. The dot marks the ball center and the cross the probability mean. The varying density keeps covariance fixed even as the support grows.}
+
+\sect{Stability above the lower threshold}\label{lowstab}
+\begin{theorem}\label{rootstab}
+Fix $s>\sa$. For an isotropic probability density in the class, with $\delta=VH-1$,
+\[
+ \|p-V^{-1}\ind_{B(0,r)}\|_1\le C_{d,s}\sqrt\delta .
+\]
+The exponent cannot be increased, including in dimension one.
+\end{theorem}
+\begin{proof}
+Support the convex potential of $p/p(0)$ at $0$ by $-\gamma a\cdot x$, where $a=2u/P$. This also gives the support $1-a\cdot x$ in \S\ref{low}, by the tangent inequality for the increasing convex change of potential $z\mapsto h_s(z)^{-1/\gamma}$ on $1-sz>0$. For $t=-a\cdot x\ge0$ inside $E_u$,
+\[
+ \frac{p(x)}{p(0)m_u(x)}\le (1+t)^\gamma h_s(\gamma t)
+ \le 1-c_{d,s}\min(t^2,1).
+\]
+The first expression on the right decreases from one, with logarithmic derivative $-\gamma(1+s\gamma)t/[(1+t)(1-s\gamma t)]$ while positive.
+
+For $u\ne0$ put $e=u/|u|$. On $B(-u-Le/2,L/4)$ one has $t\ge|a|L/4$, $q_u\ge7L^2/16$ and $l\le4L^2/P$. Thus the integral of $q_um_u$ there is bounded below by $c_d V$ since $2\gamma=d+2$. By \eqref{losslower}, $\delta\ge c_{d,s}\min(|u|^2,1)$. For small deficit, $|u|=O_{d,s}(\sqrt\delta)$, so $m_u$ is bounded and differs from $\ind_{B(0,r)}$ in $L^1$ by $O_{d,s}(\sqrt\delta)$ by translation, change of radius and the affine formula.
+
+The mass of $p(0)m_u-p$ on $E_u$ is $O_{d,s}(\sqrt\delta)$ by splitting at $q_u=\sqrt\delta$. The inner shell has volume $O_d(\sqrt\delta)$, and on the rest use \eqref{losslower}. Exterior mass is at most the missing interior mass. This proves the estimate, the case of larger deficits being trivial.
+
+For sharpness, tilt the indicator of $B(0,r)$ by $(1+s\eps x_1)^{1/s}$, using $e^{\eps x_1}$ at $s=0$. The base is positive for small $\eps$. Symmetry and Taylor expansion give mass $V+O(\eps^2)$, mean $\eps e_1+O(\eps^3)$ and covariance $I+O(\eps^2)$. Thus $\delta=O(\eps^2)$, whereas after whitening the density on $B(0,r/2)$ is $V^{-1}(1+\eps x_1+O(\eps^2))$ uniformly.
+\end{proof}
+
+\sect{Failure of stability at the threshold}\label{instab}
+At $s=\sa$ even the distance to the entire affine family of minimizers need not tend to zero as $VH\downarrow1$. Here distance is in $L^1$ for probability densities. Take $u=U e_1$, $U\to\infty$, and fix $c>P/4$. Clip the largest values by putting
+\[
+ f_U(x)=\max\{l(x),c/U^2\}^{-\gamma}\ind_{E_u}(x).
+\]
+This is $\sa$-concave. In affine coordinates $t=U^2l(x)$ and $y=Ux'$ with $x'=(x_2,\ldots,x_d)$, the measure $m_u\dd x$ becomes
+\[
+ \tfrac P2 t^{-\gamma}\ind_{D_U}\dd t\dd y,\qquad
+ D_U=\{|y|^2<Pt-\tfrac{P^2}{4}(1-t/U^2)^2\}.
+\]
+For $f_U$ replace $t$ in the power by $\max(t,c)$. Both converge in $L^1$ to the corresponding formulas on $D_\infty=\{|y|^2<Pt-P^2/4\}$. Indeed $D_U$ lies in $\{t>P/16,\,|y|^2<Pt\}$ for large $U$, with integrable majorant after integrating $y$ proportional to $t^{-3/2}$.
+
+Let $\eta=\lim\int f_U/V\in(0,1)$. The removed mass has $x_1=P/(2U)+O(U^{-3})$, $|x'|=O(U^{-1})$. Lemma~\ref{pk} gives
+\[
+ b_{f_U}=-\frac{1-\eta}{\eta}\frac{P e_1}{2U}+o(U^{-1}),
+ \quad\cov(f_U)\longrightarrow\eta^{-1}I_d,\quad
+ f_U(b_{f_U})\longrightarrow\eta^\gamma.
+\]
+The mean is inside $E_u$ by convexity. As $\gamma=1+d/2$ this proves $H(f_U)\to1/V$.
+
+If the distance to minimizers tended to zero along a subsequence, their images in the same coordinates would converge to the normalized clipped limit. Rotate each candidate's parameter to the first axis before applying its affine map. Bounded parameters give a subsequential $L^1$ limit with compact support, by continuity. For unbounded parameters, pass to infinity and first use the rescaling above with the candidate's own parameter. The canonical limit is then the unclipped density on $D_\infty$. Neither type has both unbounded support and an open plateau of positive height. The affine compactness argument on the next page finishes the proof.
+
+\sect{Affine limits and the role of the peak}\label{afflim}
+\begin{lemma}[Compactness of changes of coordinates]\label{affine}
+Suppose probability densities $p_j\to p$ in $L^1$ and their images by $x\mapsto A_jx+b_j$ converge in $L^1$ to a probability density. Then a subsequence of the maps converges to an invertible affine map taking $p$ to the limiting law.
+\end{lemma}
+\begin{proof}
+If a largest singular value diverges, preimages of a fixed ball lie in slabs of width tending to zero. Their $p_j$-mass tends uniformly to zero. Indeed one first discards a tail of $p$, then uses absolute continuity of the integral on a bounded ball and $L^1$ convergence. This contradicts tightness of the images. Thus $A_j$ are bounded and tightness of both families also bounds $b_j$. Extract a converging subsequence. Testing bounded continuous functions identifies the image limit, which has a density and hence excludes a singular limiting matrix.
+\end{proof}
+Applied to the canonical sequences in \S\ref{instab}, the lemma gives the required contradiction because invertible affine changes preserve the two distinguishing properties. The same argument works for $d=1$ by omitting the transverse variable.
+
+\lead{Below the threshold}
+For the rest of Part IV let $s<\sa$, $\beta=-1/s$, $D=P-2\beta>0$. We now seek a positive bound for $H$ when $J$ is known.
+\begin{theorem}[A sharp trade-off]\label{trade}
+For every such density,
+\begin{equation}\label{ineqtrade}
+ (VH)(VJ)^D\ge1 .
+\end{equation}
+Equality holds exactly for uniform ellipsoids. For each $0\le D'<D$, even among bounded densities on bounded convex sets the infimum with exponent $D'$ is zero.
+\end{theorem}
+This answers the second comparison question in \S\ref{intro}. The proof below uses a one-dimensional estimate obtained by integrating out the transverse coordinates of a quadratic test. The power $D$ compensates for the discrepancy between the concavity power and the degree of that test together with its volume element.
+
+\sect{A one-dimensional estimate for a cap}\label{cap}
+Put $\alpha=(d+1)/2$, so $\gamma=\alpha+1/2$. For $0<q\le1$, $\sigma\ge0$, define
+\[
+ H_\sigma(t)=\max\{1,q^{-1/\beta}(1-\sigma t)\}^{-\beta},
+ \quad k=q^{1/(D+1)},\quad \sigma_0=k^{-1}-k .
+\]
+Here $k$ is a scalar local to the proof. Let $w_a(t)=(1-at-t^2)_+^\alpha$ for $a\ge0$, and $A=\int_\R w_0(t)\dd t$.
+\begin{lemma}\label{capineq}
+With $a=\min(\sigma,\sigma_0)$,
+\begin{equation}\label{capineqformula}
+ \int_\R w_a H_\sigma\le k A .
+\end{equation}
+The inequality is strict if $q<1$.
+\end{lemma}
+\begin{proof}[Proof for $\sigma\le\sigma_0$]
+On the positive interval of $w_a$ let $l=1-at$ and set $y=t/\sqrt l$. This substitution maps the interval increasingly onto $(-1,1)$, with
+\[
+ w_a(t)l^{-\gamma}\dd t
+ =(1-y^2)^\alpha\frac{2l}{1+l}\dd y .
+\]
+Indeed $\dd y/\dd t=(1+l)/(2l^{3/2})$. Reflection $y\mapsto-y$ sends $l$ to $1/l$, since $\sqrt l$ solves $(\sqrt l)^2+ay\sqrt l=1$. Thus the multiplier averages to one on each reflected pair. In particular
+\begin{equation}\label{pair}
+ \int w_a l^{-\gamma}=A,\qquad
+ \int_{t<0}w_a l^{-\gamma-1}\dd t\le A/2,
+\end{equation}
+where integrals involving $l$ are restricted to $w_a>0$. The second multiplier is $2/(1+l)\le1$ for $t<0$.
+
+For $0\le a\le\sigma_0$, the support interval lies within $[-1/k,1]$ and $l\le k^{-2}$, by solving the endpoint quadratic. With $a=\sigma$,
+\[
+ H_\sigma(t)\le q\,l^{-\beta}
+ = k( k\sqrt l)^D l^{-\gamma}\le k l^{-\gamma}.
+\]
+For $k<1$ the last inequality is strict near zero. Equation \eqref{pair} now proves the assertion in this range.
+\end{proof}
+
+\sect{Steeper supporting planes}\label{steep}
+\begin{proof}[Completion of Lemma~\ref{capineq}]
+Let $\sigma>\sigma_0$, $a=\sigma_0$ and $w=w_a$. If $k=1$, use $w=w_0$ and $H_\sigma\le1$. Suppose $k<1$. The roots of $1-at-t^2$ are $-1/k$ and $k$. Substitution $t=ku$ gives
+\[
+ \int_{t>0} w\dd t=k\int_0^1 (1-u)^\alpha(1+k^2u)^\alpha\dd u<k A/2 .
+\]
+For $0<\beta\le\alpha$ the negative side is also bounded directly. There $H_\sigma\le H_a$. Substitution $t=-u/k$, using $D+1=2\alpha+2-2\beta$, gives
+\[
+ \frac1k\int_{t<0} wH_a\dd t
+ =\int_0^1\frac{(1-u)^\alpha(k^2+u)^\alpha}
+ {[k^2+(1-k^2)u]^\beta}\dd u\le A/2 .
+\]
+Indeed $(k^2+u)/(1+u)\le k^2+(1-k^2)u\le1$.
+
+It remains to handle $\beta>\alpha\ge1$. Set $\lambda=a/\sigma\in(0,1)$. On $t>0$ we have
+\[
+ \int_{t>0} w(1-H_\sigma)\dd t
+ =\lambda\int_{u>0}w(\lambda u)(1-H_a(u))\dd u
+ \ge\lambda\int_{u>0}w(u)(1-H_a(u))\dd u
+\]
+by monotonicity of $w$ there. On $t<0$, set $z=-at\ge0$. Then
+\[
+ \frac{H_\sigma}{H_a}=\left(\frac{\lambda(1+z)}{\lambda+z}\right)^\beta
+ \le \lambda+\frac{1-\lambda}{1+z}.
+\]
+Indeed the base is at most one and $(\lambda+z)(1+\lambda z)-\lambda(1+z)^2=z(1-\lambda)^2\ge0$. Combining the two estimates bounds the integral by
+\[
+ \lambda\int w H_a
+ +(1-\lambda)\left(\int_{t>0}w+\int_{t<0}wH_a/(1-at)\right).
+\]
+The first integral is at most $kA$ by the preceding page. The bracket is strictly less than $kA$ by the positive-side bound and \eqref{pair}, since $H_a\le k(1-at)^{-\gamma}$ on the support.
+\end{proof}
+
+\sect{Sharpness of the power of the peak}\label{tradeproof}
+\begin{proof}[Proof of Theorem~\ref{trade}]
+Use isotropic coordinates and assume $M=J<\infty$, the other case being immediate. Put $q=H/M$. Support $(p/p(0))^{-1/\beta}$ at zero and rotate so that its supporting plane is $1-\sigma x_1/\sqrt P$ with $\sigma\ge0$. Together with the peak bound this gives $p(x)\le M H_\sigma(x_1/\sqrt P)$. With $a$ from Lemma~\ref{capineq} set $Q=P-a\sqrt P x_1-|x|^2$. Then
+\[
+ 2=\int Qp\le M\int Q_+ H_\sigma(x_1/\sqrt P)\dd x
+ \le 2VMk .
+\]
+For the last step, at $x_1=\sqrt P t$ the transverse integral of $Q_+$ is proportional to $w_a(t)$ by scaling, including when $d=1$. The factor is fixed by $\int(P-|x|^2)_+\dd x=2V$. Raising $VMk\ge1$ to $D+1$ proves \eqref{ineqtrade}. Equality requires $q=1$ by strictness, so $a=0$. Equality in the test with $p\le M$ forces the uniform ball.
+
+For sharpness use $(t,z)\in\R\times\R^{d-1}$ and
+\[
+ f_L=[1+b_L(t-1)_+]^{-\beta}\ind_{\{0\le t\le L,\ |z|^2\le t\}},
+ \quad b_L=\lambda L^{(\alpha+1-\beta)/\beta}.
+\]
+These functions are $s$-concave. Write $I_j=\int_0^L t^{\alpha-1+j}[1+b_L(t-1)_+]^{-\beta}\dd t$. Then
+\[
+ I_0\to1/\alpha,\quad
+ I_1\to\frac1{\alpha+1}+\frac{\lambda^{-\beta}}{\alpha+1-\beta},\quad
+ I_2/L\to\frac{\lambda^{-\beta}}{\alpha+2-\beta}.
+\]
+On $[1,2]$ use dominated convergence. On $[2,L]$ substitute $t=Lv$ for the last two limits and dominate by a constant times $v^{\alpha-1+j-\beta}$ for $j=1,2$. For $j=0$ the tail beyond $T$ is at most $I_1/T$.
+
+Choose $\lambda$ so $I_1/I_0\to2$. The transverse variances are $(I_1/I_0)/(d+1)$ by the uniform ball formula, while the longitudinal variance has order $L$. Thus $J\asymp\sqrt L$ and $H\asymp\sqrt L\,b_L^{-\beta}\asymp L^{-D/2}$. This proves sharpness and the remaining infimum assertion of Theorem~\ref{ext}.
+\end{proof}
+
+\partpage{V}{QUANTITATIVE RIGIDITY}{How close is a near-maximizing body?}\label{geom}
+Return to $s>\sbx$. To use \eqref{factor} quantitatively, first measure how efficiently a convex body can be enclosed in a simplex. For any $d$-body $K$ let
+\[
+ e(K)=\min_{T\supset K,\ T\text{ a simplex}}\frac{|T\setminus K|}{|T|}.
+\]
+\begin{theorem}[Local coefficient and global estimate]\label{enclose}
+For $d\ge2$,
+\begin{equation}\label{localco}
+ \liminf_{0<e(K)\to0}
+ \frac{\log(S_d/\ell(K))}{e(K)}=\frac1d .
+\end{equation}
+There exists $C_d<\infty$ such that $e(K)\le C_d(1-\ell(K)/S_d)$ for every $K$. The local statement does not require the external simplex inequality.
+\end{theorem}
+
+\lead{Contact at facet centroids}
+A minimizing simplex exists. Indeed simplices containing a fixed ball and having bounded volume are bounded in diameter by taking cones over a central disk of the ball. Pass to limits of vertices. Let $v_i$ be the vertices of a minimizing $T$, $\lambda_i$ its barycentric coordinates and $F_i=\{\lambda_i=0\}\cap T$. Each facet centroid $c_i$ belongs to $K$.
+
+To see this, otherwise choose an affine function $l$ positive at $c_i$ and strictly negative on $K\cap F_i$ by separation, using a positive constant for an empty intersection. Replace $\lambda_i\ge0$ by $\lambda_i\ge\tau l$ with $\tau>0$ small. This still contains $K$ since $\lambda_i$ has positive minimum on $K\cap\{l\ge0\}$ if nonempty. The new edges from $v_i$ give volume ratio
+\[
+ \prod_{j\ne i}
+ \frac{1-\tau l(v_i)}{1-\tau l(v_i)+\tau l(v_j)} .
+\]
+Its derivative at zero is $-d\,l(c_i)<0$, contradicting minimality.
+
+Normalize $T$ to be regular with mean zero and covariance $I_d$. Then its facet centroids span a simplex containing zero in its interior, so $0\in\operatorname{int}K$. As $e(K)\to0$, $K$ tends to $T$ in Hausdorff distance by compactness and volume continuity.
+
+\sect{A covariance inequality on a facet}\label{facet}
+\begin{lemma}\label{facetlemma}
+On a facet $F$ of the normalized regular $d$-simplex let $X$ be uniform and let $u$ be a nonnegative continuous convex function on $F$ vanishing at its centroid $c_F$. Then
+\[
+ \E[(|X|^2-d-2)u(X)]\ge (2/d)\E u(X).
+\]
+\end{lemma}
+\begin{proof}
+Symmetrize $u$ over the facet's $d$ vertices. This preserves both sides because the permutations are orthogonal symmetries. Write the barycentric coordinates in decreasing order as $\lambda_1,\ldots,\lambda_d$, set $\lambda_{d+1}=0$, and put $\xi_j=j(\lambda_j-\lambda_{j+1})$. With $v_j$ the vector whose first $j$ entries are $1/j$ and others zero, $\lambda=\sum_j\xi_j v_j$. Sorting leaves uniform measure on the ordered chamber. The linear bijection shows $\xi$ is uniform on the full probability simplex.
+
+Set $\tau=\sum_{j<d}\xi_j=1-d\lambda_d$. It has density $(d-1)t^{d-2}$ on $(0,1)$ and is independent of $(\xi_j/\tau)_{j<d}$, a uniform probability vector. Given $\tau$, both $u(X)$ and $|X|^2$ increase in the cumulative sums of this vector. Indeed moving weight from $v_{j+1}$ to $v_j$ increases the partial sums of the already sorted $\lambda$. Symmetric convex functions increase under this majorization, since averaging two coordinates decreases them. The cumulative sums have the law of sorted independent uniforms, by the constant density of uniform spacings. Thus the conditional covariance is nonnegative. This last fact follows by iterating the one-variable covariance inequality for increasing functions, since sorting is coordinatewise increasing.
+
+Geometrically $X=c_F+\tau(Y-c_F)$ with $Y$ independent of $\tau$. Hence $\E(|X|^2\mid\tau)=|c_F|^2+B\tau^2$, while $\E(u\mid\tau)/\tau$ is increasing by convexity. Weighting the law of $\tau$ by $\tau$ gives
+\[
+ \E(\tau^2u)\ge\frac{\E\tau^3}{\E\tau}\E u=\frac d{d+2}\E u .
+\]
+By the simplex moments, $\E |X|^2=d+2$, $|c_F|^2=(d+2)/d$. Since $\E\tau^2=(d-1)/(d+1)$, $B=(d+1)(d+2)/d$. Subtraction gives the claimed coefficient.
+\end{proof}
+
+\sect{The volume removed from a simplex}\label{removed}
+For a minimizing normalized simplex $T$ let $e=e(K)$. On each facet put $u(x)=\gau{x}{K}-1$. This is convex, nonnegative and zero at the centroid by \S\ref{geom}. Let $\eta=\max_{\partial T}u=o(1)$ as $e\to0$. The latter follows from Hausdorff convergence and a common interior ball. Let $\E_F$ denote uniform averaging first over facets, then over a chosen facet. Equal cone volumes give
+\begin{align*}
+ e&=\E_F[1-(1+u)^{-d}]=d\,\E_F u+O_d(\eta\,\E_F u),\\
+ \frac1{|T|}\int_{T\setminus K}|x|^2\dd x
+ &=\frac d{d+2}\E_F\big[|x|^2(1-(1+u)^{-d-2})\big]\\
+ &=d\,\E_F(|x|^2u)+O_d(\eta\,\E_F u).
+\end{align*}
+Indeed the radial parameter in each cone varies from $(1+u)^{-1}$ to $1$ with volume density $d r^{d-1}$. Put $B=|T|^{-1}\int_{T\setminus K}xx^\trans\dd x$. Then $\|B\|=O_d(e)$, $b_K=O_d(e)$ and
+\[
+ \cov(K)=(I-B)/(1-e)-b_K b_K^\trans .
+\]
+Expanding the log determinant at $I$ and using $|K|=(1-e)|T|$ gives
+\begin{align}
+ \log(S_d/\ell(K))
+ &=\tfrac12\{\tr B-(d+2)e\}+O_d(e^2)\notag\\
+ &=\tfrac d2\E_F[(|x|^2-d-2)u]+O_d(\eta e+e^2).\label{var}
+\end{align}
+Lemma~\ref{facetlemma} gives the lower estimate $(1/d-o(1))e$.
+
+For the global estimate put each $K$ in John's position, so that $B_2^d\subset K\subset d B_2^d$. If $\ell(K)\to S_d$, every Hausdorff limit is a simplex by \cite{OA} and continuity of the moments. A slightly expanded copy of the limiting simplex contains $K$ eventually, so $e(K)\to0$. The local estimate and $-\log x\sim1-x$ as $x\to1$ now give the global assertion. For $d=1$ the enclosing error is identically zero.
+
+\sect{Sharpness of the local coefficient}\label{sharpcoef}
+In the barycentric coordinates of $T$ define for $0<\eps<1/d$
+\[
+ K_\eps=\{x\in T:\lambda_i(x)+d\eps\lambda_j(x)\ge\eps
+                         \ \text{for all }i\ne j\}.
+\]
+All facet centroids lie in $K_\eps$. The two smallest coordinates, with the smaller first, determine the most stringent inequality. Along the segment from the center to $x\in F_i$ it follows that
+\[
+ \gau{x}{K_\eps}-1
+ =\frac{(d+1)\eps}{1-\eps}
+   \left(1-d\min_{j\ne i}\lambda_j(x)\right).
+\]
+In particular $(1-O_d(\eps))T\subset K_\eps$. The parenthesis is precisely $\tau$ of Lemma~\ref{facetlemma}. For $u$ proportional to $\tau$ the conditional covariance vanishes and the weighted inequality there is an equality. Equation \eqref{var}, calculated with this enclosing $T$, gives
+\[
+ \log(S_d/\ell(K_\eps))=e_T/d+O_d(\eps^2),\qquad
+ e_T=1-|K_\eps|/|T|\asymp_d\eps.
+\]
+
+We check that optimizing over enclosing simplices changes $e_T$ only at second order. A minimizing $T_\eps$ tends to $T$ by compactness and containment in the limit. Label its vertices accordingly. Let $A$ send the barycentric coordinates for $T$ to those for $T_\eps$. Then $A\to I$, its column sums are one and $\det A=|T|/|T_\eps|\ge1$ for small $\eps$, by the oriented volume formula. The contracted vertices of $T$ belong to $K_\eps$, so $A_{ij}\ge-C_d\eps$ for $i\ne j$. Writing $h=\max_{ij}|A_{ij}-I_{ij}|$ gives
+\[
+ 1\le\det A=1-\sum_{i\ne j}A_{ij}+O_d(h^2).
+\]
+The negative off-diagonal parts sum to $O_d(\eps)$, so the positive parts sum to $O_d(\eps+h^2)$. Column sums then give $h=O_d(\eps)$. Moreover $c_i\in K_\eps$ implies $\sum_{j\ne i}A_{ij}\ge0$ in every row. Hence $\det A=1+O_d(\eps^2)$, proving $e(K_\eps)=e_T+O_d(\eps^2)$ and completing Theorem~\ref{enclose}.
+
+\sect{Controlling the profile on every ray}\label{raystab}
+Return to the notation of \S\ref{cross}. The vanishing weight at $t$ in \eqref{Dzero} seems to permit cancellation near $t$. Convexity prevents this.
+\begin{lemma}[Linear control]\label{linear}
+For each fixed $d,s$ with $s>\sbx$, uniformly over the normalized rays,
+\[
+ \int r^{d-1}|G-h|\dd r\le C_{d,s}D_0,\qquad
+ \int r^{d+1}|G-h|\dd r\le C_{d,s}D_0+D_2 .
+\]
+\end{lemma}
+\begin{proof}
+Omit identical profiles. Choose $a>0$ with $8a$ strictly inside the positive interval of $h$. Write $P_j,N_j$ for the positive and negative masses of $G-h$ with weight $r^{d-1+j}$. It suffices to bound $P_0,P_2$ by $C D_0$, since $P_0-N_0=D_0$ and $N_2-P_2=D_2$.
+
+For $t\le4a$, $(1-G/h)_+$ increases wherever $h>0$. Indeed, writing $\phi$ for the normalized ray potential, on $r\ge t$ the quantity
+\[
+ \frac{\phi(r)-r}{1-sr}=
+ \left(\frac{\phi(r)}r-1\right)\frac r{1-sr}
+\]
+increases while both profiles are positive, and $G/h$ is $h_s$ of this quantity. A cutoff of $G$ preserves monotonicity. Hence a fixed fraction of $N_0$ lies beyond $8a$, by positive correlation with $\ind_{[8a,\infty)}$ under the measure $r^{d-1}h\dd r$. There $|1-r/t|\ge1$. Thus $N_0\le C D_0$, and $P_2\le(4a)^2 P_0$.
+
+For $t>4a$, $D(r)=r-\phi(r)$ is concave where finite with $D(0)=0$. Set $e=\min(D(a),a/2)$. On $[a/2,a]$ we have $D(r)\ge e/2$, hence $G(r)-h(r)\ge h(r-e/2)-h(r)\ge c e$. Thus $D_0\ge c' e$. If $e=a/2$, both $N_j$ are bounded by the corresponding moments of $h$, giving the result. Otherwise $D(r)\le re/a$ for $r\ge a$, so $G(r)\le h((1-e/a)r)$. The integrated positive excess beyond $a$ is at most $[(1-e/a)^{-d-j}-1]\int r^{d-1+j}h\dd r=O(e)$ for $j=0,2$. Below $a$ use $|1-r/t|\ge3/4$.
+\end{proof}
+
+\sect{Linear stability for barycentric heights}\label{weighted}
+\begin{theorem}\label{weightedthm}
+Let $s>\sbx$, $p$ isotropic and $\delta=1-H(p)/U_{d,s}$. There is a centered simplex $T$ whose profile $p_T=h_T/\int h_T$ has covariance $I_d$ and satisfies
+\[
+ \int(1+|x|^2)|p(x)-p_T(x)|\dd x\le C_{d,s}\delta .
+\]
+\end{theorem}
+\begin{proof}
+Take $\delta$ small, since the left side is at most $2(d+1)$. Use \eqref{factor} with $g=p/p(0)$. Its factors lie in $[1-\delta,1]$. Thus $M-M_0=O(\delta M)$ and $A=M I_d$. Each eigenvalue of $A_0^{-1/2}A A_0^{-1/2}$ is at most one and the product is at least $(1-\delta)^2$. Hence $A_0=M(I_d+O(\delta))$ and
+\[
+ \cov(K)=\frac{a_d}{a_{d+2}}(I_d+O(\delta)).
+\]
+In fixed dimension these centered bodies lie between two fixed balls. Indeed in John's position this follows for the covariance by compactness and positive definiteness, and the centered inradius there has positive minimum. Changing back uses linear maps with bounded singular values and bounded inverses, by the covariance bounds.
+
+Integrate Lemma~\ref{linear} with radial factors $\rho_K^d,\rho_K^{d+2}$. The $D_0$ terms are controlled by $C(M-M_0)$ and the $D_2$ term integrates to $\tr(A_0-A)$. This gives weighted error $O(\delta M)$ between $g$ and $h_K$.
+
+By Theorem~\ref{enclose} a simplex $S\supset K$ has $|S\setminus K|=O(\delta)|K|$. It is uniformly bounded by the interior ball and volume bounds. The model profiles are ordered, and the differences of their masses and raw squared moments are respectively $a_d|S\setminus K|$ and $a_{d+2}\int_{S\setminus K}|x|^2\dd x$. Both are $O(\delta M)$. Moreover $b_S=O(\delta)$ and $\cov(S)=\cov(K)+O(\delta)$. Center $S$ and apply a linear correction $I+O(\delta)$ making its covariance $(a_d/a_{d+2})I_d$. The resulting $T$ lies between $(1\pm C\delta)S$ by the inradius bound. Dilation and the same two moments control the error by $O(\delta M)$. Normalizing the masses finishes the proof.
+\end{proof}
+
+\partpage{VI}{FIXED CODIMENSION}{A bound independent of ambient dimension}\label{fixed}
+In the central case of \eqref{planestab} the constant can be taken to depend only on $d=N-k$. We prove a more general result on sums of exponentials. In this part $m=d+1$. Fix a $d\times m$ matrix $U$ with orthonormal rows spanning $\mathbf1_m^\perp$. For $n\ge m$ let $\mathcal U_n$ consist of the matrices $(OU,0)$ up to column permutations, $O\in O(d)$.
+\begin{theorem}[Exponential sums]\label{expthm}
+Suppose $A=(a_1,\ldots,a_n)$ has $AA^\trans=I_d$, and the $X_i$ are independent rate-one exponential variables. Let $p_A$ be the density of $Y=\sum_i a_i(X_i-1)$, continuous near zero. Then
+\begin{equation}\label{dimensionfree}
+ c_d\dist_{\rm F}(A,\mathcal U_n)
+ \le 1-\sqrt m\,p_A(0)
+ \le C_d\dist_{\rm F}(A,\mathcal U_n)
+\end{equation}
+for positive constants depending only on $d$. The distance uses the Frobenius norm. No assumption on $\sum_i a_i$ is needed.
+\end{theorem}
+The law is full dimensional, isotropic and log-concave by the marginal theorem for log-concave functions. Theorem~\ref{ext} gives the upper bound on $p_A(0)$. For $U$ itself, integrating $e^{-\sum x_i}$ in the unit null direction $\mathbf1_m/\sqrt m$ gives
+\[
+ p_U(y)=m^{-1/2}\exp\!\left[-m\max_i (-(U^\trans y)_i)\right].
+\]
+Indeed all lifts have the form $U^\trans y+t\mathbf1_m/\sqrt m$, with every coordinate nonnegative precisely above the corresponding threshold for $t$. The centering shift is zero. The exponent is the negative of the gauge of a centered simplex. Every isotropic maximizing profile in Theorem~\ref{weightedthm} for $s=0$ is a rotation of this law, since any two such profiles are linearly equivalent and have identity covariance.
+
+\sect{Recovering the large columns}\label{columns}
+We first show that a sequence with $\sqrt m\,p_A(0)\to1$ satisfies $\dist_{\rm F}(A,\mathcal U_n)\to0$, even when $n$ varies. Rotate the rows of each $A$ using Theorem~\ref{weightedthm} so that $p_A\to p_U$ in $L^1$. Write $u_i$ for the columns of $U$.
+
+For fixed $v\in\R^d$ the scalar cumulants of order $j\ge2$ of $v\cdot Y$ are
+\[
+ (j-1)!\sum_i(v\cdot a_i)^j .
+\]
+Indeed $\log \E e^{z(X_i-1)}=-z-\log(1-z)$ for $|z|<1$. All scalar moments converge, since for $|t||v|\le1/2$ the logarithmic moment generating function of $v\cdot Y$ is bounded by $2t^2\sum_i(v\cdot a_i)^2=2t^2|v|^2$. This gives uniform integrability of every fixed power. Thus every displayed power sum converges to its counterpart for $U$.
+
+Polarization gives convergence of the sums of every homogeneous polynomial of degree at least two over the columns. Consequently the measures
+\[
+ \nu_A=\sum_i |a_i|^2\delta_{a_i}
+ \quad\text{converge weakly to}\quad
+ \nu_U=\sum_{i=1}^{m}|u_i|^2\delta_{u_i}.
+\]
+All columns lie in the closed unit ball, the measures have mass $d$, and polynomial approximation applies after multiplication by $|x|^2$.
+
+Each $u_i$ has the same nonzero length $\sqrt{d/m}$ and the $u_i$ are distinct. In disjoint sufficiently small balls around them the mass tends to $d/m$ in each ball, while every column there contributes strictly more than half that amount. Thus eventually each contains exactly one column. Shrinking the balls shows that these $m$ columns converge to their targets after relabeling. The remaining squared lengths sum to zero in the limit. This proves the claimed compactness conclusion without putting any bound on the number of columns.
+
+\callout{In particular, for any fixed positive distance from $\mathcal U_n$, the deficit has a positive lower bound uniform in $n$. The next calculation determines the order near $\mathcal U_n$.}
+
+\sect{The local estimate for exponential sums}\label{expnear}
+Choose a nearest model, rotate and relabel so that $A=(B,C)$ is close to $(U,0)$. Put $S=B\mathbf1_m$, $T=\|C\|_{\rm F}$ and $\rho=(|S|^2+T^2)^{1/2}$. Then
+\begin{equation}\label{rho}
+ \rho\asymp_d\dist_{\rm F}(A,\mathcal U_n).
+\end{equation}
+One direction is immediate. For the other, $B_0=B-S\mathbf1_m^\trans/m$ satisfies $B_0B_0^\trans=I-CC^\trans-SS^\trans/m$. Orthonormalizing the rows changes $B_0$ by $O_d(\rho^2)$ and yields a rotated $U$.
+
+Let $z$ be the positive unit null vector of $B$, close to $\mathbf1_m/\sqrt m$, and $D=B^\trans(BB^\trans)^{-1}$. Then
+$\|z-\mathbf1_m/\sqrt m\|=O_d(\rho)$ by \eqref{rho} and the orthogonal projection onto the row space. Thus $\sum z_i=\sqrt m+O_d(\rho^2)$. The density of the uncentered $B(X_1,\ldots,X_m)^\trans$ at $y$ equals
+\[
+ \frac{\exp(-g_B(y))}{\sqrt{\det(BB^\trans)}\sum_i z_i},
+ \quad
+ g_B(y)=\mathbf1^\trans Dy+\Big(\sum_i z_i\Big)\max_i\frac{-(Dy)_i}{z_i}.
+\]
+This follows by integrating along $Dy+t z$ over the allowed half-line, with the coarea factor displayed. The exponent $g_B$ is the least coordinate sum of a nonnegative lift. Hence $|y|\le g_B(y)\le C_d|y|$, using $\|B\|_{\op}\le1$ and boundedness of $D$ and $1/z_i$.
+
+With $W=S-\sum_{i>m}a_i(X_i-1)$, conditioning now gives
+\[
+ \sqrt m\,p_A(0)=(1+O_d(\rho^2))\,\E e^{-g_B(W)} .
+\]
+Here $\E |W|^2=\rho^2$ and $\E |W|^4\le C_d\rho^4$ by expanding coordinate fourth moments using independence and centering. Interpolation gives $\E |W|\asymp_d\rho$. The inequalities $x-x^2/2\le1-e^{-x}\le x$ for $x\ge0$ yield \eqref{dimensionfree} near the models. Away from them use \S\ref{columns}, $\dist_{\rm F}\le2\sqrt d$ and deficit at most one.
+
+\sect{Returning to central sections}\label{cone}
+\begin{cor}[Uniform stability for each codimension]\label{uniform}
+Let $d=N-k\ge1$ and $P$ be a central $k$-plane of the regular $N$-simplex. With $\mathcal P_*$ the central maximizers,
+\[
+ c_d\dist(P,\mathcal P_*)\ \le\
+ 1-k!\sqrt{\frac{d+1}{N+1}}\,\vol_k(P\cap\Delta_N)
+ \ \le\ C_d\dist(P,\mathcal P_*).
+\]
+The constants are independent of $N$. The case $d=1$ has a prior dimension-free theorem \cite{MTTT}.
+\end{cor}
+\begin{proof}
+Let $n=N+1$ and choose the rows of $A$ to be an orthonormal basis of the normal space of $P$ within $\mathbf1_n^\perp$. Thus $A\mathbf1_n=0$. The density at zero can be found by integrating along $\ker A$ in the nonnegative orthant. This formula gives the continuous representative at zero, since there is a strictly positive lift and the exponential integrand on nearby fibers is bounded by an integrable radial exponential in kernel coordinates. Coordinate boundaries have measure zero in the kernel since it contains $\mathbf1_n$.
+
+On this kernel, the gradient of $t=\sum x_i$ has length $\sqrt n$, and a positive level cuts the orthant in $t(P\cap\Delta_N)$. Coarea gives
+\[
+ p_A(0)=\frac{1}{\sqrt n}
+ \int_0^\infty e^{-t} t^k\dd t\,\vol_k(P\cap\Delta_N)
+ =\frac{k!}{\sqrt n}\vol_k(P\cap\Delta_N).
+\]
+Model row spaces impose equality of $d+1$ coordinates, precisely the central maximizing configurations. If $\theta_i$ are the principal angles of two normal spaces, their projector distance is $\max_i\sin\theta_i$. The minimum squared Frobenius distance between orthonormal row frames is $2\sum_i(1-\cos\theta_i)$ by singular value decomposition. The two distances are comparable with constants depending only on $d$. Apply Theorem~\ref{expthm}.
+\end{proof}
+The coarea argument also yields a second route to the central upper bound by using only the $s=0$ case of Theorem~\ref{ext}. The finite power $1/k$ in Part III supplies the stronger comparison for arbitrary convex bodies.
+
+\sect{Sources, dependencies and scope}\label{notes}
+\lead{The original section problem}
+Dirksen's proposed maximum appears in the opening of \cite[\S4]{D}, without a separate conjecture number. In his coordinates the condition for the sharp part of Theorem 4, after shifting the index to our $k$, is $\dist(e_j,\operatorname{span} P)\le\sqrt{d/(d+1)}$ for every $j$. No such condition is imposed in Theorem~\ref{main}. The general bound and the previously known cases are recorded in \cite[\S2.3]{NT}. See also \cite{Mar}. Fradelizi \cite{Fra} established sharp inequalities for hyperplane sections in isotropic position. The fixed-codimension result of Part VI extends the type of stability studied in \cite{MTTT}, whose Theorem 1 concerns hyperplanes.
+
+\lead{Functional questions}
+Our numbering refers to the public version of \cite{FMS}. Page 6 reports the minimization of $\widetilde L_f$ as known there only in dimension one. In the log-concave case Part IV gives the value $V_d^{-1/d}$ for that minimum. The counterexamples on page~\pageref{counter} concern the two stated height bounds. They do not address the even entropy conjecture or settle the exact symmetric body maximum in \eqref{even}.
+
+\lead{Method and antecedents}
+Ball's radial construction, Bobkov's extension and normalized moment inclusions \cite{Ball,Bob,MG} precede the present argument. The comparison of neighboring moments is credited accordingly. The use of common covariance coordinates to separate stability errors was motivated by the functional Mahler manuscript \cite{VM}. Here \eqref{factor} separates the loss in the convex body, the mass and the second moment. Neither a functional Mahler equality classification nor a conjectural implication from it is needed.
+
+\lead{Logical status}
+Removing \cite{OA} leaves the exact reductions to $\ell(K)$ and $\ell(C)$, Proposition~\ref{false}, Part IV and the local results of Part V intact. The all-dimensional upper and global rigidity results use the simplex theorem of that preprint, including uniqueness where indicated. The bibliographic comparison records the antecedents identified in this study. It does not exclude independent or contemporaneous proofs.
+
+\clearpage
+\phantomsection\label{bib}
+\pdfbookmark[1]{References}{reflist}\markboth{References}{}
+\begingroup\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{4pt}
+\bibitem{Ball} K. Ball.
+Logarithmically concave functions and sections of convex sets in $\R^n$.
+\emph{Studia Math.} \textbf{88} (1988), 69--84.
+\bibitem{Bob} S. G. Bobkov.
+Convex bodies and norms associated to convex measures.
+\emph{Probab. Theory Relat. Fields} \textbf{147} (2010), 303--332.
+\bibitem{D} H. Dirksen.
+Sections of the regular simplex --- volume formulas and estimates.
+\emph{Math. Nachr.} \textbf{290} (2017), 2567--2584.
+\href{https://arxiv.org/pdf/1509.06408}{arXiv:1509.06408}, especially \S4, p.~14 of the preprint.
+\bibitem{Fra} M. Fradelizi.
+\href{https://perso.math.u-pem.fr/fradelizi.matthieu/pdf/hyperplane.pdf}{Hyperplane sections of convex bodies in isotropic position}.
+\emph{Beitr. Algebra Geom.} \textbf{40} (1999), 163--183.
+\bibitem{FMS} M. Fradelizi and F. Mar\'in Sola.
+Entropy, slicing problem and functional Mahler's conjecture.
+\href{https://arxiv.org/pdf/2406.07406v1}{arXiv:2406.07406v1} (2024), pp.~6--8.
+Journal record \href{https://doi.org/10.1512/iumj.2026.75.60865}{Indiana Univ. Math. J. \textbf{75} (2026), 825--843}.
+\bibitem{Mar} J.-L. Marichal.
+Slices and sections of simplices: formulas, history, and the state of the art.
+\href{https://arxiv.org/abs/2612.27755}{arXiv:2612.27755} (2026).
+\bibitem{MG} J. Mart\'in-Go\~ni.
+A note on the reduction of the slicing problem to centrally symmetric convex bodies.
+\href{https://arxiv.org/pdf/2210.09137}{arXiv:2210.09137} (2022), Eq.~(2.1) and Lemma~3.1.
+\bibitem{Me} M. Meckes.
+On symmetric versions of Sylvester's problem.
+\href{https://arxiv.org/pdf/math/0305411}{arXiv:math/0305411} (2003), Corollary 2.10.
+\bibitem{MTTT} S. Myroshnychenko, C. Tang, K. Tatarko and T. Tkocz.
+\href{https://doi.org/10.1007/s00454-025-00758-x}{Stability of simplex slicing}.
+\emph{Discrete Comput. Geom.} \textbf{76} (2026), 491--507.
+\bibitem{NT} P. Nayar and T. Tkocz.
+Extremal sections and projections of certain convex bodies: a survey.
+\href{https://arxiv.org/pdf/2210.00885}{arXiv:2210.00885v3} (2023), \S2.3.
+\bibitem{OA} OpenAI.
+\href{https://github.com/openai/math/tree/main/preprints/A-sharp-entropy-bound-and-the-simplex-inequality-for-isotropic-constants-October-5-2026}{A sharp entropy bound and the simplex inequality for isotropic constants}.
+Preprint, October 5, 2026, Theorem~1.1, p.~1. Catalogue entry 101.
+\bibitem{Sa} C. Saroglou.
+\href{https://doi.org/10.4153/CJM-2010-062-2}{Characterizations of extremals for some functionals on convex bodies}.
+\emph{Canad. J. Math.} \textbf{62} (2010), 1404--1418.
+\bibitem{VM} QEEDDD, \emph{Verifiable Mathematical Reasoning Corpus}.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/blob/0e77f4b1282f8d3793f81c0387e984c41c8ed52b/\%5B1096\%5D\%20Joint_Stability_for_Functional_Mahler.tex}{[1096] Joint stability and equality in the functional Mahler inequality}.
+Working manuscript, December 2026, snapshot \texttt{0e77f4b1282f}.
+\bibitem{W} S. Webb.
+Central slices of the regular simplex.
+\emph{Geom. Dedicata} \textbf{61} (1996), 19--28.
+\end{thebibliography}
+\endgroup
+\end{document}
