@@ -1,0 +1,937 @@
+% Standalone article. Compile twice with pdflatex (TeX Live 2020 or later).
+% Compilation also writes the verification script cycle_sort_check.py and attaches it to the PDF.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm}
+\usepackage[left=27mm,right=27mm,top=26mm,bottom=26mm,headheight=15pt]{geometry}
+\usepackage{tikz,booktabs,xcolor,fancyhdr,fancyvrb,microtype,embedfile}
+\definecolor{ink}{HTML}{162944}
+\definecolor{accent}{HTML}{006567}
+\definecolor{muted}{HTML}{455F70}
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,bookmarksnumbered=true,
+pdftitle={Cycle sort with one swap per visit},
+pdfsubject={The number of passes of cycle sort when each slot gets at most r swaps}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\sffamily\small\color{muted}CYCLE SORT WITH ONE SWAP}
+\fancyhead[R]{\sffamily\small\color{accent}\nouppercase{\leftmark}}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}RESEARCH PREPRINT\quad / \quad DECEMBER 2026}
+\fancyfoot[R]{\sffamily\color{ink}\textbf{\thepage}}
+\renewcommand{\headrulewidth}{.35pt}
+\fancypagestyle{first}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}RESEARCH PREPRINT\quad / \quad NOT PEER REVIEWED}
+\fancyfoot[R]{\sffamily\color{ink}\textbf{\thepage}}}
+\newtheoremstyle{main}{7pt}{7pt}{\itshape}{}{\color{accent}\bfseries}{.}{.5em}{}
+\theoremstyle{main}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\para}[1]{\par\medskip\noindent\textbf{\color{ink}#1.}\enspace}
+\newcommand{\need}[1]{\par\vspace{0pt plus #1}\penalty-250\vspace{0pt plus -#1}}
+\newcommand{\rom}[1]{\textup{(#1)}}
+\newcommand{\E}{\mathbb E}
+\renewcommand{\P}{\mathbb P}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\artanh}{\operatorname{artanh}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\mbox{doi:#1}}}
+\setlength{\parindent}{1.15em}
+\setlength{\emergencystretch}{1.6em}
+\widowpenalty=9500\clubpenalty=9500\raggedbottom
+
+\begin{document}
+\thispagestyle{first}\pdfbookmark[0]{Title and abstract}{title}
+\noindent{\small\sffamily\bfseries\color{accent}ANALYTIC COMBINATORICS \ \ / \ \ SORTING\hfill 21 DECEMBER 2026}\par
+\smallskip{\color{accent}\hrule height 1pt}
+\vspace{7mm}
+\noindent{\fontsize{25}{29}\selectfont\bfseries\color{ink}
+Cycle sort with one swap per visit\par}
+\medskip
+\noindent{\large\itshape\color{muted}A mean of $H_n-1$ passes, the exact law, and the family with $r$ swaps\par}
+\vspace{5mm}
+\noindent\textbf{Abstract.}
+Cycle sort puts a permutation of $1,\dots,n$ in order by stopping at each slot and swapping
+until the right card arrives. Suppose the inner \texttt{while} is mistyped as \texttt{if}, so
+that each slot gets at most one swap, and the whole pass is repeated until the array is sorted.
+For a uniformly random permutation we determine the law of the number $T_n$ of passes. Its mean
+is exactly $\frac12+\frac13+\cdots+\frac1n$, the mean number of cycles of length at least two.
+We prove this by a bijection. The distribution function of $T_n$ is given by iterates of the
+Ricker map $x\mapsto xe^{1-x}$.
+
+We then allow at most $r$ swaps per visit, which connects the mistyped loop ($r=1$) with cycle
+sort ($r=\infty$). The law is again explicit: the number of passes is distributed as the last
+generation at which a certain branching process has at most $n$ members. Given which cards are
+misplaced after a pass, they form a uniformly random derangement. For fixed $t$ and large $n$,
+the $t$-th pass leaves a fraction of about $e^{-r}$ of the cards that were misplaced before it. The mean
+number of passes is $(\log n)/r+O(1)$, and the maximum is $1+\lfloor\log_{r+1}(n/2)\rfloor$.
+
+\section{The process and the results}
+
+Cards numbered $1,\dots,n$ lie in slots numbered $1,\dots,n$. Write $a(i)$ for the card in
+slot $i$, so that $a$ is a permutation, and say that card $i$ is \emph{at home} if $a(i)=i$.
+Fix $r\in\{1,2,3,\dots\}$. A \emph{visit} to slot $i$ consists of at most $r$ swaps: as long as
+$a(i)\ne i$, the cards in slots $i$ and $a(i)$ are exchanged, which brings the card from
+slot $i$ home. A \emph{pass} visits the slots $1,2,\dots,n$ in this order. Passes are repeated
+until all cards are at home.
+
+If the number of swaps per visit is not bounded ($r=\infty$), one pass is enough. This is
+cycle sort \cite{Haddon} for permutations, written with swaps. The case $r=1$ is what remains of
+that program if its inner \texttt{while} is mistyped as \texttt{if} (slots are numbered from $0$
+in the code):
+\begin{Verbatim}[fontsize=\small,xleftmargin=2em]
+for i in range(n):              # one pass with r = 1
+    if a[i] != i:               # cycle sort has "while" here
+        v = a[i]
+        a[i], a[v] = a[v], v    # card v goes home
+\end{Verbatim}
+Cards that are at home stay there, and a pass over an unsorted array brings at least one card
+home, so the procedure ends. Let $T_n^{(r)}$ be the number of passes if $a$ is uniformly random
+in $S_n$, and let $T_n=T_n^{(1)}$.
+
+We view a permutation as the union of its cycles $i\to a(i)\to a(a(i))\to\cdots$. A visit to $i$
+only changes the cycle of $i$ (Lemma~\ref{lem:swap}). So every cycle needs a certain number of
+passes of its own, which is $0$ for a cycle of length one, and the array needs the maximum of
+these numbers. We write $[z^n]f$ for the coefficient of $z^n$ in $f$, $f^{\circ t}$ for the
+$t$-fold iterate, $H_n=1+\frac12+\cdots+\frac1n$, and $\log$ for the natural logarithm.
+
+\begin{theorem}[one swap per visit]\label{thm:one}
+Let $n\ge1$ and $R(x)=xe^{1-x}$.
+\begin{enumerate}
+\item[\rom{i}] $\displaystyle\E\,T_n=\frac12+\frac13+\cdots+\frac1n=H_n-1$.
+\item[\rom{ii}] For every $s\ge1$, the probability $\P(T_n\ge s)$ equals the expected number of
+cycles of $a$ that need exactly $s$ passes.
+\item[\rom{iii}] For every $t\ge0$,
+$\displaystyle\ \P(T_n\le t)=[z^n]\,\frac{R^{\circ(t+1)}(1-z)}{1-z}$.
+\end{enumerate}
+\end{theorem}
+
+For $n=4$, for example, one permutation needs no pass, $20$ need one and $3$ need two, and the
+mean is $\frac{26}{24}=\frac12+\frac13+\frac14$. In general, a uniformly random permutation has on
+average $1/k$ cycles of length $k$, for $1\le k\le n$. Hence (i) is the sum of (ii) over all
+$s\ge1$: the mean number of passes is the mean number of cycles of length at least two. As random
+variables the two are very different. The first is at most $\log_2n$ by Theorem~\ref{thm:worst},
+the second can be as large as $\lfloor n/2\rfloor$. We prove (i) and (ii) by a bijection in
+Section~\ref{sec:one}. The function $R$ in (iii) is the Ricker map of population dynamics
+\cite{Ricker} with growth rate one.
+
+\begin{theorem}[at most $r$ swaps per visit]\label{thm:r}
+Let $\Phi_r(x)=\sum_{k\ge0}\frac{x^{kr+1}}{kr+1}$, let $G_r$ be the power series without constant
+term that satisfies
+\begin{equation}\label{eq:G}
+\Phi_r(G_r(z))=\Phi_r(z)-z,
+\end{equation}
+and put $g_0(z)=z$, $g_t=G_r^{\circ t}$. Let $M_t$ be the number of cards that are not at home
+after $t$ passes. Then for all $t,m\ge0$
+\begin{equation}\label{eq:M}
+\P(M_t=m)=\frac{d_m}{m!}\,[z^n]\,\frac{g_t(z)^m\,(1-g_t(z))\,e^{g_t(z)}}{1-z},
+\end{equation}
+where $d_m$ is the number of derangements of $m$ objects. In particular
+\begin{equation}\label{eq:T}
+\P(T_n^{(r)}\le t)=[z^n]\,\frac{(1-g_t(z))\,e^{g_t(z)}}{1-z}.
+\end{equation}
+Given the sets of misplaced cards after $0,1,\dots,t$ passes, the arrangement of the cards that
+are still misplaced after $t$ passes is a uniformly random derangement of these cards.
+\end{theorem}
+
+For $r=1$ and $r=2$ the series are elementary: $\Phi_1(x)=-\log(1-x)$, $\Phi_2=\artanh$, and
+\[
+G_1(z)=1-(1-z)e^z=\sum_{k\ge2}\frac{k-1}{k!}\,z^k,\qquad
+G_2(z)=\tanh(\artanh z-z)=\frac{z\cosh z-\sinh z}{\cosh z-z\sinh z}.
+\]
+For $r=1$ we have $(1-g_t)e^{g_t}=1-g_{t+1}$, and \eqref{eq:T} turns into
+Theorem~\ref{thm:one}(iii). As $r\to\infty$ we get $\Phi_r(x)\to x$ and $G_r\to0$ coefficient by
+coefficient, in agreement with the single pass of cycle sort.
+
+\begin{theorem}[a branching clock]\label{thm:clock}
+$G_r$ is the generating function of a probability law on the integers $k\ge r+1$ with
+$k\equiv1\pmod r$, and this law has mean $e^r$. Let $1=Z_0,Z_1,Z_2,\dots$ be the generation sizes
+of a branching process in which the ancestor has $k$ children with probability $(k-1)/k!$,
+$k\ge2$, and all later individuals have the offspring law with generating function $G_r$. Then
+\[
+\P(T_n^{(r)}\ge s)=\P(Z_s\le n)\qquad\text{for all }s\ge0,\ n\ge1 .
+\]
+Thus $T_n^{(r)}$ has the law of the last generation with at most $n$ members.
+\end{theorem}
+
+The harmonic numbers in Theorem~\ref{thm:one} have a counterpart for every $r$. By \eqref{eq:G} we have
+$g_t=\Phi_r(g_t)-\Phi_r(g_{t+1})$, and the order of $g_t$ at $0$ tends to infinity. Hence
+\begin{equation}\label{eq:sum}
+\sum_{t\ge0}g_t(z)=\Phi_r(z).
+\end{equation}
+In other words, if the ancestor has the offspring law with generating function $G_r$ as well, then the
+expected number of generations with exactly $k$ members is $1/k$ for $k\equiv1\pmod r$, and $0$ for all
+other $k$. For $r=1$ the ancestor is not an exception, and by Theorem~\ref{thm:clock} this statement is
+equivalent to Theorem~\ref{thm:one}(i).
+
+\need{7\baselineskip}
+\begin{theorem}[large $n$]\label{thm:large}
+Fix $r$ and let $n\to\infty$.
+\begin{enumerate}
+\item[\rom{i}] For every fixed $t$ we have $\E M_t=e^{-rt}n+O(1)$ and $\Var M_t=O(n)$. Hence
+$M_t/n\to e^{-rt}$ in $L^2$.
+\item[\rom{ii}] $\E\,T_n^{(r)}=\dfrac{\log n}r+O(1)$.
+\item[\rom{iii}] There is a continuous distribution function $F=F_r$ on $(0,\infty)$ such that
+\[
+\sup_{s\ge1}\,\Bigl|\,\P(T_n^{(r)}\ge s)-F\bigl(n\,e^{-r(s-1)-1}\bigr)\Bigr|\to0 .
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[worst case]\label{thm:worst}
+For $n\ge2$ the maximum of $T_n^{(r)}$ is $1+\lfloor\log_{r+1}(n/2)\rfloor$. If $n=2(r+1)^t$ with
+an integer $t\ge0$, the maximum $t+1$ is attained by exactly
+$n!\big/\bigl(2\,(r+1)^{(n-2)/r}\bigr)$ permutations. For $r=1$ the maximum is
+$\lfloor\log_2n\rfloor$, and for $n=2^{t+1}$ it is attained by $n!/2^{n-1}$ permutations, which is
+the number of knockout draws for $n$ players \cite[A067667]{OEIS}.
+\end{theorem}
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4.4pt}
+\begin{minipage}[t]{.51\linewidth}\centering
+\begin{tabular}[t]{@{}rrrrrc@{}}
+\toprule
+& \multicolumn{3}{c}{sorted within one pass} & \multicolumn{2}{c}{$r=1$}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+$n$ & $r=1$ & $r=2$ & $r=3$ & $\E\,T_n$ & $\max$\\
+\midrule
+2 & 2 & 2 & 2 & 1/2 & 1\\
+3 & 6 & 6 & 6 & 5/6 & 1\\
+4 & 21 & 24 & 24 & 13/12 & 2\\
+5 & 85 & 120 & 120 & 77/60 & 2\\
+6 & 395 & 680 & 720 & 29/20 & 2\\
+7 & 2\,051 & 4\,760 & 5\,040 & 223/140 & 2\\
+8 & 11\,690 & 35\,392 & 39\,060 & 481/280 & 3\\
+\bottomrule
+\end{tabular}
+\caption{Number of permutations that are sorted within one pass, and the mean and maximum of $T_n$.}
+\label{tab:exact}
+\end{minipage}\hfill
+\begin{minipage}[t]{.46\linewidth}\centering
+\begin{tabular}[t]{@{}rcrl@{}}
+\toprule
+$n$ & $r$ & mean & $\P(T_n^{(r)}=s)$\\
+\midrule
+52 & 1 & 3.5380 & \phantom{1}2: .00204\quad\phantom{1}3: .46024\\
+ & & & \phantom{1}4: .53536\quad\phantom{1}5: .00237\\
+52 & 2 & 2.0641 & \phantom{1}1: .01419\quad\phantom{1}2: .90748\\
+ & & & \phantom{1}3: .07833\\
+$10^6$ & 1 & 13.3927 & 12: .00913\quad13: .58938\\
+ & & & 14: .40111\quad15: .00037\\
+$10^6$ & 2 & 7.0139 & \phantom{1}6: .03664\quad\phantom{1}7: .91283\\
+ & & & \phantom{1}8: .05053\\
+\bottomrule
+\end{tabular}
+\caption{The law, listed as $s$: probability, for a deck of cards and for a million cards.
+Probabilities below $5\cdot10^{-6}$ are omitted.}
+\label{tab:law}
+\end{minipage}
+\end{table}
+
+\para{Earlier work}
+Cycle sort is due to Haddon \cite{Haddon}. For $r=1$ the words that we call blocks below are known
+from the run test for random numbers: if the element after each run is discarded, the run lengths
+become independent \cite[Section~3.3.2]{Knuth}. A descending run of length $k-1$ together with
+the discarded element is a block of length $k$, which has probability $(k-1)/k!$. Procedures in
+which a random part of the players survives each round are studied as leader election algorithms.
+Janson, Lavault and Louchard \cite{JLL} prove limit theorems with oscillations, as in
+Theorem~\ref{thm:large}(iii), under general conditions. Shuffles that send the front card home in
+every step are studied in \cite{Parlett}. The simplest of them is our swap at slot $1$.
+
+We searched the web, the arXiv and the OEIS on 21 December 2026 and did not find the process of this
+paper or the formulas of Theorems~\ref{thm:one}--\ref{thm:clock}. For $r=1$ the numbers of permutations
+that are sorted within one pass are $1,1,2,6,21,85,395,\dots$ for $n=0,1,2,\dots$. They have the
+exponential generating function $\exp(1+z-(1-z)e^z)$ and are not in the OEIS. Such a search does not
+establish priority.
+
+\para{Status}
+This manuscript was prepared with the help of a large language model. It has not been peer reviewed. All
+proofs are included so that they can be checked independently. The script in the appendix recomputes the
+tables and tests the exact statements for small $n$.
+
+\section{One pass on a cycle}\label{sec:pass}
+
+\begin{lemma}\label{lem:swap}
+Let $a(i)=v\ne i$. Exchanging the cards in slots $i$ and $v$ makes $v$ a fixed point and changes
+$a(i)$ to the old value of $a(v)$. Nothing else changes. So $v$ is cut out of the cycle of $i$,
+and the other elements of this cycle keep their cyclic order.
+\end{lemma}
+\begin{proof}
+After the swap, slot $v$ contains card $v$, and slot $i$ has the former content of slot $v$.
+\end{proof}
+
+We say that the visit \emph{deletes} $v$. A visit to $i$ therefore deletes the next $r$ elements
+after $i$ in its current cycle, or all other elements if there are at most $r$ of them. Deleted
+elements are at home for ever, and visits to them do nothing. We shall often use that
+\begin{equation}\label{eq:pred}
+\text{an element can only be deleted by its current predecessor in the cycle.}
+\end{equation}
+
+\para{Blocks}
+A \emph{block} is a word of distinct numbers of the form $h\,S_1S_2\cdots S_r$, where each part
+$S_k$ is either a single number larger than $h$, or a block whose first letter is smaller than $h$.
+The first letter $h$ is called the \emph{head}. For $r=1$ the blocks are the words
+\begin{equation}\label{eq:block1}
+x_1>x_2>\cdots>x_{k-1}<x_k,\qquad k\ge2 .
+\end{equation}
+If a word is read from the left, then the end of $S_1$, the end of $S_2$ and so on are forced.
+Hence a word has at most one prefix that is a block, and the parts of a block are determined by the
+block. By induction, a block has length at least $r+1$, and its length is $\equiv1\pmod r$. All these
+lengths occur: $h\,y_1\cdots y_r$ is a block if $y_1,\dots,y_r>h$, and here $y_1$ can be replaced by any block
+with a head smaller than $h$.
+
+\begin{lemma}[one pass]\label{lem:pass}
+Let $C$ be a cycle of length at least two, and let $h_1,\dots,h_m$ be the elements of $C$ that are
+not deleted during one pass, in cyclic order.
+\begin{enumerate}
+\item[\rom{a}] If $m\ge2$ or $r=1$, then cutting $C$ in front of each $h_j$ gives $m$ blocks with
+heads $h_1,\dots,h_m$.
+\item[\rom{b}] If $C$ is obtained by writing blocks around a circle, one after the other, then
+$h_1,\dots,h_m$ are exactly the heads of these blocks.
+\end{enumerate}
+In particular, a cycle can be cut into blocks in at most one way.
+\end{lemma}
+\begin{proof}
+(a) Consider the visit to an element $x$ of $C$ that has not been deleted, at a time when at least
+two elements of $C$ are left. It deletes exactly $r$ elements $y_1,\dots,y_r$, listed in cyclic
+order. For $r=1$ this is clear, and if $m\ge2$ it holds because otherwise $x$ would remain alone.
+Let $D(x)$ be the arc of $C$ that begins with $x$ and ends just before the successor that $x$ has
+after the visit. (If $x$ is alone then, which requires $r=m=1$, let $D(x)$ be all of $C$, read
+from $x$.) We show by induction on $x$ that $D(x)$ is a block with head $x$. By \eqref{eq:pred} the
+element that follows $x$ in $C$ is still there when $x$ is visited, so it is $y_1$. Hence $D(x)$
+consists of $x$ and arcs $S_1,\dots,S_r$, where $S_k$ begins with $y_k$.
+
+If $y_k>x$, then $y_k$ has not been visited yet. By \eqref{eq:pred} the element that follows $y_k$ in
+$C$ is still there when $x$ is visited, so $S_k$ is the single number $y_k$. If $y_k<x$, then $y_k$ was
+visited earlier. By \eqref{eq:pred} its successor has not changed since that visit, so $S_k=D(y_k)$, and
+by induction this is a block with head $y_k<x$. Thus $D(x)$ is a block.
+
+Every $h_j$ is visited once, and at least two elements of $C$ are left at that time. For $m\ge2$
+this is clear. For $r=m=1$ the last deletion is made by the element that remains. By
+\eqref{eq:pred} the successor of $h_j$ does not change after the visit to $h_j$. So
+$D(h_1),\dots,D(h_m)$ are the arcs that arise if $C$ is cut in front of each $h_j$.
+
+(b) Let $C$ consist of the blocks $B_1,\dots,B_q$, and let $\mathcal D$ be the set of all blocks
+that occur in their construction: the $B_j$, those of their parts that are blocks, the parts of these,
+and so on. For $D=d\,S_1\cdots S_r\in\mathcal D$ and $0\le i\le n$ let $D[i]=d$ if $d\le i$, and
+$D[i]=d\,S_1[i]\cdots S_r[i]$ if $d>i$, where $S_k[i]=S_k$ if $S_k$ is a single number. We claim that
+after the visits to $1,\dots,i$ the elements of $C$ that are not deleted are the letters of
+$B_1[i]\cdots B_q[i]$, and by Lemma~\ref{lem:swap} this is also their cyclic order. This is true for $i=0$. Assume it for $i-1$ and let $i\in C$.
+
+If $i$ is not the head of a block in $\mathcal D$, then $i$ is a part of some $D\in\mathcal D$ with
+head $d<i$. Since $D[i-1]=d$, the element $i$ has been deleted, and its visit does nothing. On the
+other hand $D'[i]=D'[i-1]$ for all $D'\in\mathcal D$. If $i$ is the head of
+$D=i\,S_1\cdots S_r\in\mathcal D$, then all blocks of $\mathcal D$ that properly contain $D$ have
+larger heads, so $D[i-1]=i\,S_1[i-1]\cdots S_r[i-1]$ is still present. Each $S_k[i-1]$ is a single
+letter, because $S_k$ is a single number or a block with a head smaller than $i$. So the visit to $i$
+deletes exactly these $r$ letters, and $D[i]=i$. This proves the claim. For $i=n$ only the heads of
+$B_1,\dots,B_q$ are left.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=9.6mm,y=1mm,every node/.style={font=\small}]
+\tikzset{num/.style={minimum width=7.6mm,minimum height=5.4mm,inner sep=0pt,rounded corners=1pt},
+ head/.style={num,fill=accent,text=white},rest/.style={num,fill=black!8}}
+\foreach \x/\v/\s in {0/8/head,1/7/rest,2/6/rest,3/2/rest,4/13/rest,5/11/head,6/3/rest,7/4/rest,
+ 8/9/head,9/5/rest,10/1/rest,11/12/rest,12/10/head,13/14/rest} \node[\s] at (\x,0) {\v};
+\foreach \a/\b in {0/4,5/7,8/11,12/13} \draw[accent,line width=.9pt] (\a-.4,-4.4)--(\b+.4,-4.4);
+\foreach \x/\v/\s in {0/8/head,5/11/rest,8/9/head,12/10/rest} \node[\s] at (\x,-11) {\v};
+\foreach \a/\b in {0/5,8/12} \draw[accent,line width=.9pt] (\a-.4,-15.4)--(\b+.4,-15.4);
+\foreach \x/\v/\s in {0/8/head,8/9/rest} \node[\s] at (\x,-22) {\v};
+\draw[accent,line width=.9pt] (-.4,-26.4)--(8.4,-26.4);
+\node[head] at (0,-33) {8};
+\end{tikzpicture}
+\caption{A cycle of length $14$ for $r=1$, opened in front of the element that remains at the end.
+The lines mark the blocks, and each pass keeps their heads (dark). The cycle needs three passes, so
+the first row is a level-$3$ block.}\label{fig:cycle}
+\end{figure}
+
+\para{Levels}
+A \emph{level-$0$ block} is a single number. A \emph{level-$(t+1)$ block} is obtained from a block by
+replacing each letter $x$ by a level-$t$ block with first letter $x$, where all letters remain
+distinct. These level-$t$ blocks are its \emph{components}. The first letter of a level-$t$ block is
+again called its head. Level-$1$ blocks are blocks. Substitution is associative, so the
+level-$(t+1)$ blocks are also exactly the words that arise from a level-$t$ block by replacing each letter
+$x$ by a block with head $x$, where all letters remain distinct.
+
+A word has at most one prefix that is a level-$t$ block. This follows by induction, because the
+components of a level-$(t+1)$ prefix are successive level-$t$ prefixes, and the word of their heads has
+at most one prefix that is a block. In particular, the components of a block are determined by the
+word, and so is its level, since a level-$(t+1)$ block has a shorter prefix that is a level-$t$ block.
+Figure~\ref{fig:cycle} shows an example.
+
+\begin{lemma}[$t$ passes]\label{lem:levels}
+Let $t,s\ge0$.
+\begin{enumerate}
+\item[\rom{a}] The cycles that are not sorted after $t$ passes are exactly the cycles obtained by
+writing $m\ge2$ level-$t$ blocks around a circle. The blocks are determined by the cycle. Their heads
+are the elements that are still misplaced after $t$ passes, and they form a cycle in the same order.
+\item[\rom{b}] Let $r=1$. The cycles that need exactly $s$ passes are exactly the cycles obtained by
+writing a single level-$s$ block around a circle. The block is determined by the cycle.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) The case $t=0$ is trivial. Let $t\ge1$. By Lemma~\ref{lem:pass}, a cycle $C$ is not sorted after
+one pass if and only if it consists of at least two blocks around a circle. These are unique, and their
+heads form the cycle $C'$ that remains. By induction, $C'$ is not sorted after $t-1$ further passes if
+and only if it consists of $m\ge2$ level-$(t-1)$ blocks around a circle, which are unique as well. If
+each letter of $C'$ is replaced by the block of which it is the head, then $C'$ becomes $C$, and
+level-$(t-1)$ blocks become level-$t$ blocks. This proves (a). The proof of (b) is the same, starting
+from cycles of length one for $s=0$. For $r=1$, Lemma~\ref{lem:pass} says that every cycle of
+length at least two consists of $m\ge1$ blocks around a circle in a unique way.
+\end{proof}
+
+\section{One swap per visit}\label{sec:one}
+
+In this section $r=1$. By \eqref{eq:block1}, a level-$(s+1)$ block is a word $E_1E_2\cdots E_k$, $k\ge2$,
+of level-$s$ blocks whose heads $h(E_j)$ satisfy
+\begin{equation}\label{eq:level}
+h(E_1)>h(E_2)>\cdots>h(E_{k-1})<h(E_k).
+\end{equation}
+In particular it begins with a level-$s$ block. For a nonempty word $w$ of distinct numbers let
+$\lambda(w)$ be the largest $s$ such that $w$ has a prefix that is a level-$s$ block. It exists because
+the first letter is a level-$0$ block and level-$s$ blocks have at least $2^s$ letters.
+
+\begin{proposition}\label{prop:bij}
+There is a bijection $\Psi$ from the $n!$ words that contain each of the letters $1,\dots,n$ once to
+$S_n$, such that sorting $\Psi(w)$ takes exactly $\lambda(w)$ passes.
+\end{proposition}
+\begin{proof}
+Parse $w$ from left to right as $w=D_1D_2\cdots D_q$. Here $D_1$ is the prefix of $w$ that is a
+level-$\lambda(w)$ block, $D_2$ is found in the same way from the rest of $w$, and so on. Let $s_j$ be
+the level of $D_j$. We claim that for each $j<q$
+\begin{equation}\label{eq:order}
+s_j>s_{j+1},\qquad\text{or}\qquad s_j=s_{j+1}\ \text{ and }\ h(D_j)>h(D_{j+1}).
+\end{equation}
+It is enough to consider $j=1$. Suppose that \eqref{eq:order} fails, and put $s=s_1$. Then $s\le s_2$, so
+the word after $D_1$ has a level-$s$ prefix $E$. If $h(D_1)<h(E)$, then $D_1E$ is a level-$(s+1)$ block,
+which contradicts the choice of $D_1$. If $h(D_1)>h(E)$, then $s_2>s$, because for $s_2=s$ we would have
+$E=D_2$ and \eqref{eq:order} would hold. So the word after $D_1$ has a level-$(s+1)$ prefix
+$E_1\cdots E_k$ as in \eqref{eq:level}, with $E_1=E$. Then $D_1E_1\cdots E_k$ is a level-$(s+1)$ block,
+again a contradiction.
+
+Conversely, take blocks $D_1,\dots,D_q$ of levels $s_1,\dots,s_q$ that together contain each of the
+letters $1,\dots,n$ once, and number them so that \eqref{eq:order} holds. We claim that parsing
+$w=D_1\cdots D_q$ gives back $D_1,\dots,D_q$. By induction on $q$ it is enough to show that $w$ has no
+level-$(s_1+1)$ prefix. Suppose that $E_1\cdots E_k$ is such a prefix, as in \eqref{eq:level} with
+$s=s_1$, and let $p$ be the number of $D_j$ of level $s_1$. Since level-$s_1$ prefixes are unique,
+$E_j=D_j$ for $j\le\min(k,p)$. The heads of $D_1,\dots,D_p$ decrease and those of $E_1,\dots,E_k$ do not,
+so $k>p$. Hence $D_{p+1}\cdots D_q$ is not empty and has the level-$s_1$ prefix $E_{p+1}$. But by
+induction the parse of $D_{p+1}\cdots D_q$ begins with $D_{p+1}$, so this word has no prefix of a level
+above $s_{p+1}<s_1$, a contradiction.
+
+So the words correspond to the sets of level blocks that contain each of the letters $1,\dots,n$ exactly
+once. By Lemma~\ref{lem:levels}(b), writing each of these blocks around a circle gives a bijection from
+such sets to $S_n$, and a level-$s$ block becomes a cycle that needs exactly $s$ passes. The largest level
+is $s_1=\lambda(w)$ by \eqref{eq:order}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:one}]
+(ii) Let $s\ge1$. Consider the pairs $(a,C)$ where $a\in S_n$ and $C$ is a cycle of $a$ that needs
+exactly $s$ passes. Open $C$ to its level-$s$ block $D$, and let $w'$ be the word $a(i_1)a(i_2)\cdots$
+where $i_1<i_2<\cdots$ are the elements outside $C$. Then $(a,C)\mapsto Dw'$ is a bijection onto the words
+that have a level-$s$ prefix, because this prefix is unique. These are the words with $\lambda(w)\ge s$.
+By Proposition~\ref{prop:bij} their number is the number of permutations that need at least $s$ passes.
+Division by $n!$ gives (ii).
+
+(i) By (ii), $\E\,T_n=\sum_{s\ge1}\P(T_n\ge s)$ is the expected number of cycles that need at least one
+pass. These are the cycles of length at least two, and their expected number is $\sum_{k=2}^n\frac1k$.
+
+(iii) A block with $k$ letters is determined by its last letter, which can be any letter except the
+smallest one. So there are $k-1$ blocks with $k$ given letters, and their exponential generating function
+is $\sum_{k\ge2}(k-1)\frac{z^k}{k!}=1-(1-z)e^z=G_1(z)$. If the components of a level-$(s+1)$ block are
+ordered by their heads, the composition rule for labelled structures \cite[Chapter~II]{FS} shows that
+level-$s$ blocks have the exponential generating function $g_s=G_1^{\circ s}$. In a uniformly random word
+the first $k$ letters form a level-$s$ block with probability $[z^k]g_s(z)$, and these events are disjoint
+for different $k$. By Proposition~\ref{prop:bij},
+\begin{equation}\label{eq:tail1}
+\P(T_n\ge s)=\P(\lambda(w)\ge s)=\sum_{k\le n}[z^k]g_s(z)=[z^n]\frac{g_s(z)}{1-z}.
+\end{equation}
+Hence $\P(T_n\le t)=[z^n]\frac{1-g_{t+1}(z)}{1-z}$. Finally $1-G_1(z)=(1-z)e^z=R(1-z)$, and therefore
+$1-g_{t+1}(z)=R^{\circ(t+1)}(1-z)$.
+\end{proof}
+
+\section{The law for general \texorpdfstring{\boldmath$r$}{r}}\label{sec:law}
+
+\begin{lemma}\label{lem:count}
+Let $b_k$ be the number of blocks with the letters $1,\dots,k$. Then
+$\sum_kb_k\frac{z^k}{k!}=G_r(z)$, the series defined by \eqref{eq:G}.
+\end{lemma}
+\begin{proof}
+Let $U_1,U_2,\dots$ be independent and uniform on $[0,1]$. Then $b_k/k!$ is the probability that the word
+$U_1\cdots U_k$ is a block. For $0\le s\le1$ put
+\[
+\beta(s)=\sum_{k}z^k\,\P(U_1\cdots U_k\text{ is a block with head }U_1\le s),\qquad
+y(s)=z(1-s)+\beta(s).
+\]
+Suppose that the head is $s$. The rest of the block has to be a sequence of $r$ parts, each of which is a
+single number in $(s,1]$ or a block with a head below $s$. The generating function of one part is
+$y(s)$, and the division into parts is unique. Hence $\beta'(s)=z\,y(s)^r$, that is,
+\begin{equation}\label{eq:ode}
+y'(s)=z\,(y(s)^r-1),\qquad y(0)=z,\qquad y(1)=\beta(1)=\sum_kb_k\frac{z^k}{k!}.
+\end{equation}
+These are identities between power series in $z$ whose coefficients are polynomials in $s$. Since
+$\Phi_r'(x)=1/(1-x^r)$, we get $\frac{d}{ds}\Phi_r(y(s))=-z$. Integration over $[0,1]$ gives
+$\Phi_r(y(1))=\Phi_r(z)-z$. As $\Phi_r(x)=x+O(x^{r+1})$ is invertible under composition, this
+determines $y(1)$.
+\end{proof}
+
+By \eqref{eq:G}, $G_r(z)=\frac{z^{r+1}}{r+1}+\cdots$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:r}]
+As in the proof of Theorem~\ref{thm:one}(iii), level-$t$ blocks have the exponential generating function
+$g_t$. By Lemma~\ref{lem:levels}(a), the cycles that are not sorted after $t$ passes and have $m$ elements
+left are the cyclic arrangements of $m\ge2$ level-$t$ blocks, with generating function $g_t^m/m$. All
+cycles together have the generating function $-\log(1-z)$. With
+$L(x)=\sum_{m\ge2}\frac{x^m}m=-\log(1-x)-x$, the cycles that are sorted after $t$ passes have the
+generating function $-\log(1-z)-L(g_t(z))$.
+
+A permutation with $M_t=m$ consists of a set of cycles that are sorted after $t$ passes and a set of
+cycles that are not, with $m$ elements left in total. The latter set is a derangement of $m$ level-$t$
+blocks. So these permutations have the exponential generating function
+\[
+\frac{d_m}{m!}\,g_t(z)^m\,\exp\bigl(-\log(1-z)-L(g_t(z))\bigr)
+=\frac{d_m}{m!}\,\frac{g_t(z)^m\,(1-g_t(z))\,e^{g_t(z)}}{1-z},
+\]
+which is \eqref{eq:M}. The case $m=0$ is \eqref{eq:T}.
+
+Fix the cycles that are sorted after $t$ passes and the set of the $m$ level-$t$ blocks in the other
+cycles. Each of the $d_m$ derangements of these blocks belongs to exactly one permutation, so the
+arrangement of the heads is a uniformly random derangement. The sets of misplaced cards after
+$0,1,\dots,t$ passes are determined by the fixed data. For the sorted cycles this is clear. In a
+level-$t$ block the letters that are left after $j\le t$ passes are the heads of the level-$j$ blocks of
+which it is composed. This proves the last statement.
+\end{proof}
+
+\section{The branching clock and large \texorpdfstring{\boldmath$n$}{n}}\label{sec:clock}
+
+\begin{lemma}\label{lem:analytic}
+Let $r\ge1$.
+\begin{enumerate}
+\item[\rom{a}] $G_r(1)=1$, and $0<G_r(x)<x$ for $0<x<1$.
+\item[\rom{b}] $G_r$ is analytic in a neighbourhood of the closed unit disc and maps this disc into
+itself. For $|z|\le1$ we have $G_r(z)=1$ only if $z=1$. Moreover $G_r'(1)=e^r$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Write $y(s;z)$ for the series in \eqref{eq:ode}. Its coefficients are probabilities, except for the
+additional term $z(1-s)$, and in particular they are nonnegative. So the series converges for $|z|<1$ and
+solves \eqref{eq:ode} there. Let $0<z<1$. The constant $1$ also solves $y'=z(y^r-1)$, so $y(s;z)$ stays
+below $1$ and decreases in $s$. This gives $0<G_r(z)=y(1;z)<z$. As $z\uparrow1$,
+$\Phi_r(G_r(z))=\Phi_r(z)-z\to\infty$ and hence $G_r(z)\to1$. This proves (a).
+
+From $y(s;z)\le z<1$ for $0<z<1$ it follows that the nonnegative coefficients of $y(s;\cdot)$ have a sum of
+at most $1$. So $|y(s;z)|\le1$ for $|z|\le1$, and by dominated convergence $y(\cdot;z)$ solves
+\eqref{eq:ode} for these $z$ as well. The right-hand side of \eqref{eq:ode} is a polynomial. So the
+set of $z$ for which the solution exists on $[0,1]$ is open, and the solution depends analytically on $z$.
+This gives the first statement of (b). If $|z|\le1$ and $y(1;z)=1$, then $y(\cdot;z)$ and the
+constant $1$ solve the same equation and agree at $s=1$, so $z=y(0;z)=1$. Finally let
+$v(s)=\frac{\partial y}{\partial z}(s;1)$. Since $y(s;1)=1$, differentiation of \eqref{eq:ode} gives
+$v'=rv$ and $v(0)=1$, so $G_r'(1)=v(1)=e^r$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:clock}]
+By Lemma~\ref{lem:count}, the coefficients of $G_r$ are nonnegative, and only those with $k\ge r+1$ and
+$k\equiv1\pmod r$ can be positive, because these are the possible lengths of blocks. The sum of the coefficients
+is $1$ and the mean is $e^r$ by Lemma~\ref{lem:analytic}. By \eqref{eq:T}, for $s\ge1$,
+\begin{equation}\label{eq:tail}
+\P(T_n^{(r)}\ge s)=[z^n]\frac{1-(1-g_{s-1}(z))e^{g_{s-1}(z)}}{1-z}
+=[z^n]\frac{G_1(G_r^{\circ(s-1)}(z))}{1-z}.
+\end{equation}
+The function $G_1\circ G_r^{\circ(s-1)}$ is the probability generating function of $Z_s$, so the right-hand
+side is $\P(Z_s\le n)$. For $s=0$ both probabilities are $1$. Every individual has at least two children, so
+$Z_s$ increases strictly, and $Z_s\le n$ means that the last generation with at most $n$ members is at
+least the $s$-th.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:large}]
+(i) By the exponential generating functions in the proof of Theorem~\ref{thm:r},
+\[
+\sum_{n\ge0}z^n\,\E\,u^{M_t}=\frac{1}{1-z}\exp\bigl(L(ug_t(z))-L(g_t(z))\bigr).
+\]
+Since $L'(x)=\frac{x}{1-x}$ and $L''(x)=\frac1{(1-x)^2}$, differentiation at $u=1$ gives
+\[
+\sum_{n\ge0}z^n\,\E M_t=\frac{g_t^2}{(1-z)(1-g_t)},\qquad
+\sum_{n\ge0}z^n\,\E M_t(M_t-1)=\frac{g_t^2+g_t^4}{(1-z)(1-g_t)^2}.
+\]
+By Lemma~\ref{lem:analytic}(b), $g_t=G_r^{\circ t}$ is analytic in a neighbourhood of the closed unit disc,
+$g_t(z)=1$ holds in this disc only for $z=1$, and $1-g_t(z)=e^{rt}(1-z)+O((1-z)^2)$ as $z\to1$. Since
+the zeros of $1-g_t$ are isolated, both series are meromorphic in a disc of radius larger than one, in which
+$z=1$ is the only pole. The leading terms at this pole are $e^{-rt}(1-z)^{-2}$ and $2e^{-2rt}(1-z)^{-3}$. Therefore $\E M_t=e^{-rt}n+O(1)$ and
+$\E M_t(M_t-1)=e^{-2rt}n^2+O(n)$, which proves (i).
+
+(iii) Let $\xi$ have the generating function $G_r$, and let $Z_s^\circ$ be the generation sizes of the
+process in which all individuals, including the ancestor, have the offspring law of $\xi$. By
+Lemma~\ref{lem:analytic}(b) this law has finite variance and mean $e^r$. So
+$e^{-rs}Z_s^\circ$ converges almost surely and in $L^2$ to a random variable $W^\circ$ with mean $1$
+\cite[Chapter~I]{AN}. It satisfies
+\begin{equation}\label{eq:W}
+W^\circ\ \overset{d}{=}\ e^{-r}\sum_{i\le\xi}W_i^\circ
+\end{equation}
+with independent copies $W_i^\circ$ of $W^\circ$ that are independent of $\xi$. By \eqref{eq:W},
+$\P(W^\circ=0)$ is a fixed point of $G_r$ in $[0,1]$. It is not $1$, so it is $0$ by
+Lemma~\ref{lem:analytic}(a).
+
+We show that $W^\circ$ has no atoms. Suppose that $p=\max_x\P(W^\circ=x)>0$, and let $X,Y$ be
+independent copies of $W^\circ$. (Such maxima are attained, because at most $1/\varepsilon$ points have
+probability at least $\varepsilon$.) Then $\P(X+Y=x)=\sum_y\P(Y=y)\,\P(X=x-y)\le p$, where $y$ runs through the
+atoms of $Y$. Equality holds only if $Y$ takes only values $y$ with $\P(X=x-y)=p$, and there are at most
+$1/p$ of these. But $W^\circ$ is not bounded, by \eqref{eq:W} and because $W^\circ>0$ and $\xi$ is not
+bounded, as there are arbitrarily long blocks. Hence $q=\max_x\P(X+Y=x)<p$. Now $\xi\ge2$. If we condition on $\xi$ and on all summands
+in \eqref{eq:W} except two, we get $\P(W^\circ=x)\le q$ for all $x$, a contradiction.
+
+The size $Z_s$ is the sum of $Z_1$ independent copies of $Z_{s-1}^\circ$. So
+$W_s:=e^{-r(s-1)-1}Z_s$ converges almost surely to $W=e^{-1}\sum_{i\le Z_1}W_i^\circ$. This limit is
+positive, and it has no atoms because $W_1^\circ$ has none. Let $F$ be its distribution function. By
+Theorem~\ref{thm:clock}, $\P(T_n^{(r)}\ge s)=\P(W_s\le x_{n,s})$ with $x_{n,s}=n\,e^{-r(s-1)-1}$. Since $F$ is
+continuous, P\'olya's theorem gives $\sup_x|\P(W_s\le x)-F(x)|\to0$ as $s\to\infty$. For each fixed $s$, both
+$\P(W_s\le x_{n,s})$ and $F(x_{n,s})$ tend to $1$ as $n\to\infty$. This proves (iii).
+
+(ii) Put $c=(\log n)/r$. We have $\E\,T_n^{(r)}=\sum_{s\ge1}\P(Z_s\le n)$. By Markov's inequality
+$\P(Z_s>n)\le e^{r(s-1)+1}/n$, and the sum of these bounds over $1\le s\le c$ is $O(1)$. So
+$\E\,T_n^{(r)}\ge c+O(1)$. For the upper bound let $s\ge c+1$ and $k=\lfloor s-c\rfloor$. Then $Z_s$ is a sum
+of $Z_k\ge2^k$ independent copies of $Z_{s-k}^\circ$, which has mean $\mu=e^{r(s-k)}\ge n$ and variance
+at most $K\mu^2$, where $K$ depends only on $r$. Given $Z_k=N$ we have $n\le N\mu/2$, so by Chebyshev's
+inequality $\P(Z_s\le n\mid Z_k=N)\le4K/N\le4K\,2^{-k}$. Each $k\ge1$ belongs to one $s$. So the terms
+with $s>c$ contribute at most $1+4K$ to $\E\,T_n^{(r)}$, and (ii) follows.
+\end{proof}
+
+For $r=1$ the variables $Z_1$ and $\xi$ have the same law, and so have $W$ and $W^\circ$. By \eqref{eq:W} and
+$1-G_1(x)=R(1-x)$, the function $\psi(u)=1-\E e^{-uW}$ then satisfies $\psi(eu)=R(\psi(u))$ and $\psi'(0)=1$. So
+the Ricker map also describes the limit.
+
+\section{The worst case}
+
+\begin{proof}[Proof of Theorem~\ref{thm:worst}]
+By \eqref{eq:tail}, $\P(T_n^{(r)}>t)=\sum_{k\le n}[z^k]\,G_1(g_t(z))$, and all coefficients of
+$G_1\circ g_t$ are nonnegative. Let $c_tz^{(r+1)^t}$ be the first term of $g_t$. From
+$G_r(z)=\frac{z^{r+1}}{r+1}+\cdots$ we get $c_0=1$ and $c_{t+1}=c_t^{\,r+1}/(r+1)$, hence
+$c_t=(r+1)^{-((r+1)^t-1)/r}$. The first term of $G_1(g_t(z))$ is $\frac12c_t^2z^{2(r+1)^t}$. So
+more than $t$ passes are possible if and only if $n\ge2(r+1)^t$, which gives the maximum. If $n=2(r+1)^t$,
+then $\P(T_n^{(r)}>t)=\frac12c_t^2=\frac12(r+1)^{-(n-2)/r}$.
+\end{proof}
+
+For $r=1$ and $n=2^{t+1}$ the extremal permutations consist of one cycle, which is a level-$(t+1)$ block
+with the smallest possible number of letters. All blocks in its construction are pairs, and of each pair
+the smaller head survives. This is a knockout tournament in which the smaller number always wins.
+
+\section{Computation and an open question}
+
+The script in the appendix is also attached to the PDF file. It uses only the Python standard library and
+runs for a few seconds. For $r\le3$ it compares Theorem~\ref{thm:r} with $t\le3$ and
+Theorem~\ref{thm:worst} with all permutations for $n\le8$, and Lemma~\ref{lem:count} with all words of at
+most $8$ letters. For $r=1$ it compares Theorem~\ref{thm:one}(i) with all permutations for $n\le8$, and
+Theorem~\ref{thm:one}(ii) and Proposition~\ref{prop:bij} with all permutations for $n\le7$, and it derives
+the mean from Theorem~\ref{thm:one}(iii) for $n\le60$. For Theorem~\ref{thm:clock} it computes the laws of
+$Z_1,\dots,Z_4$ directly and compares them with \eqref{eq:T} for $n\le14$ and $r\le3$. All of this is exact
+rational arithmetic. With the argument $9$ the script enumerates all permutations for $n\le9$, and this run
+found no discrepancy either.
+
+Table~\ref{tab:law} is computed in floating point from \eqref{eq:tail} by a contour integral. For $n=10^6$ the
+script takes $\P(T_n^{(r)}\ge s)=1$ for $s\le9$ if $r=1$, and for $s\le4$ if $r=2$, where the difference is far
+too small to matter. For Theorem~\ref{thm:large} it only gives an illustration. For $r=1$ and $r=2$ it sorts one
+random array each with $n=200\,000$, and $M_t/n$ differs from $e^{-rt}$ by less than $0.005$ for $t\le4$. The
+proofs do not depend on the script.
+
+One question remains open here. By \eqref{eq:tail}, the mean is
+\[
+\E\,T_n^{(r)}=[z^n]\,\frac{1}{1-z}\sum_{t\ge0}G_1(g_t(z)).
+\]
+For $r=1$ we have $G_1(g_t)=g_{t+1}$, and \eqref{eq:sum} gives $H_n-1$ again. For $r\ge2$ we do not know
+a closed form.
+
+\begin{thebibliography}{9}\small\raggedright
+\bibitem{AN} K. B. Athreya and P. E. Ney, \emph{Branching Processes}, Springer, Berlin, 1972.
+\doi{10.1007/978-3-642-65371-1}.
+\bibitem{FS} P. Flajolet and R. Sedgewick, \emph{Analytic Combinatorics}, Cambridge University Press,
+2009. \doi{10.1017/CBO9780511801655}.
+\bibitem{Haddon} B. K. Haddon, \emph{Cycle-Sort: A Linear Sorting Method}, The Computer Journal
+\textbf{33} (1990), 365--367. \doi{10.1093/comjnl/33.4.365}.
+\bibitem{JLL} S. Janson, C. Lavault and G. Louchard, \emph{Convergence of some leader election
+algorithms}, Discrete Math. Theor. Comput. Sci. \textbf{10}:3 (2008).
+\doi{10.46298/dmtcs.437}, \arx{0802.1389}.
+\bibitem{Knuth} D. E. Knuth, \emph{The Art of Computer Programming, Volume 2: Seminumerical
+Algorithms}, 3rd ed., Addison-Wesley, Reading, 1997.
+\bibitem{OEIS} OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences},
+\href{https://oeis.org/A067667}{oeis.org/A067667}.
+\bibitem{Parlett} J. Parlett, \emph{Fixed point homing shuffles}, Discrete Math. Theor. Comput. Sci.
+\textbf{27}:1 (2025), Permutation Patterns 2024. \doi{10.46298/dmtcs.14653}, \arx{2410.22548}.
+\bibitem{Ricker} W. E. Ricker, \emph{Stock and recruitment}, J. Fish. Res. Board Canada \textbf{11}
+(1954), 559--623. \doi{10.1139/f54-039}.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Verification script}
+\begin{filecontents*}[overwrite]{cycle_sort_check.py}
+#!/usr/bin/env python3
+"""Checks for "Cycle sort with one swap per visit": the tables, and the exact statements for
+small n.  Standard library only.  Usage: python3 cycle_sort_check.py [N]
+All permutations of at most N cards are enumerated.  N = 8 (default) takes a few seconds,
+N = 9 a minute or less.  Slots and cards are numbered from 0 here, from 1 in the paper."""
+import cmath
+import random
+import sys
+from collections import Counter, defaultdict
+from fractions import Fraction as F
+from itertools import accumulate, permutations
+from math import cos, exp, expm1, factorial, log, pi, sin
+
+
+def one_pass(a, r):
+    for i in range(len(a)):
+        for _ in range(r):
+            v = a[i]
+            if v == i:
+                break
+            a[i], a[v] = a[v], v
+
+
+def misplaced(a):
+    return tuple(i for i, v in enumerate(a) if v != i)
+
+
+def passes(a, r):
+    a, t = list(a), 0
+    while misplaced(a):
+        one_pass(a, r)
+        t += 1
+    return t
+
+
+# ---- power series modulo z^(N+1), stored as lists of N+1 fractions
+def mul(A, B):
+    return [sum(A[j] * B[m - j] for j in range(m + 1)) for m in range(len(A))]
+
+
+def finish(g):                                      # (1 - g) exp(g)
+    E = [F(1)] + [F(0)] * (len(g) - 1)
+    for m in range(1, len(g)):
+        E[m] = sum(k * g[k] * E[m - k] for k in range(1, m + 1)) / m
+    return mul([F(1)] + [-c for c in g[1:]], E)
+
+
+def G(g, r):                                        # G_r(g), from Phi_r(G_r(g)) = Phi_r(g) - g
+    if r == 1:
+        return [F(0)] + [-c for c in finish(g)[1:]]
+
+    def tail(x):                                    # Phi_r(x) - x
+        p, out = x, [F(0)] * len(x)
+        for k in range(1, (len(x) - 1) // r + 1):
+            for _ in range(r):
+                p = mul(p, x)
+            out = [o + c / (k * r + 1) for o, c in zip(out, p)]
+        return out
+    target, new, old = tail(g), [F(0)] * len(g), None
+    while new != old:
+        old, new = new, [a - b for a, b in zip(target, tail(new))]
+    return new
+
+
+def iterates(r, N, tmax):                           # g_0, ..., g_tmax
+    g = [[F(0), F(1)] + [F(0)] * (N - 1)]
+    for _ in range(tmax):
+        g.append(G(g[-1], r))
+    return g
+
+
+def upto(A):                                        # coefficients of A(z)/(1-z)
+    return list(accumulate(A))
+
+
+# ---- blocks, levels (r = 1) and the parse of Proposition 9
+def block_prefix(w, r):                             # length of the prefix that is a block, or 0
+    pos = 1
+    for _ in range(r):
+        if pos >= len(w):
+            return 0
+        step = 1 if w[pos] > w[0] else block_prefix(w[pos:], r)
+        if not step:
+            return 0
+        pos += step
+    return pos
+
+
+def level_prefix(w, s):                             # the same for level-s blocks, r = 1
+    if s == 0:
+        return min(1, len(w))
+    pos, last = 0, -1
+    while True:
+        step = level_prefix(w[pos:], s - 1)
+        if not step:
+            return 0
+        head, pos = w[pos], pos + step
+        if 0 <= last < head:
+            return pos
+        last = head
+
+
+def parse(w):
+    out = []
+    while w:
+        s = 0
+        while level_prefix(w, s + 1):
+            s += 1
+        k = level_prefix(w, s)
+        out.append((s, w[:k]))
+        w = w[k:]
+    return out
+
+
+def close_up(words, n):                             # the permutation whose cycles are the words
+    a = list(range(n))
+    for c in words:
+        for x, y in zip(c, c[1:] + c[:1]):
+            a[x] = y
+    return a
+
+
+# ---- P(T >= s) for large n and r = 1, 2: [z^n] G_1(g_{s-1}(z))/(1-z) by a damped Cauchy sum
+def tail_large(n, s, r):
+    N = 4 * n
+    damp, total, k, quiet = log(1e-15) / N, 0.0, 0, 0
+    while k <= N // 2 and quiet < 40:
+        th = 2 * pi * k / N
+        x = x0 = complex(2 * sin(th / 2) ** 2 - expm1(damp) * cos(th), -exp(damp) * sin(th))
+        A = cmath.log((2 - x) / x) / 2              # x = 1 - g, A = artanh(g)
+        for _ in range(s - 1):
+            A -= 1 - x
+            x = x * cmath.exp(1 - x) if r == 1 else 2 / (1 + cmath.exp(2 * A))
+        w = 1 - x * cmath.exp(1 - x)
+        term = (w / x0 * cmath.exp(-1j * th * n)).real * exp(-damp * n)
+        total += term if k == 0 or 2 * k == N else 2 * term
+        quiet = quiet + 1 if abs(w) < 1e-15 else 0
+        k += 1
+    return total / N
+
+
+def check(name, ok):
+    print(("ok      " if ok else "FAILED  ") + name, flush=True)
+    if not ok:
+        sys.exit(1)
+
+
+def enumerate_all(r, top, d):
+    """Compares Theorems 1(i), 2 and 5 with all permutations of n <= top cards."""
+    law = uniform = worst = True
+    rows, P = {}, {}
+    for t, g in enumerate(iterates(r, top, 3)):     # P[t, m][n] = P(M_t = m) by Theorem 2
+        A = finish(g)
+        for m in range(top + 1):
+            P[t, m] = [c * F(d[m], factorial(m)) for c in upto(A)]
+            A = mul(A, g)
+    for n in range(1, top + 1):
+        M, T, groups = Counter(), Counter(), defaultdict(Counter)
+        for q in permutations(range(n)):
+            a, history = list(q), ()
+            for t in range(4):
+                bad = misplaced(a)
+                history += (bad,)
+                M[t, len(bad)] += 1
+                groups[history][tuple(a[i] for i in bad)] += 1
+                one_pass(a, r)
+            T[passes(q, r)] += 1
+        law &= all(M[t, m] == P[t, m][n] * factorial(n) for t in range(4) for m in range(n + 1))
+        uniform &= all(len(c) == d[len(h[-1])] and len(set(c.values())) == 1
+                       for h, c in groups.items())
+        t = max([t for t in range(9) if 2 * (r + 1) ** t <= n], default=-1)
+        worst &= max(T) == t + 1
+        if n == 2 * (r + 1) ** t:
+            worst &= T[t + 1] * 2 * (r + 1) ** ((n - 2) // r) == factorial(n)
+        rows[n] = T[0] + T[1], F(sum(k * c for k, c in T.items()), factorial(n)), max(T)
+    check(f"r = {r}, all n <= {top}: law of M_t for t <= 3 (Theorem 2)", law)
+    check(f"r = {r}, all n <= {top}: uniform derangement, given the history (Theorem 2)", uniform)
+    check(f"r = {r}, all n <= {top}: maximum and number of extremal permutations (Theorem 5)", worst)
+    return rows
+
+
+def main():
+    top = int(sys.argv[1]) if len(sys.argv) > 1 else 8
+    H = list(accumulate([F(0), F(0)] + [F(1, k) for k in range(2, 61)]))        # H_n - 1
+    d = [1, 0]                                                                  # derangements
+    for m in range(2, top + 1):
+        d.append((m - 1) * (d[-1] + d[-2]))
+    rows = {r: enumerate_all(r, top, d) for r in (1, 2, 3)}
+    print("Table 1: n; sorted within one pass for r = 1, 2, 3; mean and maximum for r = 1")
+    for n in range(1, top + 1):
+        print("  ", n, *(rows[r][n][0] for r in (1, 2, 3)), *rows[1][n][1:])
+    check("Theorem 1(i) by enumeration", all(rows[1][n][1] == H[n] for n in rows[1]))
+
+    bijection = cycles = True
+    for n in range(1, 8):
+        image, T, exact = set(), Counter(), Counter()
+        for w in permutations(range(n)):
+            blocks = parse(w)
+            a = close_up([b for _, b in blocks], n)
+            image.add(tuple(a))
+            T[passes(a, 1)] += 1
+            bijection &= passes(a, 1) == blocks[0][0]
+            for s, b in blocks:
+                exact[s] += 1
+                cycles &= passes(close_up([b], n), 1) == s
+        bijection &= len(image) == factorial(n)
+        cycles &= all(exact[s] == sum(c for k, c in T.items() if k >= s) for s in (1, 2, 3))
+    check("Proposition 9 for n <= 7", bijection)
+    row = [8, 7, 6, 2, 13, 11, 3, 4, 9, 5, 1, 12, 10, 14]
+    a, left = close_up([[x - 1 for x in row]], 14), []
+    while misplaced(a):
+        one_pass(a, 1)
+        left.append([i + 1 for i in misplaced(a)])
+    check("Figure 1: elements that remain", left == [[8, 9, 10, 11], [8, 9], []]
+          and level_prefix(row, 3) == 14)
+    check("Theorem 1(ii) for n <= 7: cycles that need exactly s passes", cycles)
+
+    check("Lemma 10: blocks with k <= 8 letters, r = 1, 2, 3", all(
+        sum(block_prefix(w, r) == k for w in permutations(range(k))) == b * factorial(k)
+        for r in (1, 2, 3) for k, b in enumerate(iterates(r, 8, 1)[1]) if k))
+
+    tails = [upto(g) for g in iterates(1, 60, 6)[1:]]                           # P(T_n > t)
+    check("Theorem 1(iii) has mean H_n - 1, exactly, for n <= 60",
+          all(sum(row[n] for row in tails) == H[n] for n in range(1, 61)))
+
+    ok, N = True, 14
+    for r in (1, 2, 3):
+        g = iterates(r, N, 3)
+        ok &= all(sum(h[k] for h in g) == (F(1, k) if (k - 1) % r == 0 else 0)
+                  for k in range(1, N + 1))
+        size = iterates(1, N, 1)[1]                                             # law of Z_1
+        for s in range(1, 5):
+            ok &= all(p + q == 1 for p, q in zip(upto(size)[1:], upto(finish(g[s - 1]))[1:]))
+            power, new = [F(1)] + [F(0)] * N, [F(0)] * (N + 1)
+            for k in range(1, N + 1):                                           # k parents
+                power = mul(power, g[1])
+                new = [x + size[k] * c for x, c in zip(new, power)]
+            size = new
+    check("Theorem 3 for n <= 14, s <= 4, r = 1, 2, 3, and the sum of g_t is Phi_r", ok)
+
+    print("Table 2: P(T = s) and mean")
+    for n, first in ((52, (1, 1)), (10 ** 6, (10, 5))):
+        for r in (1, 2):
+            tail = [1.0] * first[r - 1]                     # P(T >= s) = 1 up to rounding there
+            while tail[-1] > 1e-12:
+                tail.append(tail_large(n, len(tail), r))
+            law = [(s, p - q) for s, (p, q) in enumerate(zip(tail, tail[1:]))]
+            print(f"   n = {n}, r = {r}: mean {sum(tail[1:]):.4f};",
+                  ", ".join(f"{s}: {p:.5f}" for s, p in law if p > 5e-6))
+            if r == 1:
+                h = sum(1 / k for k in range(n, 1, -1))
+                check("mean is H_n - 1 up to 1e-9", abs(sum(tail[1:]) - h) < 1e-9)
+
+    n, rng = 200000, random.Random(1)
+    for r in (1, 2):
+        a, seen = list(range(n)), []
+        rng.shuffle(a)
+        for t in range(1, 5):
+            one_pass(a, r)
+            seen.append((len(misplaced(a)) / n, exp(-r * t)))
+        print(f"   one array, n = {n}, r = {r}: M_t/n and exp(-rt):",
+              ", ".join(f"{x:.4f} {y:.4f}" for x, y in seen))
+        check("Theorem 4(i): differences below 0.005", all(abs(x - y) < 0.005 for x, y in seen))
+
+
+if __name__ == "__main__":
+    main()
+\end{filecontents*}
+\VerbatimInput[fontsize=\fontsize{7.6}{8.9}\selectfont]{cycle_sort_check.py}
+\embedfile[desc={Verification script},mimetype=text/x-python,ucfilespec={cycle\_sort\_check.py}]{cycle_sort_check.py}
+\end{document}

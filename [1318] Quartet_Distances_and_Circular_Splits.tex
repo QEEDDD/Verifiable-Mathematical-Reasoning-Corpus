@@ -1,0 +1,804 @@
+% Standalone source. Compile twice with pdfLaTeX. All diagrams and references are inline.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=26mm,top=25mm,bottom=25mm,headheight=15pt,headsep=7mm,footskip=11mm]{geometry}
+\usepackage{booktabs,tabularx,array,xcolor,fancyhdr,enumitem,titlesec,tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[bookmarksnumbered=true,colorlinks=true]{hyperref}
+\definecolor{ink}{HTML}{152F44}
+\definecolor{sea}{HTML}{006960}
+\definecolor{muted}{HTML}{526778}
+\definecolor{rust}{HTML}{A43F1F}
+\definecolor{pale}{HTML}{EDF5F3}
+\hypersetup{pdftitle={Quartet distances and circular splits},pdfsubject={Sharp score inequalities, inversion and query complexity for planar tree systems},linkcolor=sea,citecolor=sea,urlcolor=sea}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted}Quartet distances and circular splits}
+\fancyhead[R]{\footnotesize\sffamily\color{sea}\nouppercase{\leftmark}}
+\renewcommand{\sectionmark}[1]{}
+\renewcommand{\headrulewidth}{.3pt}
+\fancyfoot[L]{\footnotesize\sffamily\color{muted}Research manuscript\quad / \quad 22 December 2026}
+\fancyfoot[R]{\sffamily\bfseries\color{sea}\thepage}
+\titleformat{\section}{\Large\sffamily\bfseries\color{ink}}{\thesection}{.7em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries\color{ink}}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{2pt}{11pt}
+\titlespacing*{\subsection}{0pt}{11pt}{5pt}
+\newtheoremstyle{result}{8pt}{7pt}{\itshape}{}{\bfseries\color{sea}}{.}{.5em}{}
+\theoremstyle{result}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\theoremstyle{definition}\newtheorem{defn}[thm]{Definition}
+\newcommand{\pagehead}[2]{\clearpage\markboth{#1}{}\section{#2}}
+\newcommand{\lead}[1]{\par\medskip\noindent{\color{ink}\bfseries #1.}\enspace}
+\newcommand{\tagline}[1]{\noindent{\color{sea}\sffamily\bfseries\small #1}\par}
+\newcommand{\spl}{\mathcal S}
+\newcommand{\trees}{\mathcal T}
+\newcommand{\Q}{\mathcal Q}
+\newcommand{\NN}{\mathcal N}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\dist}{D_{\rho}}
+\newcommand{\pair}[2]{#1\mkern2mu|\mkern2mu#2}
+\newcommand{\OO}{\mathcal O}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\newcommand{\topic}[2]{\noindent\hyperref[#1]{\textbf{#2}}\dotfill\pageref{#1}\par}
+\setlength{\parindent}{1.15em}
+\setlength{\emergencystretch}{1.6em}
+\setlist{itemsep=3pt,topsep=4pt,leftmargin=1.6em}
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.13}
+\raggedbottom
+\begin{document}
+\thispagestyle{empty}
+\tagline{DISCRETE GEOMETRY \quad / \quad MATHEMATICAL PHYLOGENETICS}
+\vspace{7mm}
+{\color{sea}\hrule height 1pt}\vspace{6mm}
+{\sffamily\bfseries\color{ink}\fontsize{29}{34}\selectfont
+Quartet distances and\\circular splits\par}
+\vspace{4mm}
+{\sffamily\color{muted}\large Sharp score inequalities, exact inversion and optimal queries\par}
+\vspace{5mm}
+{\small\sffamily Research manuscript\quad\textbullet\quad 22 December 2026\par}
+\vspace{8mm}
+\noindent\textbf{Abstract.}
+A quartet oracle reports which binary resolutions of four labels occur in a family of trees. We ask when summing quartet contributions from a four-score table produces a circular split metric that retains all these answers. For binary, outer-labeled planar, galled networks of unrestricted level and size, the exact region of universal circular decomposability is
+\[
+ \boxed{\quad o=s,\qquad 0\le c\le s,\qquad (s+c)/2\le a\le s.\quad}
+\]
+Every violation has a witness of level at most one, even when the circular order is free. Throughout the region with $a<s$, six distances recover each quartet by strict comparison. Without galledness the region shrinks to $o=a=s\ge c\ge0$. A minimal seven-leaf example proves the loss simultaneously at every excluded informative parameter.
+
+We derive these results by inverting interval containment on the two arcs between a pair of labels. A local simultaneous choice of extreme leaves rules out the only negative contribution that can survive aggregation. A second use of intervals gives an optimal deterministic $\OO(n\log n)$ query algorithm for the full displayed split system of a galled network. A known compatible order reduces the cost to $\OO(n)$. Any family of binary trees with a common circular order admits the order-finding algorithm, even when its aggregate distance fails circularity. We also prove a separation for matrix completion. For galled networks, adaptive access to $\Theta(n\log n)$ entries suffices for the informative scores, while a fixed access pattern must read a $1-o(1)$ fraction in the worst case.
+
+\vfill
+{\color{sea}\hrule height .6pt}\smallskip
+{\small
+\topic{sec:scope}{Question and prior work}
+\topic{sec:main}{I \quad The score region and its inverse}
+\topic{sec:necessity}{II \quad Obstructions independent of the order}
+\topic{sec:order}{III \quad Learning the order and all displayed splits}
+\topic{sec:matrix}{IV \quad Computing and completing the distance matrix}
+\topic{sec:notes}{Scope, checks and references}}
+\medskip
+{\footnotesize\color{muted}AI-assisted research draft. The proofs are supplied for independent checking. No claim of external peer review or certified priority is made.\par}
+
+\pagehead{Problem and provenance}{The question behind the four scores}\label{sec:scope}
+Let $X$ be a set of $n\ge4$ labels and $\trees$ a nonempty family of unrooted binary trees on $X$. A tree displays $\pair{ij}{zw}$ when some edge separates $i,j$ from $z,w$. Write $\Q(Y)$ for the set of distinct resolutions displayed on $Y\in\binom X4$. All trees here admit one common circular order, meaning that both sides of every edge split are arcs of that order. Thus $1\le|\Q(Y)|\le2$, since the crossing pairing cannot be displayed. Which trees occur together and how often a resolution occurs are irrelevant to the scores.
+
+\lead{Source question}
+Holtgrefe et al.~\cite{H} proved their Theorem~4.7 for level-two bloblets. Section~6 asks for its extension across blobs, for circularity at level three and for an extension to the parametric family of Allman et al.~\cite{A}. The first question appears as M0969 in the supplied problem catalogue. We take the parametric question in the concrete sense of extending Theorem~4.7, including its assertion about support.
+
+For a nonnegative vector $\rho=(c,s,a,o)$ give the pair $i,j$ on $Y=\{i,j,z,w\}$ the score in the following table.
+\begin{center}
+\begin{tabular}{@{}clc@{}}\toprule
+$|\Q(Y)|$ & Position of $\pair{ij}{zw}$ & Score $\rho_{ij}(Y)$\\\midrule
+1 & The unique displayed resolution & $c$\\
+1 & Absent & $s$\\
+2 & Present, so $i,j$ are adjacent on the quartet & $a$\\
+2 & Absent, so $i,j$ are opposite on the quartet & $o$\\\bottomrule
+\end{tabular}
+\end{center}
+For $i\ne j$ form the ordinary unweighted sum
+\begin{equation}\label{eq:metric}
+ \dist(i,j)=2n-4+2\sum_{\{z,w\}\in\binom{X\setminus\{i,j\}}2}
+ \rho_{ij}(\{i,j,z,w\}),\qquad \dist(i,i)=0 .
+\end{equation}
+This is \cite[Def.~3.1]{A} at level one. At $(0,1,1/2,1)$ it is precisely \cite[Def.~4.1]{H}, since averaging the distinct displayed resolutions gives the four entries above. At higher levels the four-score extension uses this same set of resolutions, counting each topology only once. We use the restriction property of displayed quartets in \cite[Lemma~3.2 and its proof]{H}. For the abstract family it follows directly from restriction of tree splits.
+
+\lead{Earlier solution and the remaining question}
+The September 2026 public project \cite{S} already reports all-level circularity and exact support at the original vector, using a finite certificate. It also gives a larger local region with $s=o=1$, $1/2\le a\le1$, $0\le c\le a$ for its individual anchor matrices on bloblets. It explicitly separates necessity for the aggregate, composition across blobs for general parameters and identifiability. The distinction matters even at level one. Our counterexample in Section~\ref{sec:modified} lies in that local region. We treat the original vector as a recovered case throughout.
+
+
+\pagehead{I \quad Score region}{Which scores work on every network?}\label{sec:main}
+For $I\subsetneq X$, $I\ne\varnothing$, let $\delta_I(i,j)=|\ind_I(i)-\ind_I(j)|$.
+A circular decomposition is a nonnegative combination of these metrics, with all $I$ intervals of one cyclic order. We identify complementary sides. The support of a tree family, denoted $\spl$, is the union of its edge splits, including singletons.
+
+We use the binary semi-directed networks of \cite[Defs.~2.1--2.4]{H}. A displayed tree is obtained by choosing one incoming edge at each hybrid, pruning unlabeled dead ends and suppressing vertices of degree two. The root of a rooted partner has been reduced to the lowest stable ancestor of the leaves before passing to the semi-directed graph. The class $\NN$ consists of all such networks admitting a plane drawing with every leaf on the outer face and with the outgoing edge at each hybrid a bridge. This last property is galledness in the binary setting of \cite{H}. There is no bound on the number of hybrids per blob (the level), nor on the number of blobs. The leaf order of the drawing works for every displayed tree.
+
+\begin{thm}[Universal score region]\label{th:main}
+For $\rho\in\mathbb R_{\ge0}^4$ the following are equivalent.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item On every member of $\NN$, the matrix \eqref{eq:metric} has a circular decomposition in some order.
+\item It has one on every member of $\NN$ of level at most one.
+\item $o=s$ and $0\le c\le s$ and $(s+c)/2\le a\le s$.
+\end{enumerate}
+In \textup{(iii)} every embedding order works. Every singleton has weight at least $n-2$. The positive support is contained in $\spl$. It equals $\spl$ universally if and only if $a<s$. In that case every displayed nonsingleton split has weight at least $2(s-a)$.
+\end{thm}
+
+\begin{center}
+\begin{tikzpicture}[x=4.9cm,y=3.1cm,font=\small]
+\fill[pale] (0,.5)--(0,1)--(1,1)--cycle;
+\draw[->,muted] (0,0)--(1.15,0) node[right]{$c/s$};
+\draw[->,muted] (0,0)--(0,1.18) node[above]{$a/s$};
+\draw[sea,very thick] (0,1)--(0,.5)--(1,1);
+\draw[sea,dashed,thick] (0,1)--(1,1);
+\draw[muted,densely dotted] (.5,0)--(.5,.5)--(0,.5) (1,0)--(1,1);
+\foreach \x/\t in {.5/{1/2},1/{1}} {
+\node[below] at (\x,0){$\t$};\node[left] at (0,\x){$\t$};}
+\node[below left] at (0,0){$0$};
+\fill[sea] (0,.5) circle (2pt);
+\fill[rust] (.5,.5) circle (2pt);
+\node[anchor=west,text=rust,font=\footnotesize\sffamily] at (.53,.45) {Modified};
+\node[anchor=west,text=sea,font=\footnotesize\sffamily] at (.03,.38) {Original};
+\node[anchor=west,text=sea,font=\footnotesize\sffamily] at (.06,.84) {Full support};
+\node[anchor=west,text width=6.3cm,align=left,font=\small] at (1.39,.58) {
+\textbf{Normalized section.} For $s=o>0$ the closed triangle gives circularity. Removing the dashed top edge gives universal exact support. The original vector lies at the lower left vertex.};
+\end{tikzpicture}
+\end{center}
+We call the part of the region with $a<s$ the \emph{informative region}. The necessity argument permits the order to depend on the input. This quantifier is essential since failure of one specified order alone cannot disprove circular decomposability.
+
+\pagehead{I \quad Interval inversion}{From quartets to intervals}\label{sec:interval}
+Fix the order and two distinct anchors $z,w$. Cutting at the anchors leaves two open arcs. In any displayed tree, the branches off the path from $z$ to $w$ partition the other leaves into blocks. Each block is an interval of one arc, since the edge attaching it separates it from both anchors. For two other leaves $i,j$, the indicator of $\pair{ij}{zw}$ in this tree is precisely the indicator that they belong to the same block.
+
+Write $P_{ij}$ and $F_{ij}$ for the maximum and minimum of this indicator over the family. Assume $o=s$ and set
+\[
+ A=s-c,\qquad B=s-a,\qquad
+ q_{ij}^{zw}=B P_{ij}+(A-B)F_{ij}.
+\]
+Thus $q$ is $0,B,A$ according as a resolution is absent, optional or forced. Set $q=0$ on pairs meeting the anchors. On distinct labels,
+\begin{equation}\label{eq:discount}
+ \dist(i,j)=2n-4+s(n-2)(n-3)-2\sum_{\{z,w\}}q_{ij}^{zw}.
+\end{equation}
+
+\lead{A local question}
+For a single arc, can its pair scores be written as masses of intervals containing both labels, using only actual blocks of trees? Let $[i,j]$ be an interval of length at least two on this arc. Denote its immediate neighbors by $l,r$, using the anchor itself at an end. Suppress the anchors in the superscript and put
+\begin{equation}\label{eq:lambda}
+ \lambda_{[i,j]}=q_{ij}-q_{lj}-q_{ir}+q_{lr}.
+\end{equation}
+Here and below a missing extension at an anchor contributes zero. Telescoping in both endpoints yields $q_{ij}=\sum_{I\supseteq[i,j]}\lambda_I$. This is M\"obius inversion for interval containment. For a single tree with unit block indicators, $\lambda_I$ equals one exactly at its nonsingleton blocks and is zero elsewhere.
+
+\begin{center}
+\begin{tikzpicture}[x=1.2cm,y=.58cm,font=\small]
+\draw[muted] (0,0)--(8,0);
+\fill[pale] (1.55,.12) rectangle (6.45,.68);
+\draw[sea,line width=1.2pt] (2,.42)--(6,.42);
+\foreach \x/\v in {0/z,1/l,2/i,6/j,7/r,8/w}{
+ \fill[ink] (\x,0) circle (2pt);\node[below] at (\x,0){$\v$};}
+\foreach \x in {3,4,5}{\fill[muted] (\x,0) circle (1pt);}
+\node[above,text=sea] at (4,.48) {candidate block $I$};
+\draw[thin,muted,dashed] (1.5,-.6)--(1.5,1.1) (6.5,-.6)--(6.5,1.1);
+\end{tikzpicture}
+\end{center}
+
+For any family, $F$ alone is an interval partition on each arc. Indeed the intersection of equivalence relations is an equivalence relation, and each class is an intersection of intervals. The maximum $P$ can fail transitivity. Inverting it can therefore produce negative masses. The issue is whether the simultaneous behavior of the two extensions $[l,j]$ and $[i,r]$ compensates for this failure and prevents new splits.
+
+\pagehead{I \quad Local structure}{Opening a blob and choosing extremes}\label{sec:opening}
+In the original graph contract the components of the bridge-deleted graph, retaining the bridges. This gives a tree $T_0$. We retain degree-two nodes when discussing paths. A port at a component $v$ is an incident bridge, labeled by all leaves in its branch. Each port occupies a contiguous interval in the embedding order. Replace the incident branches by one leaf apiece to obtain the capped component. A choice inside this component can be completed by arbitrary choices in the others. For a quartet using four different ports, its resolution depends only on this local tree.
+
+\begin{lem}[Plane representation]\label{lem:plane}
+Each capped nontrivial galled component with at least three ports is represented by a plane tree. A port has one or two consecutive leaf occurrences. Its displayed local trees are exactly the restrictions obtained by independently selecting one occurrence at every port and suppressing degree-two vertices.
+\end{lem}
+\begin{proof}
+In a binary bridgeless component there is no cut vertex. Otherwise each side after deletion uses at least two edges incident to the deleted vertex. Its exterior boundary is consequently a simple cycle, allowing a digon. Every incident bridge leads to a taxon on its far side. For a rooted partner this follows by descent on the child side, and on the parent side by reduction to the lowest stable ancestor. Thus every port is exterior, since an attached branch inside a bounded face cannot reach the exterior.
+
+A hybrid in the component has its paired edges there and its third edge at an exterior port. Detach the two incoming ends from the hybrid, replacing them by separate leaf tips in the small exterior sector of that port. Extending the two tips side by side along the former pendant edge makes them consecutive on the outer boundary. Removing all such junctions preserves connectivity of the remaining ordinary vertices, because each pair of parents has a bypass with no hybrid edges by galledness. Equivalently, a switching has the same connected ordinary core after its pendant hybrid tips are removed. No cycle of ordinary edges survives, since it would persist in every switching of a rooted partner, which is a tree. The resulting plane tree has exactly the asserted independent choices. Pruning and suppression give the claimed restrictions.
+\end{proof}
+
+\begin{lem}[Extreme occurrences]\label{lem:extreme}
+In a plane tree with consecutive, disjoint, nonempty blocks of copies, let $p,q,u,v$ be four labels in cyclic order. Write $-$ for the first copy and $+$ for the last. The resolution $\pair{pq}{uv}$ is possible exactly when it holds at $(p^+,q^-,u^+,v^-)$. It is forced exactly when it holds at $(p^-,q^+,u^-,v^+)$.
+\end{lem}
+\begin{proof}
+If an edge separates selected $p,q$ from $u,v$, the first side includes the entire intervening arc from the selected $p$ to $q$, and the opposite side includes the corresponding arc from $u$ to $v$. This proves the maximum assertion. Apply it to the only alternative $\pair{qu}{vp}$ for the minimum.
+\end{proof}
+The plane representation and extreme-copy principle also occur in \cite{S}. We next use two overlapping quartet tests together, keeping track of branches outside the component.
+
+\pagehead{I \quad Positive masses}{The simultaneous extension argument}\label{sec:sim}
+\begin{thm}[Local inversion]\label{th:local}
+For a network in $\NN$ and $A\ge 2B\ge0$, all the masses in \eqref{eq:lambda} are nonnegative. Each strictly positive mass gives a split in $\spl$.
+\end{thm}
+\begin{proof}
+For a fixed tree write $U,L,R,V$ for the four indicators in the order $ij,lj,ir,lr$ with anchors $z,w$. They obey
+\[
+ L,R\le U,\qquad V=LR,\qquad
+ U-L-R+V=\ind_{\{[i,j]\text{ is a block}\}} .
+\]
+Use zero for an extension past an end. Write $q(U)$ for the corresponding score of the varying indicator. If $L$ is identically zero, the mass is $q(U)-q(R)\ge0$. Strictness requires a tree with $U=1,R=0$, so $[i,j]$ is its block. If $L$ is identically one the mass vanishes. The same holds with $R$ in place of $L$.
+
+Suppose both $L,R$ vary. Project the four leaves $l,i,j,r$ onto the $z$--$w$ path in $T_0$ by nearest attachment. A variable test on two leaves requires a common projection node, with the leaves at distinct off-path ports. Different projection nodes force separation, and a shared off-path port forces pairing. Along one arc the projections occur in path order, possibly reversed, because each intervening bridge cuts an interval containing one anchor. Since the projections of $l,j$ coincide and those of $i,r$ coincide, all four are at one node $v$.
+
+If $l,i$ occupy one port then $L=U$ and $V=R$ identically. Likewise for $j,r$. If $i,j$ occupy one port, that port is precisely $[i,j]$ by contiguity and the distinctness required for the two variable tests. Its bridge supplies the split, and the mass is $A-2B+q(V)\ge0$.
+
+In all remaining cases the four off-path ports are distinct. The two path ports toward $w,z$ are also distinct. In the capped component their cyclic order is $l,i,j,r,w,z$ up to rotation and orientation. By Lemma~\ref{lem:extreme}, using last occurrences for $l,i,w$ and first occurrences for $j,r,z$ simultaneously maximizes $L$ and $R$. Reversing these choices simultaneously minimizes them. Both selections extend to global trees. Hence $V$ is variable and $U$ is possible. The mass is
+\[
+ q(U)-B\ \ge\ 0 .
+\]
+If it is positive, $U$ is forced. In the minimizing selection $L=R=0$ and $U=1$, so this tree has the required block. These cases exhaust the possibilities.
+\end{proof}
+The shared middle port is the sole place in this argument requiring $A\ge2B$ in place of $A\ge B$. The obstruction in Section~\ref{sec:necessity} makes that inequality necessary at the level of the entire distance.
+
+
+\pagehead{I \quad Recovery}{Global support and a direct inverse}\label{sec:recovery}
+\begin{proof}[Proof of sufficiency in Theorem~\ref{th:main}]
+For each arc replace $q$ by its interval masses. On distinct pairs
+\[
+ -2\ind_I(i)\ind_I(j)=\delta_I(i,j)-\ind_I(i)-\ind_I(j).
+\]
+The last two terms contribute only to singleton coefficients. Thus \eqref{eq:discount} gives a signed decomposition with nonnegative nonsingleton weights, all supported by actual tree splits. Each $I$ excludes both anchors.
+
+To see the lower bound, take a displayed nonsingleton split, with successive gaps $l|i$ and $j|r$ delimiting one side $[i,j]$ in the circular order. The pair of anchors $l,r$ gives mass $q_{ij}^{lr}\ge B$ on that entire arc, since $\pair{ij}{lr}$ is displayed. Anchors $i,j$ give another mass at least $B$ on the complementary side. The split therefore receives at least $2B$.
+
+For three consecutive leaves $u,v,w$ the singleton at $v$ has coefficient
+$(\dist(u,v)+\dist(v,w)-\dist(u,w))/2$ by inspection of interval splits. Its constant contribution from \eqref{eq:metric} is $n-2$. For each other leaf $e$, the three scores using precisely $u,v,w,e$ give $c$ or $2a-s$, both nonnegative. Each pair of outside anchors $z,t$ contributes
+\[
+ s-q_{uv}^{zt}-q_{vw}^{zt}+q_{uw}^{zt}\ge0.
+\]
+Indeed, if either of the two subtracted tests is forced the other equals the last test in every tree, leaving $s-A=c$. Otherwise the two together cost at most $2B\le s$. Thus every singleton coefficient is positive.
+
+If $B=0$ a four-cycle on four leaves makes all distances equal and loses both displayed internal splits. A constant off-diagonal metric can have no positive internal coefficient in a circular decomposition, by the four-point calculation below.
+\end{proof}
+
+\begin{cor}[Six entries suffice]\label{cor:inverse}
+For $B>0$ in the region of Theorem~\ref{th:main}, put $S_{ij|zw}=\dist(i,j)+\dist(z,w)$ and let $M$ be the largest of the three pairing sums. Then
+\[
+ \pair{ij}{zw}\in\Q(\{i,j,z,w\})
+ \quad\Longleftrightarrow\quad S_{ij|zw}<M
+ \quad\Longleftrightarrow\quad M-S_{ij|zw}\ge4B.
+\]
+\end{cor}
+\begin{proof}
+An interval split restricted to four leaves contributes equally to all sums unless it separates two from two. In that case it lowers exactly its own pairing sum by twice its weight relative to the others. The crossing pairing is never lowered. A displayed quartet is exactly one separated by a displayed edge. Apply the weight bound above. A four-cycle attains the gap $4B$.
+\end{proof}
+
+\pagehead{I \quad Consequences}{What the distance identifies}\label{sec:ident}
+The inverse does not need a supplied circular order. Apply it to each four-element subset. Conversely these sets determine every entry of the matrix. Hence for any two networks in the class, measured with the same scores in the informative region, equality of the following objects is equivalent.
+\begin{enumerate}
+\item The complete pairwise distance matrices.
+\item The sets of distinct displayed resolutions on every quartet.
+\item The unions of all displayed-tree splits.
+\end{enumerate}
+For the only remaining implication, from 2 to 3, Section~\ref{sec:order} constructs an order consistent with both families using just their common answers. Section~\ref{sec:gaps} then reads off all splits. Alternatively any compatible order for the first family also works for the second. A noninterval split in the second would give a displayed crossing pairing, which the first family forbids.
+
+\lead{Canonical forms}
+For the outer-labeled planar galled level-two class, Theorem~5.5(a) of \cite{H} identifies equality of quartet data with equality of the canonical forms defined there. This yields the distance conclusion for arbitrary numbers of blobs at level two and every informative score above. For higher levels our invariant is the displayed split system. We make no assertion that it determines individual hybrid edges.
+
+\lead{Stability}
+With every off-diagonal error of absolute value strictly below $B/2$, each deficit $M-S$ changes by less than $2B$. Testing whether the observed deficit exceeds $2B$ recovers the exact resolution set. For the original integer-valued distance there is also the sharper elementary option of first rounding entries with errors strictly below $1/2$, as in \cite{S}.
+
+\lead{Geometric interpretation}
+For an interval with boundary gaps $l|i$ and $j|r$ its weight in a given order is
+\[
+ \tfrac12\big(\dist(l,j)+\dist(i,r)-\dist(l,r)-\dist(i,j)\big).
+\]
+Indeed only a split cutting both boundary gaps contributes. For any metric in the cone of this order the functional is nonnegative. A vanishing deficit in Corollary~\ref{cor:inverse} tests simultaneous vanishing of a whole set of such coordinates. In particular the dimension of the available pairwise data is quadratic, yet positivity lets them encode all the individual quartet decisions.
+
+\lead{A contrast within one quartet}
+For a tree quartet there are two largest sums. For a quartet with two displayed resolutions the largest sum is unique. This refines the familiar four-point test on the image of the score map. It also shows why comparison of just the smallest two sums would lose information.
+
+\pagehead{II \quad Necessity}{Five witnesses to the sharp inequalities}\label{sec:necessity}
+We prove that (ii) implies (iii) of Theorem~\ref{th:main}. On four cyclically ordered labels the crossing distance sum is always maximal in a circular split metric, by the argument in Corollary~\ref{cor:inverse}. Consequently the following obstruction excludes \emph{every} order.
+
+\begin{lem}[Five-label test]\label{lem:five}
+If $p,q$ and three further labels in $J$ satisfy
+\[
+ D(p,q)+D(i,j)>\max\{D(p,i)+D(q,j),D(p,j)+D(q,i)\}
+\]
+for each distinct $i,j\in J$, then $D$ is not circular decomposable.
+\end{lem}
+\begin{proof}
+Every two members of $J$ would have to lie on opposite open arcs between $p$ and $q$. Two arcs cannot separate all three pairs.
+\end{proof}
+
+If $c>s$, take a five-leaf binary tree with cherry $p,q$. On writing each pair distance as a constant plus $2(c-s)$ times the number of complementary pairs displaying the queried pairing, the count for $p,q$ is three. Each mixed pair has count at most one because inclusion of the other cherry leaf precludes it. Lemma~\ref{lem:five} applies.
+
+\lead{Amplifying one pair of anchors}
+In the other tests install disjoint pendant binary trees $Z,W$ of $m$ leaves each. All five test labels lie outside them. For any tested pair $x,y$ and any $z\in Z,w\in W$ write $t_{xy}=\rho_{xy}(\{x,y,z,w\})$. Its value is independent of the chosen leaves. Uniformly on these five labels,
+\begin{equation}\label{eq:amp}
+ \dist(x,y)=K_m+2m^2t_{xy}+O_\rho(m),
+ \qquad K_m=2n-4+4\binom m2 c .
+\end{equation}
+Two anchors within the same pendant tree force the $c$ score. Only $O(m)$ pairs use at least one of the fixed remaining labels. A strict five-label obstruction for $t$ therefore holds for the actual finite unweighted distance for all sufficiently large $m$. This argument produces ordinary networks, without changing the distance definition.
+
+\lead{Cycle convention}
+A list beginning with $H$ describes a simple cycle in cyclic order, whose sole hybrid has child branch $H$. Other entries are ordinary pendant branches. Rooting at an ordinary cycle position by inserting a root on its pendant edge gives a binary rooted partner with the two paths around the cycle directed toward the hybrid. A quartet from four distinct ports including the hybrid admits both noncrossing resolutions. Omitting the hybrid leaves the path of ordinary ports, so four ordinary ports pair the first two against the last two in path order. Two leaves in one pendant branch pair against two leaves outside it.
+
+\pagehead{II \quad Witnesses}{Order-free counterexamples at level one}\label{sec:modified}
+Use test labels $p,q$ and $J=\{i,j,k\}$. Parentheses denote pendant binary subtrees. In the first three rows $H=p$, and $Z^*=(((Z,i),j),k)$. In the last row $H=((i,j),k)$. Letters within a row stand for their own leaves, regardless of the layout of other rows.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Excluded case & Cycle in order & Cross-anchor scores on the five labels\\\midrule
+$o>s$ & $p,Z^*,q,W$ & All $s$ except $t_{pq}=o$\\
+$a>s$ & $p,q,Z^*,W$ & All $s$ except $t_{pq}=a$\\
+$o<s$ & $p,(Z,q),i,j,k,W$ & All $s$ except $t_{pu}=o$ for $u\in J$\\
+$2a<s+c$ & $H,q,W,Z,p$ & $t_{pq}=s$, $t_{uv}=c$, $t_{pu}=t_{qu}=a$\\\bottomrule
+\end{tabular}
+\end{center}
+In the last row $u,v$ are distinct members of $J$. In the first two rows a pair of spectators in $Z^*$ is separated because the deeper of them pairs with the anchor in $Z$. A single spectator and an outside label are also separated. In the third row, $q$ pairs with $z$ whenever tested against another label. In the last row the ordinary path has order $q,W,Z,p$, and either member of the outer pair is adjacent to the hybrid on the corresponding quartet. Each row now satisfies Lemma~\ref{lem:five} for $t$. Together with \eqref{eq:amp} and the cherry test this proves all of Theorem~\ref{th:main}.
+
+\subsection*{A finite check for Modified NANUQ}
+The Modified vector $(1/2,1,1/2,1)$ of \cite[Def.~3.11]{A} violates the last inequality. Here is an explicit 13-leaf example. Let $Z,W$ each have four leaves, $H=((b,c),e)$, and use the two displayed trees
+\[
+ ((Z,(a,H)),(W,d)),\qquad ((Z,a),(W,(d,H))).
+\]
+They arise by attaching $H$ through a single hybrid with parents on the pendant edges toward $a,d$ in $((Z,a),(W,d))$. This is a planar galled level-one network. Formula \eqref{eq:metric} on $a,d,b,c,e$ gives
+\[
+ \begin{pmatrix}
+ 0&117&96&96&95\\117&0&96&96&95\\96&96&0&77&87\\
+ 96&96&77&0&87\\95&95&87&87&0
+ \end{pmatrix}.
+\]
+For a short reproduction, sum over anchors from different groups among $Z,W,a,d,b,c,e$ with multiplicities $4,4,1,1,1,1,1$, excluding the queried groups. Add $12$ for the two sets of six within-group pairs in the doubled sum and $22$ for the offset. For $ad$ against $bc,be,ce$ respectively the three sums are $(194,192,192)$, $(204,191,191)$ and $(204,191,191)$. This concerns circularity on general networks. The sunlet results in \cite{A} have different hypotheses.
+
+\pagehead{II \quad Beyond galled networks}{The exact price of dropping galledness}\label{sec:nongall}
+\begin{thm}\label{th:nongall}
+For all binary outer-labeled planar semi-directed networks, universal circularity holds exactly when $o=a=s\ge c\ge0$. The same characterization holds over all nonempty binary tree families admitting a common circular order.
+\end{thm}
+\begin{proof}
+Necessity begins with Theorem~\ref{th:main}. For sufficiency, $B=0$ makes $q$ a multiple of the forced partition in Section~\ref{sec:interval}. Each interval mass is nonnegative, and the singleton proof is unchanged. It remains to exclude every $B>0$ in the earlier region.
+
+Consider the following seven-leaf rooted network, with arrows specified by the child lists. Its two hybrids $H,G$ are in the same blob with $H$ above $G$. Suppress the root to obtain the semi-directed example.
+\begin{center}
+\begin{minipage}{.50\linewidth}
+\centering
+\begin{tikzpicture}[scale=.77, every node/.style={font=\small},line cap=round]
+\foreach \v/\t/\l in {Z/145/z,A/185/a,T/225/,G/265/b,C/305/c,H/345/,D/25/d,W/65/w,U/105/u}{
+\coordinate (\v) at (\t:2.05);
+\fill[ink] (\v) circle (2pt);
+\node[fill=white,inner sep=1pt] at (\t:1.55){$\v$};
+}
+\draw[ink,thick] (Z)--(A)--(T) (C)--(H) (D)--(W)--(U)--(Z);
+\foreach \v/\t/\l in {Z/145/z,A/185/a,G/265/b,C/305/c,D/25/d,W/65/w,U/105/u}{
+\draw[ink] (\v)--(\t:2.65) node[pos=1.28]{$\l$};}
+\foreach \v/\b in {T/G,C/G,T/H,D/H}{\draw[rust,very thick,-{Stealth[length=2.1mm]},shorten >=1pt] (\v)--(\b);}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{.48\linewidth}
+\(\begin{array}{ll}
+ r\to z,Z &Z\to A,U\\
+ U\to u,W &W\to w,D\\
+ A\to a,T &D\to d,H\\
+ T\to H,G &H\to C\\
+ C\to c,G &G\to b
+\end{array}\)
+\par\smallskip
+{\small\color{muted}The cycle bounds the exterior. Colored arrows enter the two hybrids. The unique interior chord is $TH$.}
+\end{minipage}
+\end{center}
+The four choices give three sets of nonsingleton split sides, writing a word for a set of letters.
+\[
+\begin{array}{ccl}
+H\gets T &\text{either choice at }G& dw,\ abc,\ dwu,\ bc\\
+H\gets D &G\gets T & ab,\ cd,\ cdw,\ cdwu\\
+H\gets D &G\gets C & bcdwu,\ bcd,\ bc,\ bcdw
+\end{array}
+\]
+Put $W_{ij}=\sum_{\{z',w'\}}q_{ij}^{z'w'}$. Counting membership in these lists gives the following sums for a row $pqrs$, in pairing order $pq|rs,pr|qs,ps|qr$.
+\[
+\begin{array}{c|ccc}
+ abcz&14B&12B&3A+17B\\
+ bcdz&13B&10B&16B\\
+ abcd&20B&12B&11B
+\end{array}
+\]
+For each queried pair the count uses the ten complementary pairs, scoring $A$ when only its resolution occurs and $B$ when it occurs with another. By \eqref{eq:discount} crossing sums for $W$ must be minimal. Cutting at $z$, the first two unique minima put $b$ between $a,c$ and $c$ between $b,d$. The order is $a,b,c,d$ up to reversal. The last minimum requires $ad|bc$ to cross, a contradiction.
+\end{proof}
+
+
+
+\pagehead{II \quad Minimality}{Why at least seven leaves are necessary}\label{sec:min}
+\begin{prop}\label{prop:min}
+In the region of Theorem~\ref{th:main}, every binary outer-labeled planar network on at most six leaves gives a circular decomposition in its embedding order. For $B>0$ this has full displayed support. Thus seven leaves are minimal for the obstruction of Section~\ref{sec:nongall}.
+\end{prop}
+\begin{proof}
+Use the signed expansion of Section~\ref{sec:recovery}, whose singleton argument holds without galledness. A mass with a boundary neighbor used as an anchor is nonnegative by the first case of Theorem~\ref{th:local}, and is positive only on a displayed split. Each other mass is at least $-B$. Indeed the only problematic case has $L,R$ both variable, whence $q(U)\ge B$. For a given split on at most six labels there is at most one pair of anchors avoiding its four boundary labels, which can contribute to at most one side. Every displayed split therefore has coefficient at least $2B-B=B$.
+
+Consider an undisplayed split and a remaining six-label term. Rename the cyclic order $a,b,c,d,e,f$ with $a,b,c,d=l,i,j,r$ and anchors $e,f$. Then $\pair{ad}{bc}$ is absent by the two single-gap test \eqref{eq:rect}. In any switching, the four indicators for $bc,ac,bd,ad$ against $ef$ can only be
+\[
+       0000,\qquad 1100,\qquad 1010,\qquad 1111 .
+\]
+Indeed $1000$ would give the missing block. Unless both middle patterns occur, the mass cancels pointwise in pairs of identical columns. We show that both middle patterns force both extreme patterns. Then all four columns are variable, again giving zero.
+
+In a rooted partner let $K$ be the union of the ancestral paths to $a,b,c,d$. Its only quartet is $\pair{ab}{cd}$, since every switching on this ancestral graph extends to the rest of the network and the crossing resolution is excluded. By \cite[Lemma~5.1]{R}, $K$ has a bridge separating sides $P$ containing $a,b$ and $Q$ containing $c,d$. Suppressed paths lift to paths of bridges, and the part above the lowest stable ancestor attaches only there.
+
+In a switching follow the two tails to $e,f$ after they exit $K$. They cannot return by ancestrality. A common outside branch gives $1111$. Disjoint tails from opposite sides give $0000$ by the bridge. Two from $P$ leave $c,d$ paired against the rest, making the $ac,ad$ tests equal. Thus $1100$ requires two disjoint tails from $Q$, and symmetrically $1010$ requires two from $P$.
+
+The tail from $P$ to $e$ must intersect the tail from $Q$ to $f$ outside $K$. Otherwise choosing both with any switching of $K$ gives the crossing $\pair{ae}{df}$. These choices are possible since disjoint tails prescribe incoming edges only at disjoint outside vertices. Following one prefix to their last intersection and both suffixes after it gives $1111$. Finally follow the tail from $P$ to $e$ up to its first outside hit on either of the two disjoint tails from $Q$. Take the suffix of the hit tail and keep the other $Q$-tail intact. This gives disjoint tails from opposite sides, hence $0000$, as required.
+\end{proof}
+
+
+
+\pagehead{II \quad A six-label criterion}{A local test under restriction and substitution}\label{sec:pattern}
+Here is a converse to the interval argument for an arbitrary tree family with a specified common order. Restrict all trees to the same subset of at least four labels. Then allow each retained leaf to be replaced by a fixed pendant binary tree on a contiguous block, the same replacement in every tree. Use the induced order, with compatible orders inside the new blocks. Call the resulting family an expansion of the restriction.
+
+\begin{thm}\label{th:pattern}
+Fix any informative vector of Theorem~\ref{th:main}. Every expansion of every restriction gives a circular decomposition in the induced order if and only if the following pattern is absent. On six leaves $a,b,c,d,e,f$ in cyclic order, look at the four pairing indicators for $bc,ac,bd,ad$ against anchors $ef$. A forbidden pattern occurs when the set of observed words contains
+\[
+             0000,\quad 1100,\quad 1010
+             \qquad\text{and omits }1111 .
+\]
+The optional presence of $1000$ is immaterial. Consequently a single informative vector suffices to test this property for the entire score region.
+\end{thm}
+\begin{proof}
+For any interval mass, the only possible negative case has both extensions variable. Then the mass is $q(U)-2B+q(V)$. Since $U$ is possible and $A\ge2B$, negativity is equivalent to $U$ variable and $V$ impossible. The four words specified in the test express exactly this condition, and the mass is $-B$. The singleton proof applies to every common-order family.
+
+No new forbidden word set can arise by substitution. Variability of $L,R$ requires that each tested quartet for these two indicators uses four distinct source leaves. Indeed two copies from one block pair together against the others, and if at least three come from one block the topology is fixed internally. The anchors are therefore distinct and separate from all four boundary sources. Among the latter, repetition is possible only consecutively by contiguity in the arc. Repeating the first two or last two makes the mass zero. Repeating the middle two forces $U$, excluding negativity. Thus any violation descends to six distinct original labels.
+
+Conversely restrict to a forbidden six and replace $e,f$ by blocks of size $m$ each. In the signed coefficient for $bc$ against the rest, the $m^2$ mixed anchors contribute $-Bm^2$. Two anchors from a single new block make all four tests forced and contribute zero. All other terms total $O_\rho(m)$, including the complementary side. For large $m$ the coefficient is negative. The boundary formula of Section~\ref{sec:ident} rules out this order. For $B=0$ the forced partition always suffices, proving the last assertion.
+\end{proof}
+This criterion concerns a specified order. The seven-leaf obstruction in Section~\ref{sec:nongall} rules out even a change of order.
+
+
+\pagehead{III \quad Order from an oracle}{Learning an unknown circular order}\label{sec:order}
+A query specifies four distinct labels and receives the complete set of displayed binary resolutions on them. The oracle does not return the underlying trees, multiplicities, or a labeled four-leaf network. The next result uses only a promise of a common order. There is no galledness assumption.
+
+\begin{thm}[Order theorem]\label{th:order}
+Given a nonempty family of binary trees on $n$ labels with a common circular order, one such order can be found with $\OO(n\log n)$ deterministic worst-case quartet queries and $\OO(n^2)$ elementary work. The query order of growth is optimal even on single trees.
+\end{thm}
+
+Cut the circle at a fixed leaf $x$ and root each tree at its neighbor, removing $x$. We seek a linear order of the other labels in which every rooted clade is an interval. The rooted answer $\pair{ij}{p}$ means the unrooted resolution $\pair{ij}{px}$. Maintain an ordered list of blocks, initially a single block. The invariant is existence of a valid order refining the list. Such an order is called a witness, and is used only for proofs.
+
+\lead{Profiles at a pivot}
+In a nonsingleton block $S$, choose $p\in S$. In each tree $T$ rank every other leaf $i$ by the position $r_i(T)$ of its attachment on the path from $p$ toward the root. Ranks increase toward the root. They can be compared without observing $T$. A single query on $i,j,p,x$ says which of the following relations occur among the trees.
+\[
+\begin{array}{c|ccc}
+\text{resolution}&\pair{pi}{j}&\pair{pj}{i}&\pair{ij}{p}\\\hline
+\text{rank relation}&r_i<r_j&r_j<r_i&r_i=r_j
+\end{array}
+\]
+The profile is the vector $r_i=(r_i(T))_{T\in\trees}$. Identical profiles form a \emph{tie class}. The distinct profiles are ordered by coordinatewise comparison $\preceq$.
+
+\begin{lem}\label{lem:rank}
+On either side of $p$ in a witness, profiles are weakly increasing outwards. A tie class is a consecutive block on one side. The profile order has width at most two.
+\end{lem}
+\begin{proof}
+In each tree the successive clades on the pivot path are nested intervals containing $p$. Each new side branch is an interval on one side. Leaves tied in that tree belong to the same branch. This proves monotonicity and the side assertion, and identical profiles occupy an intersection of intervals. The two sides form a cover by chains.
+\end{proof}
+The key point is that the two sides are \emph{unknown}. A signed graph records precisely the comparisons needed to choose them.
+
+\pagehead{III \quad Compatible flips}{How to orient a block}\label{sec:flip}
+Make a graph on the distinct profiles in $S\setminus\{p\}$. Put an equality edge when two profiles tie in some tree, and an opposition edge when they are incomparable. The former must be on the same side of the pivot, the latter on opposite sides. They cannot both occur for one pair, by Lemma~\ref{lem:rank}. Each connected component has a consistent assignment of sides, unique up to a simultaneous flip.
+
+\lead{Ordering the components}
+Profiles from different components are strictly ordered in every coordinate in the same direction. Moreover the direction is uniform between components. For a fixed external profile, two adjacent profiles of one component cannot straddle it strictly in all coordinates, since they tie somewhere or are incomparable. Propagate along paths in the two components. We therefore obtain layers, in strict order from the pivot outward. Within a layer, each chosen side is a chain.
+
+\lead{Boundary constraints}
+For each immediately adjacent exterior block of $S$, find a profile minimum in that block by a linear scan. This works because the whole block is on one side of $p$. Call its representative $j$. Compare every internal profile $i$ with $j$. A tie anywhere requires the side of $j$. A coordinate with $r_j<r_i$ requires the opposite side, since on the same side the internal leaf would precede the external leaf moving outwards. Impose all such requirements. If a component remains free, choose either orientation. Place the pivot between the two ordered sides, with each tie class kept intact.
+
+\begin{lem}[Extension]\label{lem:flip}
+Every choice just described preserves the witness invariant.
+\end{lem}
+\begin{proof}
+Start with any witness. Every forced component already has the prescribed orientation. A free component lies strictly nearer the pivot in every tree than either exterior minimum, when present. By monotonicity it lies nearer than every exterior leaf. This also holds for all earlier layers.
+
+The pivot and all layers through this free component consequently form a clade in each tree. Indeed they are a full initial segment of the attachment ranks, with no equal rank left outside. The same is true of the pivot and all strictly earlier layers, allowing just the pivot. Reverse the larger interval and then reverse the smaller interval in its new position. Reversal of a common clade preserves every clade interval, by nesting or disjointness in each tree. The two reversals flip exactly the specified layer, leaving tie classes contiguous. They move no exterior leaf. Repeat for the desired free components. Once sides have been fixed, the order between distinct classes on each side is prescribed by their profiles. The constructed witness thus refines the new list.
+\end{proof}
+A pass refines each block present at the beginning of the pass, retaining singletons. If an adjacent block was refined earlier in the pass, its entire former leaf set can still be used for the exterior scan.
+
+\pagehead{III \quad Query accounting}{Comparisons with repeated profiles}\label{sec:sort}
+Write $m=|S|$ and let $t_1,\ldots,t_k$ be the sizes of the tie classes in $S\setminus\{p\}$. All logarithms in the complexity estimates are binary.
+
+\begin{lem}[Profile sorting]\label{lem:sort}
+The internal layer, side and class data can be obtained in $\OO(m^2)$ work using
+\[
+ \OO\!\left(m+m\log m-\sum_{i=1}^k t_i\log t_i\right)
+\]
+queries. For exterior neighbors of sizes $l,r$, the additional cost in both measures is $\OO(m+l+r)$.
+\end{lem}
+\begin{proof}
+First recover the entire weak partial order, merging equal profiles immediately. Recursively halve the input list, keeping a cover of the distinct representatives of each half by two chains. At a merge there are at most four input chains. For each cross-half pair of chains, as one scans the first in increasing order, predecessors in the second form a prefix and successors a suffix, both with nondecreasing boundary indices. Two monotone scans find all weak comparisons with linearly many queries in the two lengths. An overlap signals identical profiles. The known orders within halves and these comparisons yield the full weak order at the merge. After identifying duplicates, two-color its incomparability graph to obtain two chains for the next merge. A coloring exists by Lemma~\ref{lem:rank}. Order each color class by its within-class predecessor counts. Explicit comparison tables and graph searches take quadratic work in the merge size. These squares sum to $\OO(m^2)$ over all binary merges.
+
+To bound queries, pad the bottom-up merge schedule to a power of two with empty slots. At height $h$ a final class of size $t$ contributes at most $\min(t,2m/2^h)$ representatives. The sum over heights is $\OO(t(1+\log(m/t)))$. Summing over the classes gives the stated bound.
+
+Incomparabilities are now known. To detect ties between different comparable profiles, query only cover relations of the partial order. If $u\preceq v$ tie in a coordinate, every intermediate profile has that same coordinate there. Every saturated chain from $u$ to $v$ therefore propagates the required side equality. Upper covers form an antichain and hence number at most two per vertex. To list them, for each vertex find the first strict successor in each of the two chains and retain the minimal candidates. This takes quadratic work from the table. The resulting smaller graph imposes exactly the original side constraints and has the same components.
+
+Finally the exterior minima require at most $l+r$ comparisons and their tests cost at most $2m$. No exact ranks or tree identities are needed.
+\end{proof}
+
+\lead{Why multiplicities matter}
+A large class reappears as a recursive subproblem. The negative terms in the query bound pay for sorting that class on the next pass. An ordinary $\OO(m\log m)$ bound at every call would leave an extra logarithm.
+
+\pagehead{III \quad Balanced pivots}{A deterministic pivot with linear query cost}\label{sec:pivot}
+For a candidate $b\in S$, call any class of identical profiles relative to $b$ a $b$-class, always excluding $b$. We need one pivot whose largest class has size at most $7m/8$. We count unit operations on $\OO(\log n)$-bit indices. The construction is uniform but has very large constants.
+
+\begin{lem}[A ternary operation]\label{lem:gate}
+One rooted triple query on three distinct labels suffices to return one of them that belongs to every $b$-class containing two of them, simultaneously for all $b$. With repetitions return the repeated label.
+\end{lem}
+\begin{proof}
+If only one close pair occurs, return either of its members. If two occur, return their common member. If $i,j$ belong to a $b$-class and $k$ does not, some tree places $k$ outside the side branch shared by $i,j$ on the $b$-path. This is also true for $k=b$. Hence $\pair{ij}{k}$ occurs and the rule returns $i$ or $j$. There are at most two close pairs.
+\end{proof}
+
+\begin{lem}[Balanced choice]\label{lem:balance}
+A pivot meeting the bound can be found using $\OO(m)$ queries and work.
+\end{lem}
+\begin{proof}
+The operation preserves a one-sided majority of memberships in any fixed class. Any fixed odd number of votes can be handled by a finite formula of these ternary operations. Indeed, list all subsets of positions of size greater than half. For a list of at most two such subsets one position belongs to all of them. For a longer list divide it into three nonempty parts and take the ternary operation of the formulas for the three lists obtained by omitting one part each. Each winning subset is served by at least two formulas. This construction costs a constant for each fixed arity.
+
+Start with all $m$ labels. For any class containing more than $7m/8$ labels call the others bad. We maintain a fraction of bad entries at most $1/8$ simultaneously for every such class. At length $k\ge1024$, pad by arbitrary repeated entries to $N=\lceil\sqrt{k}\rceil^2$. The bad fraction $\beta$ is at most $1/4$ since $N-k\le2\sqrt k+1$. On the square torus of $N$ vertices use the degree-eight Margulis--Gabber--Galil multigraph \cite[Thm.~8.2]{E}. Its normalized lazy walk $P$ contracts the orthogonal complement of constants by a factor at most $(1+5\sqrt2/8)/2$. Choose a fixed $t$ making this bound to the $t$th power at most $1/16$.
+
+Concretely, from $(i,j)$ use shifts by $\pm 2j,\pm(2j+1)$ in the first coordinate and $\pm 2i,\pm(2i+1)$ in the second, modulo $\sqrt N$. Add eight self loops as walk options to make the walk lazy.
+
+At each of the first $\lfloor k/2\rfloor$ vertices use the $16^t$ lazy walk endpoints with multiplicity and one extra self vote. A bad output requires walk mass at least $1/2$ on bad entries. Since
+$\|P^t(\ind_{\rm bad}-\beta)\|_2^2\le N\beta/256$,
+at most $16N\beta/256\le N/64<\lfloor k/2\rfloor/8$ outputs can be bad. Halve repeatedly. Below 1024 take an odd majority, dropping one entry if necessary. This costs linear total work. The final label lies in every large class, so its own classes, which exclude it, cannot be large.
+\end{proof}
+
+\pagehead{III \quad Optimal order cost}{Completing the order theorem}\label{sec:cost}
+\begin{proof}[Proof of Theorem~\ref{th:order}]
+At each pass apply Lemma~\ref{lem:balance} in every nonsingleton block, followed by the comparison and orientation procedures. Lemma~\ref{lem:flip} preserves a valid completion. The largest child of a block of size $m$ has size at most $7m/8$, including the pivot singleton for $m\ge2$. After $\OO(\log n)$ passes every block is a singleton.
+
+The internal entropy terms of Lemma~\ref{lem:sort} telescope, since children are exactly the tie classes and the singleton pivot. Their sum is at most $(n-1)\log(n-1)$. The linear terms cost $\OO(n)$ per pass, including both neighboring blocks as each is scanned at most twice externally. For work, the sum of the child squares is at most $(7/8)m^2$. Thus the quadratic costs sum to $\OO(n^2)$.
+
+For the lower bound fix a binary rooted shape on $m=n-1$ leaves, with the root attached to $x$. Among the $m!$ labelings of its leaf positions, a fixed cut order works for at most $2^{m-1}$, by choosing the two child orders at each internal vertex. Each single-tree query has three possible answers. Hence a decision tree must have depth at least $\log_3(m!/2^{m-1})=\Omega(n\log n)$.
+\end{proof}
+
+\lead{A version with small constants}
+Choose the pivot uniformly inside each nonsingleton block instead. Conditional on a fixed current witness, its position $j$ is uniform. Each class lies on one side, so the expected sum of child squares is at most
+\[
+ 1+\frac1m\sum_{j=1}^{m}\big((j-1)^2+(m-j)^2\big)
+ =1+\frac{(m-1)(2m-1)}3\le \tfrac23 m^2 \qquad(m\ge2).
+\]
+The expected sum of squares of nonsingleton blocks at pass $h$ is at most $n^2(2/3)^h$. The probability that another pass is needed is at most the minimum of one and this quantity divided by four. Summation gives expected $\OO(\log n)$ passes. The same telescoping gives expected $\OO(n\log n)$ queries and $\OO(n^2)$ work, with correctness for every sequence of pivots.
+
+\lead{An additional consequence}
+With fixed pivot choices, count the components free at each refinement along any one run, and let $f$ be their total. There are $2^f$ valid linear orders cut at $x$. Indeed each free flip gives a bijection between the sets of witness completions on the two sides of that decision. The reversed clades in Lemma~\ref{lem:flip} are sets determined before choosing the sign. Each witness determines one sign vector. With $q$ free components, the number of completions is thus $2^q$ times that of any chosen successor. The final list has one completion. Induction gives the count and also proves that independent fair flips sample uniformly. Reversal identifies pairs if the circular order is unoriented.
+
+
+\pagehead{III \quad Diagonal queries}{A split is a pair of gaps}\label{sec:gaps}
+Mark the $n$ gaps between successive labels of a compatible order as the vertices of a convex polygon. Labels are its sides. A nonsingleton split is specified by a diagonal joining the gaps at its two boundaries. Each tree gives a triangulation. Indeed compatible splits give nonintersecting diagonals and a binary tree has $n-3$ internal edges. Conversely the dual tree of a triangulation, with each boundary side carrying a leaf at its incident triangle, has exactly its diagonals as internal splits.
+
+Write $[p,q)_g$ for all gaps encountered from leaf $p$ clockwise to leaf $q$. Let $p,q,r,s$ occur in this cyclic order. Then
+\begin{equation}\label{eq:rect}
+ \pair{pq}{rs}\text{ occurs}\quad\Longleftrightarrow\quad
+ \text{some displayed diagonal joins }[q,r)_g\text{ to }[s,p)_g .
+\end{equation}
+This locates the two boundaries of a separating interval. Thus one query tests whether any diagonal joins two disjoint gap intervals, provided at least one gap is left on each of the two intervening arcs. The four delimiting leaves are then distinct.
+
+\begin{center}
+\begin{tikzpicture}[scale=.77,font=\small]
+\foreach \k in {0,...,9}{
+ \coordinate (g\k) at (108-36*\k:2);
+ \fill[ink] (g\k) circle (2.3pt);}
+\draw[muted] (g0)--(g1)--(g2)--(g3)--(g4)--(g5)--(g6)--(g7)--(g8)--(g9)--cycle;
+\draw[sea,very thick] (g1)--(g2)--(g3) (g6)--(g7)--(g8);
+\foreach \k in {1,2,3,6,7,8}{\fill[sea] (g\k) circle (3pt);}
+\foreach \k/\v in {0/q,3/r,5/s,8/p}{\node at (90-36*\k:2.29){$\v$};}
+\draw[rust,thick] (g1)--(g7);
+\node[anchor=west,text width=7.5cm,align=left] at (3.25,0) {The two green gap intervals can be tested as a pair. The diagonal shown in red certifies $\pair{pq}{rs}$. Shrinking both intervals to individual gaps tests for one particular split.};
+\end{tikzpicture}
+\end{center}
+
+\begin{prop}\label{prop:dense}
+With the order given, exactly $n(n-3)/2$ queries are necessary and sufficient in the deterministic worst case for unrestricted common-order families when $n\ge5$.
+\end{prop}
+\begin{proof}
+Test all diagonals individually. For the lower bound take all triangulations, and for each diagonal $d$ compare with all triangulations avoiding $d$. Every other diagonal survives, since one can flip $d$ in any triangulation containing both. By \eqref{eq:rect} a query distinguishes these inputs only if its two gap intervals for one resolution are singletons specifying $d$. A query can do this for at most one resolution, since four singleton windows would imply $n=4$. The path on the full family must distinguish every deletion.
+\end{proof}
+
+
+\pagehead{III \quad Sparse recovery}{Why galled networks need fewer queries}\label{sec:sparse}
+\begin{lem}[Hereditary bound]\label{lem:sparse}
+On any subset of $h\ge3$ labels of a network in $\NN$, fewer than $50h$ distinct nonsingleton splits occur among all restricted displayed trees.
+\end{lem}
+\begin{proof}
+In $T_0$ span the chosen leaves and suppress degree-two vertices. This smaller tree has at most $2h-3$ edges, and the sum of its internal degrees is at most $3h-6$. Every restricted split comes from a bridge or from an edge inside one component before pruning and suppression. A bridge or a component with only two active ports can supply at most the corresponding edge split of the smaller tree.
+
+At a surviving internal node of degree $d$, retain all occurrences of its $d$ active ports in the plane tree of Lemma~\ref{lem:plane} and suppress degree-two vertices. For an ordinary node use its star. At most $2d$ tips and $4d-3$ edges remain. A cut of this tree separates at most two pairs of copies, since its two boundary gaps each cut at most one port block. Thus each edge yields at most four port splits over all selections, with the taxa in each port traveling together. Summing gives at most $2h-3+16(3h-6)<50h$ splits.
+\end{proof}
+
+\begin{thm}[Optimal support recovery]\label{th:sparse}
+For $\NN$ the deterministic worst-case query complexity of learning $\spl$ is $\Theta(n)$ with a compatible order and $\Theta(n\log n)$ without one. The work in both cases is $\OO(n^2)$ or less.
+\end{thm}
+\begin{proof}
+Start with one block of all gaps. At each stage bisect each nonsingleton block into two almost equal consecutive parts. Keep pairs of identical or adjacent blocks automatically. Test other pairs by \eqref{eq:rect} and keep the positive ones. Only children of kept pairs need consideration in the next stage, as every diagonal survives this filter.
+
+With $h$ blocks, select the $h$ leaves between successive blocks. Each positive nonadjacent pair gives a different nonsingleton split of the restricted family, since its projected boundaries are exactly those blocks. Thus only $\OO(h)$ pairs survive, including the automatic pairs. Each produces at most four children. The stage sizes sum to $\OO(n)$ up to the singleton stage, where the positive nonadjacent pairs are the desired diagonals. Pairs can be generated once by expanding each unordered parent pair, using unordered children for identical parents.
+
+Prepend Theorem~\ref{th:order} when needed. A single tree already gives the unknown-order lower bound, since $\spl$ permits selection of a compatible order without queries. For a fixed order the Catalan number $\binom{2n-4}{n-2}/(n-1)$ of triangulations gives the linear information bound.
+\end{proof}
+
+
+\pagehead{IV \quad Matrix computation}{Counting possible and forced pairings}\label{sec:matrix}
+\begin{thm}\label{th:matrix}
+Given a common order and the displayed diagonals of any binary tree family, the complete matrix \eqref{eq:metric} for arbitrary scores can be computed in $\OO(n^2)$ arithmetic operations and space. This includes computing the integer coefficients of all four parameters.
+\end{thm}
+
+\noindent We give the algorithm and proof in this and the next section. Use gaps $g_i$ immediately after leaf $i$, duplicating the cyclic list whenever a window wraps around. The diagonal table is a symmetric Boolean array. Counts and indices take $\OO(\log n)$ bits.
+
+For an ordered pair $x,y$ let $F_{xy}$ count the choices of anchors $e,f$ in clockwise order strictly from $y$ to $x$ for which $\pair{xy}{ef}$ is possible. Let $G_{xy}$ count those for which it is forced. For anchors on opposite sides of $x,y$ the pairing is absent. Let $H_{xy}$ count such straddling anchor pairs with \emph{both} alternative resolutions present. For $A=s-c$ and $B=s-a$, the score table gives
+\begin{align*}
+ \dist(x,y)={}&2n-4+s(n-2)(n-3)\\
+ &-2\big[B(F_{xy}+F_{yx})+(A-B)(G_{xy}+G_{yx})+(s-o)H_{xy}\big].
+\end{align*}
+Indeed an absent resolution on a single side always has score $s$, since the other noncrossing resolution must be unique there if $\pair{xy}{ef}$ is absent.
+
+\lead{Possibility by successive intervals}
+For the open arc $y$ to $x$, write $a=y$ and $b=x-1$ after lifting $x$ so that $y<x<y+n$. We must count $a<e<f\le b$ for which some displayed diagonal has endpoints
+\[
+ a\le i<e<f\le j\le b .
+\]
+This is \eqref{eq:rect}. Fix $a$ and grow $b$. For each $a<e\le b$ retain the greatest $j$ with $a\le i<e\le j\le b$ and $g_i g_j$ displayed, defaulting to $e$. Call it $R(e)$. The required value is $\sum_e(R(e)-e)$, since all intermediate choices of $f$ work.
+
+At a new $b$ append $R(b)=b$. If $i_0$ is the smallest neighbor of $b$ with $a\le i_0<b$, assign $b$ to the whole suffix $i_0<e\le b$. Nothing else changes. Maintain runs of constant $R$ on a stack, updating their total by length times value. Each update can truncate one run and pop several, each popped run having been pushed once. This costs $\OO(n)$ per left endpoint. All $i_0$ values are precomputed by fixing $b$ and scanning $a$ downwards, in $\OO(n^2)$ total time.
+
+\pagehead{IV \quad Matrix computation}{Two sweeps for the remaining counts}\label{sec:sweeps}
+\lead{Forced pairings by merging runs}
+Fix $x$ and rotate indices so $x=0$ and $y=t$. For $t<e<f<n$ the alternative $\pair{xf}{ye}$ occurs precisely when a diagonal joins some $g_i$ with $0\le i<t$ to some $g_v$ with $e\le v<f$. Put
+\[
+ q_v=\min\{i:0\le i<v,\ g_i g_v\text{ is displayed}\},
+ \qquad \min\varnothing=+\infty .
+\]
+Among leaves $t+1,\ldots,n-1$, mark each internal gap $g_v$ with $q_v<t$. Thus $G_{xy}$ is the sum of $\binom{\ell}{2}$ over lengths $\ell$ of runs separated by marks.
+
+Sweep $t$ downwards from $n-1$, starting empty. Moving from $t+1$ to $t$, remove all old marks with $q_v=t$ and prepend leaf $t+1$, joining across its right gap when present and unmarked. Bucket the removals by $q_v$. A merge of lengths $u,v$ adds $uv$ to the sum. Storing the run lengths at both endpoints makes each merge constant time. Each gap is processed a bounded number of times. To obtain all $q_v$ for every rotation, fix a gap in the original circle and scan the other gaps backwards from it, recording the earliest neighbor seen for each new start. This costs $\OO(n^2)$ overall.
+
+\lead{Straddling pairs}
+This step can be skipped for $o=s$. For $0<e<t<f<n$ write $J^+$ for the count admitting $\pair{xe}{yf}$ and $J^-$ for the count admitting $\pair{xf}{ye}$. Compute the latter by reversing the circle and retaining $x,y$. Since one of the two must occur,
+\[
+ H_{xy}=J^++J^--(t-1)(n-1-t).
+\]
+For $R_v$ the largest neighbor $j>v$ of $g_v$ in this rotation, defaulting to zero, \eqref{eq:rect} gives
+\[
+ J^+=\sum_{e=1}^{t-1}\left(\max_{e\le v<t} R_v-t\right)_+ .
+\]
+All $R_v$ are tabulated by reversing the scan for $q_v$. As $t$ increases, the suffix maxima indexed by $e$ are nonincreasing from left to right. Append $R_t$ for the new term, replacing all smaller trailing values by $R_t$. Store equal runs with their lengths on a stack. At the new threshold combine all values at or below it in one inactive suffix, which can be raised by a later insertion. Keep the count and sum of active values with multiplicities. Subtracting threshold times count gives the answer. Each step creates at most two runs, and each removal destroys one. The linear work per rotation proves Theorem~\ref{th:matrix}. \hfill$\square$
+
+\smallskip
+For $\NN$, Theorem~\ref{th:sparse} now yields the full matrix from $\OO(n\log n)$ queries and quadratic work. For $a<s$ in Theorem~\ref{th:main} the query bound is optimal by Corollary~\ref{cor:inverse}.
+
+
+\pagehead{IV \quad Matrix completion}{Reconstructing a matrix from its entries}\label{sec:complete}
+Suppose there is no quartet oracle. Instead we may choose individual off-diagonal entries of one unknown matrix. The scores may also be unknown. Here \emph{adaptive} means that each chosen pair may depend on earlier observations.
+
+\begin{thm}[Adaptive completion]\label{th:adaptive}
+For $\NN$ in the informative region of Theorem~\ref{th:main}, a deterministic algorithm reconstructs the entire matrix and all displayed splits from $\OO(n\log n)$ entry queries and $\OO(n^2)$ arithmetic work. With a compatible order supplied, $\OO(n)$ queries suffice. No numerical parameter values are needed.
+\end{thm}
+\begin{proof}
+Simulate each query of Theorem~\ref{th:sparse} with at most six entries using the strict comparison of Corollary~\ref{cor:inverse}. Once we have the order and support, Theorem~\ref{th:matrix} gives, for every pair $i,j$, a known integer row $w_{ij}$ such that
+\[
+ \dist(i,j)-(2n-4)=w_{ij}\,(c,s,a)^{\mathsf T}.
+\]
+Here $o=s$ has been substituted. Choose a basis of the row span and query the corresponding entries. There are at most three. Every remaining entry follows by linearity, even if the scores are not uniquely determined. The row dimension is fixed, so this takes quadratic work.
+\end{proof}
+
+\lead{Bounded errors}
+Suppose each observed entry is within $\varepsilon$ of the true one, with $\varepsilon$ known and $2\varepsilon<B$. A deficit is distorted by at most $4\varepsilon$. Testing whether the observed deficit exceeds $4\varepsilon$ is exact since $4B-4\varepsilon>4\varepsilon$. Consequently the same support and integer rows are recovered. Known parameters then give the exact matrix even under these errors.
+
+With unknown parameters choose a row of greatest Euclidean norm, project all rows orthogonally off it, and repeat on the residuals, stopping at zero. In the resulting orthonormal frame each original row has coordinate $i$ of absolute value at most the $i$th pivot length, by maximality at step $i$. Expressing any row as a combination of the chosen original rows gives, by back substitution, coefficients satisfying
+\[
+ |\alpha_i|\le1+\sum_{j>i}|\alpha_j|,\qquad
+ \sum_i|\alpha_i|\le2^{\operatorname{rank}}-1\le7 .
+\]
+Thus the same query bound gives entrywise error at most $7\varepsilon$ throughout the completed matrix. Scaling and projection calculations can equivalently use rational arithmetic on the integer rows. This is a deterministic error guarantee on the queried entries.
+
+\pagehead{IV \quad Lower bounds}{An adversary for adaptive observations}\label{sec:adversary}
+\begin{thm}\label{th:entrylower}
+Even for a fixed known informative score and a single binary tree, deterministic adaptive completion without a given order needs $\Omega(n\log n)$ entry queries in the worst case.
+\end{thm}
+\begin{proof}
+Choose a power of two $k=2^h$ with $n/4<k\le n/2$. In a complete rooted binary tree of height $h$, replace each terminal at address $u\in\{0,1\}^h$ by a cherry with one fixed marker $m_u$ and one variable label. Permute the $k$ variable labels arbitrarily among the cherries. Suppress the root. If extra leaves are needed, attach a fixed pendant subtree on the resulting central edge, subdividing the edge once. This preserves all symmetries of the complete rooted shape on the original positions.
+
+These permutations yield distinct matrices, since the displayed splits recover each marker's mate. For any pair of positions in distinct cherries, the value depends only on the length of the longest common prefix of the two addresses. This follows by automorphisms of the shape and invariance of \eqref{eq:metric} under relabeling. The value within a cherry is fixed, as are queries to the extra subtree for each fixed external leaf. We may therefore grant the stronger oracle of common prefix lengths.
+
+For each variable label maintain an assigned prefix, initially empty. For each prefix $v$, its load is the number of variables whose assigned prefix extends $v$, including equality. Keep the load at most $2^{h-|v|}$, its capacity. Every such state extends to a permutation. At any unfinished prefix there is room in at least one child for a label assigned there. Extending it increments only that child's load. Call the step paid if both children have room and free otherwise.
+
+To answer a query, markers have their full addresses. If the prefixes already disagree, the answer is fixed. Otherwise extend the shorter prefix, choosing the disagreeing bit whenever both children have room. If both prefixes coincide and are unfinished, send the two variables to different children whenever possible. If only one child has space, it has room for both and they must descend there. Continue until the answer is fixed. This costs at most two paid steps per query, and every completion agrees with all answers.
+
+At termination complete all prefixes. No paid step can remain, because either choice could be extended and the two completions would have different matrices. At each internal address $v$ of capacity $d$, the first $d/2$ descents from $v$ were paid, as neither child could yet be full. This counts $kh/2$ paid steps over all levels. At least $kh/4$ queries were required.
+\end{proof}
+
+
+\pagehead{IV \quad Lower bounds}{The cost of fixing the observation pattern}\label{sec:fixed}
+\begin{thm}[Nonadaptive completion]\label{th:fixed}
+Suppose a set of observed pairs, fixed before seeing any entries, determines every matrix on $\NN$ at a fixed informative score. With no given order, at least
+\[
+ \boxed{\displaystyle \binom n2-\frac n4\big(1+\sqrt{4n-3}\big)}
+\]
+pairs are necessary. This holds already on single trees.
+\end{thm}
+\begin{proof}
+Form the graph $G$ of unobserved pairs. Suppose that it contains all four pairs between $\{a,b\}$ and $\{c,d\}$. On these four leaves place a balanced pendant subtree with cherries $ac,bd$. Compare it with the same shape with cherries $ad,bc$. The rest of the tree is fixed and arbitrary. For $n=4$ simply use the corresponding quartet trees.
+
+The permutation interchanging $c,d$ maps the first tree to the second. In either tree the four positions are equivalent relative to every outside leaf, by rooted symmetries of the balanced subtree. Therefore entries involving outside leaves do not change. Neither $ab$ nor $cd$ changes. Only the four unobserved pairs can differ, and the matrices are distinct by Corollary~\ref{cor:inverse}.
+
+It follows that $G$ has no four-cycle. Two vertices then have at most one common neighbor, so for average degree $\bar d$,
+\[
+ n\binom{\bar d}{2}\le \sum_{v}\binom{\deg_G(v)}2\le \binom n2 .
+\]
+Solving for $n\bar d/2$ gives the bound.
+\end{proof}
+
+\lead{When an order is supplied}
+Group successive leaves into $\lfloor n/3\rfloor$ blocks of three, with remaining leaves single. Attach each block as a rooted pendant subtree to a backbone respecting their order. If there are only two blocks in total, join the two subtree roots directly. Inside each block $a,b,c$ use either cherry $ab$ or $bc$. Both choices respect the order. Switching one block merely permutes labels there, so entries disjoint from it are unchanged. Even adaptive observations must touch every block, since on a path missing one block the alternative tree gives identical answers. Each observation touches at most two. This proves the matching $\Omega(n)$ lower bound for the known-order case of Theorem~\ref{th:adaptive}.
+
+\lead{Interpretation}
+The adaptive procedure recovers all quartet decisions implicitly. Explicitly printing one answer for each four-set would itself require $\Theta(n^4)$ output. The separation in this section concerns probes of a matrix with the promised structure, without any distributional hypothesis on which entries are seen.
+
+
+\pagehead{Scope and comparisons}{What is proved and what remains open}\label{sec:notes}
+
+\lead{The original conjecture}
+At $\rho=(0,1,1/2,1)$ the proof here gives a positive answer to M0969 without finite enumeration. The stronger all-level statement for this vector is already in the public proof project \cite{S}. No step in our proofs requires its computer certificate. We credit its opening of hybrid ports, its use of extreme copies and its distinction between local and aggregate positivity. The source paper \cite{H} explicitly raises the parametric question. The necessary-and-sufficient formulation in Theorem~\ref{th:main} is our choice of a sharp version of that question.
+
+\lead{Where the classification adds information}
+The identity
+\[
+ q=B(P+F)+(A-2B)F
+\]
+helps explain the triangle. The first term scales the original discount and the second comes from an intersection of interval partitions. This gives another route to sufficiency for circularity using prior work. It cannot decide necessity when the order may change. The five-label tests, enlargement of the anchor branches and the minimal seven-label obstruction address that issue. For example the Modified vector has nonnegative local coefficients in the bloblet test of \cite{S}, yet fails universal circularity already at level one.
+
+\lead{Learning from queries}
+Keijsper and Pendavingh \cite{KP} treat reconstruction from quartet data at level one. Frohn et al.~\cite{F} already obtain an $\OO(n\log n)$ query result at level one, including a variant using displayed quartets. Rhodes et al.~\cite{R} study circular orders for individual blobs. The output here is a common order and the full union of splits, with unbounded level for $\NN$. The order theorem itself applies to arbitrary families with a common order. The entry lower bound uses a classical balanced-tree idea from the study of distance oracles \cite{K}. We check it directly because the numerical distances here are fixed by the quartet score map. No inference guarantee for a gene-tree sampling model follows from access to exact answers.
+
+\lead{Finite checks}
+For each $4\le n\le15$ we checked 80 families, each a union of one to six independently generated polygon triangulations obtained by deleting random ears. For all 44,480 unordered pairs, the three counting formulas in Sections~\ref{sec:matrix}--\ref{sec:sweeps} gave the same four score multiplicities as direct enumeration of separating splits on every quartet. This checks indexing and the straddling correction. The proofs do not rely on these tests.
+
+\lead{Methodological sources}
+The four-point analysis and subtree representations in the supplied corpus \cite{C} suggested testing order by local sums and representing simultaneous choices by intervals. The example of two tensors with identical cut ranks in \cite{O} suggested asking exactly when a collection of pair summaries loses information. The mathematical inputs in our proofs are combinatorial. The search for prior work was bounded and cannot establish priority. Identification of complete high-level networks from these data is outside the conclusions.
+
+\clearpage\markboth{References}{}
+\phantomsection\pdfbookmark[1]{References}{bib}
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{9pt}
+\bibitem{H} N. Holtgrefe, E. S. Allman, H. Ba\~nos, L. van Iersel, V. Moulton, J. A. Rhodes and K. Wicke.
+Distinguishing phylogenetic level-2 networks with quartets and inter-taxon quartet distances.
+\emph{Bulletin of Mathematical Biology} \textbf{87} (2025), article 168.
+\doi{10.1007/s11538-025-01549-4}. Correction (2026), \doi{10.1007/s11538-025-01564-5}.
+See Definitions 2.1--2.4 and 4.1, Theorems 4.7 and 5.5, and Section 6.
+
+\bibitem{A} E. S. Allman, H. Ba\~nos, J. A. Rhodes and K. Wicke.
+NANUQ$^+$: A divide-and-conquer approach to network estimation.
+\emph{Algorithms for Molecular Biology} \textbf{20} (2025), article 14.
+\doi{10.1186/s13015-025-00274-w}. See Definitions 3.1, 3.6 and 3.11.
+
+\bibitem{S} Sodelin (repository account).
+\emph{NANUQ at every finite level: circularity and exact displayed-split support}.
+Public research checkpoint dated 29 September 2026.
+\href{https://github.com/Sodelin/Work-on-Samuel-Alexander-Research-/tree/cba23504ec7c63936ab60e5c3beb65d296c2e9c5/research/nanuq-all-level-2026-09-29}{Archived source, proofs and parameter audit} (commit \texttt{cba23504ec7c}).
+See also the \href{https://vibemathed.com/problem/all-level-nanuq-circularity-and-exact-displayed-split-support}{public project description}.
+
+\bibitem{R} J. A. Rhodes, H. Ba\~nos, J. Xu and C. An\'e.
+Identifying circular orders for blobs in phylogenetic networks.
+\emph{Advances in Applied Mathematics} (2025).
+\doi{10.1016/j.aam.2024.102804}. Lemma 5.1 in \href{https://arxiv.org/abs/2402.11693}{arXiv:2402.11693}.
+
+\bibitem{E} S. Hoory, N. Linial and A. Wigderson.
+Expander graphs and their applications.
+\emph{Bulletin of the American Mathematical Society} \textbf{43} (2006), 439--561.
+\href{https://www.ias.edu/sites/default/files/math/csdm/05-06/shoory_expander_graphs_and_their_applications.pdf}{Survey}, Theorem 8.2.
+
+\bibitem{KP} J. C. M. Keijsper and R. A. Pendavingh.
+Reconstructing a phylogenetic level-1 network from quartets.
+\href{https://arxiv.org/abs/1308.5206}{arXiv:1308.5206} (2013).
+
+\bibitem{F} M. Frohn, N. Holtgrefe, L. van Iersel, M. Jones and S. Kelk.
+Reconstructing semi-directed level-1 networks using few quarnets.
+\emph{Journal of Computer and System Sciences} \textbf{152} (2025), 103655.
+\doi{10.1016/j.jcss.2025.103655}.
+
+\bibitem{K} V. King, L. Zhang and Y. Zhou.
+On the complexity of distance-based evolutionary tree reconstruction.
+\href{https://shiftleft.com/mirrors/www.hpl.hp.com/techreports/2002/HPL-2002-267.pdf}{Technical report HPL-2002-267} (2002), Section 3.2. Conference version, SODA 2003.
+
+\bibitem{C} QEEDDD.
+\href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus/tree/364ab295e11847b7684bca796df01464e08c9fc2}{Verifiable Mathematical Reasoning Corpus}, snapshot \texttt{364ab295e118}.
+Manuscripts [1250], \emph{Affine diameter and the geometry of finite metrics}, and [538], \emph{A tree representation of chordal graph limits} (2026).
+
+\bibitem{O} OpenAI.
+\href{https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026}{Arithmetic tensor geometry}.
+Preprint dated 9 December 2026, repository release of 11 December. See the introductory comparison of a diagonal tensor and three wires.
+\end{thebibliography}
+\endgroup
+\end{document}

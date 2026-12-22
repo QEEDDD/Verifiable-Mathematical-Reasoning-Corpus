@@ -1,0 +1,622 @@
+% Tectonic, or two passes with XeLaTeX. All references and executable code are inline.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,top=23mm,bottom=24mm,headheight=15pt,headsep=7mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,lmodern,microtype,xcolor,fancyhdr,fancyvrb}
+\definecolor{ink}{HTML}{163549}
+\definecolor{green}{HTML}{006853}
+\definecolor{pale}{HTML}{EAF5F1}
+\usepackage[colorlinks=true,urlcolor=green,linkcolor=green,citecolor=green,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={A denominator bound for Bernstein's constant},pdfauthor={EE research note}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\color{ink}\sffamily\small EE \quad / \quad M0601}
+\fancyhead[R]{\color{ink}\sffamily\small A denominator bound for Bernstein's constant}
+\fancyfoot[L]{\color{green}\sffamily\footnotesize RESEARCH NOTE \quad / \quad FINITE EXCLUSION}
+\fancyfoot[R]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{.4pt}
+\newcommand{\secx}[1]{\section{\texorpdfstring{\color{ink}#1}{#1}}}
+\newcommand{\head}[1]{\par\smallskip{\color{green}\sffamily\bfseries #1}\par\nobreak}
+\newcommand{\Si}{\operatorname{Si}}
+\newcommand{\ars}{\operatorname{arsinh}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt minus 1pt}
+\raggedbottom
+\begin{document}
+\thispagestyle{empty}
+{\color{green}\sffamily\bfseries EE \quad / \quad M0601 \hfill 22 DECEMBER 2026}\par
+\vspace{4mm}
+{\LARGE\bfseries\color{ink}A denominator bound for Bernstein's constant\par}
+{\large\color{ink}An interval of width $3\cdot10^{-104}$ and a limitation of grid sums\par}
+\vspace{2mm}\hrule\vspace{2mm}
+For real polynomials define
+\[
+ E_d=\inf_{\deg P\le d}\max_{|x|\le1}\big|\,|x|-P(x)\big|,
+ \qquad \beta=\lim_{d\to\infty}dE_d .
+\]
+We investigate whether $\beta$ is irrational. The question remains open in this
+work. We give a finite exclusion theorem, with a reproducible analytic and
+interval-arithmetic certificate, and examine why a series of rational terms
+does not immediately yield an arithmetic classification.
+
+\begin{thm}\label{main}
+Read the following two lines as a single integer $N$, in order.
+\begin{Verbatim}[fontsize=\small]
+2801694990238691330364364912306720000424821398123613
+9312425396783922992472572659505009293822826324688601
+\end{Verbatim}
+Then
+\[
+ \boxed{\quad \frac{N-1}{10^{104}}<\beta<\frac{N+2}{10^{104}} .\quad}
+\]
+If $\beta=p/q$ with $p,q$ integers and $q>0$, then
+\[
+ \boxed{q\ \ge\ 5026007515721119641372792979873761782517461336686109 .}
+\]
+This is the smallest denominator of any rational in the displayed interval.
+\end{thm}
+
+\head{What the enclosure gives}
+The value rounded to 100 places after the decimal point is
+\begin{Verbatim}[fontsize=\small]
+0.2801694990 2386913303 6436491230 6720000424 8213981236
+  1393124253 9678392299 2472572659 5050092938 2282632469
+\end{Verbatim}
+Varga and Carpenter \cite{vc} obtained rigorous bounds and a numerical
+extrapolation. Yang \cite{yang} reports a ten-place certificate. Our proof
+uses neither enclosure. A single trial function supplies both bounds.
+We fit its oscillation amplitude at infinity with 44 moment corrections
+and test 161 positive points on a compact interval. No convergence theorem
+for the nonlinear search or for the earlier EE Taylor series is needed.
+
+\head{Scope of the argument}
+Sections 1--4 prove Theorem~\ref{main}. Sections 5--6 concern the
+different rational series arising from finite grids. The appendix contains
+the entire executable verifier. The numbers printed by the search have no
+evidentiary role until the inequalities are checked. The analysis and code
+await external review. No priority claim is made.
+
+\newpage
+\secx{Two bounds from one trial function}
+Bernstein's theorem in the uniform norm gives
+\[
+ \beta=\inf_H \norm{H-|\,\cdot\,|}_{L^\infty(\R)}
+\]
+over entire functions of exponential type at most one \cite{lub}. Taking
+real parts on the real axis by reflection, then symmetrizing, permits
+restriction to real even functions.
+
+\begin{lem}\label{alt}
+Suppose $D>0$, $0<\epsilon<1$ and $H(z)=z+R(z)/D$ is real even entire
+of type at most one. Suppose $R(0)=1$ and $|R(x)|\le1+\epsilon$ for
+$x\ge0$. Let $0<y_0<y_1<\cdots$, with $y_j=j\pi+O(1/j)$ as
+$j\to\infty$, satisfy
+\[
+ (-1)^{j+1}R(y_j)\ge1-\epsilon .
+\]
+Then $(1-\epsilon)/D\le\beta\le(1+\epsilon)/D$.
+\end{lem}
+\begin{proof}
+The upper bound follows from $H$. If a real even competitor $F$ had error
+strictly smaller than the lower bound, $K_0=H-F$ would be bounded on
+the real axis, with positive value at zero and alternating signs at the
+$y_j$. There is a positive zero in each successive gap starting at the
+origin, with a reflected negative zero. The classical Bernstein-space
+growth bound \cite{boas} gives
+$|K_0(z)|\le\norm{K_0}_{\infty,\R}\exp(|\Im z|)$.
+In Jensen's formula on radius $r=l\pi$ the sum over zeros is at most
+$2r/\pi+O(1)=2l+O(1)$. Boundary zeros are handled by continuity.
+On the other hand the sum is at least
+\[
+ 2\sum_{j=0}^{l}\log(r/y_j)
+ =2\log(r/y_0)+2l\log l-2\log(l!)+O(1)
+ =2l+\log l+O(1).
+\]
+Terms for $y_j\ge r$ are nonpositive, so they can be included.
+For $j\ge1$ the correction $\log(y_j/(j\pi))=O(j^{-2})$ is
+absolutely summable. Stirling's formula gives the last equality,
+contradicting the upper bound.
+\end{proof}
+
+\head{Why there is an extra point}
+The first positive contact $y_0$ contributes the term $2\log(r/y_0)$.
+Without it Jensen's lower bound would lose the logarithmic advantage.
+Exact stationarity and exact equality of the absolute errors are
+unnecessary. This allows proof with finitely many coefficients.
+
+\head{Parameters}
+The rest of the certificate uses
+\[
+ K=160,\quad m=44,\quad X=(K+1/2)\pi,\quad
+ \epsilon=4\cdot10^{-104},\quad c=2/\pi .
+\]
+The coefficient vector is $(D,a_1,\ldots,a_K,q_1,\ldots,q_m)$.
+All these coefficients and $y_0,\ldots,y_K$ are exact dyadic numbers
+generated by the appendix. Index $j=0$ is separate from the point zero.
+
+\newpage
+\secx{Construction and compact interval}
+Write $S(x)=\sin x/x$, $\Si(x)=\int_0^x S(v)\,dv$ and $h_k=(k\pi)^2$.
+Let $c_i=[x^{2i}]x\cot x=(-4)^i B_{2i}/(2i)!$, where $B_{2i}$ here
+denotes a Bernoulli number. Define
+\[
+ \begin{aligned}
+ L(x)&=c\{x(\Si(x)-\pi/2)+\cos x\},\\
+ T_k(x)&=\frac{2x\sin x}{x^2-h_k}
+       =(-1)^k\{S(x-k\pi)+S(x+k\pi)\},\\
+ J_r(x)&=x^{-2r}\left(\cos x-S(x)\sum_{i=0}^{r}c_i x^{2i}\right),\\
+ R(x)&=-\cos x+(2-cD)S(x)+DL(x)
+     +\sum_{k=1}^K a_k T_k(x)+\sum_{r=1}^m q_r J_r(x).
+ \end{aligned}
+\]
+All removable singularities are filled by continuity. Since
+$\cos x=S(x)x\cot x$, $J_r(0)=0$. Hence $R(0)=1$.
+The linear term $-Dx$ in $R$ cancels in $H=z+R/D$, so $H$ is
+real even entire of type at most one.
+
+\head{A stable form for derivative bounds}
+The classical partial fraction expansion
+$x\cot x=1+\sum_{k\ge1}2x^2/(x^2-h_k)$, with the Taylor polynomial
+through $x^{2r}$ removed, yields $J_r=\sum_{k\ge1}T_k/h_k^r$ for
+$r\ge1$. This converges locally uniformly by the shifted sinc formula.
+Write $b_k=a_k+\sum_{r=1}^m q_r/h_k^r$, with $a_k=0$ for $k>K$.
+The integral test gives
+\[
+ \sum_{k>K}|b_k|\le B_*:=\sum_{r=1}^m\frac{K|q_r|}{(2r-1)h_K^r}.
+\]
+The verifier checks $\sum_{k=1}^K|b_k|+B_*<.1$,
+$3<D<4$, $|2-cD|<.3$ and $cD<2.3$. As
+$S(x)=\int_0^1\cos(vx)\,dv$, its $l$th derivative is bounded by
+$1/(l+1)$ on $\R$. Since $L''=cS$, we get $|R''|<4$ and $|R'''|<3$.
+
+\head{Near the first 161 contacts}
+The verifier checks $j\pi<y_j<j\pi+1.21$ and $1<y_j<X-1/4$, and
+\[
+ |R(y_j)+(-1)^j|+\tfrac14|R'(y_j)|<\epsilon,\qquad
+ (-1)^jR''(y_j)>.95.
+\]
+For $|x-y_j|\le1/4$ the signed function $(-1)^j R$ is convex because
+its second derivative exceeds $.95-3/4$. Its tangent gives the lower
+bound $-1-\epsilon$. The upper bound follows from the same center data
+and the Taylor remainder $4(1/4)^2/2$. These intervals are disjoint.
+
+\newpage
+\head{Between the contacts}
+Use the grid $x=k/16$ for $1\le k\le8068$, ending beyond $X$.
+At all points at distance at least $3/16$ from every $y_j$ for $j\le K$,
+the verifier checks $|R(x)|<.99$ using the $b_k$ through $K$ and an
+absolute tail bound $2B_*$. At any point outside the contact intervals,
+both adjacent grid points qualify, except for the endpoint zero.
+Linear interpolation with $h=1/16$ costs at most $4h^2/8$.
+On the first cell $x=th$, $0\le t\le1$, the absolute value is at most
+$1-.01t+2h^2t(1-t)\le1$. Thus $|R|\le1+\epsilon$ up to $X$.
+
+\secx{The unbounded interval}
+For $x\ge X$ put $t=x^{-2}$. Write $U(t)=\sum_{r=0}^m u_rt^r$ and
+$V(t)=\sum_{i=0}^{m-1}v_it^i$, where
+\[
+\begin{aligned}
+ u_0&=-1,\qquad u_r=cD(-1)^{r+1}(2r)!+q_r \quad (1\le r\le m),\\
+ v_i&=\mathbf1_{i=0}(2-cD)+cD(-1)^{i+1}(2i+1)!
+  +2\sum_{k=1}^K a_k h_k^i-\sum_{r=\max(1,i)}^m q_r c_{r-i}.
+\end{aligned}
+\]
+With $z_k=h_k/X^2<1$ the uniform error satisfies
+\[
+ \left|R(x)-U(t)\cos x-x^{-1}V(t)\sin x\right|\le
+ \Delta:=\frac{2cD(2m+1)!+|q_m|}{X^{2m+1}}
+       +\frac{2}{X}\sum_{k=1}^K\frac{|a_k|z_k^m}{1-z_k}.
+\]
+Indeed $L(x)/c=\int_1^\infty \cos(xv)v^{-2}dv$ by parts. Successive
+integrations give the terms $-\sin x/x+2!\cos x/x^2+3!\sin x/x^3
+-4!\cos x/x^4+\cdots$ through order $2m$. One additional integration
+bounds the neglected part by $2(2m+1)!/x^{2m+1}$ from the endpoint
+and integral. Expand each $T_k$ by the geometric formula. Only
+$-q_m\sin x/x^{2m+1}$ is omitted from the $J_r$ terms.
+
+\head{Matching the amplitude}
+Set $P(t)=U(t)^2+tV(t)^2-1$. The constant term vanishes. The checks are
+\[
+ \sum_{r=1}^m |u_r|X^{-2r}<.01,\quad
+ \sum_{i=0}^{m-1}|v_i|X^{-2i-1}<.01,\quad
+ \Delta+\sum_{r=1}^{2m}|[t^r]P|X^{-2r}<\epsilon .
+\]
+Thus the amplitude $\rho=\sqrt{1+P(t)}$ satisfies
+$|\rho-1|\le |P(t)|$. Since $U<-.99$, the main term is
+$-\rho\cos(x-\phi(x))$ with
+$\phi=\arctan(V(t)/(xU(t)))=O(1/x)$ and $|\phi|<.02$.
+This proves $|R|\le1+\epsilon$. For every $j>K$, continuity gives
+$y_j-\phi(y_j)=j\pi$ in $[j\pi-.02,j\pi+.02]$. These points meet
+Lemma~\ref{alt}, including the required asymptotic location.
+
+\newpage
+\secx{Exact denominator exclusion}
+The preceding bounds give $(1-\epsilon)/D\le\beta\le(1+\epsilon)/D$.
+The code verifies strict inclusion of this interval in
+$I=((N-1)/10^{104},(N+2)/10^{104})$. This comparison is the only
+point at which the proposed 104-digit integer $N$ enters the analysis.
+
+Find the two bounding fractions $a/b<c'/d$ by starting at $0/1,1/1$
+and replacing one endpoint by the mediant as long as the mediant is outside
+the closed interval $\overline I$. Here the calculation terminates with
+\begin{Verbatim}[fontsize=\small]
+a  = 1041193651912204959182485670862859726564699331383651
+b  = 3716299081590962626523468328846882137133991811900060
+c' = 366940355857582196494866484939792833709378576216415
+d  = 1309708434130157014849324651026879645383469524786049
+\end{Verbatim}
+Direct integer comparison gives $bc'-ad=1$ and
+\[
+ \frac ab < \frac{N-1}{10^{104}}
+ < \frac{a+c'}{b+d}
+ < \frac{N+2}{10^{104}} < \frac{c'}d .
+\]
+If $p/q$ lies strictly between the outer fractions and $q>0$, then
+$bp-aq$ and $c'q-dp$ are positive integers. Consequently
+\[
+ q=d(bp-aq)+b(c'q-dp)\ \ge\ b+d.
+\]
+The mediant is reduced because of the determinant identity. This proves
+Theorem~\ref{main}. The mediant remains compatible with this enclosure.
+No equality of the mediant with $\beta$ is asserted.
+
+\head{What would establish irrationality}
+A sufficient condition is a sequence of integer pairs $(P_n,Q_n)$ with
+$Q_n>0$ and $0<|Q_n\beta-P_n|\to0$. Indeed if $\beta=p/q$ each
+nonzero value is at least $1/q$. The EE Taylor series involves special
+function values. Its geometric remainder estimate supplies no such
+integers. In the other direction, a series of rational numbers can sum
+to a rational number, as $\sum_{j\ge1}2^{-j}=1$ illustrates.
+
+The present certificate excludes an initial range of denominators.
+There is no proof that an indefinite succession of tighter certificates
+would have unbounded minimum denominators. If the limit were rational,
+every certified interval would contain that same rational.
+
+\head{Numerical checks}
+The bound for $\Delta$ is about $3.522\cdot10^{-104}$ and the polynomial
+defect bound is about $7.34\cdot10^{-110}$. The largest checked grid
+upper bound is below $.984$. These are diagnostic figures. The proof uses
+the outward-rounded inequalities in the appendix. A second run at
+3328 bits with a 160-bit grid passed the same assertions. Both runs
+use the same implementation.
+
+\newpage
+\secx{Why the rational grid sums have a gap}
+For $n\ge1$ let $M=2^n$ and use the nodes $j/M$, $0\le j\le M$.
+For a set of $n+2$ distinct grid points $x_i$ in increasing order put
+$t_i=x_i^2$, $w_i=1/\prod_{j\ne i}(t_i-t_j)$, and
+$\lambda f=(\sum_i w_i f(t_i))/\sum_i|w_i|$. Define
+\[
+ A_n=2n\max_{\{x_i\}}|\lambda\sqrt{\,\cdot\,}|,\qquad A_0=0 .
+\]
+Lagrange interpolation gives $\lambda P=0$ for $\deg P\le n$.
+The best approximation of $x$ by $P(x^2)$ on the grid has error
+$e_n=A_n/(2n)$. Indeed $\lambda$ gives the lower bound. A minimizer
+exists by finite-dimensional compactness of bounded sublevel sets.
+It has $n+2$ alternating extreme points, since otherwise a polynomial
+in $x^2$ with one root in each gap between successive sign blocks would
+reduce the error by a small signed perturbation. The error is positive
+by Rolle's theorem applied to $\sqrt t-P(t)$. On those points equality
+holds since the weights alternate. For the grid minimizer $P_n$ let
+$E=\norm{x-P_n(x^2)}_{[0,1]}$. Markov's inequality gives
+$(1-4n^2/M)E\le e_n\le E_{2n}\le E$ by the nearest grid point.
+Thus $A_n\to\beta$ and $\sum_{n\ge1}(A_n-A_{n-1})=\beta$.
+
+\begin{thm}\label{gap}
+There is an absolute constant $C>0$ such that
+$\beta-A_n\ge C/n^2$ for all $n\ge1$.
+\end{thm}
+
+\head{A comparison functional}
+Let $\theta=\arcsin\sqrt t$ for $0\le t\le1$ and set
+\[
+ g(t)=t\left(\frac1\theta+
+ \sum_{l=1}^\infty\left\{\frac1{l\pi+\theta}
+             +\frac1{l\pi-\theta}-\frac2{l\pi}\right\}\right),
+ \qquad g(0)=0 .
+\]
+For every choice of the nodes we claim $2n|\lambda g|\le\beta$.
+Fix $0<\sigma<2n$, and choose an even entire $F$ of type at most
+$\sigma$ approximating $|x|$ with error at most $(\beta+\delta)/\sigma$
+by scaling, for any $\delta>0$. Then $|F'(z)|\le C_F e^{\sigma|\Im z|}$.
+Indeed subtract $c(z\Si(\sigma z)+\cos(\sigma z)/\sigma)$, which
+has bounded error on the line by the integral for $L$. The bounded
+difference has the Bernstein-space growth estimate, and its derivative
+obeys the same bound up to a constant by Cauchy's formula. The derivative
+of the reference function is $c\Si(\sigma z)$, with the asserted growth
+by vertical integration from the real axis.
+
+\newpage
+\head{Periodizing the weighted error}
+Consider the entire function
+\[
+ T(z)= S(z)^2 F(z)+
+ \sum_{l\in\mathbb Z\setminus\{0\}}\sin^2 z
+ \left\{\frac{F(z+l\pi)}{(z+l\pi)^2}-\frac{F(l\pi)}{(l\pi)^2}\right\}.
+\]
+To see local uniform convergence, split the difference into a change
+of numerator and a change of reciprocal square. On $|\Re z|\le\pi/2$,
+$|z+l\pi|\ge |l|\pi/2$ for $l\ne0$. The first change is bounded by
+$C_F |z| e^{\sigma|\Im z|}/l^2$ using $F'$. The second is at most
+$C_F(|z|+|z|^2)/l^2$ since $F(l\pi)=O(1+|l|)$. The same estimates
+hold on compact sets for large $|l|$. The apparent poles are removable.
+Shifting the symmetric cutoff of the first sum by one index changes the
+end terms by $O(1/|l|)$ at fixed $z$. The subtractions are periodic,
+so $T$ is even and $\pi$-periodic.
+
+The growth in the strip is at most
+$C_F(1+|z|^2)e^{(\sigma+2)|\Im z|}$. Moving a Fourier coefficient
+integral vertically shows that frequencies $2k$ with $|k|\ge n+1$
+vanish since $\sigma+2<2(n+1)$. Thus $T(\theta)$ is a polynomial
+of degree at most $n$ in $\sin^2\theta=t$. Replacing $F$ by absolute
+value on the real axis gives exactly $g(t)$. The difference of the
+subtractions is a constant multiple of $t$ and disappears under
+$\lambda$. The remaining error is bounded by $(\beta+\delta)/\sigma$
+since $\sum_{l\in\mathbb Z}S(\theta+l\pi)^2=1$, by the partial fractions
+of $\csc^2\theta$. Hence $|\lambda g|\le(\beta+\delta)/\sigma$.
+Let $\sigma\uparrow2n$ and $\delta\downarrow0$.
+
+\head{The sign and size of the comparison}
+The bracket defining $g$ is analytic in $\theta$ away from its poles,
+and invariant under $\theta\mapsto\pi-\theta$ by an index shift of the
+symmetric cutoff. Thus $g$ extends to the $t$-plane slit along
+$(-\infty,0]$. In fact the two branches across $[1,\infty)$ agree
+by this symmetry, and the power series at $\pi/2$ is even in the
+displacement. Near zero $g(t)=O(\sqrt{|t|})$. At infinity it is
+$O(|t|\log(2+\log |t|))$. To see this choose
+$0\le\Re\theta\le\pi/2$, so $|\theta|=O(1+\log|t|)$. Sum the terms
+through $2|\theta|+1$ by the harmonic bound, and the rest by
+$O(|\theta|^2/l^3)$.
+
+On the upper bank $t=-v+i0$, $v>0$, we have
+$\theta=i\ars\sqrt v$. The paired terms in the bracket are real and
+$\Im g(-v+i0)=v/\ars\sqrt v$. Apply the residue theorem to
+$f(z)/\prod_i(z-t_i)$ around the cut, for $f=g$ and $f(z)=\sqrt z$.
+The large circle vanishes for $n\ge1$ and the small circle vanishes
+even if $t_0=0$, in which case the integrand is $O(|z|^{-1/2})$.
+A zero node contributes $w_0f(0)=0$.
+
+\newpage
+The residues are the unnormalized divided differences for the nonzero nodes.
+Both jumps have the same sign after division by the real denominator
+on the cut. With $W(v)=\sqrt v/\prod_i(v+t_i)$, this gives
+\[
+ \frac{|\lambda g|}{|\lambda\sqrt{\,\cdot\,}|}
+ =\frac{\int_0^\infty W(v)\,(\sqrt v/\ars\sqrt v)\,dv}
+        {\int_0^\infty W(v)\,dv}>1 .
+\]
+The factor in parentheses is strictly increasing on $v>0$, by
+$\ars u>u/\sqrt{1+u^2}$ for $u>0$.
+
+\head{Uniform mass away from zero}
+Use a set of alternating nodes of the grid minimizer. Write
+$Q(\theta)=P_n(\sin^2\theta)$ and $B=\norm{Q'}_\infty$.
+The grid estimate gives $\norm{Q-|\sin|}_\infty=E=O(1/n)$.
+Bernstein's trigonometric inequality yields $\norm{Q''}_\infty\le2nB$.
+At a point where $|Q'|=B$, Taylor's formula with step $h=1/(2n)$
+gives $hB/2\le h+2E$ since absolute sine is Lipschitz. Thus $B=O(1)$.
+Adjacent alternating errors differ by $2e_n\gg1/n$ since
+$\beta>0$. Their angles are therefore separated by at least a constant
+times $1/n$. Using $\sin\theta\ge2\theta/\pi$ on $[0,\pi/2]$ gives
+$t_i\gg i^2/n^2$ for $i\ge1$.
+
+Set $b_*=n^{-2}$. On $0<v\le2b_*$ we have
+$1\le\prod_{i\ge1}(1+v/t_i)\le C_1$ by summing $v/t_i$.
+After removal of a common positive factor independent of $v$,
+$W(v)$ is bounded above and below by constant multiples of
+$v^{-1/2}v/(v+t_0)$. Since $v/(v+t_0)$ is nondecreasing,
+the mass of $[b_*,2b_*]$ is at least a fixed positive fraction of the
+mass of $[0,b_*]$. A fixed fraction of the total mass is therefore
+in $[b_*,\infty)$. There the increasing factor is at least
+$1+c_1 b_*$ for some $c_1>0$ by its expansion at zero.
+We obtain $\beta\ge 2n|\lambda g|\ge A_n(1+c_2/n^2)$, proving
+Theorem~\ref{gap} since $A_n\to\beta>0$ and $A_n>0$.
+
+\secx{The remaining arithmetic gap}
+For a maximizing set write $j_i=M x_i$ and let $V_i$ be the product of
+$j_k^2-j_l^2$ over $l<k$ with both indices different from $i$.
+Clearing the Vandermonde products gives
+\[
+ A_n=P_n^*/Q_n^*,\quad P_n^*=2n\left|\sum_i(-1)^i j_iV_i\right|,
+ \qquad Q_n^*=2^n\sum_i V_i.
+\]
+Thus $Q_n^*\beta-P_n^*\ge C2^n/n^2\to\infty$.
+For a reduced fraction $p_n/q_n=A_n$, a vanishing linear form would
+require $q_n=o(n^2)$ on the chosen subsequence. We have no proof of
+such a subsequence, nor a general exclusion of it. The lower bound for
+$\beta-A_n$ also applies to the power-weighted means of the candidates
+since those means do not exceed $A_n$.
+
+\newpage
+\appendix
+\secx{Reproducing the certificate}
+Concatenate the next three code blocks in order, or use the accompanying
+Python file. Run with assertions enabled, Python 3 and
+\texttt{python-flint} 0.9.0 (FLINT 3.6.0). There are no input files.
+The experiment uses 3072 bits and a 112-bit grid. The search solves a
+linearization for the heights and the first $m$ nonconstant coefficients of
+$U^2+tV^2-1$, then updates the abscissas by Newton steps. Its output
+is rounded to dyadic midpoints and checked afresh. All floating-point
+conversions in the code are diagnostic only and may underflow.
+The proof relies on Arb's enclosures~\cite{flint}, the classical results cited and the
+mathematical derivations above. It is not a formal verification.
+
+\head{1. Basis functions and tail coefficients}
+\begin{Verbatim}[fontsize=\footnotesize]
+from flint import arb as F, arb_mat as Mat, ctx
+from math import factorial as fac
+from fractions import Fraction as Rat
+if not __debug__:
+ raise RuntimeError("Assertions must be enabled")
+K,m,prec=160,44,3072
+ctx.prec=prec
+pi=F.pi(); c=2/pi
+poles=[(k*pi)**2 for k in range(1,K+1)]
+ct=[F.bernoulli(2*i)*(-4)**i/fac(2*i) for i in range(m+1)]
+sgn=[(-1)**j for j in range(K+1)]
+
+# For each x return the base jet and the three rows acting on p.
+def rows(x):
+ s,o=x.sin_cos();S=s/x; dS=(o-S)/x;ddS=-S-2*dS/x
+ U=x.si()-pi/2;L=c*(x*U+o)
+ base=(-o+2*S,s+2*dS,o+2*ddS)
+ W=[L-c*S];Y=[c*(U-dS)];Z=[c*(S-ddS)]
+ a=2*x*s;da=2*(s+x*o);dda=4*o-a;t=x*x
+ for h in poles:
+  iv=1/(t-h)
+  u=a*iv; v=(da-2*x*u)*iv; w=(dda-4*x*v-2*u)*iv
+  W.append(u);Y.append(v);Z.append(w)
+ u=o-S;v=-s-dS;w=-o-ddS
+ for l in ct[1:]:
+  w=(w-4*v/x+6*u/t)/t-l*ddS;v=(v-2*u/x)/t-l*dS;u=u/t-l*S
+  W.append(u);Y.append(v);Z.append(w)
+ return base,W,Y,Z
+def dot(x,y):return sum(a*b for a,b in zip(x,y))
+
+# Coefficients of the two real polynomials multiplying cos and sin/x.
+def tail(p):
+ D=p[0];a=p[1:K+1];q=[F(0)]+p[K+1:]
+ U=[-F(1)]+[c*D*(-1)**(r+1)*fac(2*r)+q[r] for r in range(1,m+1)]
+ V=[2*int(i==0)+c*D*((-1)**(i+1)*fac(2*i+1)-int(i==0))
+    +2*dot(a,[h**i for h in poles])
+    -sum(q[r]*ct[r-i] for r in range(max(i,1),m+1)) for i in range(m)]
+ return U,V
+\end{Verbatim}
+\newpage
+\head{2. Search and uniform tail checks}
+\begin{Verbatim}[fontsize=\footnotesize]
+
+# Search only. No accuracy guarantee on a linear solve is needed.
+def make():
+ Y=[(j*pi+F('0.86')/j if j else F('1.2033')).mid() for j in range(K+1)]
+ p=[F('3.57')]+[F('.04')/(k**4) for k in range(1,K+1)]+[F('-.84')]+[F(0)]*(m-1)
+ U0,V0=tail([F(0)]*len(p))
+ tdu=[];tdv=[]
+ for i in range(len(p)):
+  u,v=tail([int(i==l)*F(1) for l in range(len(p))])
+  tdu.append([x-y for x,y in zip(u,U0)]);tdv.append([x-y for x,y in zip(v,V0)])
+ for rep in range(9):
+  allr=[rows(x) for x in Y]
+  M=[r[1] for r in allr];b=[-sgn[j]-r[0][0]-dot(r[1],p) for j,r in enumerate(allr)]
+  U,V=tail(p)
+  for r in range(1,m+1):
+   b.append(-dot(U[:r+1],U[:r+1][::-1])-dot(V[:r],V[:r][::-1]))
+   M.append([2*dot(a[:r+1],U[:r+1][::-1])+2*dot(z[:r],V[:r][::-1])
+             for a,z in zip(tdu,tdv)])
+  dp=Mat(M).solve(Mat([[t] for t in b])).entries()
+  p=[(a+b).mid() for a,b in zip(p,dp)]
+  dY=[(r[0][1]+dot(p,r[2]))/(r[0][2]+dot(p,r[3])) for r in allr]
+  Y=[(x-y).mid() for x,y in zip(Y,dY)]
+ # Start verification with exact dyadic midpoints.
+ assert all(x.is_finite() and x.is_exact() for x in p+Y)
+ return p,Y
+
+def verify(p,Y):
+ assert len(p)==K+m+1 and len(Y)==K+1
+ D=p[0];q=p[K+1:];a=p[1:K+1]
+ X=pi*(K+F(1)/2);eps=4/F(10)**104
+ assert 3<D<4 and abs(2-c*D)<F('.3') and c*D<F('2.3')
+ # Sinc expansion and derivative control
+ B=[ak+sum(h/y**i for i,h in enumerate(q,1)) for ak,y in zip(a,poles)]
+ bt=sum(abs(h)*K/((2*i-1)*poles[-1]**i) for i,h in enumerate(q,1))
+ print('sinc sum and tail',float(sum(map(abs,B))),float(bt))
+ assert sum(map(abs,B))+bt<F('.1')
+ # Tail phase
+ U,V=tail(p)
+ assert sum(abs(z)/X**(2*i) for i,z in enumerate(U) if i)<F('.01')
+ assert sum(abs(z)/X**(2*i+1) for i,z in enumerate(V))<F('.01')
+ def conv(v,r):
+  return sum(v[i]*v[r-i] for i in range(len(v)) if 0<=r-i<len(v))
+ defects=sum(abs(conv(U,r)+conv(V,r-1))/X**(2*r) for r in range(1,2*m+1))
+ err=(2*c*D*fac(2*m+1)+abs(q[-1]))/X**(2*m+1)
+ err+=2/X*sum(abs(h)*(y/X**2)**m/(1-y/X**2) for h,y in zip(a,poles))
+ print('amplitude-square error and remainder',float(defects),float(err))
+ assert defects+err<eps
+\end{Verbatim}
+\newpage
+\head{3. Contact, grid and exact fraction checks}
+\begin{Verbatim}[fontsize=\footnotesize]
+ # Contacts
+ worst=F(0)
+ for j,x in enumerate(Y):
+  assert j*pi<x<j*pi+F('1.21') and x>1 and x<X-F('.25')
+  base,w,v,z=rows(x)
+  f=base[0]+dot(p,w);d=base[1]+dot(p,v);b=base[2]+dot(p,z)
+  assert sgn[j]*b>F('.95')
+  loss=abs(f+sgn[j])+abs(d)/4
+  assert loss<eps, (j,loss)
+  worst=max(worst,loss)
+ print('contact error',float(worst))
+ # Direct real grid for global upper bound
+ with ctx.workprec(112):
+  maxfar=F(0)
+  end=8068
+  assert F(end)/16>X
+  for k in range(1,end+1):
+   x=F(k)/16
+   if any(abs(x-y)<F(3)/16 for y in Y):continue
+   s,o=x.sin_cos()
+   approx=-o+(2-c*D)*s/x+c*D*(x*(x.si()-pi/2)+o)
+   approx+=2*x*s*sum(b/(x*x-y) for b,y in zip(B,poles))
+   g=abs(approx)+2*bt
+   assert g<F('.99'), (k,g)
+   maxfar=max(maxfar,g)
+  print('grid through and max',end,float(maxfar))
+ assert (1-eps)/D>F(N-1)/R and (1+eps)/D<F(N+2)/R
+ print("verified endpoints with denominator 10^104",N-1,N+2)
+
+
+digits=("2801694990238691330364364912306720000424821398123613"
+        "9312425396783922992472572659505009293822826324688601")
+R=10**104;N=int(digits)
+L0=Rat(N-1,R);H0=Rat(N+2,R)
+def neighbors(L,H):
+ a,b=Rat(0),Rat(1)
+ while True:
+  x=Rat(a.numerator+b.numerator,a.denominator+b.denominator)
+  if x<L:a=x
+  elif x>H:b=x
+  else:break
+ assert b.numerator*a.denominator-a.numerator*b.denominator==1
+ assert a<L<=x<=H<b
+ return a,b,x
+p,Y=make()
+verify(p,Y)
+left,right,mediant=neighbors(L0,H0)
+
+print(left,right,mediant,sep='\n')
+assert mediant.denominator==5026007515721119641372792979873761782517461336686109
+assert (N-1+5000)//10000==(N+2+5000)//10000
+print("minimum denominator",mediant.denominator)
+print('100 rounded',(N+5000)//10000)
+\end{Verbatim}
+\newpage
+
+\begin{thebibliography}{9}
+\bibitem{lub} D. S. Lubinsky.
+\href{https://lubinsky.math.gatech.edu/Research\%20papers/TexasProcFeb202017RohrsVersion.pdf\#page=4}{Scaling Limits of Polynomials and Entire Functions of Exponential Type}.
+Equation (2.1) and Problem 2.1. The representation problem differs
+from the question of irrationality.
+
+\bibitem{vc} R. S. Varga and A. J. Carpenter.
+\href{https://www.math.kent.edu/~varga/pub/paper_150.pdf}{On the Bernstein Conjecture in Approximation Theory}.
+\emph{Constructive Approximation} \textbf{1} (1985), 333--348,
+equations (1.16) and (1.18).
+
+\bibitem{yang} H. Yang.
+\href{https://severinvisionary.github.io/bernstein-constant-certificate/}{The Bernstein constant, ten rigorously certified digits}.
+Computational release 1.0.0 (2026), \href{https://doi.org/10.5281/zenodo.22106774}{Zenodo}. External code was not rerun.
+
+\bibitem{boas} R. P. Boas, Jr. \emph{Entire Functions}.
+Academic Press, 1954. Growth of entire functions of exponential type
+bounded on the real line.
+
+\bibitem{flint} F. Johansson.
+\href{https://doi.org/10.1109/TC.2017.2690633}{Arb, Efficient Arbitrary-Precision Midpoint-Radius Interval Arithmetic}.
+\emph{IEEE Transactions on Computers} \textbf{66} (2017), 1281--1292.
+\end{thebibliography}
+\end{document}
