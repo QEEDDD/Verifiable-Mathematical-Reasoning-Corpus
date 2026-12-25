@@ -1,0 +1,625 @@
+% Standalone manuscript. Compile twice with pdfLaTeX (or use XeLaTeX).
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=24mm,bottom=25mm,headheight=15pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,fancyvrb,microtype,xcolor,fancyhdr}
+\definecolor{navy}{HTML}{173251}
+\definecolor{teal}{HTML}{00695F}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Polynomial-time computation of Bernstein's approximation constants},pdfsubject={A finite convex program for an infinite alternation problem}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{navy} Generalized Bernstein constants}
+\fancyhead[R]{\sffamily\small\color{teal} Bit complexity}
+\fancyfoot[L]{\sffamily\footnotesize\color{navy} RESEARCH MANUSCRIPT \quad / \quad 22 DECEMBER 2026}
+\fancyfoot[R]{\sffamily\small\color{navy}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\newcommand{\sect}[1]{\section{\texorpdfstring{\color{navy}#1}{#1}}}
+\newcommand{\subh}[1]{\par\smallskip{\sffamily\color{teal}\bfseries #1}\par\nobreak}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus .8pt minus .8pt}
+\setlength{\abovedisplayskip}{6pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{6pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{1.6em}
+\raggedbottom
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\ph}{\varphi}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\sign}{\operatorname{sgn}}
+\newcommand{\pv}{\operatorname{pv}}
+\newcommand{\csch}{\operatorname{csch}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\ee}{\mathrm e}
+\numberwithin{equation}{section}
+\begin{document}
+\thispagestyle{empty}
+{\sffamily\small\bfseries\color{teal} APPROXIMATION THEORY \hfill RESEARCH MANUSCRIPT \quad / \quad 22 DECEMBER 2026}\par
+\vspace{4mm}
+
+
+{\huge\bfseries\color{navy} Polynomial-time computation of\\Bernstein's approximation constants\par}
+\vspace{2mm}
+{\large\color{teal} A finite convex program for an infinite alternation problem\par}
+\vspace{3mm}\hrule\vspace{2mm}
+\textbf{Abstract.}
+We give a deterministic algorithm for the classical Bernstein constant with bit complexity polynomial in the requested precision. The construction is uniform for rational exponents in any fixed compact interval of positive exponents. A Fourier density obtained from the extremal phase is analytic in a strip. Its Taylor polynomial gives a trial function with exponentially small uniform error. On the unbounded part of the line we replace infinitely many oscillations by one polynomial inequality. The resulting optimization uses a linear number of variables, rational data and a univariate polynomial separation procedure.
+
+\subh{The quantity and the complexity model}
+For real $a>0$ put
+\[
+ \beta(a)=\lim_{N\to\infty} N^a
+ \inf_{\deg P\le N}\max_{|x|\le1}\big||x|^a-P(x)\big|,\qquad \beta=\beta(1).
+\]
+The limit equals the uniform approximation error on $\R$ by entire functions of exponential type at most one \cite{bern,lub}. We also treat the normalization $D(a)=\beta(a)/|\sin(\pi a/2)|$ with its continuous extension by a logarithmic target at positive even integers. There $\beta(a)=0$.
+
+\begin{thm}\label{rc:main}
+Fix rational bounds $0<\alpha\le A<\infty$. Given a rational $a\in[\alpha,A]$ in binary of bit length $B$ and an integer $n\ge1$, a deterministic Turing algorithm outputs rational numbers $d$ and $v$ such that
+\[
+ \boxed{\displaystyle |d-D(a)|\le 2^{-n},\qquad |v-\beta(a)|\le 2^{-n},
+       \qquad \text{bit cost}\le (n+B+1)^{O_{\alpha,A}(1)}.}
+\]
+It also gives a rational $b$ and an even polynomial $p$ with rational coefficients of degree $O_{\alpha,A}(n)$ such that the trial \eqref{rc:trial} has $\|V_{b,p}\|_\infty\le D(a)+2^{-n}$. One may impose $0\le b\le K$ and $0\le [t^k]p\le K(k+1)^K2^{-k}$, with an effective integer $K$ depending only on $\alpha,A$.
+\end{thm}
+
+\subh{A positive dyadic series}
+In particular, for a sequence of digits computable in time polynomial in the index $j$,
+\[
+ \boxed{\displaystyle \beta=\sum_{j\ge1}\frac{d_j}{2^{j+3}},
+       \qquad d_j\in\{1,2,3\}.}
+\]
+Section~\ref{rc:classic} gives the digit rule and a two-polynomial formula for $\beta$. Redundancy avoids any need to decide how close $\beta$ lies to a binary rounding boundary. Theorem~\ref{rc:recover} also recovers the entire extremal and all its derivatives at once in a weighted uniform norm. The irrationality of $\beta$ remains undecided.
+\newpage
+
+\sect{The jump and the contact products}\label{base}
+The contact construction below is adapted from \cite{ee2,prev}. We give the details that convert alternation of the residual to a measure for its phase. Fix $a>0$, put $p=a/2$ and take $L=2n$ in the polynomial problem.
+
+\subh{One normalization for powers and logarithms}
+On $x>0$ set
+\[
+ f(x)=
+ \begin{cases}
+ x^a/\sin(\pi p),&p\notin\mathbb N,\\
+ (2/\pi)(-1)^p x^a\log x,&p\in\mathbb N .
+ \end{cases}
+\]
+Extend evenly to $\R$ and use the principal branch in $\Re z>0$. In both cases $\Im f(\ii t)=t^a$ for $t>0$. Set $f(0)=0$.
+
+Let $D=D(a)$ be the least uniform error on $\R$ for $f$ by entire functions of exponential type at most one. One convenient bounded target is
+\[
+ h_a(x)=\int_1^\infty t^{-1-a}\cos(tx)\dd t,\qquad
+ c_a=2\Gamma(1+a)/\pi,\qquad H_0=f+c_a h_a.
+\]
+Then $H_0$ is even entire of type at most one and $D=c_a\dist(h_a,\mathcal B_1)>0$, with $\mathcal B_1$ the real even entire functions of type at most one bounded on $\R$. In fact, with kernel $e^{-\ii x\xi}$ the Fourier transform of $|x|^a$ off zero is $-2\Gamma(1+a)\sin(\pi p)|\xi|^{-1-a}$, by first inserting $e^{-\epsilon|x|}$ and then taking the distributional limit. Differentiation in $a$ gives the logarithmic case. The spectrum of $H_0$ is therefore contained in $[-1,1]$, so the claim follows by Paley--Wiener--Schwartz. The nonzero tail of $h_a$ precludes zero distance. A minimizing sequence for the bounded problem is uniformly bounded on the line, hence normal by the Bernstein space bound $|b(x+\ii y)|\le\|b\|_\infty e^{|y|}$. This also proves attainment. The identity for the bounded target shows continuity of $D(a)$ since $\|h_a-h_b\|_\infty=|1/a-1/b|$. By Bernstein's theorem this normalization agrees with the one on the first page.
+
+\begin{lem}[Contact identities]\label{contact}
+There exist an optimal even entire function $H$ and positive contacts $y_1<y_2<\cdots$ with $(j-1)\pi\le y_j\le j\pi$. Put
+\[
+ r=(H-f)/D,\quad R(u)=r(\sqrt u),\quad G=P_eP_o,
+\]
+\[
+ P_e(u)=\prod_{j\ge1,\ j\ {\rm even}}(1-u/y_j^2),\quad
+ P_o(u)=\prod_{j\ge1,\ j\ {\rm odd}}(1-u/y_j^2).
+\]
+With $y_0=0$ one has $r(y_j)=(-1)^j$. Define $C=1/(\pi D)$ and
+\begin{align*}
+ \omega_e(s)&=s^{p-1}/P_e(-s)^2,&
+ \omega_o(s)&=s^p/P_o(-s)^2,&
+ \omega_d(s)&=s^{p-1}/G(-s),\\
+ I_l(u)&=\int_0^\infty\frac{\omega_l(s)}{s+u}\dd s,&
+ m_l&=\int_0^\infty\omega_l(s)\dd s,&
+ \mu_l&=m_l^{-1}\int_0^\infty s\omega_l(s)\dd s .
+\end{align*}
+Then on the plane cut along $(-\infty,0]$,
+\begin{equation}\label{levels}
+ 1-R=C uP_e^2 I_e,\qquad 1+R=C P_o^2 I_o,\qquad R'=-p C G I_d .
+\end{equation}
+\end{lem}
+\begin{proof}
+For $p\notin\mathbb N$ use Bernstein's theorem and Lubinsky's scaled convergence and alternation results \cite[Thms.~1.1, 1.2, 3.3, 5.2 and \S12]{lub}. For the best polynomial $Q_n$ of degree $n$ for $u^p/\sin(\pi p)$ on $[0,L^2]$, $Q_n(z^2)\to H(z)$ locally uniformly and its error $D_n^{\rm fin}\to D$. The contacts are $0,x_{1,n}^2,\ldots,x_{n,n}^2,L^2$, where
+\[
+ L\sin((j-1)\pi/L)\le x_{j,n}\le L\sin(j\pi/L),
+ \qquad x_{j,n}\to y_j>0 .
+\]
+These are the bounds in the squared variable after taking square roots and rescaling. The normalized difference $(Q_n-f(\sqrt{\cdot}))/D_n^{\rm fin}$ starts at $+1$ by the sign of the divided difference of order $n+1$ of $u^p/\sin(\pi p)$, namely $(-1)^n$ for $n>p$.
+
+For clarity, if a polynomial $T$ of degree $<b$ interpolates $u^q$ at $b$ nonnegative nodes counted with multiplicities, and $P$ is their node polynomial in any normalization, then
+\[
+ |u^q-T(u)|=\frac{|\sin\pi q|}{\pi}|P(u)|\int_0^\infty
+             \frac{s^q}{(s+u)|P(-s)|}\dd s\qquad(u>0).
+\]
+Here $-1<q<b$, and a node at zero, if present, must be simple with $q>0$. Integrate $z^q/((z-u)P(z))$ around the cut. The outer and inner circles have orders $O(M^{q-b})$ and $O(\epsilon^{q+1-\operatorname{ord}_0 P})$. Subtracting the polynomial in the residue sum leaves only the interpolation error at $u$.
+
+At each level $\pm1$ each interior node counts twice, each endpoint once, giving $n+1$ conditions per level. Apply the formula to $Q_n\mp D_n^{\rm fin}$ after restoring the sine factor. The node polynomials are $uP_{e,n}^2,P_{o,n}^2$ using the interior products, with $1-u/L^2$ appended to the level containing $L^2$. The derivative interpolates the derivative of the target at all $n$ interior nodes. Its sign on the first gap is negative for the residual, and the interpolation formula changes this sign at each node. This gives the finite versions of \eqref{levels}.
+
+Since $x_{j,n}\ge 2(j-1)$ for $j\ge2$, products converge locally uniformly. For large $s$ one may retain as many initial factors $1+s/(j\pi)^2$ in the denominators as needed. At zero $s^{p-1}$ is integrable. Dominated convergence gives \eqref{levels} on the positive axis, then analytic continuation gives the stated domain.
+
+For integer $p$ approach $a=2p$ through non-even exponents. The bounded targets converge uniformly since $\|h_a-h_b\|_\infty=|1/a-1/b|$. Their optimal distances converge, and a subsequence of bounded optimizers converges locally uniformly to an optimizer. The normalized residuals on the line are exactly the normalized bounded-target errors. They are equicontinuous by splitting the defining integral at a fixed large frequency and using Bernstein's derivative inequality for the optimizers. The positive limiting distance keeps opposite contacts uniformly separated. A diagonal limit and the same product domination prove all three identities for this optimizer as well.
+\end{proof}
+
+\sect{The phase at zero and at infinity}\label{phase}
+Write $\ph=\phi_a$ for the continuous phase. Unwrap $r(x)=\cos\ph(x)$ on $x\ge0$, starting at $\ph(0)=0$. The positive integrals in \eqref{levels} exhaust the two levels and the stationary points. Thus $\ph(y_j)=j\pi$ and
+\begin{equation}\label{phaseeq}
+ \sin\ph(z)=C zG(z^2)\sqrt{I_e(z^2)I_o(z^2)},\quad
+ \ph'(z)=\frac{2p I_d(z^2)}{\sqrt{I_e(z^2)I_o(z^2)}} .
+\end{equation}
+Each square root is taken separately, positive on the positive axis. The transforms have no zeros off the cut by their imaginary parts. The formulas follow first on the real axis, then by integration of the holomorphic derivative in the right half-plane.
+
+\begin{lem}\label{shift}
+For $\Re z>0$ one has
+\begin{equation}\label{rho}
+ \ph(z)=z+2\int_0^\infty\arctan(z/t)\dd\sigma(t)
+\end{equation}
+for a probability measure $\sigma=\sigma_a$ on $(0,\infty)$. At infinity,
+\begin{equation}\label{asym}
+ \ph(z)=z+\pi-A/z+B/z^3+O(|z|^{-5}),\qquad
+ A=(\mu_e+\mu_o)/2-\mu_d>0,\qquad B>0 .
+\end{equation}
+The expansion continues in odd inverse powers to every order, uniformly up to the imaginary axis. In particular $y_{k+1}=k\pi+A/(k\pi)+O(k^{-3})$ as $k\to\infty$.
+\end{lem}
+\begin{proof}
+Relative to $\omega_d$, the other two weights have ratios $V=P_o(-s)/P_e(-s)$ and $s/V$. Both increase strictly since $0<sV'/V<1$ by alternating summation of $s/(s+y_j^2)$. Their covariances with $s$ are positive, so $\mu_e,\mu_o>\mu_d$. For $Q=\omega_l/\omega_d$, $l=e,o$, and $\Im w>0$,
+\[
+ \Im(I_l(w)\overline{I_d(w)})=\frac{\Im w}{2}
+ \iint\frac{(Q(s)-Q(t))(s-t)\omega_d(s)\omega_d(t)}
+ {|s+w|^2|t+w|^2}\dd s\dd t>0 .
+\]
+Consequently $D_*(w)=2p/(\sqrt{I_e/I_d}\sqrt{I_o/I_d})$ has negative imaginary part there. The real limit $D_*(+\infty)$ exists by the moment expansion and equals one by the contact brackets. That expansion gives $\ph'(x)=1+A/x^2+O(x^{-4})$. Integrate to find $\ph(x)=x+\delta\pi-A/x+O(x^{-3})$, $0\le\delta\le1$.
+
+The phase measure below has total mass $\delta$, so we need its exact value. Put $l_j=(j-\delta)\pi$ for $j\ge2$. At $x=(k+1/2-\delta)\pi$ use
+\[
+ \prod_{j\ge2}(1-x^2/l_j^2)=
+ \frac{\Gamma(2-\delta)^2}{\Gamma(2-\delta+x/\pi)\Gamma(2-\delta-x/\pi)} .
+\]
+Reflection and Stirling give magnitude comparable to $x^{2\delta-3}$. Replacing $l_j$ by $y_j=l_j+O(j^{-1})$ changes the product by a factor tending to a positive constant. Indeed $\prod(l_j/y_j)^2$ converges and
+$\sum_{j\ge2}j^{-1}(|l_j-x|^{-1}+|l_j+x|^{-1})=O(\log x/x)$
+by splitting at $k/2,2k$. Restoring the first factor gives $|G(x^2)|\asymp x^{2\delta-1}$. Since $|r'(x)|\to1$ on this sequence and $|r'(x)|=2pCx|G(x^2)|I_d(x^2)$, we get $\delta=1$.
+
+The Herglotz representation of $-D_*$ is supported on $(-\infty,0]$. Subtracting the values at $0<x<R$ and taking $R\to\infty$ eliminates the linear term and gives
+$D_*(x)=1+\int_{[0,\infty)}(x+s)^{-1}\dd\nu(s)$ with $\nu\ge0$.
+Integrating $\ph'-1$ on the positive axis gives $\pi$, so Tonelli yields $\int s^{-1/2}\dd\nu(s)=2$. Push $\dd\nu(s)/(2\sqrt s)$ forward by $t=\sqrt s$ to obtain \eqref{rho}. Comparing the first two correction terms by monotone convergence gives $A=2\int t\dd\sigma$ and $B=(2/3)\int t^3\dd\sigma>0$.
+The uniform complex expansion follows from the transform estimates below applied to \eqref{phaseeq}, integrating from the positive axis on large circular arcs.
+\end{proof}
+
+\subh{Transform estimates used throughout}
+We call a bound on a smooth density on $(0,\infty)$ stable if it holds after each fixed number of applications of $s\partial_s$, with constants allowed to depend on that number. The contact brackets imply that the three densities, with all such derivatives, are $O(\exp(-c\sqrt s))$ at infinity for some $c>0$. Indeed each product has growth $\ge\exp(c'\sqrt s)$ on the negative axis by retaining indices up to a small multiple of $\sqrt s$. Logarithmic differentiation costs only powers of $1+\sqrt s$ since $\sum s/(s+y_j^2)=O(1+\sqrt s)$.
+
+For a smooth density $W(s)$ with this decay and a stable bound $O(s^{\lambda-1}(1+|\log s|)^b)$ at zero, $\lambda>0$, $b\ge0$, write $T(w)=\int_0^\infty W(s)/(s+w)\dd s$. With limits from either side of the cut,
+\begin{align}
+ T(w)&=\sum_{j=0}^{N-1}\frac{(-1)^j}{w^{j+1}}\int_0^\infty s^j W(s)\dd s
+             +O(|w|^{-N-1})\qquad(|w|\to\infty),\label{stinf}\\
+ T(w)&=O\left((1+|w|^{\lambda-1})(1+|\log|w||)^{b+1}\right)
+                   \qquad(w\to0).\label{stzero}
+\end{align}
+The bounds are uniform and stable under $w\partial_w$. Put $r_0=|w|$. Outside $[r_0/2,2r_0]$ use $|s+w|\ge(s+r_0)/3$. Inside, subtract $W(r_0)$, use $|s-r_0|\le|s+w|$ and integrate the constant term by logarithms whose difference is bounded. This proves the small estimate and an $O(1/|w|)$ large estimate. Finite division applies the latter to $s^N W(s)$. Integration by parts transfers $w\partial_w$ to $s\partial_s$ on $W$. In particular the boundary functions are smooth away from zero, and for real $W$ the upper trace has imaginary part $-\pi W(s)$ at $w=-s$ by the Cauchy boundary formula.
+
+At zero $I_o\to I_o(0)>0$. For $p>1$, $I_e\to I_e(0)>0$. These limits follow by subtracting the value at zero and using \eqref{stzero}. For $p=1$, $I_e=\log(1/w)+O(1)$, and for $0<p<1$,
+$I_e\sim\pi w^{p-1}/\sin(\pi p)$, by isolating $s^{p-1}$ near zero. The same assertions hold for $I_d$ in place of $I_e$. With $\eta=\min(p,1)$, \eqref{phaseeq} and integration on small arcs give
+\begin{equation}\label{small}
+ \ph(z)=O(|z|^\eta(1+|\log|z||)^b),\qquad
+ |\sin\ph(z)|\ge c |z|^\eta
+ \quad (z\to0,\ \Re z\ge0)
+\end{equation}
+for some $b$, with the upper bound stable. The cut values of each $I_l$ away from zero are nonzero because their imaginary parts are strictly signed.
+
+\subh{The imaginary edge}
+Write $\ph(\ii t)=v(t)+\ii u(t)$ for $t>0$. From \eqref{rho}, using the logarithmic form of the arctangent,
+\begin{equation}\label{edge}
+ 0<v(t)<\pi,\qquad u(t)\ge t,\qquad D\sin v(t)\sinh u(t)=t^a .
+\end{equation}
+Indeed the real part of each arctangent in the open right half-plane lies in $(0,\pi/2)$ and its imaginary part has the sign of $\Im z$. The jump follows from $H(\ii t)$ real. The phase continues locally across each nonzero imaginary point by inversion of cosine, using the nonzero imaginary part of $r$. Since $v(t)\to\pi$ by \eqref{asym}, $\pi-v(t)=O(e^{-t}(1+t)^M)$ at infinity, with a possibly different $M$ after each derivative by \eqref{edge}. Moreover $v(t)=\pi\sigma((0,t))$. Take boundary limits in the real part of \eqref{rho} at non-atoms and use continuity to exclude atoms. In particular $v$ increases strictly, by analyticity and its distinct endpoint limits.
+
+
+
+\sect{A positive density on the frequency interval}\label{rc:density}
+Write $V_a=H-f$ and retain $c_a=2\Gamma(1+a)/\pi$ and
+$h_a(x)=\int_1^\infty t^{-a-1}\cos(tx)\dd t$. For any real $b$ and even real polynomial $p$ the function
+\begin{equation}\label{rc:trial}
+ V_{b,p}(x)=-b\cos x+c_a h_a(x)-\int_0^1 p(t)\cos(tx)\dd t
+\end{equation}
+is the residual of an admissible entire approximant. Thus $D(a)\le\|V_{b,p}\|_\infty$. The next lemma explains why such a restricted class of trials can be effective. Put $C_a=c_a(1+1/a)$ and write $(r)_k=r(r+1)\cdots(r+k-1)$, $(r)_0=1$.
+
+\begin{lem}\label{rc:fourier}
+The optimal residual has the representation \eqref{rc:trial} with $b=D(a)$ and the even function
+\begin{equation}\label{rc:p}
+ p_a(t)=\frac4\pi\int_0^\infty
+             \frac{y^a\cosh(ty)}{e^{2u(y)}-1}\dd y,
+ \qquad |\Re t|<2.
+\end{equation}
+It is holomorphic in this strip. Its Taylor coefficients $p_{a,k}=[t^k]p_a(t)$ vanish for odd $k$ and satisfy
+\begin{equation}\label{rc:bounds}
+ 0<p_{a,k}\le C_a\,2^{-a-k}\frac{(a+1)_k}{k!}\qquad(k\text{ even}).
+\end{equation}
+\end{lem}
+\begin{proof}
+Use $\widehat g(t)=(2\pi)^{-1}\int_\R g(x)e^{-\ii tx}\dd x$ with distributional interpretation. By \eqref{asym}, $V_a+D(a)\cos x$ lies in $L^2(\R)$. Its transform off $[-1,1]$ equals $(c_a/2)|t|^{-a-1}$ by the support of $\widehat H$ and the power transform. On $|t|<1$ use
+\[
+ V_a(x)=-D(a)\Re(e^{\ii x}R(x))\quad(x>0),\qquad
+ R(z)=\exp(\ii(\ph(z)-z-\pi)).
+\]
+Equation \eqref{rho} implies $|R|\le1$ in the first quadrant. Insert $e^{-\epsilon|x|}$ in the transform of $V_a$, and rotate the positive half-line integral of $e^{(\ii-\epsilon)z}R(z)\cos(tz)$ to the positive imaginary axis. The large arc decays by $e^{-(1-|t|)\Im z-\epsilon\Re z}$, and a small arc around zero contributes $o(1)$. Taking $\epsilon\downarrow0$ gives locally uniform convergence for $|t|<1$, hence the distributional transform there. By \eqref{edge},
+\[
+ \widehat V_a(t)=-\frac{D(a)}{\pi}\int_0^\infty
+ e^{-u(y)}\sin v(y)\cosh(ty)\dd y=-\frac12 p_a(t).
+\]
+The $L^2$ transform of $V_a+D(a)\cos x$ is now specified almost everywhere. It is integrable, so inversion and continuity give the identity everywhere.
+
+Since $u(y)\ge y$, the integral in \eqref{rc:p} converges locally uniformly in the indicated strip, with behavior $O(y^{a-1})$ at zero. For even $k$ its coefficient is positive and at most
+\[
+ \frac4{\pi k!}\int_0^\infty\frac{y^{a+k}}{e^{2y}-1}\dd y
+ = c_a\,2^{-a-k}\frac{(a+1)_k}{k!}\zeta(1+a+k).
+\]
+Use $\zeta(1+a+k)\le 1+1/a$.
+\end{proof}
+
+\sect{Replacing all distant oscillations by a polynomial bound}\label{rc:tail}
+Take an even integer $m\ge\max(16,12a)$ and a cutoff $L\ge8(m+a)$. Define
+\[
+ M_a(m)=2^{-a}\frac{(a+1)_{m+1}}{(m+1)!},\qquad
+ E_a(m)=C_a M_a(m)2^{-m},\qquad
+ p_{a,m}^{*}(t)=\sum_{k=0}^m p_{a,k}t^k.
+\]
+In particular $M_1(m)=(m+2)/2$. We have $1\le M_a(m)\le e^a(m+1)^a$. For the lower bound, $(1+a/(m+1))^{m+1}\ge 2^a$ by concavity of $\log(1+x)$ on $[0,1]$. For the upper bound sum $\log(1+a/k)\le a/k$. Define the complex polynomial
+\begin{equation}\label{rc:amp}
+ A_{b,p}(z)=b+\sum_{j=0}^m
+  \left(c_a(a+1)_j+(-1)^j p^{(j)}(1)\right)(-\ii z)^{j+1}.
+\end{equation}
+We retain the dependence on $m$ implicitly. Its squared modulus for real $z$ is an ordinary real polynomial.
+
+\begin{thm}[Uniform exterior bound]\label{rc:thm}
+For every real $b$, even real polynomial $p$ of degree at most $m$, and $x\ge L$,
+\begin{equation}\label{rc:remainder}
+ \left|V_{b,p}(x)+\Re\!\left(e^{\ii x} A_{b,p}(1/x)\right)\right|
+ \le c_a(a+1)_m L^{-m-1}.
+\end{equation}
+There is an admissible choice $b=D(a)$ and $p=p_{a,m}^{*}$ for which
+\begin{align}
+ \|V_{b,p}-V_a\|_\infty&\le \tfrac{12}{11}E_a(m),\label{rc:approx}\\
+ \max_{0\le z\le 1/L}|A_{b,p}(z)|&\le D(a)+\tfrac18 E_a(m).\label{rc:excellent}
+\end{align}
+In particular the polynomial bound on the exterior interval loses exponentially little, uniformly when $a$ ranges over a compact subinterval of $(0,\infty)$.
+\end{thm}
+\begin{proof}
+Integrate each cosine integral in \eqref{rc:trial} by parts $m+1$ times using complex exponentials, then take the real part. The endpoint at zero contributes nothing by evenness. The interior integral has no remainder, and integrating the absolute value of the $(m+1)$st derivative of $t^{-1-a}$ on $[1,\infty)$ gives $(a+1)_m$. This proves \eqref{rc:remainder}. The sum of the coefficient bounds \eqref{rc:bounds} over $k>m$ is at most $(12/11)E_a(m)$, since the first majorant at $k=m+1$ is $E_a(m)/2$ and successive ratios are at most $13/24$. This proves \eqref{rc:approx}.
+
+\subh{Exact cancellation before truncation}
+Consider first the formal amplitude
+\[
+ \mathcal A(z)=D(a)+\sum_{j=0}^\infty
+ \left(c_a(a+1)_j+(-1)^j p_a^{(j)}(1)\right)(-\ii z)^{j+1}.
+\]
+For every fixed order, the same integrations by parts, with one additional step for the remainder, give
+$V_a(x)\sim-\Re(e^{\ii x}\mathcal A(1/x))$ in the sense of an oscillating asymptotic expansion. On the other hand \eqref{asym} gives a real formal series $Q$ with no constant term, $\ph(x)\sim x+\pi+Q(1/x)$. Hence $\mathcal A=D(a)\exp(\ii Q)$ formally. Indeed, if two such amplitudes first differ at degree $k$, multiply their residual difference by $x^k$ and take $x=2n\pi$ and $x=2n\pi+\pi/2$ successively. Both parts of that coefficient must vanish. Therefore
+\begin{equation}\label{rc:cancel}
+ \mathcal A(z)\overline{\mathcal A}(z)=D(a)^2
+\end{equation}
+as formal series, with conjugation of coefficients only.
+
+For $1\le r<2$, differentiating \eqref{rc:p}, bounding the hyperbolic factors by $e^{ry}$, and summing the exponentials in the denominator gives
+\[
+ |p_a^{(j)}(r)|\le
+ 2 C_a (a+1)_j (2-r)^{-a-j-1}.
+\]
+Here $2n-r\ge n(2-r)$ for $n\ge1$. Thus for $1\le k\le m+1$ and $0\le z\le1/L$ the term of degree $k$ in $\mathcal A$ has modulus at most $3C_a\,8^{-k}$. The same estimate at $k=0$ follows from $D(a)\le c_a/a$ by the trial $h_a$ in the bounded problem. Write $A^*$ for the truncation of $\mathcal A$ through degree $m+1$. By \eqref{rc:cancel}, the product $|A^*(z)|^2$ can differ from $D(a)^2$ only in degrees $\ge m+2$. Consequently
+\[
+ |A^*(z)|\le D(a)+3C_a(m+2)8^{-(m+2)/2}
+             \le D(a)+E_a(m)/32 .
+\]
+The last inequality holds at $m=16$ and the ratio of its excess terms decreases thereafter, using $M_a(m)\ge1$.
+
+\subh{Effect of the omitted Taylor coefficients}
+It remains to replace the derivatives of $p_a$ in $A^*$ by derivatives of $p_{a,m}^{*}$. The absolute error is bounded by
+\[
+ \sum_{k>m} p_{a,k}\sum_{j=0}^m
+      \frac{k!}{(k-j)!}\,L^{-j-1}.
+\]
+For $m<k\le2m$ the inner sum is at most $4/(3L)$ since $2m/L\le1/4$. This part costs at most $(16/11)E_a(m)/L$. For $k>2m$, positivity gives, on setting $r=3/2$,
+\begin{align*}
+ \sum_{j=0}^m L^{-j-1}\sum_{k>2m}p_{a,k}\frac{k!}{(k-j)!}
+ &\le r^{-2m-1}\sum_{j=0}^m L^{-j-1} r^j p_a^{(j)}(r)\\
+ &\le r^{-2m-1}\frac{4 C_a 2^a}{L}
+         \sum_{j=0}^m (a+1)_j(3/L)^j
+ \le \frac{64}{15L}E_a(m).
+\end{align*}
+Indeed the successive ratios in the last sum are at most $3/8$, and $r^{12}>2^7$ gives $2^a r^{-2m}\le 2^{-m}$ for $m\ge12a$. Combining the estimates and using $L\ge128$ proves \eqref{rc:excellent}.
+\end{proof}
+
+
+\sect{Rational data on a bounded interval}\label{rc:local}
+We now give the algorithm. The symbols $p$ and $L$ will denote a trial polynomial and a spatial cutoff as in Section~\ref{rc:tail}. All complexity constants in what follows can depend on the fixed interval $[\alpha,A]$. Choose a fixed integer
+\[
+ K\ge \max\left(2,\lceil A\rceil,\ 2(1+1/\alpha)(1+\lceil A\rceil!)\,3^{\lceil A\rceil}\right).
+\]
+By the gamma integral, $C_a e^a\le K$. For even $m\ge\max(16,12A)$ take
+\[
+ L=16m,\qquad \tau=2^{-m},\qquad W=K(m+1)^K\tau .
+\]
+Then $E_a(m)\le W$. Use the rational box
+\begin{equation}\label{rc:box}
+ \mathcal Q=\left\{0\le b\le K,\quad
+  p(t)=\sum_{0\le k\le m,\ k\ {\rm even}} p_k t^k,\quad
+ 0\le p_k\le K(k+1)^K 2^{-k}\right\}.
+\end{equation}
+It contains $(D(a),p_{a,m}^{*})$ since $D(a)\le c_a/a$ and
+$(a+1)_k/k!\le e^a(k+1)^a$. The sum of its coefficient bounds is bounded independently of $m$.
+
+\begin{lem}[Local polynomial data]\label{rc:data}
+In time polynomial in $m+B$ one can produce $O(m)$ closed rational intervals covering $[0,L]$ and, on each interval $I$, a polynomial $P_I(x;b,p)$ in $x$ of degree $O(m)$ affine in the variables $(b,p)$ with rational coefficients such that
+\[
+ \sup_I |P_I(x;b,p)-V_{b,p}(x)|\le \tau
+ \qquad ((b,p)\in\mathcal Q).
+\]
+One can also produce a complex polynomial $\widetilde A_{b,p}$ with rational real and imaginary coefficient data, again affine in $(b,p)$, of degree at most $m+1$ with
+$\sup_{[0,1/L]}|\widetilde A_{b,p}-A_{b,p}|\le\tau$.
+\end{lem}
+
+\begin{proof}
+All absolute error budgets below can be decreased by constant factors by increasing the number of guard bits. We detail the treatment of the nonanalytic endpoint, including exponents very close to even integers. We never divide by $\sin(\pi a/2)$ in the algorithm.
+
+\subh{The bounded cosine integral}
+Use the even Taylor polynomial of $\cos x$ of degree $d\ge6L$ on $[0,L]$. Its real remainder is at most $L^{d+1}/(d+1)!\le 2^{-d}$. Substituting $tx$ and integrating against $p(t)$ on $[0,1]$ gives rational linear forms in its coefficients, since each moment of a monomial is rational. Taking $d=O(m)$ sufficiently large makes the error of both bounded cosine terms together at most $\tau/4$ by \eqref{rc:box}.
+
+\subh{Uniform approximation to $h_a$}
+Take $\eta=\min(1,\alpha/2)$ and set $s=2^{-J}$ with $J=O(m)$ sufficiently large. On $[0,s]$ use the constant $1/a$, since
+\[
+ |h_a(x)-1/a|\le 2x^\eta/(a-\eta).
+\]
+Cover $[s,L]$ by $[r,2r]$ for successive doublings from $s$, cutting the last interval at $L$. At $x_0=3r/2$, use $w=x/x_0-1$, so that $|w|\le1/3$. The holomorphic extension to $\Re x>0$ is
+\begin{equation}\label{rc:rotate}
+ h_a(x)=\frac12\sum_{\sigma=\pm1}\sigma\ii\, e^{\sigma\ii x}
+        \int_0^\infty e^{-xy}(1+\sigma\ii y)^{-a-1}\dd y .
+\end{equation}
+Indeed on the real positive axis rotate the ray from $1$ in each complex exponential into its decaying direction. The arc of radius $R$ contributes $O(R^{-a})$. On $|w|\le2/3$ the right side is bounded by $(1+1/\alpha)e^{L}$, since $|\Im x|\le r\le L$. Cauchy's estimate shows that degree $O(m)$ suffices for error $2^{-m-c}$ with any fixed $c$ on $|w|\le1/3$.
+
+Only the constant coefficient needs integration. In fact,
+$h_a(x)=x^a\int_x^\infty t^{-1-a}\cos t\dd t$ on the positive axis implies $x h_a'=a h_a-\cos x$. For the coefficients $h_j$ in $w$ this gives
+\[
+ (j+1)h_{j+1}=(a-j)h_j-\frac{x_0^j}{j!}\cos(x_0+j\pi/2).
+\]
+The multiplier of $h_j$ is bounded by $A+1$ in modulus after division by $j+1$. Also $\sum x_0^j/j!\le e^{3L/2}$. Thus $O(m)$ bits of absolute precision in $h_0,\sin x_0,\cos x_0$ suffice, with constants chosen for the target precision and recurrence length. Subsequent operations can use exact rationals. The denominators introduced through $O(m)$ steps divide products of the input denominators to powers $O(m)$ and factorials of order $O(m)$, giving polynomial bit length.
+
+\subh{Cost of the scalar integrals}
+For an absolute error at most $2^{-q}$ with $q=O(m)$ in \eqref{rc:rotate} at $x_0$, cut the $y$ integral at the first power of two $Y\ge1$ with $x_0Y\ge 2q+C$ for a sufficiently large fixed $C$. The tail is bounded by $e^{-x_0Y}/\alpha$. There are $O(m+1)$ panels $[0,1]$ and $[t,2t]$ for $t=1,2,4,\ldots,Y/2$. On $[0,1]$ expand at $1/2$ with Cauchy radius $3/4$. The singularities $\pm\ii$ are outside and the analytic bound is at most $\exp(O(m+1))$. On $[t,2t]$ expand at $3t/2$ with radius $t$. There $\Re y\ge t/2$, and $|1+\sigma\ii y|\ge t/2$. Thus Taylor integration to degree $O(m+1)$ gives the requested precision, since the ratio of half-length to radius is at most $2/3$ and $Y\le 2^{O(m+1)}$.
+
+For $\Gamma(1+a)=\int_0^\infty t^a e^{-t}\dd t$ omit $[0,2^{-q-C}]$ and the tail beyond the first power of two above $2q+C$. The latter is bounded by $2^{1+\lceil A\rceil}\lceil A\rceil! e^{-(2q+C)/2}$, using $t^a\le t^{\lceil A\rceil}$ for $t\ge1$. Increasing the cutoff by a fixed factor if necessary, both tails are below the assigned budget. The remaining dyadic panels have the same midpoint and radius construction as above, avoiding the nonpositive axis.
+
+For precision about the bit model, scale each panel to $[-1,1]$. After removing the value at its midpoint each integrand is a product of an exponential $e^{\lambda z}$ and $(1+\mu z)^b$, with $|\lambda|=O(m+1)$, $|\mu|\le1$ and $|b|\le A+1$. Their truncated series use rational real and imaginary parts by the factorial and binomial recurrences. The sum of absolute coefficient bounds through the indicated degree is $\exp(O(m+1))$. The panel lengths have this bound as well. Thus midpoint values computed to a sufficiently large constant multiple of $m+1$ bits after the point suffice. For these values use logarithms of positive rationals after scaling by powers of two to $[1,2]$, the real arctangent for arguments of $1\pm\ii y$, and exponentials with arguments of size $O(m+1)$. The series for $\log t=2\operatorname{arctanh}((t-1)/(t+1))$ converges geometrically there. Reduce arctangents by reciprocals and subtraction of $\pi/4$ to arguments of modulus at most $1/2$, and compute $\pi$ by Machin's formula. The exponential, sine and cosine series take $O(m+1)$ terms with a sufficiently large constant. All scalar arguments have polynomial bit length. Rounding scalar outputs to dyadics before polynomial arithmetic and using the displayed finite products bounds all intermediate bit lengths by a polynomial in $m+B$. These arguments give effective choices of all precision constants by geometric or factorial tail bounds.
+
+Finally $|h_a|\le 1/\alpha$ and $c_a\le K$, so approximating $h_a$ and $c_a$ to $\tau$ times a sufficiently small fixed factor gives the first assertion. For the second assertion replace only $c_a$ in \eqref{rc:amp} by a rational approximation of error at most $\tau$. Indeed $\sum_{j=0}^m(a+1)_j L^{-j-1}\le 8/(7L)$. All other coefficients are exact rational linear expressions, since $a$ is rational.
+\end{proof}
+
+\sect{A convex program with a polynomial separation procedure}\label{rc:opt}
+Write $q=(b,p)\in\mathcal Q$ with $d=m/2+2$ coordinates. Form the rational-data objective
+\[
+ F(q)=\max\left\{\max_I\max_{x\in I} P_I(x;q)^2,\quad
+          \max_{0\le z\le 1/L}|\widetilde A_q(z)|^2\right\},
+ \qquad \mu=\min_{q\in\mathcal Q}\sqrt{F(q)}.
+\]
+This is a maximum of convex quadratics. One polynomial inequality on a bounded interval controls all oscillations beyond $L$. For $K8^{-m}\le\tau$, equations \eqref{rc:remainder}--\eqref{rc:excellent} and Lemma~\ref{rc:data} give
+\begin{equation}\label{rc:cost}
+ D(a)\le\|V_q\|_\infty\le\sqrt{F(q)}+2\tau\quad(q\in\mathcal Q),
+ \qquad \mu\le D(a)+3W.
+\end{equation}
+Indeed $c_a(a+1)_m L^{-m-1}\le C_a\,8^{-m}/L$. The second estimate uses the trial of Theorem~\ref{rc:thm} only for existence.
+
+\subh{An elementary univariate subroutine}
+Given a rational polynomial $P$ on a rational interval and a positive rational $\delta$, a rational sample point with value at least $\max P-\delta$ can be found in time polynomial in the input length and degree, with coefficients given densely. Scale the interval to $[0,1]$. Let $U\ge1$ bound $|P'|$ there by the sum of the absolute coefficients of $P'$ plus one. Cover all real roots of $P'$ in $[0,1]$ by rational intervals of length $\le\delta/U$. The endpoints of these intervals, together with 0 and 1, suffice.
+
+Here is a construction avoiding separation estimates for nearly multiple roots. For positive degree start at the highest nonzero derivative, which is constant. Descend one derivative at a time, stopping after $P'$. Retain all the short intervals already made, without merging them. On each complementary gap the current polynomial is strictly monotone, since its derivative has no zero there. Record endpoint roots as singletons if needed. For opposite signs, bisect until the crossing is covered to the specified width. Each new interval covers a distinct root of the current polynomial, so only $O((\deg P)^2)$ intervals are needed in total. Endpoints of prior intervals already cover any roots lying on them. Each bisection stage adds $O(1+\max(0,\log(U/\delta)))$ bits to the common dyadic grid, and there are at most $\deg P$ stages. Signs at dyadic points are calculated exactly. Constants are handled directly.
+
+\subh{Threshold cuts and finite precision}
+Set $\delta=\tau^2$. For a rational threshold $s$ and a rational query $q$ outside the box, cut by a violated face. Inside the box, apply the subroutine to each spatial polynomial defining $F(q)$ with tolerance $\delta$. If every sample value is at most $s$, accept $q$, with $F(q)\le s+\delta$. Otherwise at the violating rational point the corresponding quadratic $G$ satisfies $G(q)>s$. A cut through $q$ with normal $\nabla G(q)$ contains $\{q'\in\mathcal Q:F(q')\le s\}$ by convexity. A zero normal certifies emptiness of this sublevel. These tests use polynomial time in $m+B$ and the bit lengths of the query and threshold. The normal, when nonzero, can be normalized to unit maximum norm with rational arithmetic.
+
+For clarity we describe why approximate threshold feasibility suffices even for a lower-dimensional minimizing set. After scaling the spatial intervals to $[0,1]$, use absolute coefficient sums of the quadratics and their coordinate derivatives, with box endpoints substituted for coordinate bounds, to compute a rational $H_1\ge1$ bounding both $F$ and its Euclidean Lipschitz constant on the box. Use the sum of the coordinate bounds for the gradient. Let $R_1\ge1$ bound the box diameter and distance from zero by the sum of its widths plus one. Both numbers have polynomial bit length. Every width is at least $2^{-m}$. Set
+\[
+ \gamma=\frac{\delta}{4H_1 R_1},\qquad r_0=\gamma\,2^{-m-2}.
+\]
+If $s\ge\mu^2+\delta$, move a minimizer a fraction $\gamma$ toward the box center. A ball of radius $r_0$ there stays in the box and satisfies $F\le s$ by the Lipschitz estimate. Its volume is at least $(2r_0/d)^d$, by an inscribed cube.
+
+Apply the rational central-cut ellipsoid method \cite[Theorem~3.2.1 and Remark~3.2.33]{rc:gls} with initial radius $R_1$ and final volume tolerance $(r_0/d)^d$. The stated remark allows a cut preserving the smaller level $F\le s$ and acceptance in the larger level $F\le s+\delta$, both in the box. In detail, run the central-cut updates until the first acceptance or the prescribed volume reduction. On every nonacceptance our cut contains the smaller level and satisfies the central-cut inequality with zero slack. Thus if no point was accepted, that level has volume below the inscribed-cube bound. In this case $s<\mu^2+\delta$. The bit bounds of the rational ellipsoid method apply since the precision parameters have polynomial length and each oracle response costs polynomial time in the query length and the original input size.
+
+Bisect a bracket $[\ell,u]$ for $\mu^2$, initially $[0,H_1]$ with any box point witnessing the upper bound. On acceptance at the midpoint $s$ keep the upper bound $s+\delta$ with its witness. On failure keep the lower bound $s-\delta$. Stop when the width is at most $4\delta$. This takes polynomially many steps since each update gives half the old width plus $\delta$. The surviving rational trial satisfies
+\[
+ \sqrt{F(q)}\le\sqrt u\le\mu+2\tau .
+\]
+
+\begin{proof}[Proof of Theorem~\ref{rc:main}]
+Choose the first permitted even $m$ with $K8^{-m}\le\tau$ and $16W\le2^{-n}$. Then $m=O_{\alpha,A}(n)$ by definition of $W$. By \eqref{rc:cost} the witness has $\|V_q\|_\infty\le D(a)+7W$, and $D(a)-2\tau\le\sqrt u\le D(a)+5W$. Approximate $\sqrt u$ by a rational $d$ to absolute error $\tau$ using bisection. Then $|d-D(a)|\le6W$. Multiply by an approximation to $|\sin(\pi a/2)|$ in $[0,1]$ with absolute error at most $\tau/(1+K)$ to obtain $v$. For positive even integers return $v=0$. Since $D(a)\le K$, the second error is at most $7W$. All requested estimates and the polynomial bit bound follow.
+\end{proof}
+
+\sect{The absolute value with two polynomial tests}\label{rc:classic}
+In the classical case we can dispense with the dyadic panels and the gamma integral. This gives a direct finite prescription for approaching $\beta$.
+
+Take any even $m\ge16$, $L=16m$, $d=96m$, $\tau=2^{-m}$, and choose a rational $c\in[0,1]$ with $|c-2/\pi|\le2^{-4m}$, for example by Machin's formula and the alternating arctangent series. Set
+\[
+ C(x)=\sum_{j=0}^{d/2}\frac{(-1)^j x^{2j}}{(2j)!},\qquad
+ S(x)=\sum_{j=0}^{d/2}\frac{(-1)^j x^{2j+1}}{(2j)!(2j+1)^2}.
+\]
+Use variables $0\le b\le1$ and $p(t)=\sum_{k=0,\,k\ {\rm even}}^m p_k t^k$ with
+$0\le p_k\le(k+1)2^{-k}$. Put
+\begin{align*}
+ P(x)&=(c-b)C(x)+cxS(x)-x-\int_0^1 p(t)C(tx)\dd t,\\
+ A(z)&=b+\sum_{j=0}^m\left(c(j+1)!+(-1)^j p^{(j)}(1)\right)(-\ii z)^{j+1}.
+\end{align*}
+The integral in $P$ is rational coefficient arithmetic, using $\int_0^1t^j\dd t=1/(j+1)$. Let $\chi_m$ be the least $s$ for which the two polynomial tests
+\[
+ P(x)^2\le s\quad(0\le x\le L),\qquad
+ |A(z)|^2\le s\quad(0\le z\le1/L)
+\]
+hold for some allowed $(b,p)$. Then
+\begin{equation}\label{rc:class}
+ \boxed{\displaystyle
+ \sqrt{\chi_m}-3(m+2)2^{-m}\le\beta\le\sqrt{\chi_m}+2^{1-m}.}
+\end{equation}
+Indeed $h_1(x)=\cos x+x\operatorname{Si}(x)-\pi x/2$ for $x\ge0$ by integration by parts and the Dirichlet integral. Here $\operatorname{Si}(x)=x\int_0^1\int_0^1\cos(xtu)\dd t\dd u$. Thus the compact-interval error is at most
+$(1+L^2)2^{-4m}+(5+L^2)2^{-d}\le\tau$. The exterior data error is at most $\tau$ as in Lemma~\ref{rc:data}. The box contains the Taylor witness by \eqref{rc:bounds}, and $E_1(m)=(2/\pi)(m+2)\tau$. This proves \eqref{rc:class} by the argument of \eqref{rc:cost}. Applying the threshold algorithm above, it suffices for $n$ bits to take the first even $m\ge16$ with $16(m+2)2^{-m}\le2^{-n}$, giving $m=n+O(\log(n+2))$.
+
+
+\subh{A dyadic expansion of the classical constant}\label{rc:digits}
+Let $v_j$ be the rational output for $a=1$, $n=j+12$, for $j\ge0$, fixing deterministic choices in the algorithm. Define
+\[
+ q_j=\left\lfloor 2^{j+3}v_j-\tfrac32\right\rfloor,\qquad
+ d_j=q_j-2q_{j-1}\quad (j\ge1).
+\]
+The bound $0.280168<\beta<0.280174$ \cite[(1.16)]{rc:vc} gives $q_0=0$. Put $e_j=2^{j+3}\beta-q_j$. By the error guarantee and the floor operation, $11/8\le e_j<21/8$. Consequently $d_j=2e_{j-1}-e_j$ is an integer strictly between zero and four. Telescoping proves
+\[
+ \beta=\sum_{j\ge1}\frac{d_j}{2^{j+3}},\qquad
+ \frac{11}{2^{N+6}}\le \beta-\sum_{j=1}^N\frac{d_j}{2^{j+3}}
+ <\frac{21}{2^{N+6}} .
+\]
+Each $d_j$ uses two independent precision requests of polynomial cost in $j$. For a check, substitute the two rational bounds just cited in the floor formula, allowing an error $2^{-9}$ in the scaled input. Both endpoints give
+\[
+ (q_0,\ldots,q_{13})=(0,2,7,16,34,70,141,285,572,1146,2293,4588,9179,18359),
+\]
+so the series begins with digits $(2,3,2,2,2,1,3,2,2,1,2,3,1)$. These follow from the coarse enclosure. They do not require numerical implementation of the ellipsoid algorithm.
+
+
+\sect{Recovering the optimal entire function}\label{rc:stability}
+Constants denoted by $C$ below are effectively bounded on compact intervals of positive exponents.
+Let \(S=\{0,\pm y_1,\pm y_2,\ldots\}\) and
+\(\Phi(z)=zG(z^2)\).
+\begin{lem}[A signed sampling certificate]\label{l:sample}
+For any entire function \(F\) of exponential type at most one
+(bounded on the real axis),
+\begin{equation}\label{eq:samp}
+ \sum_{s\in S}\frac{F(s)}{\Phi'(s)}=0,\qquad
+ \operatorname{sgn}\Phi'(\pm y_j)=(-1)^j,\qquad
+ |\Phi'(y_j)|\asymp j^2\quad(j\ge1).
+\end{equation}
+The sum converges absolutely. The only such \(F\) vanishing on \(S\)
+is the zero function.
+\end{lem}
+\begin{proof}
+Compare \(\Phi\) with \(D(z)=(1-z^2/y_1^2)\sin z\) on the boundary
+of the squares \(|\Re z|,|\Im z|\le(n+1/2)\pi\).
+The ratio of the products is a nonzero constant
+\(\prod_{k\ge1}(k\pi/y_{k+1})^2\) times the product of
+\[
+ (1+\epsilon_k/(k\pi-z))(1+\epsilon_k/(k\pi+z)),
+ \qquad\epsilon_k=y_{k+1}-k\pi=O(k^{-1}).
+\]
+The sum of \(|k\pi\pm z|^{-2}\) over positive \(k\) and both signs
+is uniformly bounded there by separation on vertical edges and by
+comparison with an integral on horizontal edges. Cauchy--Schwarz
+makes the contribution of the tail uniformly small and the fixed
+prefix tends to one. Hence on these contours
+\(|\Phi(z)|\asymp |z|^2e^{|\Im z|}\).
+For \(z=y_{k+1}\) omit the \(k\)-th factor in the comparison.
+The remaining denominators have the same square-sum bound for large
+\(k\). Since \(\sin z/(1-z^2/(k\pi)^2)\) has magnitude comparable to
+\(k\) there, multiplication by \(1-z^2/y_1^2\) and by the derivative
+\(-2/y_{k+1}\) of the omitted actual factor gives the stated order.
+The signs follow from the simple real zeros and \(\Phi'(0)=1\).
+Integrate \(F/\Phi\) on the squares. The exponential growth bound
+makes the integrals \(O(1/n)\), proving the sum.
+
+For uniqueness, if \(F\ne0\) vanishes on \(S\), divide out its zero
+of order \(m\ge1\) at the origin. On the circle of radius \(R=n\pi\)
+the mean log modulus of the quotient is at most
+\(2n-m\log R+O(1)\). Its Jensen sum from the first \(n\) pairs is
+\[
+ 2\sum_{j=1}^n\log(R/y_j)=
+ 2n\log(n\pi)-2\log y_1-2\log\big(\pi^{n-1}(n-1)!\big)+O(1)
+ =2n+\log n+O(1),
+\]
+using \eqref{asym}. Jensen's formula gives a contradiction.
+\end{proof}
+The same contours applied to $F(w)/((w-z)\Phi(w))$ give
+\[
+ F(z)=\sum_{s\in S}\frac{F(s)}{\Phi'(s)}\,\frac{\Phi(z)}{z-s}
+\]
+with removable values at the nodes. Put $M=\sum_{s\in S}|\Phi'(s)|^{-1}$. Applying \eqref{eq:samp} to $V_a-c_a h_a$ gives
+\[
+ D(a) M=c_a\sum_{s\in S}\frac{h_a(s)}{\Phi'(s)}
+ =\frac2\pi\int_0^\infty\frac{y^{a-1}}{G(-y^2)}\dd y
+ \le\frac{4\Gamma(1+a)}{\pi}(1+1/a).
+\]
+Indeed, write $h_a(s)=\Gamma(1+a)^{-1}\Re\int_0^\infty y^a e^{-y}e^{\ii s}/(y-\ii s)\dd y$ by Laplace integration. For fixed $y>0$ integrate $e^{\ii z}/((y-\ii z)\Phi(z))$ on the squares. The extra residue at $-\ii y$ is $-e^y/(yG(-y^2))$. Exchange summation and integration using $M<\infty$ and $|y-\ii s|\ge y$. Finally $G(-y^2)\ge\sinh y/y$ by the upper contact brackets. Expand $1/\sinh y$ and use $\zeta(1+a)\le1+1/a$.
+
+The probability density $(1-\cos x)/(\pi x^2)$ has Fourier integral $(1-|\xi|)_+$. Multiplication by $\cos(3x)$ gives an annihilator of bounded entire functions of type one. Indeed convolve the triangle with a smooth approximate identity supported in $(-1/2,1/2)$ in frequency, modulate and take the $L^1$ limit on the line by domination. Testing $h_a$ gives $D(a)/c_a\ge 4^{-1-a}/2$. Hence $M\le4^{a+2}(1+1/a)$. Also $y_1\ge c>0$ effectively. In fact for $\eta=\min(1,a/2)$ and $y_1\le1$ we have
+$2D(a)/c_a\le 2y_1^\eta/(a-\eta)+2y_1/a$ by bounding $1-\cos x$ by $2|x|^\eta$ in $h_a$ and applying Bernstein's derivative inequality to its approximant of norm at most $2/a$.
+
+\begin{thm}[Recovery of the spectrum]\label{rc:recover}
+Let $b,p,m$ be as in Theorem~\ref{rc:thm}. Suppose $\|V_{b,p}\|_\infty\le D(a)+\delta$, $\delta\ge0$. Then
+\[
+ |b-D(a)|+\|p-p_a\|_{L^2[0,1]}
+ \le C(m+1)^7\big(\delta+E_a(m)\big).
+\]
+In particular $H_{b,p}=f+V_{b,p}$ satisfies
+\[
+ \sup_{\ell\ge0}\sup_{z\in\C} e^{-|\Im z|}
+ |H_{b,p}^{(\ell)}(z)-H^{(\ell)}(z)|
+ \le C(m+1)^7\big(\delta+E_a(m)\big).
+\]
+\end{thm}
+
+\begin{proof}
+Put $F=V_{b,p}-V_a$. At each contact $F(s)\operatorname{sgn}\Phi'(s)\le\delta$. By \eqref{eq:samp} the positive and negative sums balance. Thus $\sum_s|F(s)/\Phi'(s)|\le2M\delta$. Interpolation gives
+\begin{equation}\label{rc:smallgrid}
+ |F(n\pi)|\le C(1+n)^3\delta\qquad(n\ge0).
+\end{equation}
+Indeed, at $x=n\pi$, $n\ge1$, majorize $|1-x^2/y_{k+1}^2|$ for $1\le k<n$ by $|1-n^2/k^2|$ and for $k\ge n$ by $|1-n^2/(k+1)^2|$. Their product is $1/2$ by differentiating the sine product. To bound $\Phi(x)/(x-s)$ for $s=0$ or $\pm y_1$ cancel the corresponding linear factor, using $y_1\ge c$. For $s=\pm y_{k+1}$ omit one comparison factor and use $|x+s|/s^2\le (n+k+1)/(\pi k^2)$ in its place. The ratio of this bound to the omitted majorant is at most $4/\pi$, by separately taking $k<n$ and $k\ge n$. The external factor $x(1-x^2/y_1^2)$ costs at most $n\pi(1+n^2\pi^2/c^2)$. At zero use the contact estimate directly.
+
+Put $Q=p-p_{a,m}^{*}$, $B=b-D(a)$ and $I_n=\int_0^1 Q(t)\cos(n\pi t)\dd t$. For $0\le n\le J=128(m+1)^2$, \eqref{rc:smallgrid} and \eqref{rc:approx} give
+\[
+ |I_n+(-1)^n B|\le U=C(1+J)^3\delta+2E_a(m).
+\]
+Parseval gives $\|Q\|_2^2=I_0^2+2\sum_{n\ge1} I_n^2$. Integration by parts and Bessel's inequality give
+\[
+ 2\sum_{n\ge J/2} I_n^2\le (2/(\pi J))^2\|Q'\|_2^2
+ \le \|Q\|_2^2/256 .
+\]
+Indeed $\|Q'\|_2\le 4(m+1)^2\|Q\|_2$ by expansion in the orthonormal shifted Legendre polynomials. The squared derivative norm of the $k$th such polynomial is $2(2k+1)k(k+1)$, by integration by parts, endpoint derivatives and orthogonality. Sum these bounds and use Cauchy--Schwarz.
+
+On $J/2\le n\le J$ the triangle inequality gives
+$\sqrt{J/2}\,|B|\le \|Q\|_2/16+\sqrt{J}\,U$. On $0\le n<J/2$ the Parseval norm is at most $\sqrt{J}(|B|+U)$. Adding the remaining norm and absorbing $(1+\sqrt2)\|Q\|_2/16$ yields $\|Q\|_2+|B|\le 8\sqrt{J}\,U$. Restore the Taylor tail by \eqref{rc:bounds} and its geometric sum. Finally the difference of approximants is the cosine transform of $p_a-p$ plus $-B\cos z$. Every derivative of $\cos(tz)$ for $0\le t\le1$ has modulus at most $e^{|\Im z|}$. This proves both conclusions.
+\end{proof}
+
+Consequently a single finite output of Theorem~\ref{rc:main}, with precision increased by $O(\log(n+2))$ bits and degree chosen so that $E_a(m)$ is also within that tolerance, represents the full optimal entire function and all its derivatives in the indicated weighted norm. This refers to the representation error. The time to print or evaluate a particular value also depends on its arguments.
+
+
+\subh{Scope and provenance}
+The contact and phase arguments follow \cite{ee2,prev,rc:han}, related to the boundary problem in \cite[Appendix~1]{npvy}. The contour rotation uses the approach to spectral moments in \cite{rc:ind}, and signed sampling follows \cite{ee1}. The finite representation of the exterior, the bit bounds and the quantitative stability estimate are the principal results here. We give a complexity proof. No claim about practical running time or historical priority is made. This manuscript has not undergone external peer review.
+\begin{thebibliography}{12}
+\small
+\bibitem{bern} S. Bernstein.
+\href{https://www.mathnet.ru/eng/im3513}{Sur la meilleure approximation de $|x|^p$ par des polyn\^omes de degr\'es tr\`es \'elev\'es}.
+\emph{Izv. Akad. Nauk SSSR Ser. Mat.} \textbf{2} (1938), 169--190.
+
+\bibitem{stahl} H. Stahl.
+\href{https://arxiv.org/abs/math/9301217}{Best uniform rational approximation of $x^\alpha$ on $[0,1]$}.
+\emph{Bulletin of the American Mathematical Society} \textbf{28} (1993), 116--122. See (1.4) for the polynomial approximation result of Bernstein.
+
+\bibitem{lub} D.~S. Lubinsky.
+\href{https://lubinsky.math.gatech.edu/Research\%20papers/BrnstnDec05CA.pdf}{On the Bernstein constants of polynomial approximation}.
+\emph{Constructive Approximation} \textbf{25} (2007).
+Theorem numbers refer to the linked author's manuscript.
+
+\bibitem{npvy} F. Nazarov, F. Peherstorfer, A. Volberg and P. Yuditskii.
+\href{https://arxiv.org/abs/0903.3652}{Asymptotics of the best polynomial approximation of $|x|^p$ and of the best Laurent polynomial approximation of $\sign(x)$ on two symmetric intervals}.
+\emph{Constructive Approximation} \textbf{29} (2009), 23--39. Appendix~1 of arXiv:0903.3652, pp.~13--14.
+
+\bibitem{ee1} EE, \emph{An explicit series for Bernstein's constant}. Supplied corpus manuscript [1325], especially the signed sampling argument and the first variation.
+
+\bibitem{ee2} EE, \emph{A positive series and a stable contact phase for generalized Bernstein constants}. Supplied corpus manuscript [1330], Sections~3--6.
+
+\bibitem{prev} \emph{All-order expansions for the Bernstein approximation error}. Preceding research manuscript, 22 December 2026, Sections~1--2.
+
+\bibitem{rc:vc} R.~S. Varga and A.~J. Carpenter.
+\href{https://www.math.kent.edu/~varga/pub/paper_150.pdf}{On the Bernstein conjecture in approximation theory}.
+\emph{Constructive Approximation} \textbf{1} (1985), 333--348.
+
+\bibitem{rc:gls} M. Gr\"otschel, L. Lov\'asz and A. Schrijver.
+\emph{Geometric Algorithms and Combinatorial Optimization}. Springer, 1988,
+\href{https://www.mpi-inf.mpg.de/fileadmin/inf/d1/ellipsoid-lovasz.pdf}{Chapter 3}, Theorem~3.2.1 and Remark~3.2.33.
+
+\bibitem{rc:ind} \emph{Differential independence of Bernstein extremals and series for their errors}. Preceding research manuscript, 22 December 2026, Section~12.
+
+\bibitem{rc:han} \emph{Hankel operators and a convergent series for generalized Bernstein constants}. Preceding research manuscript, 22 December 2026, Sections~1--3.
+\end{thebibliography}
+\end{document}
