@@ -1,0 +1,1282 @@
+% Self-contained manuscript. Run Tectonic, or pdfLaTeX twice.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=25mm,top=25mm,bottom=25mm,headheight=15pt,headsep=7mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,fancyhdr,titlesec}
+\usepackage{iftex}
+\ifPDFTeX\usepackage[T1]{fontenc}\fi
+\usepackage[colorlinks=true,bookmarksnumbered=true]{hyperref}
+\definecolor{navy}{HTML}{182F46}
+\definecolor{teal}{HTML}{00675E}
+\definecolor{slate}{HTML}{516473}
+\hypersetup{linkcolor=teal,urlcolor=teal,citecolor=teal,pdftitle={Subsum Geometry VII - Schrijver bounds through degree eight}}
+\urlstyle{same}
+\linespread{1.05}
+\setlength{\parindent}{1.28em}\setlength{\parskip}{2.4pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom\widowpenalty=10000\clubpenalty=10000
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape\color{slate}Subsum geometry VII}
+\fancyhead[R]{\small\color{slate}\nouppercase{\leftmark}}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\fancyfoot[L]{\footnotesize\color{slate}Volume VII\quad / \quad 26 December 2026}
+\fancyfoot[R]{\small\bfseries\color{navy}\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{.65em}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{13pt}{6pt}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+\newtheoremstyle{articlethm}{6pt}{5pt}{\itshape}{}{\bfseries\color{teal}}{.}{.5em}{}
+\theoremstyle{articlethm}\newtheorem{thm}{Theorem}[section]
+\newtheorem{lem}[thm]{Lemma}\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newcommand{\R}{\mathbb R}\newcommand{\N}{\mathbb N}\newcommand{\Z}{\mathbb Z}
+\newcommand{\T}{\mathbb T}\newcommand{\E}{\mathbb E}\newcommand{\PP}{\mathbb P}
+\newcommand{\HD}{\dim_{\mathrm H}}\newcommand{\calS}{\mathcal S}
+\newcommand{\supp}{\operatorname{supp}}\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\vol}{\operatorname{vol}}\newcommand{\eps}{\varepsilon}
+\newcommand{\sheet}[2]{\clearpage\noindent{\footnotesize\sffamily\bfseries\color{teal}#1\par}\section{#2}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{\color{navy}#1.}\enspace}
+\usepackage{fancyvrb}
+\DefineVerbatimEnvironment{SixCode}{Verbatim}{}
+\newcommand{\EO}{\operatorname{EO}}
+\newcommand{\type}{\operatorname{type}}
+\newcommand{\In}{\operatorname{in}}
+\newcommand{\newleaf}[2]{\clearpage\noindent{\footnotesize\sffamily\bfseries\color{teal}#1\par}\subsection*{#2}}
+\newcommand{\seq}[1]{\mathtt{#1}}
+\newcommand{\Ktwo}{K_5^{(2)}}
+\newcommand{\rowratio}{\mathcal R}
+\newcommand{\X}{\mathcal X}
+\newcommand{\Tt}{\mathcal T}
+\newcommand{\Kl}{\mathcal K}
+\newcommand{\one}{\mathbf 1}
+\begin{document}
+\thispagestyle{plain}
+\noindent{\color{teal}\sffamily\small\bfseries SUBSUM GEOMETRY \qquad / \qquad VOLUME VII}\par
+\vspace{15pt}
+{\color{navy}\noindent\fontsize{26}{31}\selectfont\bfseries Eulerian orientations\\through degree eight\par}
+\vspace{7pt}
+{\noindent\large\color{slate}Schrijver's clique product, local multiplicities\\
+and the six-regular problem\par}
+\vspace{6pt}\noindent{\color{teal}\rule{\linewidth}{.8pt}}
+\medskip
+
+\noindent\textbf{Abstract.}
+For every finite simple graph of even degrees at most eight, we prove
+\[
+  \EO(G)\le \rho^{b(G)}
+     \prod_{v\in V(G)}\EO(K_{d_v+1})^{1/(d_v+1)},
+\]
+where $b(G)$ counts vertices outside complete components and
+$\rho=7736^{1/5}/5.994218<1$. This answers the six-regular question of Srimani, Verstra\"ete and Yang and includes graphs of mixed degrees. There is no bound on the order.
+
+The proof lifts the problem to loopless multigraphs. Each vertex receives a weight indexed by its full partition of incident multiplicities. A priority order and a monotonicity argument reduce the induction to a finite list of inequalities verified by integer arithmetic. The factor $\rho$ is optimal for this weighted extension, with a second equality case given by the doubled complete graph on five vertices.
+
+We also prove a bound with free boundary ends and a transfer theorem linking the finite-degree argument to the large-degree estimate in Volume VI. The unrestricted conjecture remains open here.
+
+\medskip
+\noindent\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}lr@{}}
+\toprule
+I & The problem and the weighted extension & \pageref{mainpage}\\
+II & From local elimination to a global inequality & \pageref{elim}\\
+III & The certificate and its sharp stability factor & \pageref{cert}\\
+IV & Convex constraints and boundary conditions & \pageref{dual}\\
+V & Reproducible integer verification & \pageref{rep}\\
+\bottomrule
+\end{tabular*}
+\medskip
+
+\noindent{\small\color{slate}Research manuscript for independent review \hfill 26 December 2026}
+
+\sheet{PART I \quad / \quad THE QUESTION}{The six-regular problem}\label{mainpage}
+For a finite graph $G$, write $\EO(G)$ for the number of orientations in which indegree equals outdegree at every vertex. Assume all degrees are even. Graphs may be disconnected. We use
+\[
+ d_v=\deg_G(v),\qquad n=|V(G)|,\qquad C_d=\EO(K_{d+1})^{1/(d+1)} .
+\]
+Schrijver \cite[p.~379, (22)]{Sch} conjectured in 1983 that every simple such $G$ satisfies $\EO(G)\le\prod_v C_{d_v}$. In their concluding questions, Srimani, Verstra\"ete and Yang \cite[p.~26, \S7]{SVY} ask specifically for the inequality $\EO(G)\le\EO(K_7)^{n/7}$ on all simple six-regular graphs.
+
+\begin{thm}[Clique product through degree eight]\label{simple}
+Let $G$ be simple with every $d_v\in\{0,2,4,6,8\}$. If $n_j$ denotes the number of vertices of degree $j$, then
+\begin{equation}\label{mainineq}
+  \EO(G)\le
+  2^{n_2/3}\,24^{n_4/5}\,2640^{n_6/7}\,3230080^{n_8/9}.
+\end{equation}
+Equality holds exactly for disjoint unions of complete graphs.
+\end{thm}
+
+\begin{cor}\label{reg}
+Every finite simple six-regular graph and every finite simple eight-regular graph satisfy, respectively,
+\[
+ \EO(G)\le 2640^{n/7},\qquad
+ \EO(G)\le 3230080^{n/9}.
+\]
+The respective equality cases are unions of $K_7$ and unions of $K_9$.
+\end{cor}
+
+In particular, for the first question we retain the original constant even when seven does not divide $n$. The bound is then strict. We make no claim about the exact maximum for each order in a nonzero residue class.
+
+\lead{Proof status}
+This is a computer-assisted proof. Its finite part uses a deterministic enumeration of local data and exact integer comparisons. Part V contains the complete source. Neither the earlier volumes nor numerical optimization are assumptions in Theorem~\ref{simple}.
+
+\sheet{PART I \quad / \quad PRIOR WORK}{From the score method to local data}
+\lead{The literature}
+The full conjecture appears as Conjecture 2.1 of Isaev, McKay and Zhang \cite{IMZ} and Conjecture B of Srimani, Verstra\"ete and Yang \cite{SVY}. For the four-regular problem see Bartzos and Samaris \cite{BS} and \cite[Theorem 1.5]{SVY}. The latter work uses a multigraph reduction in the degree-four range. Pairing incidences is a classical device for counting Eulerian orientations. Our proof uses that device and changes the inductive inequality.
+
+\lead{The link to the series}
+Independently choose an endpoint of each edge, with equal probabilities. The sum of the corresponding coordinate vectors is the indegree vector. Equivalently, starting from a fixed orientation and reversing a random subset of its edges adds a random subsum of signed incidence vectors. Thus
+\[
+ 2^{-|E|}\EO(G)=\PP\{\text{indegree vector}=(d_v/2)_{v\in V}\}.
+\]
+Volume VI \cite{VI} studied this atom using a Fourier integral at large minimum degree, and used pairings for a lower estimate. Its large-degree threshold gives no result at degree six. We now use pairings for an upper estimate at fixed small degrees.
+
+\lead{The obstruction}
+Deleting a vertex and joining pairs of its neighbors may create parallel edges even when the graph starts simple. The simple-graph product cannot be applied directly to the smaller graph. For example, six parallel edges on two vertices have $\binom63=20$ balanced orientations, whereas $C_6^2<10$. The induction must assign extra weight to repeated edges.
+
+\lead{What the proof adds}
+We distinguish all partitions of incident multiplicities through degree eight, restrict the pivot by their order, and move matching exterior multiplicities into the neighborhood to reduce the number of tests. A separate reversal of the elimination step identifies the only additional equality case for the weighted bound. These are statements about the argument. The literature comparison does not certify bibliographic priority.
+
+\sheet{PART I \quad / \quad A STRONGER INDUCTION}{The weighted extremal theorem}
+In a loopless multigraph, parallel copies are distinct. Let $\type(v)$ be the decreasing list of positive multiplicities between $v$ and its distinct neighbors. A word such as $\seq{32111}$ denotes the partition $(3,2,1,1,1)$ of eight. The empty word denotes an isolated vertex. For the weights in Tables~\ref{tab:a} and~\ref{tab:b}, set
+\[
+ W(G)=\prod_{v\in V}w(\type(v)),\qquad
+ b(G)=\sum_{\substack{J\text{ component of }G\\J\text{ not a simple clique}}}|V(J)|.
+\]
+Here $w(\varnothing)=1$ and $w(1^d)=C_d$. Write $\Ktwo$ for $K_5$ with each edge replaced by two distinct parallel copies.
+
+\begin{thm}[Weighted stability]\label{sharp}
+For every loopless multigraph of even degrees at most eight,
+\begin{equation}\label{strong}
+  \EO(G)\le W(G)\,\rho^{b(G)},\qquad
+  \rho=\frac{7736^{1/5}}{5.994218}=0.99993267\ldots .
+\end{equation}
+Equality holds precisely when every component is a simple clique or $\Ktwo$. For these weights no smaller $\rho$ works.
+\end{thm}
+
+For simple graphs only the clique cases remain. In particular, a simple connected noncomplete graph of order $n$ incurs a factor strictly smaller than $\rho^n$ relative to its degree product. We do not assert optimality of this factor within the simple class alone.
+
+\begin{cor}[Distance from equality]\label{distance}
+Put $\eta=-\log\rho>0$. If a simple graph as in Theorem~\ref{simple} satisfies $\log\EO(G)\ge\sum_v\log C_{d_v}-\varepsilon n$, deleting at most $\varepsilon n/\eta$ vertices leaves a union of cliques.
+\end{cor}
+\begin{proof}
+Take logarithms in \eqref{strong} and delete the $b(G)$ vertices in noncomplete components.
+\end{proof}
+
+
+\sheet{PART II \quad / \quad THE RECURRENCE}{Smoothing a vertex}\label{elim}
+Take a vertex $v$ of degree $2k>0$. Pair its $2k$ incident edge copies into $k$ unordered pairs. For a pairing $P$, remove $v$ and join the two other endpoints in each pair by a new edge. When the endpoints coincide, drop the resulting loop and count it in $\ell(P)$. Call the remaining loopless multigraph $G_P$. Keep all vertices except $v$, even if they become isolated. Degrees stay even and cannot increase.
+
+\begin{lem}[Pairing identity]\label{pair}
+For every such vertex,
+\begin{equation}\label{rec}
+  \EO(G)=\frac1{k!}\sum_P 2^{\ell(P)}\EO(G_P).
+\end{equation}
+\end{lem}
+\begin{proof}
+Count a balanced orientation together with a pairing at $v$ in which each pair contains one incoming and one outgoing edge. Each balanced orientation allows $k!$ bijections between the two sets. For a fixed pairing, an oriented new edge lifts uniquely to a directed path of length two. A deleted loop gives two choices for the direction of the two labeled edges of that path. Balance is preserved both ways. New edges with the same endpoints are distinguished by their pairs.
+\end{proof}
+
+\lead{Illustration}
+With $v$ incident twice to $x$ and twice to $y$, one of the three pairings gives two loops. The other two both add two copies of $xy$. If $F=G-v$, then
+\[
+  \EO(G)=2\EO(F)+\EO(F+2xy).
+\]
+The two summands exhibit different transitions. In the first, the two degrees drop by two. In the second, multiplicities change while both degrees stay fixed.
+
+\lead{Use in an upper bound}
+The number of summands in \eqref{rec} is $(2k-1)!!$, which exceeds $k!$ for $k\ge2$. We must control the weighted sum of all children simultaneously. The transition probabilities for a uniform random pairing alone would lose the normalization in this problem.
+
+\sheet{PART II \quad / \quad SUFFICIENT DATA}{A finite neighborhood description}
+Fix any even degree cap $D$ and order the positive even-sum partitions of size at most $D$. Here size is the sum of the parts. We call the index in this order the rank. In a connected component with an edge, choose $v$ with largest rank. Write $t=(t_1,\ldots,t_r)=\type(v)$, with $t_i$ the multiplicity to neighbor $i$. The rest of the record consists of
+\[
+  A_{ij}=A_{ji}\in\Z_{\ge0},\quad A_{ii}=0,\qquad
+  e_i=\text{a multiset of positive integers}.
+\]
+The entries of $A$ are the multiplicities among neighbors. Each part of $e_i$ is the multiplicity from $i$ to one vertex outside $\{v,1,\ldots,r\}$. Let $\langle\cdot\rangle$ omit zeros and sort all parts in decreasing order. Define
+\[
+ s_i=\langle t_i,(A_{ij})_{j\ne i}, e_i\rangle,\qquad
+ s_i(P)=\langle(A_{ij}+m_{ij}(P))_{j\ne i}, e_i\rangle ,
+\]
+where $m_{ij}$ counts pairs joining $i$ to $j$. Each $s_i$ must have allowed size and rank at most that of $t$. Every $s_i(P)$ has allowed size or is empty. There is no rank restriction on the latter.
+
+\lead{Open and closed records}
+A record is open if $E_*=\sum_i |e_i|>0$, where $|e_i|$ counts parts. Otherwise it describes a whole connected component $J$ on $r+1$ vertices. We call it closed. No external endpoint is deleted or gains or loses an incident edge in smoothing. Even if two neighbors have a common external endpoint, its type stays fixed.
+
+\lead{Formal records}
+For open records we allow arbitrary lists satisfying the stated conditions. The possible failure of such lists to extend to a graph of the prescribed class causes no problem. Proving the inequalities for this larger finite set suffices. Finiteness follows from $r\le D$, entries bounded by $D$, and at most $D$ parts in any list.
+
+\sheet{PART II \quad / \quad THE LOCAL TEST}{A criterion for every graph order}
+Take positive weights $w$ with $w(\varnothing)=1$ and $w(1^d)=C_d$. For an open record and for a closed record respectively set
+\begin{align}
+ \rowratio&=\frac{\sum_P 2^{\ell(P)}\prod_{i=1}^r w(s_i(P))}
+               {k!\,w(t)\prod_{i=1}^r w(s_i)},\label{oratio}\\
+ \rowratio_0&=\frac{\EO(J)}{w(t)\prod_{i=1}^r w(s_i)}.\label{cratio}
+\end{align}
+In \eqref{oratio} the pairing sum counts labeled ends. In \eqref{cratio} there is no pairing estimate.
+
+\begin{prop}[Local criterion]\label{criterion}
+Suppose that for some $0<c<1$ all open records satisfy $\rowratio\le c$ and all closed records other than simple cliques satisfy $\rowratio_0\le c$. Set $M=1+(D/2)(D+1)$. Then for every loopless multigraph with even degrees at most $D$,
+\[
+                     \EO(G)\le W(G)c^{b(G)/M}.
+\]
+\end{prop}
+\begin{proof}
+Induct on the order. The three quantities $\EO$, $W$ and $c^{b/M}$ multiply across components. Simple cliques, including isolates, give equality. A closed nonclique has at most $D+1\le M$ vertices, so the claim follows there.
+
+In a connected nonclique with an open record, each new clique component of $G_P$ contains an old neighbor of $v$, since otherwise it was already a component of $G$. The two endpoints of a pair are in the same component, including the case of a deleted loop at a single neighbor. Thus there are at most $k$ new clique components, each of order at most $D+1$. We obtain $b(G_P)\ge b(G)-M$. Use induction in \eqref{rec}. After cancellation of unchanged vertex weights this gives
+\[
+ \frac{\EO(G)}{W(G)}
+ \le c^{b(G)/M-1}\rowratio\le c^{b(G)/M}.\qedhere
+\]
+\end{proof}
+The criterion already suffices for Theorem~\ref{simple}. Sharpening the exponent in Theorem~\ref{sharp} uses additional tests only on small graphs.
+
+\sheet{PART II \quad / \quad REDUCTION}{Moving exterior parts inside}
+Call the weights increasing under merging if replacing any two parts $a,b$ by $a+b$ in a type never decreases its weight. We will check this property strictly for all types in the tables.
+
+\begin{lem}[Dominating records]\label{dom}
+Suppose $E_*>2$ and two distinct neighbors $i,j$ have $A_{ij}=0$ and a common part $a$ in $e_i,e_j$. Remove one copy of $a$ from each list and set $A_{ij}=A_{ji}=a$. For weights increasing under merging this yields an admissible open record with at least the original value of $\rowratio$.
+\end{lem}
+\begin{proof}
+The types $s_i,s_j$ are unchanged and $E_*$ decreases by two, remaining positive. Fix a pairing of the original labeled ends at $v$. If it sends no edge between $i$ and $j$, every resulting type is unchanged. If it sends $m>0$ edges between them, at each of $i$ and $j$ the old resulting parts $a,m$ are replaced by $a+m$. No other type or loop factor changes. Compare the summands of \eqref{oratio} one at a time.
+\end{proof}
+
+Repeating the operation terminates. Consequently it suffices to check open records for which either $E_*\le2$ or no eligible pair exists. We do not apply it to the last two parts. Losing openness would change the test from \eqref{oratio} to \eqref{cratio}.
+
+\lead{Relabeling}
+When $t_i=t_j$, order these neighbors by the key
+\[
+  \left(\rank(s_i),\ \sum_{a\in e_i}16^{a-1}\right)
+\]
+in nondecreasing lexicographic order, using the second coordinate with multiplicity. For $D=8$ this encodes each multiset without carries. Both coordinates are intrinsic to the neighbor under simultaneous relabeling of the rows and columns. Ties may leave multiple records. We need at least one representative, with no uniqueness requirement. Relabel again after a move if necessary.
+
+\sheet{PART II \quad / \quad TWO SMALL TESTS}{Why the whole partition matters}
+A tempting more restrictive potential on six-regular multigraphs is
+\[
+ W_f(G)=C_6^n\prod_{\{i,j\}\,:\,m_{ij}>0} f(m_{ij}),\qquad f(1)=1,
+\]
+where $m_{ij}$ is the multiplicity between $i$ and $j$. In the following two tests all smaller graphs being compared are still six-regular.
+
+\begin{prop}\label{obstacle}
+No positive $f$ both majorizes $\EO$ by $W_f$ on all six-regular loopless multigraphs and satisfies the one-step smoothing bound $\sum_P 2^{\ell(P)}W_f(G_P)\le 6W_f(G)$ at every vertex of the simple graph $K_8$ minus a perfect matching.
+\end{prop}
+\begin{proof}
+Write $u=f(2)$. Doubling all edges of $K_4$ gives $152$ orientations. Indeed, the pairs oriented in the same direction form an even simple subgraph of $K_4$, hence either the empty graph, one of four triangles or one of three four-cycles. Each nonempty cycle has two directions and each remaining pair can split in two ways. The count is
+\[
+  2^6+4\cdot2\cdot2^3+3\cdot2\cdot2^2=152.
+\]
+Thus $152\le C_6^4u^6$.
+
+In $K_8$ minus a perfect matching, each pivot has six neighbors inducing $K_6$ minus three independent edges. Of the fifteen pairings, one uses all three missing edges, six use just one, and eight use none. The numbers of doubled edges created are respectively zero, two and three. Hence $1+6u^2+8u^3\le 6C_6$.
+
+Take $u_0=2181/2000$. Using $C_6<3.081773$ gives
+\[
+ (3.081773)^4 u_0^6<152,\qquad
+ 1+6u_0^2+8u_0^3>6(3.081773).
+\]
+The two requirements force $u>u_0$ and $u<u_0$.
+\end{proof}
+The auxiliary type $\seq{222}$ can instead receive a weight independent of the weight for $\seq{21111}$. That freedom removes this contradiction.
+
+\sheet{PART III \quad / \quad THE CERTIFICATE}{Forty weights and two bounds}\label{cert}
+Take $D=8$ and $B=10^6$. We use ranks $0$ through $39$ in the order displayed on the next two pages. The list contains the $22+11+5+2$ partitions of $8,6,4,2$ respectively. In particular the pivot has minimum positive degree, and within that degree the last type present has priority.
+
+Let $L_s$ be the integer in the weight column. Set $U_s=L_s$ except that $U_s=L_s+1$ for $s=1^d$ of positive size. Use $L_\varnothing=U_\varnothing=B$. The exact weight is
+\[
+ w(s)=
+ \begin{cases}
+ C_d & s=1^d,\\
+ L_s/B & \text{otherwise}.
+ \end{cases}
+\]
+The values $C_d^{d+1}=2,24,2640,3230080$ in order of increasing positive degree are computed by the closed recurrence in Section~\ref{count}. Integer powers give $L_s/B\le w(s)\le U_s/B$. If $s'$ is obtained from $s$ by one merge, the table passes $U_s<L_{s'}$.
+
+\begin{lem}[Finite inequalities]\label{finite}
+With these data, every open record has $\rowratio<4999/5000$ and every closed record other than a simple clique has $\rowratio_0<4999/5000$.
+\end{lem}
+
+\noindent The verification uses rational upper bounds $R_+\ge\rowratio$ and $R_0\ge\rowratio_0$ given by
+\begin{align}
+ R_+ &=\frac{B\sum_P2^{\ell(P)}\prod_i U_{s_i(P)}}
+                  {k!\,L_t\prod_i L_{s_i}},\label{openBound}\\
+ R_0 &=\frac{B^{r+1}\EO(J)}{L_t\prod_i L_{s_i}}.\label{closedBound}
+\end{align}
+In the tables, $O$ and $Z$ count open and closed nonclique records. The columns $p_+$ and $p_0$ give the maxima of $\lceil B R_+\rceil$ and $\lceil B R_0\rceil$ for those records, with a dash for an empty class. A star marks a radical weight. Each starred row also has one closed clique test excluded from $Z$.
+
+\newleaf{PART III \quad / \quad WEIGHTS AND COUNTS}{Degree eight}
+\begin{table}[h]
+\centering
+\caption{Degree eight. The last two columns use units of $10^{-6}$.}\label{tab:a}
+\medskip
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrr@{}}
+\toprule
+Rank & Type & $L_s$ & $O$ & $Z$ & $p_+$ & $p_0$\\
+\midrule
+0 & $\seq{11111111}^{*}$ & 5287445 & 1 & 0 & 999664 & --\\
+1 & $\seq{2111111}$ & 5418550 & 284 & 15 & 999664 & 993507\\
+2 & $\seq{221111}$ & 5575999 & 3747 & 31 & 997425 & 987720\\
+3 & $\seq{22211}$ & 5765361 & 2484 & 7 & 991956 & 985494\\
+4 & $\seq{2222}$ & 5994218 & 111 & 1 & 973084 & 999664\\
+5 & $\seq{311111}$ & 5615625 & 5591 & 14 & 999664 & 983619\\
+6 & $\seq{32111}$ & 5803523 & 13844 & 12 & 989813 & 984438\\
+7 & $\seq{3221}$ & 6039916 & 2564 & 1 & 982967 & 988304\\
+8 & $\seq{3311}$ & 6087504 & 2025 & 3 & 977071 & 982540\\
+9 & $\seq{332}$ & 6390583 & 202 & 1 & 971862 & 997681\\
+\midrule
+10 & $\seq{41111}$ & 5865358 & 5458 & 13 & 991432 & 988378\\
+11 & $\seq{4211}$ & 6104466 & 4571 & 2 & 979574 & 992813\\
+12 & $\seq{422}$ & 6417901 & 210 & 1 & 954746 & 999664\\
+13 & $\seq{431}$ & 6464164 & 508 & 1 & 978661 & 985097\\
+14 & $\seq{44}$ & 7021137 & 17 & 1 & 936369 & 999664\\
+15 & $\seq{5111}$ & 6215792 & 1172 & 1 & 979691 & 986706\\
+16 & $\seq{521}$ & 6523113 & 474 & 1 & 985688 & 994153\\
+17 & $\seq{53}$ & 7047919 & 23 & 0 & 941646 & --\\
+18 & $\seq{611}$ & 6687966 & 160 & 1 & 983660 & 999664\\
+19 & $\seq{62}$ & 7040584 & 22 & 0 & 982175 & --\\
+20 & $\seq{71}$ & 7455049 & 15 & 0 & 937713 & --\\
+21 & $\seq{8}$ & 8368010 & 0 & 1 & -- & 999664\\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+\lead{Reading rank four}
+The pivot has four neighbors with two edges to each. The closed row is $\Ktwo$. Its weight per vertex is $5994218/B$, so the exact ratio for the component is $7736/(5.994218)^5$. This row will determine the best per-vertex decay for the weighted problem.
+
+\newleaf{PART III \quad / \quad WEIGHTS AND COUNTS}{Degrees six, four and two}
+\begin{table}[h]
+\centering
+\caption{Degrees six, four and two. The last two columns use units of $10^{-6}$.}\label{tab:b}
+\medskip
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrr@{}}
+\toprule
+Rank & Type & $L_s$ & $O$ & $Z$ & $p_+$ & $p_0$\\
+\midrule
+22 & $\seq{111111}^{*}$ & 3081772 & 2550277 & 4474 & 999793 & 997596\\
+23 & $\seq{21111}$ & 3194886 & 647692 & 262 & 999664 & 993119\\
+24 & $\seq{2211}$ & 3343100 & 57202 & 43 & 983029 & 991320\\
+25 & $\seq{222}$ & 3512464 & 837 & 3 & 984164 & 999664\\
+26 & $\seq{3111}$ & 3360598 & 41251 & 23 & 985221 & 992220\\
+27 & $\seq{321}$ & 3534416 & 4659 & 6 & 994266 & 999664\\
+28 & $\seq{33}$ & 3826292 & 64 & 2 & 943526 & 999664\\
+29 & $\seq{411}$ & 3601580 & 2272 & 5 & 998868 & 999664\\
+30 & $\seq{42}$ & 3849338 & 119 & 1 & 966104 & 999664\\
+31 & $\seq{51}$ & 3984891 & 95 & 0 & 952025 & --\\
+32 & $\seq{6}$ & 4472889 & 2 & 1 & 898300 & 999664\\
+\midrule
+33 & $\seq{1111}^{*}$ & 1888175 & 52258 & 93 & 999663 & 999664\\
+34 & $\seq{211}$ & 2007917 & 8580 & 13 & 999664 & 999664\\
+35 & $\seq{22}$ & 2219839 & 190 & 3 & 924623 & 999664\\
+36 & $\seq{31}$ & 2182615 & 309 & 2 & 984761 & 987507\\
+37 & $\seq{4}$ & 2449902 & 7 & 1 & 899922 & 999664\\
+\midrule
+38 & $\seq{11}^{*}$ & 1259921 & 412 & 3 & 986211 & 999664\\
+39 & $\seq{2}$ & 1414451 & 18 & 1 & 900967 & 999665\\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+\lead{Totals across the two tables}
+The run gives $3\,409\,727$ open records, $5\,043$ closed noncliques and four clique identities. The largest reported open ceiling is $999793$ at rank $22$. The largest closed ceiling is $999665$ at rank $39$. Both are below $999800$. A degree-six pivot here may have neighbors of degree eight. The counts differ from those for the stand-alone degree-six test in Section~\ref{secondcheck}.
+
+\sheet{PART III \quad / \quad COVERAGE}{Enumerating the neighborhoods}\label{enum}
+\begin{proof}[Proof of Lemma~\ref{finite}, enumeration step]
+For a fixed pivot $t$ of rank $h$, build $A$ row by row. At row $i$, all entries $A_{ij}$ with $j<i$ are fixed. Choose any type of rank at most $h$ for $s_i$. Delete from its multiset one $t_i$ and all positive entries to earlier neighbors. If any deletion fails, the type is impossible. Otherwise assign to each later column either zero or one remaining part, consuming that part. The parts left form $e_i$. Reject assignments making the known degree of a later neighbor exceed eight.
+
+This gives a branch for every possible record by following its actual types and multiplicities. Apply the key order of Lemma~\ref{dom}'s discussion on equal $t_i$. In completed rows remember whether two nonadjacent neighbors have a common exterior part. Such a witness persists under extension. Once the accumulated exterior part count is greater than two and a witness exists, all completions are dominated by Lemma~\ref{dom}. No closed completion is lost.
+
+For rank zero, every $s_i$ is $1^8$. The matrix then describes a simple graph on eight neighbors, with one exterior unit at each endpoint of every missing edge. If none is missing we get $K_9$. If at least one is missing, the moves of Lemma~\ref{dom} fill all but the last gap. Up to labeling only one open test remains. It has value
+\[
+ \rowratio=
+ \frac{90 y^8+15 x^2 y^6}{24 x^9},
+ \qquad x=C_8,\qquad y=w(\seq{2111111}).
+\]
+Of $105$ pairings, $15$ use the missing edge. In those pairings its two endpoints keep simple type. All other matched endpoints acquire one double edge. This justifies the separate first branch of the program.
+\end{proof}
+The reduction of open records only proves domination for \eqref{oratio}. Later, when extra information on the child graph is needed, we enumerate the exceptions separately.
+
+\sheet{PART III \quad / \quad EXACT ARITHMETIC}{Counting the closed components}\label{count}
+Write the edges of a closed component $J$ in an arbitrary fixed order as $e_1,\ldots,e_m$. The generating polynomial is
+\[
+ \prod_{uv\in E(J)}(x_u+x_v).
+\]
+The desired coefficient has exponents $d_v/2$. For a vector of remaining indegree quotas $a$ define $N(j,a)$ to be the number of ways to process edges $j+1$ through $m$ using those quotas. For $e_{j+1}=uv$ we have
+\[
+ N(j,a)=\sum_{\substack{i\in\{u,v\}\\a_i>0}}N(j+1,a-\mathbf e_i).
+\]
+Start at $a_i=d_i/2$. Since $\sum_i a_i=m-j$, the terminal value is one and the vector $a$ determines $j$. In particular the recurrence is exact for distinct parallel copies.
+
+\begin{proof}[Proof of Lemma~\ref{finite}, arithmetic step]
+For each open record, fix the first remaining incidence at the pivot and try each of the remaining positions as its partner. Recurse on what remains. Equal endpoint names at different positions still give separate branches. Update $A$ by one per nonloop pair and multiply by two for each loop. Taking the upper weights of the resulting types gives exactly the numerator of \eqref{openBound} after multiplication by $B$.
+
+For a closed record, use the quota recurrence. If $t=1^r$ and every $s_i=t$, simplicity and closure force $J=K_{r+1}$. Conversely this test recognizes every complete simple component. The four computations give
+\[
+\begin{array}{c|rrrr}
+ J& K_3&K_5&K_7&K_9\\ \hline
+ \EO(J)&2&24&2640&3230080
+\end{array}
+\]
+and the remaining records use \eqref{closedBound}.
+
+The program in Part V implements these loops. The counts and rounded upper bounds in Tables~\ref{tab:a} and~\ref{tab:b} are its output. For every nonidentity test with numerator $a$ and denominator $b$ it checks $5000a<4999b$. This proves the two inequalities.
+\end{proof}
+
+\sheet{PART III \quad / \quad THE MAIN CONCLUSION}{Proof of the clique product}
+\begin{proof}[Proof of Theorem~\ref{simple} and Corollary~\ref{reg}]
+Lemmas~\ref{dom} and~\ref{finite} supply Proposition~\ref{criterion} with $D=8$ and $c=4999/5000$. Hence
+\begin{equation}\label{weakstab}
+ \EO(G)\le W(G)\left(\frac{4999}{5000}\right)^{b(G)/37}
+\end{equation}
+on the entire multigraph class. In a simple graph every type is $1^{d_v}$, so $W(G)=\prod_v C_{d_v}$. The computed clique counts give \eqref{mainineq}. A noncomplete component forces $b(G)>0$ and strict inequality. For a union of cliques the product counts exactly the independent choices of their orientations. Taking all degrees equal to six or all equal to eight gives the corollary.
+\end{proof}
+
+\lead{Example at degree six}
+The simple graph $K_8$ minus a perfect matching has $n=8$, so Theorem~\ref{simple} already gives strict inequality. Unlike a single edge-based weight, the weights in the proof handle its first step with
+\[
+ \rowratio=\frac{8z^6+6z^4x^2+x^6}{6x^7},\qquad
+ x=C_6,\quad z=w(\seq{21111})=3.194886 .
+\]
+A pairing creating three doubled edges changes six neighbor types, one creating two changes four, and one creating none changes zero. This verifies the local structure in Proposition~\ref{obstacle} using the full type method.
+
+\lead{Why the conclusion is global}
+The calculation ranges over neighborhoods, including exterior multiplicity lists, rather than graphs up to some order. The only finite-order graph count in the proof is on entire components visible from a pivot. Every child of the open recurrence has exactly one fewer vertex and remains in the inductive class. A new choice of pivot can be made independently in each child. No estimate on the length of a sequence of pivots is needed.
+
+\sheet{PART III \quad / \quad A SEPARATE CHECK}{A shorter route at degree six}\label{secondcheck}
+There is a second certificate for the six-regular problem. It also permits degrees two and four. Use the types of ranks $22$ through $39$ only, in the order given. For the separate check use $B=10^6$, the same rule for $U$ and the lower numerators
+\[
+\begin{array}{c|rrr}
+ 22\text{--}24&3081772&3195000&3340000\\
+ 25\text{--}27&3524000&3371000&3549000\\
+ 28\text{--}30&3834000&3639000&3883000\\
+ 31\text{--}33&4056000&4489000&1888175\\
+ 34\text{--}36&2003000&2174000&2214000\\
+ 37\text{--}39&2458000&1259921&1419000
+\end{array}
+\]
+
+\lead{Independent enumeration}
+For each pivot rank $h$, let $m$ be the largest part in types $22$ through $h$. Run the following direct loops, using neither merges nor symmetry reduction.
+\begin{enumerate}
+\item Try every upper triangle in $\{0,\ldots,m\}^{\binom r2}$ and reflect it to form $A$ with zero diagonal.
+\item For each $i$, take all types of ranks $22$ through $h$ from which $t_i$ and the positive row entries can be removed. List all resulting remainders.
+\item Try every tuple in the Cartesian product of these lists as the exterior lists. Apply \eqref{openBound} and \eqref{closedBound}, separating clique identities. For the latter count one can also multiply the generating polynomial forward, discarding monomials exceeding any target quota.
+\end{enumerate}
+The totals are $172414$ open rows, $55$ closed noncliques and three cliques. The rounded upper bounds are $993281$ and $994023$ in units of $10^{-6}$. Thus Proposition~\ref{criterion} gives a factor $(0.995)^{b(G)/22}$ for this cap. Only the independent check uses these alternative weights. The main proof and the sharper weighted theorem use the two printed tables throughout.
+
+\sheet{PART III \quad / \quad SHARP STABILITY}{Splits and the exceptional component}\label{splits}
+Return to the weights of Tables~\ref{tab:a} and~\ref{tab:b}. Set
+\[
+   \alpha=999932671/10^9,\qquad c=4999/5000 .
+\]
+Direct integer comparisons give
+\[
+ c<\alpha<\rho<1,\qquad \alpha^{17}>0.902,\qquad
+ \alpha^{10}>0.98 .
+\]
+We give three refinements of the preceding estimates. All three are checked in the same executable as Lemma~\ref{finite}.
+
+\begin{lem}[Splitting a type]\label{split}
+If $u,v$ are nonempty types of even sizes with total size at most eight, their sorted multiset union satisfies
+\[
+ w(u)w(v)<0.902\,w(u\sqcup v).
+\]
+\end{lem}
+\begin{proof}
+The unordered size pairs $(2,2),(2,4),(2,6),(4,4)$ give $3+10+22+15=50$ tests. For the corresponding pairs the check is $1000 U_u U_v<902 B L_{u\sqcup v}$.
+\end{proof}
+
+\begin{lem}[Closed records]\label{exception}
+For a closed nonclique $J$ one has $\EO(J)/W(J)<\alpha^{|V(J)|}$ except for $\Ktwo$, where the ratio is $\rho^5$.
+\end{lem}
+\begin{proof}
+Use lower weights $M_s/Q$, where $Q=10^{12}$, $M_s=B L_s$ for nonradical weights, and for $d=2,4,6,8$ respectively use
+\[
+\begin{array}{rr}
+1259921049894,&1888175022589,\\
+3081772397356,&5287445693742 .
+\end{array}
+\]
+Their validity follows by taking powers $d+1$. Test $\EO(J)Q^{r+1}<\alpha^{r+1} M_t\prod_i M_{s_i}$ on the $5043$ closed noncliques. Exactly one fails. Its matrix has all off-diagonal multiplicities two, including the pivot column. Its count is $7736$ by the quota recurrence. This gives the stated ratio.
+\end{proof}
+
+\sheet{PART III \quad / \quad AN INVERSE ENUMERATION}{When smoothing produces a clique}\label{reverse}
+\begin{lem}\label{reverselemma}
+If an open record comes from a connected graph $G$ and $G_P$ is a simple clique for at least one pairing $P$, then $|V(G)|\le10$ and $\rowratio<0.98$.
+\end{lem}
+\begin{proof}
+Write $G_P=K_q$. It has even degrees at most eight, so $q\in\{1,3,5,7,9\}$. Openness forces $q>r\ge1$. All $q-r$ vertices outside the neighborhood in the child are untouched by the operation. In particular each neighbor of the original pivot has exactly $q-r$ exterior parts, all equal to one.
+
+For each pivot type, each $q\in\{3,5,7,9\}$ with $q>r$, and each pairing $P$, reconstruct the only possible matrix by
+\[
+         A_{ij}=1-m_{ij}(P)\quad (i\ne j),\qquad A_{ii}=0.
+\]
+A loop in the smoothing was deleted, so it causes no subtraction. Reject negative entries. For each neighbor require that
+\[
+        s_i=\langle t_i,(A_{ij})_{j\ne i},1^{q-r}\rangle
+\]
+be present and have rank at most that of $t$. These are necessary conditions. We need no restriction on the ranks at untouched vertices in this test.
+
+For every resulting record, recompute \eqref{openBound} over \emph{all} pairings of the pivot. The test is $100\,\mathrm{num}<98\,\mathrm{den}$. The function \texttt{reverseCliques} gives $747$ successful tests, counting labeled pairing witnesses with multiplicity. This enumeration uses no exterior moves and no order among equal parts. It covers every possible parent of the specified kind.
+\end{proof}
+
+\lead{Why test all pairings again}
+The witness specifies one child with no decay factor. For induction we bound the sum of all the weighted children of its parent. Testing just the summand of the witness would leave the remaining contributions uncontrolled.
+
+\sheet{PART III \quad / \quad SHARP STABILITY}{Proof of the weighted theorem}
+\begin{proof}[Proof of Theorem~\ref{sharp}]
+Proceed by induction on order, multiplying over components. Simple cliques are exact. For a connected nonclique $G$ of order $n$, the target ratio is $\rho^n$. Choose the pivot of largest rank. Closed records are settled by Lemma~\ref{exception}.
+
+Suppose first that the pivot is a cut vertex. Divide the components left by its removal into two nonempty groups, restoring a copy of the pivot with its incident edges to each group. The two connected graphs $G_1,G_2$ have orders $n_1+n_2=n+1$. Each copy of the pivot has positive even degree by the handshaking identity. Any orientation balanced away from that copy is balanced there as well, since the sum of all imbalances is zero. Hence $\EO(G)=\EO(G_1)\EO(G_2)$.
+
+The two pivot copies have disjoint neighbor sets. The ratio $W(G_1)W(G_2)/W(G)$ is below $0.902$ by Lemma~\ref{split}. Each child which is a clique has order at most nine, so $b(G_1)+b(G_2)\ge n-17$. Induction gives
+\[
+   \EO(G)/W(G)<0.902\,\rho^{n-17}<\rho^n.
+\]
+
+Otherwise $G-v$ is connected, and every $G_P$ is connected. If none is a simple clique, every child has $b(G_P)=n-1$. Thus \eqref{rec} and Lemma~\ref{finite} give the bound $c\rho^{n-1}<\rho^n$. If some child is a clique, use only $\EO(G_P)\le W(G_P)$ for every child. Lemma~\ref{reverselemma} bounds the resulting ratio by $0.98<\rho^{10}\le\rho^n$.
+
+All open cases are strict. The unique additional equality component in the closed case is $\Ktwo$, and its ratio is $\rho^5$. This also rules out any smaller factor for the stated weights.
+\end{proof}
+
+\lead{Dependency check}
+Only the main table verification is required for the six-regular problem. The split, fine-precision and inverse checks are needed for the optimal weighted statement. None relies on the transfer result below.
+
+
+\sheet{PART IV \quad / \quad FINDING CERTIFICATES}{A convex problem on types}\label{dual}
+For a fixed degree cap and rank order, a natural design problem is to minimize the largest logarithmic test ratio while fixing the simple weights. The variables $x_s=\log w(s)$ are indexed only by nonsimple types. Every open test has the form
+\[
+ F_j(x)=\log\sum_{p\in I_j} a_{jp}
+                       \exp\langle u_{jp},x\rangle,\quad a_{jp}>0.
+\]
+Here $u_{jp}$ records how many copies of each free type are gained minus how many are lost under pairing $p$. Absorb $2^{\ell(p)}/k!$ and all fixed weights into $a_{jp}$. Closed tests have a single term. Merge conditions are linear constraints on $x$. This gives a finite convex problem since the Hessian of $F_j$ is the covariance of $u_{jp}$ under probabilities proportional to the summands.
+
+\begin{prop}[Dual description]\label{minimax}
+Let $\X$ be a nonempty compact convex set of allowed logarithmic weights. For probabilities $\lambda$ on tests and probabilities $q_j$ on their terms, put $u=\sum_{j,p}\lambda_j q_{jp}u_{jp}$. Then
+\[
+ \min_{x\in\X}\max_j F_j(x)=
+ \max_{\lambda,q}\left\{
+ \sum_{j,p}\lambda_j q_{jp}\log\frac{a_{jp}}{q_{jp}}
+                      +\min_{x\in\X}\langle u,x\rangle\right\}.
+\]
+Zero masses have zero contribution.
+\end{prop}
+\begin{proof}
+For fixed $x,j$, maximization over $q_j$ gives $F_j(x)$ by the log-sum inequality, with equality at normalized summands. Maximizing over $\lambda$ picks a largest test. Write $z_{jp}=\lambda_j q_{jp}$, so $\lambda_j=\sum_p z_{jp}$. The entropy term is continuous and concave in $z$ by the perspective formula for entropy, extended by zero on zero rows. The whole expression before minimization is affine in $x$. Apply the compact convex minimax theorem \cite{Sion} on $\X$ and the simplex of $z$, then recover the conditional probabilities on nonzero rows.
+\end{proof}
+
+\newleaf{PART IV \quad / \quad FINDING CERTIFICATES}{A method to propose and refute weights}
+\lead{An obstruction independent of the box}
+If a selection of tests and term distributions satisfies $u=0$, the formula in Proposition~\ref{minimax} gives the lower bound
+\[
+             \max_j F_j(x)\ \ge\
+             \sum_{j,p}\lambda_j q_{jp}\log(a_{jp}/q_{jp})
+\]
+for every real $x$, directly by the log-sum inequality. A nonnegative right hand side excludes simultaneous strict contraction. This rules out a chosen inductive scheme. It need not yield a graph violating the target inequality. The two elementary tests in Proposition~\ref{obstacle} illustrate this distinction for a smaller class of weights.
+
+\lead{How to search}
+Impose the merge constraints and fix $x_{1^d}=\log C_d$. One may start with a box $\log C_d\le x_s\le\log(2C_d)$ at each degree, and impose the affine closed tests $F_j(x)\le z$. For open tests, evaluate the largest ratios for a candidate $x_0$. At any selected test add the tangent constraint
+\[
+        F_j(x_0)+\langle\nabla F_j(x_0),x-x_0\rangle\le z.
+\]
+It is necessary for $F_j(x)\le z$ by convexity. Minimize $z$ over these linear inequalities and repeat. The gradient is the mean of the transition vectors with the normalized summands as probabilities. This separates the expensive enumeration from the small number of weight variables.
+
+\lead{How to certify}
+A numerical proposal can suggest strictly feasible weights. Round its free weights to rational numbers, bracket all fixed radicals by powers, verify the merge inequalities, and evaluate the full tests afresh. The printed integer table is the input to this last stage. It can be used without running a solver.
+
+The sharpness in Theorem~\ref{sharp} concerns a fixed table and a global exponent. We do not infer that the design problem has been solved optimally from a numerical solution of a relaxation.
+
+\sheet{PART IV \quad / \quad FREE BOUNDARY}{Balance at only some vertices}\label{boundary}
+Let $L$ be a set of vertices in a simple graph with even degrees $d_v\le8$ at $v\in L$. No restriction is placed on the other degrees. Retain the edges within $L$ and turn each edge leaving $L$ into a single free end attached to its endpoint in $L$. Orient internal edges and free ends independently and fairly. Write $P_L$ for the probability of balance at every vertex of $L$. Set
+\[
+ a(d)=2^{-d/2}C_d,\qquad \beta(d)=2^{-d}\binom d{d/2}
+ \quad(d\text{ even}).
+\]
+Let $b_L$ count vertices of components of $G[L]$ that have a free end or are not simple cliques.
+
+\begin{thm}[Free ends]\label{free}
+For all such sets and with the same $\rho$ as before,
+\begin{equation}\label{freebound}
+ P_L\le\rho^{b_L}\prod_{v\in L} a(d_v).
+\end{equation}
+\end{thm}
+
+\begin{lem}\label{path}
+Pair the incidences at each vertex of $L$ uniformly and independently. Following pairs yields closed circuits and paths with free ends. If $T$ counts the closed circuits, then
+\[
+              P_L=\left(\prod_{v\in L}\beta(d_v)\right)\E\,2^T .
+\]
+\end{lem}
+\begin{proof}
+Let $m$ be the number of internal edges and $X$ the number of free ends. Then $X$ is even and there are $X/2$ paths. Each pairing system admits $2^{T+X/2}$ compatible orientations. Conversely each balanced orientation admits $\prod_v (d_v/2)!$ pairing systems. Divide the double count by $2^{m+X}$ and use $\sum_{v\in L}d_v/2=m+X/2$ and the number $(d_v-1)!!$ of local pairings. The empty pairing has count one.
+\end{proof}
+
+\sheet{PART IV \quad / \quad GLUING}{Sixteen copies preserve the degrees}
+\begin{proof}[Proof of Theorem~\ref{free}]
+Make sixteen disjoint copies of the graph with free ends, indexed by $A_i,B_i$ for $i\in\Z/8\Z$. At each vertex $v$ number the attached free ends from $0$ to $t_v-1$. For every $i$ and each such $j$, join end $j$ at $v$ in $A_i$ to end $j$ at $v$ in $B_{i+j}$. Denote the resulting graph by $F$.
+
+All ends are used once. Since $t_v\le8$, the new edges are distinct. They join different copies, so $F$ is simple and all original degrees are preserved. Every new edge lies in no triangle. Indeed, its endpoints have the same original vertex name in opposite families of copies. An internal step changes the name, and steps using only new edges form a bipartite graph. Hence no component containing a new edge is complete, since positive even degrees rule out a two-vertex simple component. Components with no free end remain intact in every copy. It follows that $b(F)=16b_L$.
+
+Pair incidences independently in the sixteen copies. After joining, these are still uniform independent local pairings of $F$. Every old closed circuit survives. The paths may create additional closed circuits. By Lemma~\ref{path} and independence, the all-vertex balance probability in $F$ satisfies
+\[
+ P_L^{16}\le\frac{\EO(F)}{2^{|E(F)|}}
+          \le \rho^{16b_L}\prod_{v\in L}a(d_v)^{16}.
+\]
+The second inequality is Theorem~\ref{sharp}. Take sixteenth roots.
+\end{proof}
+
+\lead{A consequence for unrestricted graphs}
+Let $H=V(G)\setminus L$ and let $P^*(F)$ be the largest probability of any indegree vector of a graph $F$ under independent fair orientations. For even degrees everywhere, revealing all directions incident to $L$ gives
+\begin{equation}\label{interface}
+ \frac{\EO(G)}{2^{|E|}}\le
+       \rho^{b_L}\prod_{v\in L}a(d_v)\,P^*(G[H]).
+\end{equation}
+Indeed, after that exposure, the required internal scores in $H$ are fixed. Their feasibility is unnecessary for this upper bound.
+
+\sheet{PART IV \quad / \quad EXTENDING VOLUME VI}{Separated degree ranges}\label{transfer}
+For odd positive $d$ extend $a(d)$ by
+\[
+ a(d)^{d+1}=
+ \int_{(\R/\pi\Z)^{d+1}}\prod_{i<j}|\cos(\theta_i-\theta_j)|\,d\theta
+\]
+with normalized Haar measure. Retain the even values of Section~\ref{boundary}.
+
+\lead{Input from Volume VI}
+The following two estimates are the precise hypotheses of the transfer result. The earlier research manuscript \cite[\S14, (15), and \S19, (18)]{VI} gives them in its large-degree argument. We do not repeat that analytic proof.
+\begin{enumerate}
+\item For absolute $d_0$ and every simple graph $F$ of minimum degree at least $d_0$, with either parity allowed,
+\[
+ P^*(F)\le\prod_{v\in V(F)} a(\deg_F(v)).
+\]
+For connected noncliques the inequality is strict.
+\item For an absolute constant $A$ and $d\ge1$,
+\[
+ |\log a(d+1)-\log a(d)|\le A/d,\qquad
+ |\log a(d)|\le A\log(d+1).
+\]
+\end{enumerate}
+
+\begin{thm}[Transfer]\label{hybrid}
+Under these two estimates there is an absolute $D_0>8$ with the following property. Let $G$ be simple with all degrees even and each either at most eight or at least $D_0$. Put $L=\{v:d_v\le8\}$. Then
+\[
+ \EO(G)\le \rho^{b_L/2}\prod_v C_{d_v}.
+\]
+The unmodified clique product is attained precisely by unions of cliques.
+\end{thm}
+
+There is no restriction on how the edges cross between the two ranges. This application uses the earlier manuscript. Theorems~\ref{simple}, \ref{sharp} and~\ref{free} are independent of both analytic estimates.
+
+\newleaf{PART IV \quad / \quad EXTENDING VOLUME VI}{The cost of the high-degree boundary}
+\begin{proof}[Proof of Theorem~\ref{hybrid}]
+Put $D=D_0$ and let $X$ be the number of edges crossing between $L$ and $H=V\setminus L$. Every low endpoint lies in a component counted by $b_L$, so $X\le8b_L$. Starting from $G[H]$, successively remove a vertex $v$ whenever its current internal degree $r_v$ is less than $d_v/4$, using original degrees $d_v$. Let $U$ be the removed set, $F$ the surviving graph and $S=\sum_{v\in U}d_v$.
+
+Each edge initially inside $H$ and incident to $U$ is counted at the removal of its first endpoint. It contributes at most twice to $S$. Hence
+\[
+ S\le X+2\sum_{v\in U}r_v\le X+S/2,\qquad
+ \sum_{v\in F}(d_v-\deg_F(v))\le X+S\le 3X .
+\]
+For $D\ge4d_0$, every survivor has $\deg_F(v)\ge d_v/4\ge d_0$. Expose all the deleted edges inside $H$. For each target vector, the remaining scores are prescribed, so $P^*(G[H])\le P^*(F)$, with value one on the empty graph.
+
+Apply the first input to $F$. Telescoping the second input for survivors costs at most $12AX/D$. For removed vertices use the decrease of $\log(d+1)/d$ for $d>0$. We obtain
+\[
+ \log P^*(G[H])-\sum_{v\in H}\log a(d_v)
+ \le X\left(\frac{12A}{D}+\frac{2A\log(D+1)}{D}\right).
+\]
+Choose $D$ so large that the parenthesis is at most $\eta/16$, where $\eta=-\log\rho$. This costs at most $\eta b_L/2$ in \eqref{interface}. Multiplication by $2^{|E|}$ proves the claim.
+
+Equality in the unmodified product requires $b_L=0$, whence $X=0$. The low components are then cliques, and on the high side the first input excludes noncliques. The converse follows by direct multiplication.
+\end{proof}
+
+
+\sheet{PART V \quad / \quad REPRODUCTION}{Running the verifier}\label{rep}
+The nine numbered listings below, concatenated in order, form one C++17 program. They include all weights, the generator and all exact tests for Theorem~\ref{sharp}. No list of graphs, optimizer or external data file is needed. The separate degree-six check of Section~\ref{secondcheck} uses a Python program beginning on page~\pageref{python}.
+
+\lead{Extraction}
+Save the following short Python 3 script as \texttt{extract.py} in the directory holding the manuscript source. The uppercase environment name distinguishes the nine source listings from these instructions.
+
+{\small
+\begin{verbatim}
+inside = False
+with open("Subsum_Geometry_Volume_VII.tex", encoding="utf8") as f:
+    for line in f:
+        if line.startswith(r"\begin{Verbatim}"):
+            inside = True
+        elif line.startswith(r"\end{Verbatim}"):
+            inside = False
+        elif inside:
+            print(line, end="")
+\end{verbatim}
+}
+Use a 64-bit Linux environment with a C++17 compiler, GMP and its C++ development headers. Keep assertions enabled.
+{\small
+\begin{verbatim}
+python3 extract.py > check.cpp
+g++ -std=c++17 -O3 check.cpp -lgmpxx -lgmp -o check
+./check > rows.txt
+\end{verbatim}
+}
+Each output row lists the type, $O$, $Z$, the number of clique identities, $p_+$ and $p_0$. The integer zero denotes an empty maximum. The separate diagnostic on standard error should read
+{\small
+\begin{verbatim}
+747 reverse tests passed
+\end{verbatim}
+}
+The three count columns sum to $3\,409\,727$, $5\,043$ and $4$. Check the exit status as well as the output. A partial output file after an assertion failure is not a certificate.
+
+\sheet{PART V \quad / \quad IMPLEMENTATION}{Arithmetic and state invariants}
+\lead{Type codes}
+A part $a$ uses the digit of weight $16^{a-1}$. No valid list contains more than eight copies of a part. A temporary key in the inverse test can have size greater than eight, but contains at most nine parts, each at most eight. There is still no carry. A zero entry contributes zero. Index $40$ is reserved for the empty type and has weight one. In all calls to \texttt{mult} the requested part is positive.
+
+\lead{Neighborhood state}
+Indices $0$ through $r-1$ are neighbors. The pivot has index $r$ in closed graphs. In the generator, \texttt{bound[j]} is the sum of entries assigned in earlier rows to column $j$ on the active branch. Entries are assigned symmetrically and restored in the bound on return. The upper triangle of the active graph is written before it is read. Changes made for a pairing are undone before the next pairing. The exterior multiset stays in the post-type key automatically when the pivot part alone is removed.
+
+\lead{Counting state}
+A closed record has at most nine vertices and $36$ edge copies. Each quota is between zero and four, so its base-five vector code is less than $5^9$. The count is at most $2^{36}$ and fits in a signed 64-bit long. The cache is reset at each closed graph. In each call the sum of quotas gives the number of remaining edges. New terms of the recurrence are nonnegative.
+
+\lead{Large products}
+All weight products, high powers and cross-multiplied comparisons use GMP integers. The peak update takes a ceiling by adding the denominator minus one before integer division. The checked bound implies the result is at most $10^6$. Jumps in type codes, quota keys and table counters are all within signed integer range on the specified platform.
+
+\lead{Verification order}
+The calculation of small radical brackets uses the candidate values for the four clique counts. The later independent quota computations check all four values without reference to those brackets. The program also checks all merges before any pruning is used.
+
+
+\clearpage\markboth{Integer verifier}{Integer verifier}\newleaf{PART V \quad / \quad LISTING 1 OF 9}{Types and integer numerators}
+\begin{Verbatim}[fontsize=\footnotesize,baselinestretch=1.02]
+#include <algorithm>
+#include <cassert>
+#include <cstdint>
+#include <iostream>
+#include <utility>
+#ifdef NDEBUG
+#error Assertions must remain enabled
+#endif
+#include <string>
+#include <unordered_map>
+#include <vector>
+#include <gmpxx.h>
+using namespace std;
+using Z = mpz_class;
+using V = vector<int>;
+using Key = int64_t;
+const int B=1000000, N=40;
+string nameOf[N]={
+ "11111111","2111111","221111","22211","2222","311111",
+ "32111","3221","3311","332","41111","4211",
+ "422","431","44","5111","521","53",
+ "611","62","71","8","111111","21111",
+ "2211","222","3111","321","33","411",
+ "42","51","6","1111","211","22",
+ "31","4","11","2"};
+int lo[N+1]={
+ 5287445,5418550,5575999,5765361,5994218,5615625,5803523,
+ 6039916,6087504,6390583,5865358,6104466,6417901,6464164,
+ 7021137,6215792,6523113,7047919,6687966,7040584,7455049,
+ 8368010,3081772,3194886,3343100,3512464,3360598,3534416,
+ 3826292,3601580,3849338,3984891,4472889,1888175,2007917,
+ 2219839,2182615,2449902,1259921,1414451,1000000};
+int hi[N+1], clique[9]={1,0,2,0,24,0,2640,0,3230080};
+V typeOf[N];
+int degreeOf[N];
+Key word[N];
+unordered_map<Key,int> id;
+Key part(int m){return m ? Key(1)<<(4*(m-1)) : 0;}
+int mult(Key a,int m){return int(a/part(m)%16);}
+Z power(Z a,int n){
+    Z s=1;
+    while(n--) s*=a;
+    return s;
+}
+\end{Verbatim}
+
+
+\newleaf{PART V \quad / \quad LISTING 2 OF 9}{Radicals and monotonicity}
+\begin{Verbatim}[fontsize=\footnotesize,baselinestretch=1.02]
+Z fine[N];
+const long Q=1000000000000L, F=1000000000L, R=999932671L;
+void init(){
+    id[0]=N;
+    hi[N]=B;
+    for(int i=0;i<N;i++){
+        for(char c:nameOf[i]){
+            typeOf[i].push_back(c-'0');
+            word[i]+=part(c-'0');
+            degreeOf[i]+=c-'0';
+        }
+        int d=degreeOf[i];
+        assert(2<=d && d<=8 && d%2==0 && !id.count(word[i]));
+        id[word[i]]=i;
+        hi[i]=lo[i];
+        fine[i]=Z(B)*lo[i];
+        if(d==int(typeOf[i].size())){
+            hi[i]++;
+            long floor12[]={1,0,1259921049894L,0,
+                1888175022589L,0,3081772397356L,0,5287445693742L};
+            fine[i]=floor12[d];
+            assert(power(fine[i],d+1)<power(Q,d+1)*clique[d]);
+            Z s=power(B,d+1)*clique[d];
+            assert(power(lo[i],d+1)<s && s<power(hi[i],d+1));
+        }
+    }
+    for(int i=0;i<N;i++){
+        V v=typeOf[i];
+        for(int a=0;a<int(v.size());a++) for(int b=0;b<a;b++){
+            Key k=word[i]-part(v[a])-part(v[b])+part(v[a]+v[b]);
+            assert(hi[i]<lo[id.at(k)]);
+        }
+    }
+}
+\end{Verbatim}
+
+\noindent The array \texttt{fine} is used only for the per-vertex comparison on closed records. The strict test for each merge uses the upper bracket before the merge and the lower bracket after it.
+
+\newleaf{PART V \quad / \quad LISTING 3 OF 9}{Type splits and pairing generation}
+\begin{Verbatim}[fontsize=\footnotesize,baselinestretch=1.02]
+void splits(){
+    int z=0;
+    for(int i=0;i<N;i++)for(int j=0;j<=i;j++)
+        if(degreeOf[i]+degreeOf[j]<=8){
+            int k=id.at(word[i]+word[j]);
+            assert(Z(1000)*hi[i]*hi[j]<Z(902)*B*lo[k]);
+            z++;
+        }
+    assert(z==50);
+    assert(power(F,5)*power(B,5)*7736>power(Z(R)*lo[4],5));
+    assert(power(B,5)*7736<power(lo[4],5));
+    assert(power(R,17)*1000>power(F,17)*902);
+    assert(power(R,10)*100>power(F,10)*98);
+}
+
+using Edges=vector<pair<int,int>>;
+int h,r,pre[8],H[8][8],bound[8],divisor;
+Key tail[8];
+V t;
+vector<Edges> matchings;
+
+void gen(V a,Edges p){
+    if(a.empty()){matchings.push_back(p);return;}
+    for(int j=1;j<int(a.size());j++){
+        V b(a.begin()+1,a.end());
+        b.erase(b.begin()+j-1);
+        p.push_back({a[0],a[j]});
+        gen(b,p);
+        p.pop_back();
+    }
+}
+\end{Verbatim}
+
+\noindent The type of rank four is $\seq{2222}$. The last four comparisons in \texttt{splits} establish $\alpha<\rho<1$, $\alpha^{17}>0.902$ and $\alpha^{10}>0.98$. Each position in the vector passed to \texttt{gen} represents an incidence. Equal values do not identify positions.
+
+\newleaf{PART V \quad / \quad LISTING 4 OF 9}{Counting balanced orientations}
+\begin{Verbatim}[fontsize=\footnotesize,baselinestretch=1.02]
+Edges edges;
+int quota[9];
+unordered_map<int,long> cacheEO;
+long countEO(int j){
+    if(j==int(edges.size()))return 1;
+    int code=0;
+    for(int i=0;i<=r;i++)code=code*5+quota[i];
+    auto it=cacheEO.find(code);
+    if(it!=cacheEO.end())return it->second;
+    long n=0;
+    auto [u,v]=edges[j];
+    for(int i:{u,v})if(quota[i]){
+        quota[i]--;
+        n+=countEO(j+1);
+        quota[i]++;
+    }
+    cacheEO[code]=n;
+    return n;
+}
+
+long closedCount(){
+    edges.clear();
+    cacheEO.clear();
+    quota[r]=degreeOf[h]/2;
+    for(int i=0;i<r;i++){
+        quota[i]=degreeOf[pre[i]]/2;
+        for(int j=0;j<t[i];j++) edges.push_back({r,i});
+        for(int j=0;j<i;j++)
+            for(int k=0;k<H[i][j];k++) edges.push_back({i,j});
+    }
+    return countEO(0);
+}
+\end{Verbatim}
+
+\noindent The suffix of the ordered edge list is fixed once the quota sum is known. Each branch chooses the head of the current edge. Repeated calls with the same quota vector count identical suffixes, even when parallel edges appear in different positions.
+
+\newleaf{PART V \quad / \quad LISTING 5 OF 9}{Closed tests and the equality case}
+\begin{Verbatim}[fontsize=\footnotesize,baselinestretch=1.02]
+int total[3],peak[2];
+int exceptional=0, reverseRows=0;
+void check(bool open,bool reverseCase=false){
+    Z den=lo[h], num=0;
+    for(int i=0;i<r;i++)den*=lo[pre[i]];
+    if(!open){
+        long v=closedCount();
+        bool complete=degreeOf[h]==r;
+        for(int i=0;i<r;i++)complete &= pre[i]==h;
+        if(complete){
+            assert(v==clique[r]);
+            total[2]++;
+            return;
+        }
+        num=power(B,r+1)*v;
+        Z rhs=fine[h];
+        for(int i=0;i<r;i++)rhs*=fine[pre[i]];
+        if(power(Z(Q)*F,r+1)*v>=power(R,r+1)*rhs){
+            assert(nameOf[h]=="2222" && v==7736);
+            for(int i=0;i<r;i++){
+                assert(pre[i]==h);
+                for(int j=0;j<i;j++)assert(H[i][j]==2);
+            }
+            exceptional++;
+        }
+    }else{
+\end{Verbatim}
+
+\noindent The test of completeness uses the fact that all entries at the pivot are positive and their sum is $r$. If each other type equals that of this simple pivot in a closed graph, every vertex is joined once to every other vertex. The exceptional count is incremented only after verifying every entry in the doubled clique.
+
+\newleaf{PART V \quad / \quad LISTING 6 OF 9}{Open tests and integer ceilings}
+\begin{Verbatim}[fontsize=\footnotesize,baselinestretch=1.02]
+        den*=divisor;
+        for(const auto &p:matchings){
+            Key post[8];
+            for(int i=0;i<r;i++)post[i]=word[pre[i]]-part(t[i]);
+            Z term=1;
+            for(auto [i,j]:p){
+                if(i==j){term*=2;continue;}
+                int m=H[i][j];
+                Key diff=part(m+1)-part(m);
+                post[i]+=diff;
+                post[j]+=diff;
+                H[i][j]++;
+                H[j][i]++;
+            }
+            for(auto [i,j]:p)if(i!=j){
+                H[i][j]--;
+                H[j][i]--;
+            }
+            for(int i=0;i<r;i++)term*=hi[id.at(post[i])];
+            num+=term;
+        }
+        num*=B;
+    }
+    assert(5000*num<4999*den);
+    if(reverseCase){
+        assert(100*num<98*den);
+        reverseRows++;
+        return;
+    }
+    int c=open?0:1;
+    total[c]++;
+    if(B*num>peak[c]*den){
+        Z z=(B*num+den-1)/den;
+        peak[c]=z.get_si();
+    }
+}
+\end{Verbatim}
+
+\noindent The difference of two part codes replaces the current multiplicity by its successor. If the current multiplicity is zero, its code also vanishes. The extra factor $B$ accounts for the single vertex removed.
+
+\newleaf{PART V \quad / \quad LISTING 7 OF 9}{The neighborhood generator}
+\begin{Verbatim}[fontsize=\footnotesize,baselinestretch=1.02]
+void row(int i,int ext,bool witness);
+
+void fillRow(int i,int j,Key left,int ext,bool witness){
+    if(j<r){
+        for(int m=0;m<=8-t[j]-bound[j];m++){
+            if(m && !mult(left,m))continue;
+            H[i][j]=H[j][i]=m;
+            bound[j]+=m;
+            fillRow(i,j+1,left-part(m),ext,witness);
+            bound[j]-=m;
+        }
+        return;
+    }
+    tail[i]=left;
+    if(i && t[i]==t[i-1] && pre[i]==pre[i-1]
+         && tail[i]<tail[i-1])return;
+    for(int a=1;a<=8;a++)if(mult(left,a)){
+        ext+=mult(left,a);
+        for(int k=0;k<i;k++)
+            if(!H[i][k] && mult(tail[k],a))witness=true;
+    }
+    if(ext>2 && witness)return;
+    row(i+1,ext,witness);
+}
+
+void row(int i,int ext,bool witness){
+    if(i==r){check(ext>0);return;}
+    int q=(i && t[i]==t[i-1])?pre[i-1]:0;
+    for(;q<=h;q++){
+        if(!mult(word[q],t[i]))continue;
+        Key a=word[q]-part(t[i]);
+        bool ok=true;
+        for(int k=0;k<i;k++)if(int m=H[i][k]){
+            if(!mult(a,m)){ok=false;break;}
+            a-=part(m);
+        }
+        if(!ok)continue;
+        pre[i]=q;
+        fillRow(i,i+1,a,ext,witness);
+    }
+}
+\end{Verbatim}
+
+
+\newleaf{PART V \quad / \quad LISTING 8 OF 9}{Reversing a clique child}
+\begin{Verbatim}[fontsize=\footnotesize,baselinestretch=1.02]
+void reverseCliques(){
+    for(int k:{3,5,7,9})if(k>r)for(const auto &p:matchings){
+        for(int i=0;i<r;i++)for(int j=0;j<r;j++)
+            H[i][j]=(i!=j);
+        bool ok=true;
+        for(auto [i,j]:p)if(i!=j){
+            if(--H[i][j]<0)ok=false;
+            H[j][i]--;
+        }
+        if(!ok)continue;
+        for(int i=0;i<r;i++){
+            Key a=part(t[i])+(k-r)*part(1);
+            for(int j=0;j<r;j++)a+=part(H[i][j]);
+            if(!id.count(a) || id.at(a)>h){ok=false;break;}
+            pre[i]=id.at(a);
+        }
+        if(ok)check(true,true);
+    }
+}
+\end{Verbatim}
+
+\noindent Only the matrix on the $r$ neighbors is reconstructed. The other $k-r$ vertices each supply a single edge to every neighbor, since none is incident to an edge created by smoothing. In this function $k$ denotes the order of the clique child.
+
+The witness pairing is used only to build the parent record. Calling \texttt{check(true,true)} then evaluates the entire pairing sum and applies the stronger comparison. Equal endpoint names in a pairing may yield several copies of the same test.
+
+The code first rejects a negative reconstructed multiplicity. A part from a deleted loop is never inserted into a post-type. Its endpoints are equal, so its effect on the count is the factor of two in Listing 6.
+
+\newleaf{PART V \quad / \quad LISTING 9 OF 9}{The driver and expected totals}
+\begin{Verbatim}[fontsize=\footnotesize,baselinestretch=1.02]
+int main(){
+    static_assert(sizeof(long)>=8);
+    int counts[3]={};
+    init();
+    splits();
+    for(h=0;h<N;h++){
+        t=typeOf[h];
+        r=t.size();
+        V ends;
+        for(int i=0;i<r;i++)
+            for(int j=0;j<t[i];j++)ends.push_back(i);
+        divisor=1;
+        for(int j=1;j<=degreeOf[h]/2;j++)divisor*=j;
+        matchings.clear();
+        gen(ends,{});
+        fill(total,total+3,0);
+        fill(peak,peak+2,0);
+        if(h==0){
+            for(int i=0;i<r;i++){
+                pre[i]=0;
+                for(int j=0;j<r;j++)H[i][j]=(i!=j);
+            }
+            check(false);
+            H[0][1]=H[1][0]=0;
+            check(true);
+        }else row(0,0,false);
+        reverseCliques();
+        for(int i=0;i<3;i++)counts[i]+=total[i];
+        cout<<nameOf[h];
+        for(int a:total)cout<<" "<<a;
+        for(int a:peak)cout<<" "<<a;
+        cout<<endl;
+    }
+    assert(counts[0]==3409727 && counts[1]==5043);
+    assert(counts[2]==4 && exceptional==1 && reverseRows==747);
+    cerr<<reverseRows<<" reverse tests passed"<<endl;
+}
+\end{Verbatim}
+
+\noindent The single open test at rank zero is the graph on the neighbors missing edge $\{0,1\}$, with one exterior unit at each endpoint. The inverse enumeration runs for every type, independently of the main reduction.
+
+
+
+\sheet{PART V \quad / \quad INDEPENDENT PROGRAM}{A direct degree-six verifier}\label{python}
+The next three blocks implement Section~\ref{secondcheck} using the standard library of Python 3.8 or later. Leave optimization off so that assertions run. Reuse the extraction script from page~\pageref{rep} with the environment name changed. In a Unix shell, run
+{\small
+\begin{verbatim}
+sed 's/Verbatim/SixCode/g' extract.py | python3 > six.py
+python3 six.py
+\end{verbatim}
+}
+\begin{SixCode}[fontsize=\footnotesize,baselinestretch=1.02]
+from itertools import combinations, product
+from math import prod, factorial
+from functools import lru_cache
+
+def profile(row):
+    return tuple(sorted((t for t in row if t), reverse=True))
+
+words = ('111111 21111 2211 222 3111 321 33 411 42 51 6 '
+         '1111 211 22 31 4 11 2').split()
+types = [tuple(map(int, w)) for w in words]
+low = [3081772,3195000,3340000,3524000,3371000,
+       3549000,3834000,3639000,3883000,4056000,
+       4489000,1888175,2003000,2174000,2214000,
+       2458000,1259921,1419000]
+B = 10**6
+L = dict(zip(types, low))
+U = dict(L)
+U[()] = B
+cliques = {2:2, 4:24, 6:2640}
+for d,c in cliques.items():
+    t = (1,)*d
+    U[t] += 1
+    assert L[t]**(d+1) < c*B**(d+1) < U[t]**(d+1)
+
+def pairings(a):
+    if not a:
+        yield ()
+        return
+    for j in range(1,len(a)):
+        for p in pairings(a[1:j]+a[j+1:]):
+            yield ((a[0],a[j]),)+p
+\end{SixCode}
+
+\noindent The vector \texttt{low} follows the order of the type names above. The empty post-type has upper numerator $B$. Positions in a tuple of equal names remain distinct in the pairing recursion.
+
+\newleaf{PART V \quad / \quad INDEPENDENT PROGRAM}{Forward coefficients and exterior lists}
+\begin{SixCode}[fontsize=\footnotesize,baselinestretch=1.02]
+def counts(t, A):
+    n = len(t)+1
+    H = [[0]+list(t)] + [[t[i]]+A[i] for i in range(n-1)]
+    target = tuple(sum(r)//2 for r in H)
+    states = {(0,)*n:1}
+    for i,j in combinations(range(n),2):
+        for _ in range(H[i][j]):
+            nxt = {}
+            for s,z in states.items():
+                for k in (i,j):
+                    if s[k]<target[k]:
+                        u = s[:k]+(s[k]+1,)+s[k+1:]
+                        nxt[u] = nxt.get(u,0)+z
+            states = nxt
+    return states.get(target,0)
+
+def test(h):
+    t = types[h]
+    r = len(t)
+    I = range(r)
+    ds = types[:h+1]
+    m = max(max(u) for u in ds)
+    pairs = list(combinations(I,2))
+    ps = list(pairings(tuple(i for i in I for _ in range(t[i]))))
+    @lru_cache(None)
+    def completions(p):
+        ans = []
+        for u in ds:
+            v = list(u)
+            for b in p:
+                if b not in v: break
+                v.remove(b)
+            else:
+                ans.append(tuple(v))
+        return ans
+    totals = [0,0,0]
+    mx = [0,0]
+    for a in product(range(m+1),repeat=len(pairs)):
+        A = [[0]*r for i in I]
+        for (i,j),b in zip(pairs,a):
+            A[i][j] = A[j][i] = b
+        rows = [profile(A[i]+[t[i]]) for i in I]
+        tails = [completions(p) for p in rows]
+        if not all(tails): continue
+\end{SixCode}
+
+\noindent The forward count stores the partial indegree vector, starting at zero. Each entry of the final dictionary is the coefficient of a monomial. For the exterior choices, a successful deletion of the prescribed internal parts leaves exactly the list to be appended at that neighbor.
+
+\newleaf{PART V \quad / \quad INDEPENDENT PROGRAM}{All labeled rows and their maxima}
+\begin{SixCode}[fontsize=\footnotesize,baselinestretch=1.02]
+        changes = []
+        for p in ps:
+            C = [row[:] for row in A]
+            loops = 0
+            for i,j in p:
+                if i==j:
+                    loops += 1
+                else:
+                    C[i][j] += 1
+                    C[j][i] += 1
+            changes.append((2**loops,[profile(v) for v in C]))
+        for x in product(*tails):
+            before = L[t]*prod(L[profile(rows[i]+x[i])] for i in I)
+            if not any(x):
+                n = counts(t,A)
+                if min(t)==max(t)==1 and min(a)==max(a)==1:
+                    assert n==cliques[r]
+                    totals[2] += 1
+                    continue
+                num = n*B**(r+1)
+                den = before
+                k = 1
+            else:
+                num = B*sum(c*prod(U[profile(R[i]+x[i])] for i in I)
+                            for c,R in changes)
+                den = factorial(sum(t)//2)*before
+                k = 0
+            assert 1000*num < 995*den
+            totals[k] += 1
+            mx[k] = max(mx[k],(1000000*num+den-1)//den)
+    print(words[h],*totals,*mx,flush=True)
+    return totals
+
+out = [test(h) for h in range(len(types))]
+print([sum(v) for v in zip(*out)])
+assert [sum(v) for v in zip(*out)] == [172414,55,3]
+\end{SixCode}
+
+\lead{Output}
+For each of the eighteen types the program prints its word, the three class counts, then the two ceilings in the same order as in the main executable. A simple pivot in this run has at least two distinct neighbors, so the test on the minimum and maximum of the upper triangle is only reached when it is nonempty. For a pivot with just one neighbor, the first condition fails.
+
+This second calculation can be audited without the exterior moves of Lemma~\ref{dom}, the priority tie ordering or a multiprecision C++ library. Its priority rule still requires that the pivot have maximum rank among the types present.
+\clearpage\markboth{References}{References}
+\begin{thebibliography}{99}
+\small\raggedright
+\setlength{\itemsep}{9pt}
+\bibitem{Sch}
+A. Schrijver.
+Bounds on the number of Eulerian orientations.
+\emph{Combinatorica} 3 (1983), 375--380.
+\href{https://ir.cwi.nl/pub/10053/10053D.pdf}{CWI archive}, p.~379, equation (22).
+
+\bibitem{IMZ}
+M. Isaev, B. D. McKay and R.-R. Zhang.
+Correlation between residual entropy and spanning tree entropy of ice-type models on graphs.
+\emph{Annales de l'Institut Henri Poincar\'e D}.
+\href{https://doi.org/10.4171/AIHPD/207}{doi:10.4171/AIHPD/207}.
+See \arx{2409.04989}, Conjecture 2.1.
+
+\bibitem{BS}
+E. Bartzos and M. Samaris.
+Computing and bounding the number of Eulerian orientations for certain classes of $4$-regular graphs.
+\arx{2609.06701}, 2026.
+
+\bibitem{SVY}
+S. Srimani, J. Verstra\"ete and J. Yang.
+Counting Eulerian orientations in regular graphs.
+\arx{2611.29726}, version 1, 2026.
+See Conjecture B, Theorem 1.5 and the question on six-regular graphs in the second bullet of \href{https://arxiv.org/pdf/2611.29726\#page=26}{Section 7, p.~26}.
+
+\bibitem{Sion}
+M. Sion.
+On general minimax theorems.
+\emph{Pacific Journal of Mathematics} 8 (1958), 171--176.
+\href{https://doi.org/10.2140/pjm.1958.8.171}{doi:10.2140/pjm.1958.8.171}.
+
+\bibitem{VI}
+\emph{Subsum geometry VI. Sharp bounds for Eulerian orientations}.
+Research manuscript, 26 December 2026.
+The analytic inputs to Theorem~\ref{hybrid} are the estimate following (15) on p.~18 and the argument through (18) on p.~23.
+\end{thebibliography}
+
+\medskip\noindent{\color{teal}\rule{\linewidth}{.6pt}}
+\smallskip\noindent{\small\bfseries\color{navy}Scope and review}\par
+\smallskip\noindent{\small
+The finite computation concerns every graph order through a local induction. It does not address the unrestricted degree sequence in Schrijver's conjecture. The transfer argument imports the explicitly stated estimates from a separate research manuscript. The present manuscript was developed with AI assistance in the mathematical search, proof writing and computational checks. Independent verification of the mathematics and prior literature remains appropriate before any claim of priority.}
+\end{document}
