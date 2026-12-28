@@ -1,0 +1,924 @@
+% Standalone source. Run pdflatex three times for references and the contents.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,mathpazo}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage[margin=30mm,top=28mm,bottom=27mm,headheight=16pt,headsep=8mm,footskip=13mm]{geometry}
+\usepackage{microtype,xcolor,fancyhdr,fancyvrb,enumitem,titlesec}
+\definecolor{ink}{HTML}{142C48}
+\definecolor{sea}{HTML}{00675D}
+\definecolor{grayink}{HTML}{546777}
+\usepackage[colorlinks=true,linkcolor=sea,urlcolor=sea,citecolor=sea,pdfencoding=auto]{hyperref}
+\hypersetup{pdftitle={Exact Distances in Ranked Tree Spaces},pdfsubject={Locality, fixed-parameter algorithms and query complexity}}
+\setlength{\emergencystretch}{2em}
+\setlist{topsep=4pt,itemsep=3pt,parsep=0pt,leftmargin=1.8em}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{grayink}Ranked tree distances}
+\fancyhead[R]{\small\sffamily\color{sea}\nouppercase{\leftmark}}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyfoot[L]{\sffamily\footnotesize\color{grayink}Research manuscript\quad / \quad 27 December 2026}
+\fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{sea}}{\thesubsection}{.7em}{}
+\titlespacing*{\section}{0pt}{14pt plus 4pt}{6pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 2pt}{4pt}
+\newtheoremstyle{primary}{8pt}{7pt}{\itshape}{}{\bfseries\color{sea}}{.}{.45em}{}
+\theoremstyle{primary}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{cor}[thm]{Corollary}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{main}{Theorem}
+\renewcommand{\themain}{\Alph{main}}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\F}{\mathbb F}
+\newcommand{\ep}{\varepsilon}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\card}{\#}
+\newcommand{\e}{\mathrm e}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\lc}{\operatorname{lcm}}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\LL}{\mathcal L}
+\newcommand{\smallhead}[1]{\par\medskip\noindent{\sffamily\bfseries\color{sea}#1.}\enspace}
+\newcommand{\pmark}[1]{\noindent{\small\bfseries\sffamily\color{sea}#1}\par\smallskip}
+
+\allowdisplaybreaks[1]\raggedbottom
+\setcounter{tocdepth}{1}
+\newcommand{\ns}[1]{\clearpage\section{#1}}
+\newcommand{\division}[2]{\clearpage\phantomsection\addcontentsline{toc}{part}{#1\texorpdfstring{\quad}{ }#2}\pmark{#1\enspace / \enspace #2}\vspace{3pt}{\color{sea}\hrule height .75pt}\vspace{4pt}}
+\renewcommand{\arraystretch}{1.15}
+
+\usepackage{tikz}
+\definecolor{rust}{HTML}{A84521}
+\definecolor{mist}{HTML}{E8F3F1}
+\newcommand{\distH}{d_{\mathrm H}}
+\newcommand{\distR}{d_{\mathrm R}}
+\newcommand{\chd}{\operatorname{ch}}
+\newcommand{\parn}{\operatorname{par}}
+\newcommand{\lca}{\operatorname{lca}}
+\newcommand{\inv}{\operatorname{inv}}
+\newcommand{\rstep}{\mathrm{S}}
+\newcommand{\hstep}{\mathrm{H}}
+\begin{document}
+\thispagestyle{empty}
+\noindent{\sffamily\bfseries\small\color{sea} DISCRETE GEOMETRY\quad / \quad III \hfill RANKED TREES}\par
+\vspace{10pt}{\color{sea}\hrule height .9pt}\vspace{23pt}
+{\raggedright\fontsize{30}{35}\selectfont\color{ink}\bfseries
+Exact Distances in\\Ranked Tree Spaces\par}
+\vspace{10pt}
+\noindent{\large\sffamily\color{grayink}Locality, fixed-parameter algorithms and query complexity}\par
+\vspace{18pt}
+\noindent\textbf{\color{sea}Abstract.}
+Collienne, Whidden and Gavryushkin asked for fixed-parameter algorithms for distances in the horizontal and full ranked subtree-prune-and-regraft graphs. We give exact algorithms for both graphs. On two explicitly given ranked binary trees with $n$ leaves, the test for distance at most $k$ takes
+\[
+ \color{sea}\boxed{\quad O(n)+2^{O(k)}(k+1)^{\lceil k/2\rceil}\quad}
+\]
+word operations and returns a shortest path on a positive instance. The same bound holds with an additional cap on the number of rank exchanges.
+
+A projection fixes a child in its original position and saves an edit at the first disturbance. A cycle construction spends that saving to restore the remaining tree. Together they localize an optimal path to at most $4k$ ranks in a graph of degree five. The proof permits temporary changes to common subtrees.
+
+We also compute the distance function for exchange prices at least one. When only the first tree is given, we recover the other by querying pairwise ancestor ranks. At distance at most $k$, the optimal worst-case query order is $\Theta(n+k\log n)$ for $1\le k\le2n$, even allowing bounded error.
+\vfill
+\begin{center}
+\begin{tikzpicture}[x=1.05cm,y=.75cm,>=stealth]
+\foreach \x in {0,1,...,11}{\coordinate (b\x) at (\x,0);}
+\draw[grayink!50] (b0)--(b11);
+\foreach \x/\y in {0/2,1/5,2/4,3/7,4/8,5/7,6/9,7/10,8/10,9/11,10/11}{
+\draw[grayink!45] (b\x) to[bend left=43] (b\y);}
+\draw[sea,very thick] (b1) to[bend left=43] (b5);
+\draw[sea,very thick] (b5)--(b6);
+\draw[sea,very thick] (b6) to[bend left=43] (b9);
+\draw[sea,very thick] (b9)--(b10);
+\foreach \x in {0,1,...,11}{\fill[white] (b\x) circle (3.2pt);\draw[grayink!60] (b\x) circle (3.2pt);}
+\foreach \x in {5,6,9,10}{\fill[sea] (b\x) circle (3.6pt);}
+\fill[rust] (b1) circle (4.2pt);
+\end{tikzpicture}\par
+{\footnotesize\sffamily\color{grayink}A discrepancy and a connected set of ranks in the tree augmented by rank adjacency.}
+\end{center}
+\vfill
+\noindent{\color{sea}\rule{\linewidth}{.8pt}}\par
+\noindent{\small\sffamily\color{grayink}Research manuscript for review\hfill 27 December 2026}
+\clearpage
+\begingroup
+\makeatletter
+\renewcommand*{\l@section}{\@dottedtocline{1}{0.1em}{2.15em}}
+\makeatother
+\fontsize{10.4}{12.25}\selectfont\tableofcontents
+\endgroup
+\clearpage
+\markboth{Reading guide}{Reading guide}
+\pmark{READING GUIDE}\vspace{3pt}{\color{sea}\hrule height .75pt}
+\section*{Where can a shortest path go?}
+A horizontal edit can use a distant edge as a temporary attachment. A search that tries every possible attachment at every step has a branching factor that grows with the size of the tree. The decisive question is whether all these distant choices are necessary.
+
+\smallhead{An obstruction to a simple rule} Suppose a merger has the wrong two children. Two edits always suffice to give it the desired pair. Yet the five-leaf example on page~\pageref{example} needs three edits at that merger on a shortest sorted path. The extra edit puts a different token in precisely the right position higher in the tree.
+
+\smallhead{What can safely be removed} Consider two trees that agree on the original children throughout an interval of ranks. If none of the incoming lower children is itself moved at its own rank or renamed by an exchange, a preferred path has no need to exchange ranks within that interval. The key calculation is
+\[
+ \underbrace{(l-1)}_{\text{exchanges}}
+ +\underbrace{t}_{\text{horizontal edits}}
+ +\underbrace{1}_{\text{earlier saving}}
+ =\underbrace{l+t}_{\text{maximum repair cost}} .
+\]
+Here $l$ is the length of a connected exchange interval. If there is no earlier saving, a mandatory acquisition reduces the repair bound by one instead.
+
+\smallhead{Consequences} The argument gives every required group of ranks a route to an initial discrepancy. This changes the search from unrestricted choices of ranks to enumeration of small connected sets. The two halves of the remaining horizontal path can be matched by equality of their local rows.
+
+\smallhead{A separate use of order} If the target tree is hidden, its ancestor ranks can be queried on consecutive leaves of a drawing of the source. A change to one parent edge spoils at most two such comparisons. Parts IV and V turn these observations into a price function for exchanges and a sharp query bound for recovering the target.
+
+
+\division{I}{From paths to local changes}
+\section{The algorithmic question}\label{question}
+How many local edits are needed to turn a ranked binary tree $T$ into another such tree $R$? In their 2024 paper Collienne, Whidden and Gavryushkin \cite[Discussion, pp.~41--42]{CWG} posed the problem of developing fixed-parameter algorithms to calculate or approximate distances in HSPR and RSPR. A difficulty is that a common cluster can be lost along a shortest path. Even adding a leaf can reduce distance.
+
+Let $\delta_j(T,R)$ be the minimum total number of edits on a path with at most $j$ exchanges of consecutive ranks. All other edits must be horizontal. Thus $\delta_0=\distH$, and without the cap we obtain $\distR$. Both the input and the target have all their ranks and leaf labels specified.
+
+\begin{main}\label{algorithm}
+Given integers $0\le j\le k$, one can compute $\delta_j$ if it is at most $k$, return a path attaining it, and otherwise report $\delta_j>k$. The deterministic time bound on parent or child arrays is
+\begin{equation}\label{time}
+             O(n)+2^{O(k)}(k+1)^{\lceil k/2\rceil}.
+\end{equation}
+The result holds simultaneously for all $0\le j\le k$. Taking $j=k$ tests the unrestricted RSPR distance. An alternative uses $O(n+k^2)$ words of storage and $O(n)+2^{O(k)}(k+1)^k$ time.
+\end{main}
+
+We count operations on words that hold a vertex name or an index into the tables used. The bit cost is also fixed-parameter tractable. The bottom-up construction in \cite{CWG} bounds both distances by $2(n-2)$ for $n\ge3$, so excessively large parameters may first be capped.
+
+\smallhead{Logical scope} Fixed-parameter tractability means that the exponent of the input size is independent of $k$. The proof leaves open the classical polynomial-time versus NP-hardness question when $k$ is unbounded. The diameter problem in \cite{II} is distinct from finding an optimal path for a prescribed pair.
+
+\ns{Trees, rows and moves}\label{moves}
+Take $m=n-1$. Internal vertices have the names $1,\ldots,m$ in increasing order toward the root. Leaves have distinct labels, disjoint from the rank names, and all have height zero. Write $|x|$ for height, equal to $x$ for an internal vertex. Each row $\chd_T(i)$ is the unordered pair of children at $i$. Each nonroot name occurs in exactly one row, at index $\parn_T(x)>|x|$.
+
+At a horizontal move of rank $i<m$, retain one child $a$, release the other child $b$, and acquire $c$ from an edge spanning $i$. In terms of parent assignments the entire change is
+\begin{equation}\label{hmove}
+ \begin{array}{c|ccc}
+    & b&i&c\\\hline
+ \text{before}& i&p&q\\
+ \text{after} & p&q&i
+ \end{array}
+ \qquad |b|,|c|<i<p,q.
+\end{equation}
+This prunes the subtree at $a$, suppresses its old parent, and reinserts rank $i$ above $c$ with $a$ as its other child. The two upper parents $p,q$ may coincide. Swapping the roles of $b,c$ reverses the operation.
+
+\begin{center}
+\begin{tikzpicture}[x=.99cm,y=.95cm,>=stealth,font=\small]
+\foreach \dx/\state in {0/0,7.0/1}{
+\begin{scope}[shift={(\dx,0)}]
+\draw[dashed,grayink!55] (-.55,1.14)--(4.5,1.14);
+\foreach \s/\x/\y in {a/1.9/0,b/0/0,c/4/0,p/0/2.28,q/4/2.28}{
+\node[circle,fill=mist,inner sep=3.4pt,text=ink] (\s) at (\x,\y) {$\s$};}
+\node[circle,fill=sea,text=white,inner sep=3.3pt] (i) at ({4*\state},1.14) {$i$};
+\draw[->,sea,thick] (a)--(i);
+\ifnum\state=0
+\draw[->,ink] (b)--(i);\draw[->,ink] (i)--(p);\draw[->,ink] (c)--(q);
+\else
+\draw[->,rust] (c)--(i);\draw[->,rust] (i)--(q);\draw[->,rust] (b)--(p);
+\fi
+\end{scope}}
+\draw[->,sea,very thick] (4.85,1.14)--(6.15,1.14);
+\end{tikzpicture}\par
+{\footnotesize\sffamily\color{grayink}The moving subtree keeps its attachment rank. The other two lineages trade roles.}
+\end{center}
+A rank exchange interchanges two consecutive internal names $i,i+1$ on incomparable vertices. For consecutive ranks this is equivalent to having no edge between them. It affects at most the two rows and the two parent rows. The HSPR graph uses only horizontal edits. The RSPR graph uses both types, with unit length as in \cite{CWG}.
+
+\ns{The normal form and the frontier}\label{normal}
+We use two published results. Lemma 5 of \cite{CWG} replaces a horizontal edit followed by an exchange by either two horizontal edits or an exchange followed by a horizontal edit. Theorem 8 of \cite{CWG} gives a shortest horizontal path with weakly increasing move ranks. The former replacement is important because it never increases the number of exchanges.
+
+\begin{lem}\label{normalform}
+For each cap $j$ there is a shortest admissible path of the form
+\[
+   \rstep^r\,\hstep_1^{t_1}\hstep_2^{t_2}\cdots\hstep_{m-1}^{t_{m-1}},
+              \qquad r\le j ,
+\]
+where $\rstep$ is an exchange and $\hstep_i$ a horizontal edit at $i$. We may minimize first length, next $r$, then $(t_1,\ldots,t_{m-1})$ in lexicographic order among these paths.
+\end{lem}
+\begin{proof}
+Push exchanges left using the stated replacement. The number of exchanges drops or the number of horizontal-before-exchange inversions drops at fixed exchange count. Then minimize and sort the horizontal suffix. Neither operation violates the cap. The remaining tie choices are finite.
+\end{proof}
+
+Call a path chosen by these three rules preferred. Put $t_m=0$. A rank with $t_i>0$ is a pivot. After the block at rank $i$ the first $i$ rows have their target values, since no higher horizontal edit can change them.
+
+\smallhead{Frontier tokens} After fixing those rows contract their components, retaining the names of the component roots. These roots, including any still unmerged leaves, are the active tokens. Their parents have rank greater than $i$. At a cut between blocks, the set of tokens depends only on the target rows already fixed. An optimal horizontal path on the contracted trees lifts by restoring the fixed components. In particular, after a local replacement we may sort a newly constructed horizontal suffix using Theorem 8 on the contracted instance, leaving the lower blocks unchanged.
+
+\ns{Repairing a permutation of tokens}\label{repair}
+\begin{lem}\label{cycle}
+Suppose the rows through a cut have been fixed. Two completions agree on all internal parent assignments above the cut. If $s$ active tokens have different parents, one completion can be changed to the other with at most $s$ horizontal edits above the cut.
+\end{lem}
+\begin{proof}
+Use the differing tokens as arcs from present parent to desired parent. Each parent has balanced indegree and outdegree, so split the arcs into simple directed cycles. For one cycle, number the tokens $x_1,\ldots,x_l$ with present parents $p_1,\ldots,p_l$ and desired parents $p_2,\ldots,p_l,p_1$. Choose $p_1$ minimal. The parents are distinct. All tokens lie below $p_1$.
+
+Let $a$ be the other child at $p_1$, necessarily outside this cycle. Perform the following $l$ edits at $p_1$.
+\begin{enumerate}
+\item Release $a$ for $x_2$.
+\item For $j=1,\ldots,l-2$ release $x_j$ for $x_{j+2}$.
+\item Release $x_{l-1}$ for $a$.
+\end{enumerate}
+The first edit places $a$ at the old parent of $p_1$, and this is the outgoing parent restored by the last edit. Each released $x_j$ goes to $p_{j+1}$, and $x_l$ ends at $p_1$. All acquired edges span $p_1$. For $l=2$ the middle list is empty. No other assignment changes at the end. Sum the costs over the cycles.
+\end{proof}
+
+\smallhead{Role of the circuit method} In \cite{II} each circuit in a directed overlay contributed to a lower bound. Here the orientation of a repair cycle determines the edits themselves. The distinction between a cost of $s$ and a cost of $s+1$ will matter when an entire interval is removed.
+
+\smallhead{Example} To send tokens $x,y,z$ from parents $4,7,6$ to $7,6,4$, let $a$ be the other child at $4$. With all three tokens below rank $4$, release $a,x,y$ and acquire $y,z,a$ in order at $4$. No auxiliary token remains displaced.
+
+\division{II}{The projection and locality theorem}
+\section{Tracking a child slot}\label{project}
+Temporarily distinguish the two child positions of each upper row. We call a position a slot. Under \eqref{hmove}, the former slot of $i$ receives $b$ and the former slot of $c$ receives $i$. This specifies slot transport even for $p=q$. No ordering of children is added to the metric.
+
+Consider a rank-sorted horizontal path, with blocks below a threshold $a_0$. Fix a slot $\sigma$ in a row of index at least $a_0$ and its initial occupant $e$, with $|e|<a_0$. Suppose $e$ is a leaf or its own block is empty. Suppose also that its target parent has rank at least $a_0$. The initial and target parents may differ.
+
+\begin{lem}[Projection]\label{projlem}
+One may keep $e$ in $\sigma$ throughout the blocks below $a_0$ without increasing the length of any block or changing its prescribed merger. If $\sigma$ ever changes occupant, some block becomes strictly shorter. At the final boundary the operation simply exchanges the current occupant of $\sigma$ with $e$.
+\end{lem}
+The endpoint in this statement may change above the cut. That change will be paid for in Section~\ref{cost}.
+
+\begin{proof}[Proof, first step]
+Before the birth of $e$ there is nothing to do. Lower moves cannot release or acquire the name $e$, and its own block, if present, is empty. In each later block $i<a_0$ we have $|e|<i$. Write $f$ for the current occupant of $\sigma$. It is below $i$ on block entry and has height at most $i$ throughout, since a new occupant can only be $i$ or a released child.
+
+Project a state by exchanging the parent slots of $e$ and $f$. This is legal except when $f=i$ and $e$ is a child of $i$. In that case the exchange would attach $i$ to itself. Call the state singular. It cannot be a block entry and it cannot be the exit, since $e$ must then still await a higher merger.
+\end{proof}
+The next two sections complete the proof by treating all local steps.
+
+\ns{Regular transitions}\label{regular}
+Fix the notation of \eqref{hmove}. Write $f'$ for the occupant of $\sigma$ immediately after the step. We have
+\[
+  f'=\begin{cases}
+      b & f=i,\\
+      i & f=c,\\
+      f & \text{otherwise}.
+     \end{cases}
+\]
+Assume both endpoints are regular. The following checks show that the projected step is an edit of the same rank or an identity.
+
+\smallhead{Stationary occupant} If $f\notin\{i,c\}$, then $f'=f$. Both states exchange the same two names below the current rank. This relabels the active tokens of the step. Its released and acquired names are relabelled accordingly. The token at $\sigma$ stays fixed.
+
+\smallhead{Acquisition from the tracked slot} If $f=c$, then $f'=i$. Regularity of the second state excludes $e=a,c$. If $e=b$, before projection the step takes
+\[
+  b\to i,\quad i\to p,\quad c\to q
+      \quad\text{to}\quad b\to p,\quad i\to q,\quad c\to i.
+\]
+Exchanging $b,c$ before and $b,i$ after gives identical assignments. Otherwise $e$ is an external token. Write $v$ for its old parent. In the projected first state $c$ occupies the slot of $e$ at $v$. Release $b$ and acquire $c$ from there. This places $i$ at $v$, precisely the projected second state.
+
+\smallhead{Departure from the tracked slot} When $f=i$ the reverse move acquires from the tracked slot. The preceding case in reverse applies.
+
+All changes concern ranks at least $i$ as parent rows. The transition is also valid for distinguished slots above the block. When it is an identity one may retain those slots, since the same names occupy them after projection. At boundaries the two children of the just completed rank are unchanged by projection. Indeed neither $e$ nor $f$ can be such a child at exit, with $f=i$ also allowed.
+
+\ns{The singular pair of moves}\label{singular}
+To enter a singular state one must acquire the tracked occupant $c=f$ and have $e\in\{a,c\}$. Let $w$ be the other member of $\{a,c\}$. Suppressing unrelated edges, the configuration through the two moves is described below. The notation $\{x,y\}@p$ means that rank $i$ has children $x,y$ and parent $p$.
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lll@{}}
+\toprule
+State & Merger at $i$ & Further assignments\\\midrule
+Projected predecessor & $\{w,b\}@p$ & $e$ in $\sigma$\\
+Singular state & $\{e,w\}@\sigma$ & $b\to p$\\
+Projected successor & $\{w,g\}@v$ & $e$ in $\sigma$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The next move releases either $e$ or $w$ and acquires a token $g$ from a slot at $v$. The released token occupies $\sigma$ and is distinct from $i$, so the successor is regular. If $w$ was released, projection interchanges $w$ and $e$. If $e$ was released, it is already in its designated slot. This proves the last line of the table.
+
+When $g\ne b$, the net projected edit releases $b$ for $g$ and puts $b$ at $p$. When $g=b$, the net change is the identity. Thus a singular visit can be replaced by at most one edit in the same block.
+
+\begin{proof}[Conclusion of Lemma~\ref{projlem}]
+Singular states are isolated and interior. Replace each incident pair as above and project the remaining steps by Section~\ref{regular}. The first disturbance of $\sigma$ necessarily takes $f=e$ into rank $i$ as the acquired child. It produces a singular state, hence a strict saving. Projection agrees at all block boundaries and has exactly the endpoint effect claimed.
+\end{proof}
+
+\smallhead{Why the birth condition matters} An internal token still below its own merger in time cannot be treated as an interchangeable leaf. The empty-block requirement ensures that the projection starts only when the token is available. No regular step assumes that the subtrees below active tokens are identical.
+
+\ns{Projecting several slots}\label{multiple}
+Let $I=[a,b]$ be an interval of internal ranks. Suppose the children of ranks in $I$ coming from below $a$ form the same set $E$ in the starting and target trees. Assume that each internal name in $E$ has an empty horizontal block. Consider the prefix of horizontal blocks strictly below $a$.
+
+\begin{cor}\label{many}
+The prefix can be projected to keep every member of $E$ in its initial slot at $I$. No lower block grows. If any designated slot changes occupant, at least one lower block shrinks. At the cut just before $a$ the parent assignments changed by this projection belong to $E\cup F$, where $F$ is the set of non-$E$ occupants of the designated slots in the original path at the cut.
+\end{cor}
+\begin{proof}
+Apply Lemma~\ref{projlem} successively. The initial state is unchanged by each projection and an empty block stays empty. An already protected slot is never used again, since its fixed name is distinct from the token and occupant of every subsequent projected slot. A slot unchanged in the original path projects identically if processed first. If there was a disturbance, process one disturbed slot first to ensure a strict saving.
+
+At the cut each projection swaps an element of $E$ with the occupant of a designated slot. At the start all these occupants lie in $E\cup F$. This remains true after every swap. Hence no token outside that set is altered at the cut.
+\end{proof}
+
+If $u=|F|$, exactly $u$ members of $E$ are missing from $I$ at that cut. Every one is still an active token, since its target merger lies in $I$. Its current parent is therefore strictly above $b$. Internal edges with both endpoints in $I$ cannot be changed by the lower blocks.
+
+This argument acts only on the prefix. Even though the resulting mergers below $a$ agree with the target, the original continuation need not yet be legal from its new starting state. The next argument reconstructs the continuation explicitly.
+
+\ns{Removing an exchange interval}\label{interval}
+In the exchange prefix of a preferred path, mark each boundary $i\,|\,i+1$ used by an exchange. A maximal connected interval of the marked path graph, containing at least one marked boundary, is called an exchange interval. Exchanges on different intervals commute. A nonempty interval induces a nonidentity permutation, since otherwise the entire subword could be deleted.
+
+\begin{lem}\label{remove}
+For each exchange interval $I=[a,b]$, at least one of the following holds.
+\begin{enumerate}
+\item Some $i\in I$ has $\chd_T(i)\ne\chd_R(i)$.
+\item Some internal child of a row in $I$ in the original tree $T$ lies below $a$ and is a pivot or belongs to another exchange interval.
+\end{enumerate}
+\end{lem}
+\begin{proof}[Proof, construction]
+Suppose neither holds. Write $l=b-a+1$ and $t=\sum_{i\in I}t_i$. At least $l-1$ exchanges occur in $I$. Let $E$ be the original children coming from below $a$. No exchange changes their names, and they are nonpivots. In the tree immediately after the exchanges, $E$ is still the set of lower children of $I$, although its distribution over those rows may have changed.
+
+Project all these slots in the horizontal prefix below $a$ by Corollary~\ref{many}, using the slots just after the exchanges. Delete the exchanges within $I$ and transport this projected prefix by undoing their permutation on $I$. Every transported edit remains legal. Its pivot is lower than $a$, and every rank in $I$ is still above the pivot. The internal order on $I$ is now the original legal one. The other exchange intervals are unaffected because their rank ranges are disjoint.
+
+On reaching $a$, every row of $I$ agrees with the target. The internal edges in $I$ were restored by undoing its permutation and all external children are in their original slots. Skip the blocks in $I$. The new and old paths now have identical rows through $b$, so both induce the same set of frontier tokens.
+\end{proof}
+It remains to compare their parents and pay for the repair.
+
+\ns{Paying for the repair}\label{cost}
+\begin{proof}[Conclusion of Lemma~\ref{remove}]
+At the cut before $a$ in the original horizontal path, let the $u$ outsiders $F$ be as in Corollary~\ref{many}. The $u$ missing members of $E$ all have parents above $b$. Each must be acquired at least once during the $t$ edits in $I$ to reach its prescribed row. Hence at most $t-u$ acquisitions can bring in lower tokens outside $E$.
+
+At the cut after $b$ the parent assignments can differ only on
+\begin{enumerate}
+\item surviving tokens named by a rank in $I$,
+\item the $u$ original outsiders,
+\item other lower tokens outside $E$ acquired during the blocks of $I$.
+\end{enumerate}
+Indeed every $E$ token has been consumed. Outside $E\cup F$, a lower token began outside $I$ with unchanged parent, so must first be acquired to be affected. Internal names above $b$ cannot have changed parents. Thus the support is at most $l+u+(t-u)=l+t$.
+
+If there was an earlier disturbance, the saving of at least one lower edit and at least $l-1$ exchanges, together with the $t$ skipped edits, pays for repair by Lemma~\ref{cycle}.
+
+Otherwise $u=0$. At least one block in $I$ was nonempty. Indeed the least rank moved by the nonidentity permutation had its children fixed as names, so its child pair moved to another row and needed correction. The final move in a nonempty block acquires a target child, necessarily in $E\cup I$. Consequently at most $t-1$ acquisitions count in item 3. Repair costs at most $l+t-1$, again within the saving.
+
+Append the original suffix after the repair. Sorting the horizontal suffix on the contracted tree cannot increase cost. Either length has fallen, or it is unchanged with fewer exchanges. Both contradict preference.
+\end{proof}
+This is the only step that compares different exchange prefixes. The bound uses the number of missing occupants exactly once and charges the rest to acquisitions.
+
+\ns{The case of a single row}\label{singleton}
+\begin{lem}\label{single}
+Suppose $q$ lies in no exchange interval, its child row agrees in $T,R$, and none of its internal children in $T$ is a pivot or belongs to an exchange interval. Then $q$ is not a pivot and no horizontal edit uses $q$ as an upper parent in \eqref{hmove}.
+\end{lem}
+\begin{proof}
+The two children $E$ are unchanged after the exchanges. Project both slots of $q$ below its block. If either was disturbed, the same accounting as in Section~\ref{cost}, now with $l=1$, gives a repair above $q$ of cost at most $1+t_q$. A strict earlier saving pays the extra unit. If $q$ is the root the tree is already complete and no repair is needed.
+
+If neither was disturbed, the original entry already has the correct child pair. Suppose $t_q>0$. The last move must reacquire one of those children. Thus at most $t_q-1$ original outsiders were acquired. Skipping the block leaves a discrepancy on at most these tokens and the output token $q$, costing at most $t_q$ to repair.
+
+In either replacement, sort only the repaired suffix strictly above $q$. A shorter path contradicts minimal length. At equal length the number of exchanges is unchanged, and the first changed horizontal multiplicity decreases. This contradicts lexicographic preference. Therefore no slot was disturbed below $q$ and $t_q=0$. Every lower edit using $q$ as an upper parent would have changed an occupant, even if both upper parents coincided.
+\end{proof}
+
+\smallhead{A useful distinction} A pair of children can agree in the original endpoints while the corresponding row must still be edited. One of its children may itself be a pivot, and then the outgoing parent of that child can change during its own block. The lemma explicitly allows this propagation. A rule that freezes all common rows would need a stronger argument.
+
+\ns{The support of an optimal path}\label{support}
+Construct $G_T$ on the ranks by joining every internal child to its parent in $T$ and adding each edge $\{i,i+1\}$. Its maximum degree is five. Set
+\[
+ X=\{i:\chd_T(i)\ne\chd_R(i)\}.
+\]
+The support $S$ of a path contains all pivot and upper parent ranks $i,p,q$ of its horizontal edits, and both exchanged names and their current parent ranks at every exchange. We take precisely the union of these sets, including a parent even when its row happens to remain unchanged.
+
+\begin{main}[Locality]\label{local}
+A preferred path of length $L$ has
+\[
+ X\subseteq S,\qquad |S|\le4L,\qquad
+ \text{every component of }G_T[S]\text{ meets }X.
+\]
+For horizontal paths alone the bound improves to $3L$ and the rank-adjacency edges can be omitted.
+\end{main}
+\begin{proof}
+The first two assertions follow by inspecting the rows of each edit. Group ranks in exchange intervals, leaving all other ranks as singletons. Each interval is connected in the support. By Lemma~\ref{remove} it contains a discrepancy or has an original internal child belonging to an earlier group of the support.
+
+For a singleton $q\in S\setminus X$ touched by a horizontal edit, Lemma~\ref{single} also gives such a lower child. If it is touched only as the parent of a rank being exchanged, then one of its original child vertices has a name belonging to an exchange interval. Indeed $q$ never changes name, and the exchange prefix preserves the underlying edges.
+
+In every case without a discrepancy we can follow an edge of the original tree to a strictly lower group. Descent terminates at a group meeting $X$. Without exchanges there are only singleton groups and no rank-adjacency edges were needed.
+\end{proof}
+
+The theorem concerns the existence of a path with controlled support. It does not claim that every geodesic has this property.
+
+\division{III}{Searching the support}
+\section{Enumerating small sets of ranks}\label{enum}
+We now prove Theorem~\ref{algorithm}. In one scan index the parents and child pairs of both input trees, order each pair by a fixed total order on names and construct the adjacency lists of $G_T$. Store $X$ as a list. This takes $O(n)$ operations for array-indexed labels. If $X$ is empty the answer is zero. If $|X|>4k$, reject every cap.
+
+\begin{lem}\label{enumeration}
+All sets $S$ satisfying Theorem~\ref{local} with $|S|\le4k$ can be enumerated in $2^{O(k)}$ time after preprocessing.
+\end{lem}
+\begin{proof}
+Start a queue with the vertices of $X$ in a fixed order. Mark them as included. Process the neighbours of each queued vertex in a fixed order. At the first encounter with an undecided vertex branch between permanent exclusion and inclusion, in the latter case appending it to the queue. Discard a branch if the size bound would be exceeded.
+
+Each vertex processed has at most five neighbours, so until termination or rejection the number of binary decisions is at most $20k$. The included vertices are connected to $X$ in the generated set. Conversely, feeding the membership decisions of any admissible set into this procedure discovers all its vertices by connectivity. Local marks can be stored on the search stack or reset by a list of changes. There is no need to rescan all $n$ vertices per branch.
+\end{proof}
+
+\smallhead{Data kept for a candidate} Retain the rows in $S$ with their actual rank indices and all names that appear in them. A horizontal edit using only rows in $S$ merely transfers names between those rows. The parent of a pivot must itself be in $S$. Parent positions can be found by scanning the retained rows in polynomial time in $k$. No contraction of an unidentified shared subtree is presumed safe.
+
+If the original input uses arbitrary distinct labels in a comparison model, an initial common relabelling may instead cost $O(n\log n)$ comparisons.
+
+\ns{Encoding the exchange prefix}\label{perms}
+A rank prefix reassigns the names on the same underlying tree. Let $\pi(i)$ be the final name of the original vertex $i$. An exchange swaps two neighbours in the list of vertices in increasing rank order. Such lists are linear extensions of the order in which descendants precede ancestors.
+
+\begin{lem}\label{inversions}
+If $\pi T$ is ranked legally, the minimum number of exchanges taking $T$ to $\pi T$ is $\inv(\pi)$, the number of inversions of the permutation. A prefix of a preferred path has this length.
+\end{lem}
+\begin{proof}
+An adjacent swap changes inversion count by one. To reach the desired list, repeatedly bring the next required vertex to its place by adjacent swaps. Every crossed pair occurs in opposite relative orders in two legal lists, so the two vertices are incomparable. Each swap is legal and resolves one inversion. Shortening a prefix preserves the horizontal suffix and respects the cap.
+\end{proof}
+
+For a given $S$ enumerate permutations of its $s$ vertices in increasing rank order, fixing all others. The true prefix uses no boundary with an endpoint outside $S$, so require that the permutation preserve each contiguous run of $S$. Inversions on the retained list are then all the inversions. An inversion sequence of length $s$ with sum at most $k$ has at most
+\[
+                 \binom{s+k}{s}\le 2^{5k}
+\]
+possibilities, by ignoring its individual bounds and using $s\le4k$. Generate these sequences recursively and discard invalid ones. Recover the permutation by ordinary insertion into a list.
+
+Check legality of $\pi T$ by checking all edges incident to moved vertices and ensuring that the root keeps its name. Check also that rows outside $S$ are unchanged. Only parents of moved vertices outside $S$ need this test. All required lists have length $O(k)$. On success the new rows are obtained by
+\[
+     \chd_{\pi T}(\pi i)=\pi(\chd_T(i)),
+\]
+where $\pi$ fixes the leaf labels. The constructed prefix need only be legal. Intermediate rows outside $S$ may always be checked directly if desired.
+
+\ns{Meeting at an intermediate tree}\label{meet}
+Fix an accepted permutation with inversion count $r$. For $h=0,\ldots,k-r$, split a possible horizontal suffix of length $h$ into parts of lengths $u=\lfloor h/2\rfloor$ and $v=h-u$. From $\pi T$ enumerate nondecreasing horizontal paths of length $u$. From $R$ enumerate nonincreasing horizontal paths of length $v$. In each case all rows used by an edit must belong to $S$.
+
+For $w=u$ or $v$ there are at most $\binom{w+s}{s}\le 2^{5k}$ monotone strings of ranks. At a prescribed rank, choose one of two children to release and a token to acquire from at most $2s$ positions. Check \eqref{hmove} and the current parent of the pivot. Thus each list has at most
+\begin{equation}\label{listbound}
+                     2^{5k}(4s)^w
+\end{equation}
+entries. Each entry records the final array on $S$ and enough information to recover its path. Sort the two lists by their arrays and look for a common array. Rows outside $S$ agree at both ends and throughout the horizontal searches, so equality on $S$ is equality of trees.
+
+\begin{proof}[Proof of Theorem~\ref{algorithm}]
+Every match gives a legal path by reversing the second half and prefixing the exchanges from Lemma~\ref{inversions}. It is admissible for every cap $j\ge r$. Record the minimum total length for each cap. A match need not be globally sorted across the join.
+
+Conversely a preferred path within the threshold supplies an enumerated support and permutation. Its two sorted halves occur in the two lists, so its length is recovered. Sorting overhead, labels of local arrays, and comparisons take polynomial factors in $k$ per entry. Combining Lemma~\ref{enumeration}, the prefix bound and \eqref{listbound} gives \eqref{time}.
+
+Alternatively, explore the full monotone horizontal suffix by depth-first search, discarding a branch after its prescribed length. Store a stack of at most $k$ arrays of size $O(k)$ and a best path per cap. This proves the space and time bounds for the alternative.
+\end{proof}
+
+\ns{A complete decision procedure}\label{procedure}
+Here is pseudocode for the simultaneous search. A retained witness includes the prefix permutation and the two lists of edits, with the second reversed in the answer. Values left at infinity mean that the threshold was exceeded.
+
+\begin{Verbatim}[fontsize=\small]
+Solve(T, R, k)
+    index both trees and form X, G_T
+    if X is empty return zero for every cap
+    best[0..k] = infinity
+    if size(X) > 4k return best
+    for S in connected extensions of X of size at most 4k
+        for pi in run-preserving permutations of S
+                   with at most k inversions
+            if pi T is illegal or changes an outside row
+                continue
+            r = inversions(pi)
+            for h from 0 to k-r
+                A = ascending walks from pi T of length floor(h/2)
+                B = descending walks from R of length ceil(h/2)
+                restrict both walks to rows in S
+                if arrays match at some pair of endpoints
+                    record r+h and a witness in best[r] if better
+    for j from 1 to k
+        take the better of best[j] and best[j-1] for best[j]
+    return best
+\end{Verbatim}
+
+The two walk generators apply the row restriction while branching. In particular they never list the unrestricted neighbourhood of a tree. The procedure also handles $k=0$ by the discrepancy test.
+
+\smallhead{Unknown distance} Index once and try successive integer thresholds from zero until the desired cap has a finite answer, using $\min(j,k)$ for a fixed larger cap. The sum of the parameter-dependent costs up to the first successful threshold $d$ is bounded by $2^{O(d)}(d+1)^{\lceil d/2\rceil}$. Keep the list of discrepancies between calls so that the input scan is paid only once.
+
+\smallhead{Checkable output} Each edit can be replayed from its pivot and the two names it exchanges at the merger. An upper certificate therefore needs only $O(d)$ such records. Minimality follows from completeness of the search, which is a separate statement.
+
+\division{IV}{Metric comparison and exchange prices}
+\section{The exact cost of an exchange}\label{distortion}
+\begin{main}\label{factor}
+For every pair of trees,
+\[
+        \distR(T,R)\le\distH(T,R)\le3\distR(T,R).
+\]
+The upper factor is sharp. Each exchange edge has horizontal distance exactly three.
+\end{main}
+\begin{proof}
+Write $i,j=i+1$ for the exchanged ranks, with children $a,b$ and $c,d$ and parents $p,q$. There is no edge between these ranks. In particular $p,q>j$ and all four children lie below $i$.
+
+At rank $i$ release $b$ for $c$, then $a$ for $d$. Now $i$ has children $c,d$ and parent $j$, while $j$ has children $i,a$ and parent $q$. The token $b$ is at $p$. At $j$ release $i$ for $b$. The result has $j$ with children $a,b$ and parent $p$, while $i$ has children $c,d$ and parent $q$. This works also for $p=q$.
+
+For the lower bound suppose there is a horizontal path of length at most two between the endpoints of this exchange. The first $i-1$ mergers agree, so contract them. This is legitimate for a shortest path by the common initial cherry property of \cite[Theorem 9 and Corollary 3]{CWG}, applied successively. Equivalently use Lemma~\ref{single} inductively for a preferred horizontal path.
+
+At the reduced first rank both children must change. Each edit there introduces just one child. Two edits would both have to be at this rank, acquiring $c,d$ in some order. The second acquisition then puts $i$ below $j$ as its child, because the remaining desired token was still at $j$. This is false at the exchange endpoint. Hence three edits are necessary. Replace the exchanges in an arbitrary shortest RSPR path to obtain the upper bound.
+\end{proof}
+
+The simultaneous search can therefore be run to threshold $3\distR$ after the unrestricted distance is found. It then recovers every cap value, including the horizontal distance, with the smaller distance as parameter.
+
+\ns{Bounds from the parent arrays}\label{approx}
+Write $g$ for the number of nonroot names with different parents in $T,R$. This counts leaves and internal names. A horizontal edit changes at most three parents. An exchange changes at most six. For distinct trees,
+\begin{equation}\label{hamming}
+ \frac{g}{6}\le\distR,\qquad \frac{g}{3}\le\distH,
+ \qquad \distH\le 2(g-1).
+\end{equation}
+We prove the last bound without an assumption on the relative ranks of the $g$ names.
+
+\begin{lem}\label{trans}
+If two names $x,y$ have parents $p<q$ and both names lie below $p$, their parents can be interchanged, leaving all other assignments unchanged, in two horizontal edits.
+\end{lem}
+\begin{proof}
+Let $a$ be the sibling of $x$. At $p$ release $a$ for $y$, then $x$ for $a$. The second edit restores the outgoing parent of $p$ and places $x$ at $q$.
+\end{proof}
+
+Use the same parent multigraph as in Lemma~\ref{cycle}, now including all $g$ mismatched names. Split it into simple directed cycles. In one cycle choose the smallest parent $p$. Let $x$ be its current token on the cycle and $y$ its intended token. Both lie below $p$ by legality of the two endpoints. Interchange their parents. This fixes $y$ and shortens the cycle, leaving the other cycles intact. The new assignment of $x$ is legal, and the prescribed final assignment remains legal. Repeat.
+
+A cycle of length $l$ costs at most $2(l-1)$, so the path has length at most $2(g-c)$ for any such decomposition into $c$ cycles. This proves \eqref{hamming} and gives a polynomial-time factor-six approximation for HSPR and a factor-twelve approximation for RSPR. These ratios are convenient uniform guarantees. We make no claim of sharpness for them.
+
+The distinction from Lemma~\ref{cycle} matters. All frontier tokens there are eligible at the lowest parent simultaneously, which makes the stronger cost of $l$ possible.
+
+\ns{All prices from one search}\label{prices}
+Give a rank exchange price $\lambda\ge1$ and each horizontal edit price one. Write $d_\lambda$ for the resulting metric. If the two trees agree take every value to be zero. Otherwise put $D=\distR(T,R)$. Theorem~\ref{factor} bounds the total number of edits on an optimal priced path by $3D$, since the horizontal alternative has at most that cost.
+
+\begin{prop}\label{hull}
+The complete price function for a fixed pair satisfies
+\[
+ d_\lambda(T,R)=\min_{0\le j\le3D}\{\delta_j(T,R)+(\lambda-1)j\}
+                    \qquad(\lambda\ge1).
+\]
+It is constant at $\distH$ for $\lambda\ge3$. Three is the smallest universal threshold with this property.
+\end{prop}
+\begin{proof}
+For each $j$, a witness to $\delta_j$ uses at most $j$ exchanges, so its true cost is at most the displayed term. Conversely take the exact number $j$ of exchanges on an optimal priced path. Its length is at least $\delta_j$. This proves equality. A single exchange can always be replaced by three horizontal edits, and at an exchange edge the price function is exactly $\min(\lambda,3)$ by Theorem~\ref{factor}.
+\end{proof}
+
+\smallhead{Directional minimization} Some caps may be attained with fewer than $j$ exchanges. To avoid assigning a fictitious edit count, retain $j=0$ and only strict drops of $\delta_j$. Each retained point records the actual numbers of exchanges and horizontal moves of a witness, because a strict drop uses the entire cap.
+
+Minimize the linear form $\lambda x+y$ over these retained points. Their lower convex hull determines the result in every direction $(\lambda,1)$ of interest. This is a finite version of the directional minimization in \cite[Sections 12--13]{I}. The projection theorem supplies a finite list that is valid for all these directions simultaneously.
+
+\ns{How many price regimes can occur?}\label{pieces}
+\begin{thm}\label{numpieces}
+For a fixed pair at RSPR distance $D$, there are $O(1+D^{2/3})$ distinct linear pieces on the interval $[1,\infty)$. All changes of slope occur at rational prices. The algorithm can return a path for each piece.
+\end{thm}
+\begin{proof}
+Use the lower convex hull from Proposition~\ref{hull} and discard points internal to a line segment. Keep the vertices exposed on a nonempty open price interval. Order them by increasing first coordinate. The second coordinate decreases. All vertices are lattice points of $[0,3D]^2$. Consecutive differences have the form $(a,-b)$ with $a,b$ positive integers, and their slopes are distinct.
+
+The sum of $a+b$ over these edges is at most $6D$ by telescoping. For an integer $L\ge1$, there are at most $L^2$ distinct ordered pairs with $a+b\le L$ and at most $6D/L$ longer edges. Choose $L=\lceil D^{1/3}\rceil$ for $D>0$. Each breakpoint is a ratio $b/a$, and an adjacent exposed vertex supplies a path at a tie as well. The case $D=0$ is immediate.
+\end{proof}
+
+\begin{center}
+\begin{tikzpicture}[x=2.05cm,y=.99cm,>=stealth,font=\small]
+\fill[mist] (1,0)--(1,1)--(3,3)--(4,3)--(4,0)--cycle;
+\draw[->,grayink] (.78,0)--(4.35,0) node[right] {$\lambda$};
+\draw[->,grayink] (1,-.15)--(1,3.58) node[above] {$d_\lambda$};
+\draw[grayink!60,dashed] (1,3)--(3,3)--(3,0);
+\draw[sea,very thick] (1,1)--(3,3)--(4.13,3);
+\fill[rust] (3,3) circle (2.6pt);
+\foreach \i in {1,2,3,4}{\node[below] at (\i,0) {$\i$};}
+\node[left] at (1,3) {$3$};
+\node[left] at (1,1) {$1$};
+\node[sea] at (2.4,1.25) {$\min(\lambda,3)$};
+\end{tikzpicture}\par
+{\footnotesize\sffamily\color{grayink}The exchange-edge example forces the universal threshold.}
+\end{center}
+For prices below one, replacing a horizontal edit and an exchange by two horizontal edits can increase cost. The cap argument does not give the lower-price curve. The diameter estimates of \cite{II} at those prices address a different question.
+
+\division{V}{Recovering a nearby tree}
+\section{A second input model}\label{oracle}
+Suppose $T$ is known but $R$ can be inspected only through the integer
+\[
+                L_R(x,y)=\operatorname{rank}_R(\lca_R(x,y))
+\]
+for distinct leaves $x,y$. Each such query costs one. An answer identifies the particular branching event because ranks are distinct. Our task here is to reconstruct the entire ranked tree $R$.
+
+\begin{main}\label{query}
+If $\distR(T,R)\le k$, a deterministic algorithm recovers $R$ with
+\[
+               n-1+O(\min\{k,n\}\log n)
+\]
+queries. For $k\ge1$ every algorithm succeeding with probability at least $2/3$ on each promised input requires $\Omega(n+\min\{k,n\}\log n)$ queries in worst-case expectation. The bounds also hold with the promise $\distH(T,R)\le k$.
+\end{main}
+At $k=0$ no query is necessary. The upper algorithm itself need not know $k$. After recovery the exact search of Part III applies. The query lower bound is for recovering the entire tree. Returning only a distance could require less information.
+
+\smallhead{Method} In the earlier quartet study \cite{Q}, a compatible circular order made every split visible on two boundary arcs. Here an order from the known tree is used as a reference even when incompatible with the unknown tree. Each changed edge can disturb only two consecutive comparisons. The remaining task is to join partially reconstructed trees whose internal ranks have been observed.
+
+\smallhead{Restrictions} The restriction to a nonempty leaf set is the minimal connecting subtree with the induced root, suppressing unary vertices. A singleton is one leaf. Surviving internal vertices retain their original ranks. Each internal rank of a restriction is the answer for some pair of its leaves, and every query on those leaves gives such a rank. A restriction on $l$ leaves therefore contains exactly $l-1$ different answer ranks.
+
+\ns{A forest from consecutive queries}\label{consecutive}
+Choose any planar drawing of $T$ and let its leaf order be $x_1,\ldots,x_n$. Query the $n-1$ pairs $x_i,x_{i+1}$ in $R$. In $T$, the corresponding answers would be all $n-1$ ranks once each, since every internal vertex separates its two child intervals at a unique gap.
+
+If one of these answers has changed, at least one edge on the $T$ path between the two leaves has changed its parent assignment. Otherwise both paths to their old common ancestor, including the two different child branches, persist in $R$. For any one edge the descendant leaves form an interval, so at most two of the queried paths cross it. By \eqref{hamming}, the number $s$ of ranks missing from the answers thus satisfies
+\begin{equation}\label{miss}
+                   s\le 2g\le12\distR(T,R).
+\end{equation}
+
+Keep one queried edge per observed rank and discard the others. The retained graph on leaf labels is a forest of $s+1$ components. A component with $l$ leaves has $l-1$ edges with distinct answer ranks. Consequently these ranks exhaust those of its restriction. The rank sets of the component restrictions are pairwise disjoint.
+
+\begin{lem}\label{rebuild}
+A connected graph on $l$ leaves with $l-1$ edges carrying distinct, correct pair answers determines the ranked restriction.
+\end{lem}
+\begin{proof}
+Process the edges in order of increasing answer. When the event of rank $i$ is reached, the two child clades of $i$ in the restriction have already been built by induction, since every lower event in the restriction has an edge. The edge of rank $i$ joins precisely these two components. Merge them and give the result rank $i$.
+\end{proof}
+
+Thus the first pass recovers every component tree. The same lemma works whenever a connected set of representative pairs supplies one witness per rank, even if the original order was lost. The following two sections describe how to merge restrictions.
+
+\ns{Joining trees with disjoint rank sets}\label{disjoint}
+Let $A,B$ be disjoint, nonempty sets of leaves. Suppose both restrictions are known and their rank sets are disjoint. Their union has exactly one additional rank, by counting internal vertices. A vertex of the union tree is mixed if it has descendants of both colours $A,B$.
+
+A minimal mixed vertex has one pure child of each colour. It is absent from both restrictions. Thus there is a unique such vertex $w$, every mixed vertex is its ancestor or $w$ itself, and the rank of $w$ is the additional rank.
+
+\begin{lem}\label{heavy}
+One can find a pair with answer $w$, and hence reconstruct the union, in at most $1+\lfloor\log_2|A|\rfloor+\lfloor\log_2|B|\rfloor$ queries.
+\end{lem}
+\begin{proof}
+Keep a candidate clade in each restriction containing all its leaves below $w$. Initially these are the entire restrictions. In each candidate descend to a leaf by following a larger child at each step, breaking ties arbitrarily. Query the two selected leaves.
+
+If the answer is a rank $z$ in the $A$ restriction, both children of $z$ in the union contain an $A$ leaf. The child containing the sampled $B$ leaf is therefore mixed and contains $w$. It is opposite the sampled $A$ leaf. The current $A$ candidate contains $z$, because it contains the sampled leaf and an $A$ leaf below $w$ on the other side. Restrict that candidate to the opposite child in the $A$ restriction. Its size is at most half the previous size. The case of a rank in $B$ is symmetric.
+
+An answer absent from both restrictions must be $w$. A representative edge for this query together with one edge per internal rank in each restriction gives a connected graph as in Lemma~\ref{rebuild}. Representatives can be read from the known trees by picking one leaf under each child.
+\end{proof}
+
+Each failed comparison halves one of the two candidate sets. This is where the distinct ranks improve on an unrestricted search over pairs of components.
+
+\ns{Joining trees with common ranks}\label{shared}
+Now let $c$ be the number of ranks shared by two known restrictions on disjoint leaf sets $A,B$. If $c>0$, choose the largest shared rank $w$. Its two copies represent the same vertex of the ambient tree. Every other shared vertex is below $w$. Otherwise the lowest common ancestor of two incomparable shared vertices would also occur in both restrictions at a higher rank.
+
+The leaf sets below $w$ are known separately in the two restrictions. Both children of $w$ contain both colours. To align them, pick one child from each restriction and one leaf beneath each of those children. If the pair answer is less than $w$, the chosen children are on the same side. If it is $w$, they are opposite. This single comparison determines the alignment.
+
+\begin{center}
+\begin{tikzpicture}[x=1.12cm,y=.87cm,font=\small,>=stealth]
+\foreach \dx/\col/\tag in {0/sea/A,6/ink/B}{
+\begin{scope}[shift={(\dx,0)}]
+\draw[\col,thick] (0,0)--(1.7,1.3)--(3.4,0);
+\draw[\col,fill=mist] (1.7,1.3) circle (3pt);
+\node[above] at (1.7,1.45) {$w$};
+\foreach \u/\v in {0/1,3.4/2}{
+\draw[\col,fill=mist] (\u,0)--({\u-.65},-.9)--({\u+.65},-.9)--cycle;
+\node[below] at (\u,-.95) {$\tag_{\v}$};}
+\end{scope}}
+\draw[rust,thick,dashed,<->] (3.68,-.3)--(5.72,-.3);
+\node[rust,above] at (4.7,-.24) {\footnotesize query};
+\end{tikzpicture}\par
+{\footnotesize\sffamily\color{grayink}One comparison aligns the two decompositions at a shared rank.}
+\end{center}
+
+Recursively merge the aligned pairs below $w$. To reconstruct the upper tree, collapse the entire clade of $w$ in both restrictions to a common placeholder leaf. Above this placeholder no rank is shared. The union of the two representative trees on the leaf labels, identified at that leaf, is connected with distinct rank labels. Lemma~\ref{rebuild} recovers the upper tree with no more queries. Substitute the reconstructed clade for the placeholder.
+
+Each shared rank gives exactly one binary split of the recursion. Its two subcalls partition the remaining shared ranks. Thus there are $c+1$ terminal calls of Lemma~\ref{heavy} and $c$ alignment queries. The cost is $O((c+1)\log n)$.
+
+\ns{Amortizing the joins}\label{amortized}
+\begin{proof}[Upper bound in Theorem~\ref{query}]
+Merge the $s+1$ components from Section~\ref{consecutive} one at a time into an accumulated restriction. Let $c_j$ be the number of shared ranks encountered at the $j$th merge. It suffices to prove
+\begin{equation}\label{sharedtotal}
+                 \sum_{j=1}^s c_j\le s-1\qquad(s\ge1).
+\end{equation}
+Colour each leaf by its original forest component. A vertex of $R$ is now mixed if it sees at least two of these colours. All mixed vertices form a rooted tree, allowing one-child vertices. A minimal mixed vertex has two children of distinct pure colours. Its rank is absent from every original restriction. There are only $s$ such missing ranks, so the mixed tree has at most $s$ leaves.
+
+Whenever a rank is shared at a merge, it occurs in the original component being added and in the accumulated restriction. Each of its two children contains both a leaf from the new component and a previously added leaf. Both children are therefore mixed. This rank is a branching vertex of the mixed tree. It can be charged only once, since the original component rank sets are pairwise disjoint.
+
+A finite rooted tree with at most two children per vertex and $s'$ leaves has $s'-1$ vertices with two children. This proves \eqref{sharedtotal}. The initial queries cost $n-1$, and all merges together cost $O(s\log n)$ by Section~\ref{shared}. For $s=0$ the initial forest is already connected. Finally use \eqref{miss} and $s\le n-1$.
+\end{proof}
+
+\smallhead{What is being counted} The argument bounds queries. It needs only polynomial additional computation. For example, restrictions can be rebuilt from lists of representative edges using their global integer ranks. The linear input term in Theorem~\ref{algorithm} concerns already available arrays and is independent of the oracle reconstruction cost.
+
+The upper bound holds for every choice of the plane order of $T$. No search for an order common to $T$ and $R$ is required.
+
+\ns{Two lower bounds for reconstruction}\label{lowerquery}
+First make $\lfloor n/3\rfloor$ disjoint three-leaf subtrees, with a fixed ranked tree above them. Within each triple change its initial cherry by one horizontal move. This creates one alternative per triple, each at horizontal distance one from the base tree. Only a query entirely inside that triple can distinguish its alternative from the base. A deterministic algorithm on the base must inspect every triple.
+
+For a randomized algorithm use the same coins on the base and on one alternative. With probability at least $1/3$ both runs are correct, so their answers must have diverged and the corresponding triple must have been inspected on the base. Summing proves an $\Omega(n)$ expected lower bound.
+
+\smallhead{Independent choices} For the other bound put $t=\min(k,\lfloor n/2\rfloor)$ and choose $M=2^d$ to be the largest power of two at most $n-t$. There are $M$ anchor leaves with distinct $d$-bit addresses, $t$ mobile leaves and $n-t-M$ further fixed leaves. Begin with a perfect binary tree of the anchors, branching by successive address bits. Place any extra fixed leaves above it in a fixed order. Assign all these internal ranks above $t$, increasingly toward the root.
+
+Give each mobile leaf $j$ an independently chosen anchor address. At rank $j$, for $1\le j\le t$, merge it into the current component of that anchor. Multiple mobiles may use one anchor. The base tree sends all of them to one fixed address. Moving one mobile to a different address is a single horizontal edit at its own rank. The source component bypasses that event and the destination component has a unique edge spanning the rank. Thus every choice is within $t$ horizontal edits of the base.
+
+Distinct address vectors give distinct trees. The answer for mobile $j$ and its own anchor is $j$ and with every other anchor exceeds $t$. The construction therefore embeds $td$ independently variable bits inside the promised ball. A bound on the information in one query is still needed, since an answer itself can have order $\log n$ bits.
+
+\ns{Why a comparison reveals few bits}\label{bits}
+\begin{proof}[Lower bound in Theorem~\ref{query}]
+Draw all mobile addresses independently and uniformly. A comparison involving a further fixed leaf has a predetermined answer, as does a comparison of two anchors. For the remaining pairs the first differing address bit, together with the common prefix, determines the fixed branching rank in the anchor tree. If the addresses agree completely, the answer is the later mobile rank, or the mobile rank for a mobile and an anchor.
+
+Simulate each query by exposing the two addresses from the start, stopping at their first difference or at the end. Retain all exposed bits. Conditional on these records and the algorithm's random coins, all unseen bits are independent fair bits. Whenever the comparison reaches a position needing new information, at most two bits are exposed, with probability $1/2$ of a difference. The expected number of fresh bits for this query is at most four, even conditional on the past. Positions already known can only stop the procedure earlier.
+
+If $Q$ is the number of queries and $Z$ the total number of exposed bits, conditional expectation summed over reached queries gives $\EE Z\le4\EE Q$. If any bit remains unseen at termination, the conditional probability of recovering the whole tree is at most $1/2$. Consequently
+\[
+ \frac23\le\Pr(\text{success})\le
+          \frac12+\frac12\Pr(Z=td),
+ \qquad
+ \EE Q\ge td/12.
+\]
+This average lower bound holds on at least one input in the family. Since $t=\Theta(\min\{k,n\})$ and $d=\Theta(\log n)$ for sufficiently large $n$, the second lower bound follows. Combining with the triples bound gives the claim. Both examples are horizontal, so the same lower bound holds for the larger RSPR ball.
+\end{proof}
+
+In particular a linear number of queries suffices when $k=O(n/\log n)$. Without a useful proximity promise the optimal order becomes $n\log n$. The result interpolates between these two input regimes using the same reconstruction algorithm.
+
+\division{VI}{Examples and independent checks}
+\section{Why two edits per rank can fail}\label{example}
+The familiar construction of a path in at most two edits per rank does not always yield a shortest path. Here is a five-leaf example, with letters for leaves and numbers for internal vertices.
+\begin{center}
+\begin{tabular}{@{}rcc@{}}
+\toprule
+Rank & Source & Target\\\midrule
+1&$\{a,b\}$&$\{d,e\}$\\
+2&$\{c,d\}$&$\{b,1\}$\\
+3&$\{e,1\}$&$\{c,a\}$\\
+4&$\{2,3\}$&$\{2,3\}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At rank one successively release $a,b,c$ and acquire $c,e,d$, respectively. The resulting rows of ranks one through three are
+\[
+\begin{array}{c|ccc}
+ &1&2&3\\\hline
+ 1\text{ edit}&bc&d1&ea\\
+ 2\text{ edits}&ce&db&a1\\
+ 3\text{ edits}&de&b1&ac
+\end{array}
+\]
+with juxtaposition denoting an unordered pair.
+
+In a sorted path of length at most three with only two edits at rank one, those edits must acquire $d,e$ in one order or the other. The old child $c$ necessarily remains in row two. If the last acquisition was $d$, row two consists of $c,1$. If it was $e$, row two consists of $c$ and a released leaf. In either case a further rank-two edit is necessary.
+
+That edit cannot finish the task. The parent of rank two is still four, whereas its missing target child, if unique, has parent three. Acquiring it would change the parent of rank two to three. Thus every shortest sorted horizontal path uses three edits at the first rank. The example also verifies directly why temporary use of a token such as $c$ cannot be ruled out by the target child pair alone.
+
+\ns{Finite tests and their interpretation}\label{checks}
+There are $n!(n-1)!/2^{n-1}$ ranked trees, by choosing each merging pair in succession. Simultaneous leaf relabelling preserves both graphs. Use one source representative per internal shape by replacing its leaf names by zeros to form a key. Keeping all labelled targets then covers every ordered pair up to simultaneous relabelling, with possible repetition.
+
+For each representative we compare unrestricted breadth-first search with an independent search by successive blocks. This second search first processes exchanges, when permitted, then each horizontal rank in ascending order. Within one block it propagates all improvements in the lexicographic vector of total length, exchange count and horizontal multiplicities. Nonnegative vector increments make the priority queue valid. A chosen minimizing path also carries the union of all rows it used.
+
+\begin{center}
+\begingroup\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$n$&Sources&Targets&Tests per graph&$\diamondsuit_{\rm H}$&$\diamondsuit_{\rm R}$&Exchanges used\\
+\midrule
+3&1&3&3&1&1&0\\
+4&2&18&36&3&2&1\\
+5&5&180&900&4&4&65\\
+6&16&2700&43200&6&5&4851\\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{center}
+Here $\diamondsuit$ is the largest distance observed, and the last column counts RSPR tests whose minimizing vector used an exchange. All $88{,}278$ comparisons agreed. The chosen supports passed the size and connectivity checks. In the horizontal tests the connectivity graph omitted consecutive-rank edges.
+
+\smallhead{A second implementation} Section~\ref{solver} implements support enumeration and the meeting test. It was compared with breadth-first search tracking the exact exchange count on all 939 representative pairs for $3\le n\le5$ with $k=n-1$, and 120 additional test pairs on 7, 9, 14 and 20 leaves. All returned cap values agreed up to the threshold. These finite checks are diagnostic and are not used as hypotheses in the proofs.
+
+\ns{Python verifier, first part}\label{py1}
+Run the next two listings consecutively with assertions enabled. Leaves are negative integers and row $i$ is stored at index $i-1$. The edit generator reports the exact support convention of Section~\ref{support}.
+\begin{Verbatim}[fontsize=\fontsize{9.0}{10.55}\selectfont]
+from itertools import combinations
+from heapq import heappush, heappop, heapify
+
+def trees(n, w=(), u=()):
+    if not u:
+        u = tuple(range(-n,0))
+    if len(u)==1:
+        yield w
+        return
+    i = len(w)+1
+    for a,b in combinations(u,2):
+        v = tuple(x for x in u if x!=a and x!=b)+(i,)
+        yield from trees(n,w+((a,b),),v)
+
+def edits(w, i):
+    p = {x:j for j,r in enumerate(w,1) for x in r}
+    if i==0:
+        for z in range(1,len(w)):
+            if p[z]==z+1:
+                continue
+            def sw(x):
+                return z+1 if x==z else z if x==z+1 else x
+            u = list(w)
+            u[z-1],u[z] = u[z],u[z-1]
+            yield tuple(tuple(sorted(map(sw,r))) for r in u), {
+                z,z+1,p[z],p[z+1]}
+    else:
+        for b in w[i-1]:
+            for c,q in p.items():
+                if c<i<q:
+                    a = dict(p)
+                    a[b],a[i],a[c] = p[i],q,i
+                    u = [[] for _ in w]
+                    for x,j in a.items():
+                        u[j-1].append(x)
+                    yield tuple(tuple(sorted(r)) for r in u), {i,p[i],q}
+
+def check(n, low):
+    roots = {}
+    for w in trees(n):
+        roots[tuple(tuple(max(x,0) for x in r) for r in w)] = w
+    m=n-1
+    totals = [0,0,0,0,0]
+    for T in roots.values():
+        G = {i:set() for i in range(1,m+1)}
+        for i,r in enumerate(T,1):
+            for x in r+((i-1,) if low==0 else ()):
+                if x>0:
+                    G[x].add(i)
+\end{Verbatim}
+
+\ns{Python verifier, second part}\label{py2}
+The indentation continues the body of \texttt{check}. The final five integers printed are test count, maximum distance, maximum support size, number using exchanges, and number with some $t_i>2$.
+\begin{Verbatim}[fontsize=\fontsize{9.0}{10.55}\selectfont]
+                    G[i].add(x)
+        d,queue = {T:0},[T]
+        for w in queue:
+            for i in range(low,m):
+                for u,S in edits(w,i):
+                    if u not in d:
+                        d[u]=d[w]+1
+                        queue.append(u)
+        D = {T:(0,)*(m+1)}
+        supp = {T:set()}
+        for i in range(low,m):
+            Q=[(v,w) for w,v in D.items()]
+            heapify(Q)
+            while Q:
+                v,w=heappop(Q)
+                if D[w]!=v:
+                    continue
+                c=list(v)
+                c[0]+=1
+                c[i+1]+=1
+                c=tuple(c)
+                for u,S in edits(w,i):
+                    if u not in D or c<D[u]:
+                        D[u]=c
+                        supp[u]=supp[w]|S
+                        heappush(Q,(c,u))
+        assert d.keys()==D.keys()
+        for R,v in D.items():
+            assert v[0]==d[R]
+            X={j for j,(x,y) in enumerate(zip(T,R),1) if x!=y}
+            S=supp[R]
+            assert X<=S and len(S)<=4*v[0]
+            q=list(X)
+            for x in q:
+                for z in (G[x]&S)-X:
+                    X.add(z)
+                    q.append(z)
+            assert X==S
+            totals[0]+=1
+            totals[1]=max(totals[1],v[0])
+            totals[2]=max(totals[2],len(S))
+            totals[3]+=int(v[1]>0)
+            totals[4]+=int(any(j>2 for j in v[2:]))
+    print(n,low,len(roots),totals,flush=True)
+
+for n in range(3,7):
+    for low in (1,0):
+        check(n,low)
+\end{Verbatim}
+
+\ns{A small-instance solver}\label{solver}
+Use \texttt{edits} from Section~\ref{py1}. The output is the array of capped distances, with $k+1$ for entries above threshold. This readable version stores whole trees, filters supports during generation and enumerates exchange states directly. The time bound \eqref{time} uses the indexed arrays and inversion sequences of Part III.
+\begin{Verbatim}[fontsize=\fontsize{9.0}{10.7}\selectfont]
+def supports(G,X,B):
+    def visit(q,seen):
+        if len(q)>B:
+            return
+        for x in q:
+            for z in G[x]-seen:
+                yield from visit(q+[z],seen|{z})
+                yield from visit(q,seen|{z})
+                return
+        yield set(q)
+    yield from visit(sorted(X),set(X))
+
+def half(T,S,h,up):
+    D={(T,1 if up else len(T)-1)}
+    for _ in range(h):
+        D={(U,i) for W,b in D for i in S if i<len(T)
+           if (i>=b if up else i<=b)
+           for U,P in edits(W,i) if P<=S}
+    return {W for W,b in D}
+
+def search(T,R,k):
+    m=len(T)
+    X={j for j,(x,y) in enumerate(zip(T,R),1) if x!=y}
+    if not X:
+        return [0]*(k+1)
+    ans=[k+1]*(k+1)
+    G={i:set() for i in range(1,m+1)}
+    for i,r in enumerate(T,1):
+        for x in r+(i-1,):
+            if x>0:
+                G[x].add(i)
+                G[i].add(x)
+    for S in supports(G,X,4*k):
+        D={T}
+        for r in range(k+1):
+            for W in D:
+                for h in range(k-r+1):
+                    if r+h>=ans[r]:
+                        break
+                    if half(W,S,h//2,True) & half(R,S,h-h//2,False):
+                        ans[r]=r+h
+                        break
+            D={U for W in D for U,P in edits(W,0) if P<=S}
+    return [min(ans[:j+1]) for j in range(k+1)]
+\end{Verbatim}
+
+\ns{Provenance and open questions}\label{provenance}
+\smallhead{The original question} The problem answered here is the request for a fixed-parameter algorithm on p.~42 of \cite{CWG}. It concerns the same two graphs as project catalogue entry M1870. That entry asked a diameter question, addressed in \cite{II}. The present algorithm works on arbitrary pairs and returns exact distances with the distance itself as parameter.
+
+\smallhead{How the earlier arguments enter} The circuit decomposition of \cite{II} becomes a construction of short repair paths in Lemma~\ref{cycle}. The minimization over directions from \cite{I} is applied to feasible integer path costs in Part IV. The interval description of splits and balanced searches in \cite{Q} motivate the sparse first pass and the two-colour search in Part V. All needed arguments are proved here apart from the explicitly cited ordering results of \cite{CWG}.
+
+\smallhead{Remaining questions} Can the factor $(k+1)^{\lceil k/2\rceil}$ be eliminated in favour of a single exponential? Is the unrestricted input problem polynomial-time solvable? Can a distance alone be found from fewer ancestor queries than full recovery requires? Searches for work on HSPR, ranked SPR, distance algorithms and fixed-parameter tractability located no prior resolution of the stated algorithmic question. Priority and external review remain unconfirmed.
+
+\begingroup
+\renewcommand{\refname}{References}
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\bibitem{CWG} L. Collienne, C. Whidden and A. Gavryushkin.
+\emph{Ranked Subtree Prune and Regraft}.
+Bulletin of Mathematical Biology \textbf{86} (2024), article 24.
+\href{https://doi.org/10.1007/s11538-023-01244-2}{doi:10.1007/s11538-023-01244-2}.
+See Lemma 5, Theorems 8--10, Corollary 3 and the Discussion, pp.~41--42.
+\bibitem{I} \emph{Interior Lattice Simplices in Minimal Covering Bodies}.
+Project manuscript, 27 December 2026, Sections 12--13.
+\bibitem{II} \emph{The Diameter of Ranked Tree Spaces}.
+Project manuscript, 27 December 2026, especially Sections 4--5 and 12--19.
+\bibitem{Q} \emph{Quartet Distances and Circular Splits}.
+Project manuscript, 22 December 2026, Parts I and III.
+\end{thebibliography}
+\endgroup
+\end{document}
