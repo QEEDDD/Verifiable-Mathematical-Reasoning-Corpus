@@ -1,0 +1,1901 @@
+% Self-contained. Run pdflatex twice (or three times after edits).
+% The checks use Python 3.10+ and NumPy. No input files or BibTeX.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,microtype}
+\usepackage[margin=27mm,top=25mm,bottom=25mm,headheight=15pt,headsep=8mm,footskip=13mm]{geometry}
+\usepackage{xcolor,booktabs,tabularx,fancyhdr,titlesec,enumitem,tikz,needspace}
+\usepackage[unicode,colorlinks,bookmarksopen=true]{hyperref}
+\definecolor{ink}{HTML}{172F32}
+\definecolor{deep}{HTML}{153D37}
+\definecolor{sea}{HTML}{156257}
+\definecolor{fog}{HTML}{EAF4F0}
+\definecolor{soft}{HTML}{526675}
+\definecolor{accent}{HTML}{A7421A}
+\hypersetup{linkcolor=sea,urlcolor=sea,citecolor=sea,pdftitle={Exact power tours in high-dimensional cubes},pdfauthor={WORK V / Keio research group (AI-assisted manuscript)}}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\bfseries\color{sea}WORK V\quad\textcolor{soft}{/}\quad R19\quad /\quad M1875}
+\fancyhead[R]{\footnotesize\sffamily\color{soft}Exact power tours in high dimensions}
+\fancyfoot[L]{\footnotesize\sffamily\color{soft}Keio research group\quad$\cdot$\quad Research manuscript 19}
+\fancyfoot[R]{\sffamily\bfseries\color{deep}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\titleformat{\section}{\Large\sffamily\bfseries\color{deep}}{\textcolor{sea}{\thesection}}{.7em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries\color{deep}}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{10pt}{7pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\linespread{1.26}
+\setcounter{tocdepth}{1}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6.3pt plus .6pt minus .4pt}
+\setlist{leftmargin=1.6em,itemsep=2pt,topsep=2pt,parsep=1pt}
+\raggedbottom\setlength{\emergencystretch}{2em}
+\newtheoremstyle{paper}{6pt}{4pt}{\normalfont}{}{\color{deep}\sffamily\bfseries}{.}{.5em}{}
+\theoremstyle{paper}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{cor}[thm]{Corollary}
+\newtheorem{prop}[thm]{Proposition}
+\newcommand{\key}[1]{\textcolor{deep}{\sffamily\bfseries #1}}
+\newcommand{\tagline}[1]{{\small\sffamily\bfseries\color{sea}#1\par}}
+\newcommand{\bb}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{fog}{\parbox{\dimexpr\linewidth-18pt\relax}{#1}}\endgroup\par\smallskip}
+\newcommand{\pg}{\clearpage}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\dd}{\,d}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\ang}{\operatorname{ang}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\cL}{\mathcal L}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\cE}{\mathcal E}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\aff}{\operatorname{aff}}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cX}{\mathcal X}
+\newcommand{\cube}{[0,1]^d}
+\newcommand{\del}{\Delta}
+\newcommand{\dist}{\operatorname{dist}}
+\begin{document}
+\color{ink}
+\tagline{DISCRETE GEOMETRY \enspace / \enspace EXTREMAL TOURS}
+\vspace{6mm}
+{\sffamily\bfseries\fontsize{26}{31}\selectfont\color{deep}
+Exact power tours in\\
+high-dimensional cubes\par}
+\vspace{3mm}
+{\sffamily\large\color{soft}The Bollob\'as--Meir conjecture for $d\ge17$\par}
+\vspace{4mm}
+{\sffamily\small WORK V \quad Keio research group \quad R19 \quad 27 December 2026 UTC\par}
+\vspace{4mm}
+
+\key{Abstract.}
+A tour through a finite set in the unit $d$-cube pays the $d$th
+power of the length of each edge. We prove that for every
+integer $d\ge17$ the largest possible minimum cost is
+\[
+                         \boxed{\,2d^{d/2}\,}.
+\]
+The only extremizers are pairs of opposite corners. We also
+prove the exact Hamiltonian path bound $d^{d/2}$ and determine
+the sharp loss for tours when the set must stay a prescribed
+small distance from every extremizing pair.
+
+\bb{\key{Why the error term disappears.}
+A cheap cover by two paths either admits a cheap join after a
+change of endpoint, or each entire path is confined to a small
+ball near the antipode of an opposite endpoint. In the latter
+case the cost of rebuilding the paths decays faster than the
+saving on the join.}
+
+Gordeev's asymptotic theorem already supplies the input to a
+short proof for all sufficiently large $d$. We give a separate
+effective argument. It uses a product measure bound for separated
+sets, spherical polynomials and an integer certificate. The proof
+for $d\ge36$ needs no computation beyond elementary inequalities.
+
+\key{Scope.}
+The general case of V7 M1875 remains open here in dimensions
+$4$ through $16$. For every $d\ge4$ we establish the tour bound
+for all subsets of the vertices and classify equality. In
+dimension four we also allow one arbitrary additional point.
+\pg
+\section{The question and the constants}
+The source entry M1875, position 1132 in V7 \cite{v7}, asks
+\begin{quote}\itshape
+For every integer $k\ge4$, is the supremum over finite subsets
+of $[0,1]^k$ of the minimum sum of $k$th powers of cyclic-tour
+Euclidean edge lengths equal to $2k^{k/2}$?
+\end{quote}
+Write $d=k$, $p=d/2$. For points in $\cube$ put
+\[
+ D(x,y)=|x-y|^2/d,\quad \delta(x,y)=1-D(x,y),\quad
+ w(x,y)=D(x,y)^p .
+\]
+Thus $d^p w(x,y)=|x-y|^d$. Write $C(X)$ and $P(X)$ for the
+minimum sums of $w$ along a cyclic ordering and a linear
+ordering, respectively. Closure of a two-point path traverses
+the same edge again. A singleton or empty input has cost zero.
+Multiplication by $d^p$ commutes with the minimum and the
+supremum. The target is exactly $\sup_X C(X)=2$ at each $d$.
+
+\begin{thm}\label{main}
+For $d\ge17$ and every finite $X\subset\cube$,
+\[
+                C(X)\le1+P(X)\le 2 .
+\]
+Each of the bounds $C(X)\le2$ and $P(X)\le1$ has equality
+precisely for $X=\{u,\one-u\}$ with $u\in\{0,1\}^d$.
+\end{thm}
+Closing a path gives the first inequality. Both lower examples
+are immediate. The proof will focus on the path upper bound.
+As a consequence the maximum minimum normalized cost of a
+spanning tree is also $1$, and the same holds for a perfect
+matching on even inputs. Indeed a path is a tree and alternate
+edges starting with the first give the required matching. The
+equality classification passes to both problems.
+\pg
+\section{The sharp loss near equality}
+For nonempty $X$ define the smallest common $\ell^1$ radius
+needed to cover it from an antipodal pair of corners by
+\[
+ T(X)=\min_{u\in\{0,1\}^d}\ \max_{x\in X}
+           \min\{\|x-u\|_1,\|x-(\one-u)\|_1\}.
+\]
+The inner minimum allows either corner for each point.
+
+\begin{thm}\label{profile}
+Let $d\ge17$ and $0<t\le1/125$. Over all nonempty finite
+$X\subset\cube$ with $T(X)\ge t$, we have
+\[
+ \max_X C(X)=1+\left(1-\frac{2t-t^2}{d}\right)^p
+                          +\left(\frac{t}{\sqrt d}\right)^d.
+\]
+The only maximizers are cube images of
+$\{0,t e_1,\one\}$, where $e_1$ is the first coordinate vector.
+\end{thm}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\coordinate (A) at (0,0);\coordinate (B) at (3.2,0);
+\coordinate (C) at (9.4,3.5);
+
+\draw[sea,line width=1.15pt] (A)--node[above,sloped] {$1$}(C)
+ --node[below,sloped] {$\left(1-(2t-t^2)/d\right)^p$}(B);
+\draw[accent,line width=1.5pt] (A)--node[below=2pt] {$t^d/d^p$}(B);
+\foreach \P/\pos/\lab in {A/left/0,B/below right/t e_1,C/right/\one}
+{\fill[deep] (\P) circle (2.5pt) node[\pos] {$\lab$};}
+\end{tikzpicture}
+
+{\footnotesize\color{soft}The three costs in the extremal configuration.
+Distances in the diagram are schematic.}
+\end{center}
+
+The loss from $2$ is $t-(1-1/d)t^2+O(t^3)$, uniformly in
+$d\ge17$, by Taylor expansion (the first three derivatives of
+$(1-s/d)^p$ are uniformly bounded for $0\le s\le1$).
+Section~\ref{local} proves a local form in a wider range.
+\pg
+\section{Prior work and proof guide}
+Bollob\'as and Meir \cite{bm} bounded the cost independently
+of cardinality and proposed the sharp constant. Balogh, Clemen
+and Dumitrescu \cite{bcd} found the obstruction in dimension
+three. Four even-parity corners cost $4\cdot 2^{3/2}$ before
+normalization. Their revised Conjecture 5.5 has the V7 target
+for $d\ge4$. Their Conjecture 5.6 predicts the path constant
+$1$ in our normalization for $d\ge7$. Their constants use
+$d$th roots, so raising to power $d$ gives the costs here.
+
+Gordeev \cite{gor}, Theorems 1.7 and 1.8, proved asymptotic
+values $2+o(1)$ and $1+o(1)$. The stronger fact used below is
+that one can remove a longest edge of a suitable path and leave
+energy $o(1)$ uniformly in the set. He also observed the
+concentration of near extremizers at opposite corners.
+The MDS 2026 problem collection \cite{mds}, Section 4,
+records the status and highlights dimension three. The source
+of our $d\ge4$ formulation is \cite{bcd,v7}.
+MathWorld also lists the revised higher-dimensional question
+as open \cite{mw}.
+
+\key{Three ways to read the proof.}
+\begin{enumerate}
+\item Section~\ref{short} and Gordeev's path theorem alone give
+exactness in all sufficiently large dimensions.
+\item Sections~\ref{rotation}--\ref{tail} give the independent
+analytic proof for $d\ge36$. The same construction combined with
+Sections~\ref{prod}--\ref{cert} covers $17\le d\le35$. The
+cutoff $17$ is sufficient. We make no claim of optimality.
+\item Section~\ref{local} proves the sharp profile. The final
+geometric sections examine discrete inputs and the scope of
+convex interpolation. The appendix gives executable checks.
+\end{enumerate}
+All assertions of proof in this manuscript refer to mathematical
+arguments and the indicated finite calculations. The work has
+had internal AI review only.
+\pg
+\section{A short proof in large dimension}\label{short}
+A two-path cover consists of two nonempty disjoint paths
+partitioning the input. Singletons have one vertex available
+at either end. For $|X|\ge2$ let $E(X)$ be the minimum combined
+cost. In particular $E(X)=0$ for two points.
+
+\begin{prop}\label{cheap}
+Fix $d\ge4$. If $E(X)\le1/4$ for all finite sets of at least
+two points in the cube, then the conclusion of
+Theorem~\ref{main} holds in dimension $d$.
+\end{prop}
+\begin{proof}
+Assign each point to a corner by rounding at $1/2$, breaking
+ties consistently. If two endpoints on different paths have
+noncomplementary labels, they differ by at most $1/2$ in
+some coordinate. Joining there costs at most
+$(1-3/(4d))^p\le e^{-3/8}<11/16$.
+The last strict inequality follows by summing the exponential
+series for $e^{3/8}$ through degree four.
+
+Otherwise, the ends of one path have a common label $u$ and
+the ends of the other have label $\one-u$. If a path leaves
+its label, take its first differently labeled vertex $x$,
+its predecessor $y$ and its terminal vertex $b$. Delete $yx$,
+add $yb$ and reverse the suffix, exposing $x$. The new internal
+edge costs at most $2^{-d}$ since $y,b$ have the same label.
+We can now join with total cost less than
+$1/4+2^{-d}+11/16\le1$.
+
+In the remaining case each path stays in its own half-size
+cube. Let $r$ be the greatest $\ell^\infty$ distance of a
+point from its label. If $r=0$ we have the extremizing pair.
+Otherwise $0<r\le1/2$. Each group fits in a cube of side $r$.
+The hypothesis, followed by a join and closure, gives a cycle
+in each group of cost at most $(2+1/4)r^d$ by scaling.
+This holds for singletons too.
+\pg
+Cut the cycles to expose a point attaining $r$ and any point
+of the other group. The join loses at least $2r-r^2\ge3r/2$
+from squared length $d$. Its cost is at most $e^{-3r/4}$.
+By concavity on $[0,1/2]$,
+\[
+ 1-e^{-3r/4}\ge 2r(1-e^{-3/8})>5r/8
+       >9r/16\ge (9/2)r^d .
+\]
+Thus $P(X)<1$. This proves the claim.
+\end{proof}
+
+\begin{cor}
+For all sufficiently large $d$ the sharp tour and path
+constants and the equality cases are as in Theorem~\ref{main}.
+\end{cor}
+\begin{proof}
+By \cite[Theorem 1.8]{gor}, deleting a longest edge of the
+path supplied there leaves a two-path cover with total cost
+$o(1)$ as $d\to\infty$, uniformly over finite inputs. Apply
+Proposition~\ref{cheap}.
+\end{proof}
+
+\subsection{The change of endpoint}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\coordinate (a) at (0,0);\coordinate (y) at (3,0);
+\coordinate (x) at (4.45,0);\coordinate (b) at (7.3,0);
+\coordinate (z) at (7.3,-1.3);
+\draw[sea,very thick] (a)--(y) (x)--(b) (z)--(10,-1.3);
+\draw[accent,very thick,dashed] (y)--(x);
+\draw[sea,very thick] (y) to[bend left=28] (b);
+\draw[deep,very thick] (x)--(z);
+\foreach \P/\pos in {a/above,y/above left,x/below left,b/above right,z/below}
+{\fill[deep] (\P) circle (2.5pt) node[\pos] {$\P$};}
+\end{tikzpicture}
+\end{center}
+A path $a,\ldots,y,x,\ldots,b$ becomes
+$a,\ldots,y,b,\ldots,x$. The dashed edge is dropped and
+the arc is added. The other path starts at $z$.
+When $x$ is already an endpoint, the direct join suffices.
+
+\bb{\key{Two different uses of the error estimate.}
+Direct closure of the path from \cite{gor} yields a tour
+of cost $2+o(1)$. Here only the edges left after the longest
+edge is removed are kept. Their cost is controlled uniformly,
+and we are free to choose both the join and the final edge.
+When all end choices are expensive, it becomes advantageous
+to replace the internal paths themselves.}
+\pg
+\section{Quantitative control of the join}\label{rotation}
+Fix a two-path cover $A,B$ of total cost $E$. Write $\partial A$
+for the endpoints of $A$ and use the same notation for $B$.
+Define the largest deficit against an opposite endpoint by
+\[
+ R=\max\{\delta(x,y):(x,y)\in
+           (A\times\partial B)\cup(\partial A\times B)\}.
+\]
+For any $x,y,z$ in the cube one has
+\begin{equation}\label{tri}
+          D(x,z)\le\delta(x,y)+\delta(z,y).
+\end{equation}
+Indeed the sum of three pairwise squared distances in one
+coordinate is convex in each variable and is at most $2$
+at the vertices of $[0,1]^3$.
+
+\begin{lem}\label{join}
+For $0<q\le R$,
+\[
+                P(X)\le E+(2q)^p+(1-q)^p .
+\]
+For every $R\le1/2$, each of $A,B$ has squared diameter at
+most $2dR$ and fits in a ball of radius $\sqrt{dR(1-R)}$.
+\end{lem}
+\begin{proof}
+If two opposite endpoints have deficit at least $q$, join
+them. Otherwise, after exchanging the roles of the paths,
+choose $z\in\partial B$ and the first $x$ in $A$ with
+$\delta(x,z)\ge q$. Its predecessor $y$ and the terminal $b$
+have deficits below $q$ against $z$. The change of endpoint
+above costs at most $(2q)^p$ by \eqref{tri}, and $xz$ costs
+at most $(1-q)^p$.
+
+For the diameter apply \eqref{tri} with $y$ any fixed opposite
+endpoint. Translate the center of the cube to zero. Then
+$|x|^2,|y|^2\le d/4$ and $|x-y|^2\ge d(1-R)$.
+For $\lambda=1-2R\ge0$,
+\[
+ |x+\lambda y|^2=(1+\lambda)(|x|^2+\lambda|y|^2)
+            -\lambda |x-y|^2\le dR(1-R).
+\]
+The ball center $-\lambda y$ works throughout the group.
+\end{proof}
+\pg
+\section{A quantitative reduction}\label{reduction}
+The rest of the proof uses three estimates. Here and below
+terminating decimals in inequalities are exact rational numbers.
+
+\begin{lem}\label{est}
+For $d\ge17$ the following bounds hold.
+\begin{enumerate}[label=(\roman*)]
+\item For all finite sets with at least two points,
+$E(X)<.856$ if $d=17$ and $E(X)<.700$ if $d\ge18$.
+\item For $0\le R\le.15$, cycles on the two groups of
+Section~\ref{rotation} can be chosen with combined cost at most
+\[
+                 76\left(\frac{40}{9}R(1-R)\right)^p .
+\]
+\item In dimension $17$, if $R\le.21$, cycles on these groups
+can be chosen with combined cost less than $.731$.
+\end{enumerate}
+\end{lem}
+
+\begin{proof}[Proof of Theorem~\ref{main} given Lemma~\ref{est}]
+Use a minimizing two-path cover. If $R=0$, every point on one
+path is at distance $\sqrt d$ from a fixed opposite endpoint.
+Both paths are singletons at opposite corners.
+
+For $d\ge18$ and $R\ge.15$, Lemma~\ref{join} gives
+\[
+      P(X)<.700+.30^9+.85^9<.992 .
+\]
+For $d=17$ and $R\ge.21$ it gives
+\[
+      P(X)<.856+.42^{17/2}+.79^{17/2}<.992 .
+\]
+If $d=17$ and $.15\le R<.21$, cut the cycles of part (iii)
+at the two points attaining $R$ and join there. Hence
+$P(X)<.731+.85^{17/2}<.992$.
+A cut means removal of an incident edge at a specified vertex.
+Singletons require no cut.
+\pg
+It remains to treat $0<R\le .15$. Put $S(R)=1-(1-R)^p$.
+The combined bound $J(R)$ in part (ii) satisfies
+\[
+   J(.15)\le 76(17/30)^{17/2}<.609,\qquad
+   S(.15)\ge 1-.85^{17/2}>.748 .
+\]
+The function $J(R)/R$ is increasing on this interval because
+$p-1-(2p-1)R>0$. By concavity $S(R)/R$ is decreasing.
+Cut at the maximizing pair and join as above. It follows that
+\begin{equation}\label{margin}
+          P(X)\le 1-S(R)+J(R)<1-.18 S(R).
+\end{equation}
+This proves strictness, hence also the theorem.
+\end{proof}
+
+\begin{cor}\label{concen}
+If $|X|\ge2$, $d\ge17$ and $P(X)\ge .992$, then the input
+splits between two opposite corners. Both groups are nonempty
+and each point is at $\ell^1$ distance less than $1/2$ from its
+assigned corner.
+\end{cor}
+\begin{proof}
+Unless $R=0$, we must have $R<.15$ and $dR<1/2$.
+Indeed if $dR\ge1/2$ then $S(R)\ge1-e^{-1/4}$ in
+\eqref{margin}. For any of the tested pairs $(x,y)$ the sum of
+$1-|x_i-y_i|^2$ is below $1/2$. Each coordinate gap thus
+exceeds $1/2$. All points on a path lie on the same side of
+each coordinate midpoint since we can compare them to a
+fixed opposite endpoint. The two labels are complementary.
+Reflect so that the smaller label is $0$. For $x$ in this
+group and $y$ a fixed endpoint in the other,
+\[
+  \|x\|_1+\|\one-y\|_1
+      =\sum_i(1-|x_i-y_i|)\le dR .
+\]
+The reflected argument gives the other group.
+\end{proof}
+\pg
+\section{Short edges and midpoint balls}\label{packing}
+We include the packing argument of Gordeev
+\cite[Propositions 4.3 and 5.4]{gor}, using the full
+path-family extension indicated there. A path forest spans the
+given vertex set with disjoint paths, permitting isolated vertices.
+Write $\ell_e$ and $m_e$ for edge length and midpoint.
+
+\begin{lem}\label{mid}
+Minimize the sum of squared lengths among path forests with a
+fixed number of edges, or among cycles. For each integer $a\ge1$
+the open balls about $m_e$ of radii
+$\alpha\ell_e$, where $\alpha^2=a/(4a+4)$, have multiplicity
+at most $2a+1$.
+\end{lem}
+\begin{proof}
+When at least four edges are present, complete the forest to a
+cycle, or take the cycle itself. Choose four original edges
+$e_i=(u_i,v_i)$ in oriented cyclic order. Keeping the four
+intervening segments, each of the following lists reconnects
+them into a cycle.
+\[
+\begin{array}{cccc}
+ u_1u_3&v_1v_3&u_2v_4&v_2u_4\\
+ u_1v_3&v_1u_3&u_2u_4&v_2v_4 .
+\end{array}
+\]
+Indeed the segments from $v_i$ to $u_{i+1}$, cyclically indexed,
+are joined in orders $1,3,2,4$ and $1,2,4,3$ respectively,
+also when some segments are single vertices. In the forest
+case remove the original completion edges. The cardinality and
+path condition persist.
+
+Sum the two optimality inequalities. The four distances
+squared between endpoints of $e_1$ and $e_3$ sum to
+$4|m_1-m_3|^2+\ell_1^2+\ell_3^2$, and similarly for $2,4$.
+Thus
+\[
+   |m_1-m_3|^2+|m_2-m_4|^2\ge\frac14\sum_{i=1}^4\ell_i^2 .
+\]
+\pg
+If $2n$ balls contain $z$ for $n=a+1$, order their edges
+$e_1,f_1,\ldots,e_n,f_n$ around the cycle. Apply the last
+inequality to $e_i,f_i,e_j,f_j$ for every $i<j$ and sum.
+By the centroid identity for each list of $n$ midpoints,
+\[
+ \frac{n-1}{4}\sum_e\ell_e^2
+ \le\sum_{i<j}(|m_{e_i}-m_{e_j}|^2+|m_{f_i}-m_{f_j}|^2)
+ \le n\sum_e|m_e-z|^2<n\alpha^2\sum_e\ell_e^2 .
+\]
+Here the single sums range over the selected edges. This
+contradicts $n\alpha^2=(n-1)/4$. The cases with fewer than
+four edges are immediate.
+\end{proof}
+
+\begin{cor}\label{ball}
+Inside a ball of radius $r$ there is a tour of cost at most
+\[
+              2(2a+1)\big[(1+1/a)4r^2/d\big]^p .
+\]
+\end{cor}
+\begin{proof}
+Take a minimum squared-length cycle and center the enclosing
+ball at zero. Then $|m_e|^2+\ell_e^2/4\le r^2$. At least half
+of the midpoint ball lies inside the enclosing ball, by
+retaining displacements $v$ with $v\cdot m_e\le0$.
+Comparing volumes gives
+$\sum_e(\alpha\ell_e)^d/2\le(2a+1)r^d$.
+The same bound for at most two points follows directly.
+\end{proof}
+
+\key{Proof of Lemma~\ref{est}(ii).}
+Apply Corollary~\ref{ball} with $a=9$ to the two balls in
+Lemma~\ref{join}. Each cost is at most
+$38[(40/9)R(1-R)]^p$.\hfill$\square$
+
+The gain from the cube will enter through the next volume
+estimate. Using only its circumscribed ball at the initial
+stage loses too much in the dimensions near our cutoff.
+\pg
+\section{Starting and merging a forest}\label{greedy}
+Choose $z>0$ and minimize
+\[
+                 \sum_{e}(\ell_e^2-dz^2)
+\]
+over all path forests. Deletion shows that each edge has length
+at most $z\sqrt d$. Addition shows that endpoints of distinct
+paths are separated by at least $z\sqrt d$. The forest
+minimizes squared length at its cardinality.
+
+Write $\kappa_j=\pi^{j/2}/\Gamma(1+j/2)$, including
+$\kappa_0=1$. For any integer $a\ge1$, Lemma~\ref{mid} bounds
+the initial cost by
+\begin{equation}\label{init}
+ U_d(z,a)=(2a+1)\sum_{j=0}^d\binom dj
+       \frac{\kappa_j}{\kappa_d}z^j
+                  \left(\frac{4a+4}{da}\right)^{(d-j)/2}.
+\end{equation}
+Indeed all midpoint balls lie in the cube enlarged by a ball
+of radius $h=z\sqrt d\,\alpha$. This neighborhood has volume
+$\sum_j\binom dj\kappa_jh^j$, by choosing the $j$ coordinates
+outside the cube and summing over their signs. Divide the
+multiplicity bound on total volume by
+$\kappa_d(\sqrt d\,\alpha)^d$.
+
+\subsection{Merging rule}
+While there are more than two paths join a closest pair of
+endpoints on distinct paths. An isolated vertex is available
+as an endpoint. If the initial forest is a single path, remove
+an edge when two paths are wanted. For a cycle on a cluster
+we may continue to one path and close it.
+
+Merge lengths are nondecreasing. Every later candidate was an
+earlier candidate since endpoints can disappear but no new
+endpoint is created. At a merge from $m$ paths with normalized
+squared length $x$, choose one representative endpoint per path.
+All mutual normalized squared distances are at least $x$.
+\pg
+\subsection{Counting long merges}
+For a domain $K$ write $N_K(t)$ for the maximum cardinality
+of a set in $K$ with $D(u,v)>t$ for each distinct pair. We
+only use $t>0$. At the first merge longer than $\sqrt{dt}$,
+the path count is at most $N_K(t)$. Thus among merges from
+$m>b$ paths at most $[N_K(t)-b]_+$ exceed this threshold,
+where $[s]_+=\max(s,0)$. If a bound for weak separation is
+used, the same counting works with weak comparison.
+
+Two elementary estimates control the last few merges in the
+unit cube. First,
+\begin{equation}\label{last}
+          x\le b_m:=\frac{\lfloor m^2/4\rfloor}{\binom m2}.
+\end{equation}
+Indeed the sum of squared differences of $m$ numbers in $[0,1]$
+is separately convex when summed over pairs. Its maximum is
+attained on a binary list and is at most $\lfloor m^2/4\rfloor$.
+
+Second, in a ball of radius $h\sqrt d/2$, $x\le h^2/2$ for
+$m\ge d+2$. Otherwise, relative to the center, all pairwise
+inner products are strictly negative. Such a set is affinely
+independent. An affine dependence would give equal convex
+combinations of two disjoint subfamilies, having negative
+inner product with one another.
+
+Take $b=d+2$. The cost of merges down to two paths in the
+cube from counts $3\le m\le b$ is bounded by
+\[
+       L_d=\sum_{m=3}^{d+2} b_m^p\le d(2/3)^p .
+\]
+For the other merges we integrate the counting estimate against
+$p t^{p-1}\dd t$, since $x^p=\int_0^x p t^{p-1}\dd t$.
+The upper limit is $1/2$ in the cube. The slightly redundant
+choice of $b$ simplifies counting inside smaller balls as well.
+\pg
+\section{A weighted cap estimate}\label{caps}
+Suppose $K$ is contained in a ball of radius $h\sqrt d/2$.
+For $0<t\le h^2/2$ we claim that even for weak separation,
+\begin{equation}\label{cap}
+ N_K(t)t^p\le h^d K_d,\quad
+ K_d=\frac{d(d+2)}2\,I_d\,2^{-p},\quad
+ I_d=\int_{-1}^1(1-u^2)^{p-1}\dd u.
+\end{equation}
+The proof uses the spherical lift familiar from packing
+bounds \cite{cz}. Translate and scale the ball to unit size.
+Lift $x$ to $(x,\sqrt{1-|x|^2})$ on the unit sphere in
+$\R^{d+1}$. The lifted points $v_i$ have pairwise inner
+products at most $s=1-2t/h^2\in[0,1)$.
+
+For a unit vector $z$ keep only indices with
+$u_i=z\cdot v_i>\sqrt{s}$. With $m$ such indices and
+$B=\sum u_i^2$, we have
+\[
+ B^2\le\left|\sum u_i v_i\right|^2
+     \le (1-s)B+s\left(\sum u_i\right)^2
+     \le(1-s+sm)B .
+\]
+Consequently $\sum(u_i^2-s)/(1-s)\le1$ on the retained
+indices, also if there are none. Average over uniform $z$.
+Each point contributes
+\[
+ \frac1{I_d}\int_{\sqrt{s}}^1
+       \frac{u^2-s}{1-s}(1-u^2)^{p-1}\dd u
+ \ \ge\ \frac{(1-s)^p}{2 I_d p(p+1)} .
+\]
+For the inequality insert the factor $u\le1$ and integrate
+with $v=1-u^2$. This proves \eqref{cap}.
+
+Since all greedy lengths are at least $z\sqrt d$, if
+$0<z<h/\sqrt2$ the cost of merges from counts $m>d+2$ is at
+most
+\begin{equation}\label{mergecap}
+ h^d K_d\big[1+d\log(h/(\sqrt2 z))\big].
+\end{equation}
+\pg
+\section{Two analytic estimates}\label{tail}
+In \eqref{mergecap} the first term bounds the contribution
+from $[0,z^2]$ by weak separation at $z^2$. The logarithm
+comes from integrating \eqref{cap} up to $h^2/2$.
+
+\subsection{Dimension 17 inside the two balls}
+We prove Lemma~\ref{est}(iii). Put $h=\sqrt{4(.21)(.79)}$,
+$z=.08$ and $a=9$. Each group fits in a ball of radius
+$h\sqrt{17}/2$ and has normalized squared diameter at most $.42$ by
+Lemma~\ref{join}. Run the forest construction separately
+through closure. There are at most $18$ joins from $m\le19$
+and one closing edge per group. The total cost is bounded by
+\[
+ 2\left[.059+h^{17}(.276)(1+17\cdot1.98)+20(.42)^{17/2}\right]
+ <.731 .
+\]
+Here $U_{17}(.08,9)<.059$ and $K_{17}<.276$, checked by the
+rational bounds in the appendix. For the logarithm,
+$h/(\sqrt2 z)<7.21<\sum_{j=0}^8(1.98)^j/j!$.
+The recurrence for the integral is
+$I_d=(d-2)I_{d-2}/(d-1)$, with $I_1=\pi$, $I_2=2$,
+by integration by parts.
+
+\subsection{All dimensions from 36 onward}
+In the entire cube put $h=1$, $a=4$,
+$z=1/(10\sqrt d)$. The enlarged cube lies in a box of side
+at most $1.1$. Also $\kappa_d d^{d/2}\ge 3.4^d$ for
+$d\ge16$. Check $16,17$ from $\kappa_{j+2}=2\pi\kappa_j/(j+2)$
+and $\pi>3.14$. The ratio in a step of two for the left side
+is $2\pi(1+2/d)^{d/2}\ge4\pi>3.4^2$.
+\pg
+The initial cost is therefore at most
+$9(1.1\sqrt5/3.4)^d$. The integral satisfies $I_d\le1$ for
+$d\ge7$ by the same recurrence (at $7$ it equals $5\pi/16$).
+The counting estimates now give
+\[
+\begin{split}
+ E(X)\le{}&9(1.1\sqrt5/3.4)^d+d(2/3)^p\\
+          &+\frac{d(d+2)}2\,2^{-p}
+                \big(1+d\log(10\sqrt{d/2})\big) < .400 ,
+                      \qquad d\ge36 .
+\end{split}
+\]
+Indeed at $36$ use $\log(10\sqrt{18})<3.76$. The first two
+terms decrease. With $f(d)=\log(10\sqrt{d/2})>1$, the
+logarithmic derivative of $1+df(d)$ is less than $1.5/d$.
+Thus the last term has logarithmic derivative less than
+$3.5/d-(\log 2)/2<0$.
+
+This establishes Lemma~\ref{est}(i) for $d\ge36$. Together
+with part (ii) it finishes the proof of Theorem~\ref{main}
+in that range independently of any finite enumeration or
+prior asymptotic bound.
+
+\bb{\key{What remains to be certified.}
+In the range $17\le d\le35$ we keep the same forest and
+merging rule. We estimate the number of long merges more
+tightly by two complementary bounds. The first integrates a
+quadratic weight against product measures adapted to the cube.
+The second tests polynomials on a sphere. Both yield upper
+bounds for arbitrary finite inputs, even if the input size
+exceeds every integer encountered in the computation.}
+\pg
+\section{A product measure bound in the cube}\label{prod}
+Fix integers $L,i\ge1$, put $t_i=2i/(Ld)$, and let $Y$
+be a subset of the cube with pairwise squared distances at
+least $2i/L$. For every $y\in\R^d$,
+\begin{equation}\label{blich}
+                \sum_{x\in Y}(i-L|x-y|^2)_+\le i .
+\end{equation}
+Indeed, if $m>0$ terms are active, the sum of their squared
+distances from $y$ is at least $1/m$ times the sum of
+pairwise squared distances, hence at least $(m-1)i/L$.
+This is the quadratic weight in Blichfeldt's packing method.
+
+Use the one-dimensional measure $\mu$ putting masses
+$w_0,\ldots,w_k$ at $0,1/k,\ldots,1$. Take positive integers
+$w_j=w_{k-j}$ with sum $W$. To bound the integral of each
+term from below, subdivide $[0,1/2]$ into $M$ equal intervals
+$I_l=[l/(2M),(l+1)/(2M)]$. Define
+\[
+ r_{lj}=\left\lceil L\max_{s\in I_l}(s-j/k)^2\right\rceil,\quad
+ F_0(i)=i_+,\quad
+ F_h(i)=\min_{0\le l<M}\sum_{j=0}^k w_j F_{h-1}(i-r_{lj}).
+\]
+All $F_h$ vanish for nonpositive arguments. For $x\in[0,1]^h$,
+\[
+       \int(i-L|x-y|^2)_+\dd\mu^{\otimes h}(y)\ge F_h(i).
+\]
+Induct on $h$, reflecting the final coordinate if necessary.
+On its interval $I_l$, replace each final squared cost times
+$L$ by the upper integer $r_{lj}$, apply induction to the
+other coordinates and take the minimum. Integrating
+\eqref{blich} now gives
+\begin{equation}\label{dp}
+           |Y|\le \left\lfloor i W^d/F_d(i)\right\rfloor
+                        \qquad (F_d(i)>0).
+\end{equation}
+\pg
+\section{The spherical polynomial bound}\label{spectral}
+Let $0<t<1/2$ and $s=1-2t$. The lift of
+Section~\ref{caps} takes a set with $D(x,y)>t$ to unit
+vectors with pairwise inner products at most $s$ in dimension
+$n=d+1$. For $t\ge1/4$ we can take $n=d$ instead.
+Indeed translate the cube and scale by $2/\sqrt d$. For a
+set of size at least two, no point is zero since squared distances
+exceed $4t\ge1$. If two radial directions had inner product
+greater than $s$, the squared distance at their positive
+radii $u,v\le1$ would be strictly less than
+$u^2+v^2-2suv\le\max(1,2-2s)=4t$, by separate convexity.
+Thus radial projection suffices.
+
+On the unit sphere in $\R^n$, use the classical normalized
+Gegenbauer polynomials and the addition theorem
+\cite{cz,szego}. With probability measure on the sphere,
+$P_0=1$, $P_1(r)=r$, and
+\[
+ \begin{aligned}
+ (2j+n-2)rP_j&=(j+n-2)P_{j+1}+jP_{j-1},\\
+ H_j&=\frac{2j+n-2}{n-2}\binom{j+n-3}{j},\\
+ H_j P_j(u\cdot v)&=\sum_{\nu=1}^{H_j}Y_{j,\nu}(u)Y_{j,\nu}(v).
+ \end{aligned}
+\]
+Here $Y_{j,\nu}$ are an orthonormal basis of the degree $j$
+spherical harmonics. Each kernel $P_j$ is positive semidefinite.
+Against the inner product distribution for fixed $u$ and
+uniform $v$, the polynomials are orthogonal with squared norms
+$1/H_j$. In particular $P_j(1)=1$ and $P_j(-1)=(-1)^j$.
+
+Our tests are specific instances of the classical linear
+programming method for spherical codes. We verify them directly
+so that no choice of numerical polynomial roots is required.
+\pg
+\subsection{Two tests with rational coefficients}
+Take $m\ge1$ and set $z_j=1-uP_j(s)-v(-1)^j$.
+Use either of the following choices, omitting zero denominators.
+\[
+\begin{array}{c|c|c}
+ A(r)&u&v\\ \hline
+ r-s &1/P_m(s)&0\\[2pt]
+ (1+r)(r-s)&2/(P_m(s)+P_{m+1}(s))&(-1)^m(1-uP_m(s))
+\end{array}
+\]
+Then $z_m=0$, also $z_{m+1}=0$ in the second case.
+Require $z_0,\ldots,z_{m-1}\ge0$ with at least one positive.
+Define $g(r)=\sum_{j<m}H_j z_j P_j(r)$. We claim that
+the code size is at most $\lfloor g(1)\rfloor$.
+
+For $j<m$, the coefficient of $P_j$ in $Ag$ is $H_j A(1)$.
+In fact divide by $H_j$ and compute the inner product of
+$g$ with $AP_j$. Its value is
+\[
+      (AP_j)(1)-u(AP_j)(s)-v(AP_j)(-1)=A(1).
+\]
+The formula follows by expansion since $\deg(AP_j)\le
+m-1+\deg A$ and the omitted $z$'s up to that degree vanish.
+The coefficients of $Ag$ at higher degrees are nonnegative
+by the recurrence. Only the positive-degree monomials of $A$
+can contribute there, with nonnegative coefficients.
+
+Thus the kernel $f=Ag^2$ is positive semidefinite by the
+Schur product theorem. Its spherical mean is
+$\langle Ag,g\rangle=A(1)g(1)$. For a finite-dimensional
+feature map $\Phi$ of this kernel, the inner product with
+its uniform mean vector is this constant at every point.
+Subtracting the mean vector shows that the kernel minus this
+constant is positive semidefinite. On a code of size $N$,
+$A\le0$ off the diagonal, so summation gives
+\[
+       N^2 A(1)g(1)\le N f(1)=N A(1)g(1)^2 .
+\]
+This proves the claim. The argument also bounds a singleton.
+\pg
+\section{The finite certificate}\label{cert}
+Put $J=Ld/4$, $t_i=2i/(Ld)$, $z=\sqrt{t_b}$, with
+$b=\lfloor LdH/10000\rfloor$. Use the following parameters.
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Dimension range & maximum $D_*$ & $L$ & $M$ & $H$\\
+\midrule
+$17,18$ &18&1200&140&32\\
+$19$ through $35$&35&480&72&55\\
+\bottomrule
+\end{tabular}
+\end{center}
+Let $N_i$ be the least available upper bound at $t_i$. For
+\eqref{dp} use masses $(j,2,\ldots,2,j)$ on $k+1$ points,
+with $(k,j,c)$ from the list
+\[
+       (5,4,17),\ (4,3,7),\ (7,2,4),\ (12,2,2).
+\]
+Tabulate each through $i=\lfloor L D_* c/100\rfloor$.
+For $t_i\ge1/5$ also try Section~\ref{spectral} with
+$1\le m\le10$, stopping after the first transition
+$P_m(s)<0\le P_{m+1}(s)$. Discarding tests is harmless.
+The code verifies that every needed index has a bound.
+
+Use $a=9$ in the initialization. We obtain
+\[
+ E(X)\le U_d(z,9)+L_d+
+ \sum_{i=b}^{J-1}(N_i-d-2)_+
+       \left[t_{i+1}^{p}-\ind_{\{i>b\}}t_i^p\right].
+\]
+Indeed the counting bound at the left endpoint controls each
+integral from $t_i$ to $t_{i+1}$. At $i=b$ we also include
+the interval $[0,t_b]$. The bound there is valid for weak
+separation by Section~\ref{prod} alone, since $t_b<1/5$.
+This includes edges exactly at the initial threshold.
+\pg
+\subsection{Rounding and inspection of the result}
+For a nonnegative rational $x$ define
+\[
+       B=10^{80},\qquad Q_d(x)=
+        \left\lfloor \sqrt{\lfloor B^2 x^d\rfloor}\right\rfloor .
+\]
+Then $Q_d(x)\le B x^p<Q_d(x)+1$. Use the upper endpoint
+for positive terms and the lower for subtractions. In
+\eqref{init} we round the two square roots $z$ and
+$\sqrt{40/(9d)}$ upwards the same way. Compute lower and
+upper volumes by the two-step recurrence with
+$3.14159<\pi<3.14160$. The other operations are exact.
+\begin{center}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$d$& bound & $d$ & bound & $d$ & bound\\
+\midrule
+17&.853995&23&.187683&29&.034117\\
+18&.653520&24&.141559&30&.025667\\
+19&.576557&25&.106717&31&.019267\\
+20&.435671&26&.080213&32&.014509\\
+21&.329772&27&.060410&33&.010935\\
+22&.249203&28&.045351&34&.008232\\
+  &       &  &       &35&.006219\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each bound is rounded up to a multiple of $10^{-6}$. This
+finishes Lemma~\ref{est}(i), and therefore Theorem~\ref{main}.
+
+\key{Checks on the computation.}
+The spectral sum has no floating point truncation. It uses a
+test only after checking all the required $z_j$ signs. The
+product recurrence deliberately minimizes anew after each
+coordinate, so the minimizers need not fit together into one
+point. This relaxation gives a lower bound for the integral,
+the direction required by \eqref{dp}. The input cardinality
+does not occur in the loops. The finite computation certifies
+inequalities in dimension alone.
+\pg
+\section{A sharp result for two corner regions}\label{local}
+Reflect so that the corners are $0,\one$. A point of the
+first group has depth $\|x\|_1$ and a point of the second
+has depth $\|\one-x\|_1$. Let $t>0$ be the largest depth.
+Suppose both groups are nonempty.
+
+\begin{prop}\label{sharp}
+If $d\ge10$, $t\le1/2$, or if $d\ge4$, $t\le1/6$, then
+\[
+  C(X)\le 1+g(t)+(t/\sqrt d)^d,\qquad
+  g(s)=\left(1-\frac{2s-s^2}{d}\right)^p .
+\]
+Equality holds only for $\{0,t e_1,\one\}$ up to symmetries,
+and this set attains the bound.
+\end{prop}
+\begin{proof}
+An edge between $u$ and $\one-v$ with depths $a,b$ costs
+at most $g(a+b)$ because $|u+v|^2\le(a+b)^2$. For
+$0\le s\le1$ Bernoulli's inequality gives
+\[
+ -g'(s)=(1-s)(1-(2s-s^2)/d)^{p-1}\ge (1-s)/2 .
+\]
+Consequently for $q,r\in[0,t]$,
+$g(q)-g(q+r)\ge mr$ where $m=(1-3t/2)/2$.
+
+A group of depth at most $h$ fits in a cube of side $h$.
+By \cite[Theorem 1.9(b)]{gor} and scaling, it has a path
+starting at any prescribed point of cost at most
+$K h^d$, $K=2e(d+1)$. Simply cut an incident edge of the
+cycle. This also holds with one or two points.
+
+Place a point $x$ of depth $t$ in the first group by symmetry.
+Choose a point $z$ of greatest depth $b$ in the second group
+and start its path there.
+\pg
+If the first group has another point, let $y$ have greatest
+remaining depth $a$. Start the reduced group path at $y$,
+attach $x$ to its far end, and join $x$ to $z$. Join the
+remaining two ends. Attaching $x$ costs at most
+$f(a)=((t^2+a^2)/d)^p$ by nonnegativity of the coordinates.
+We obtain
+\[
+\begin{aligned}
+ C(X)&\le g(t+b)+g(a)+K(a^d+b^d)+f(a)\\
+     &\le g(t)+1+f(0)-\left[m-Kt^{d-1}
+                          -t(2t^2/d)^{p-1}\right](a+b).
+\end{aligned}
+\]
+Here $f'(a)=a((t^2+a^2)/d)^{p-1}$. The bracket is positive.
+For $d\ge10$ the two deductions total at most
+$22e/512+\frac12(1/20)^4<1/8$. In the smaller radius range
+for $d\ge4$ they total at most $10e/216+1/432<3/8$.
+These estimates follow by monotonicity in $d$ at fixed $t$.
+
+If the first group is $\{x\}$, the cost is at most
+$g(t+b)+g(t)+Kb^d\le2g(t)<1+g(t)+f(0)$.
+Thus equality requires $a=b=0$. Only three points remain,
+and $|x|^2=t^2$ is necessary. This gives the stated example.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{profile}]
+The displayed bound in that theorem exceeds $2-t\ge1.992$
+by Bernoulli's inequality. Any competitor reaching this level
+has $P(X)>.992$ and hence by Corollary~\ref{concen} has two
+occupied groups of maximum depth $s<1/2$. Necessarily
+$s\ge T(X)\ge t$. The function $g(s)+(s/\sqrt d)^d$
+is strictly decreasing there, since $-g'(s)\ge1/4$ while
+$d s^{d-1}/d^p<1/4$. Apply Proposition~\ref{sharp}.
+The displayed triple has $T(X)=t$ since it includes both
+corners, completing the proof.
+\end{proof}
+\pg
+\section{All sets of cube vertices}\label{verts}
+\begin{thm}\label{binary}
+For $d\ge4$ and every $X\subset\{0,1\}^d$, $C(X)\le2$.
+Equality holds for the antipodal pairs and, in dimension four,
+also for either full parity class. There are no other cases.
+In dimension four the upper bound and classification persist
+if one additional point anywhere in the cube is allowed.
+\end{thm}
+Theorem~\ref{main} suffices for $d\ge17$.
+Balogh, Clemen and Dumitrescu \cite[Theorem 1.4]{bcd} proved
+the vertex upper bound for sufficiently large $d$ with a
+threshold below $30$. In dimensions six through sixteen we
+couple their greedy procedure with a simultaneous estimate
+for the two terminal edges.
+
+\subsection{Four dimensions and one moving point}
+Use \emph{unnormalized} costs. Three or more points may be
+written as $S\cup\{x\}$ with $S$ a set of corners, $x\notin S$.
+For corner-only sets designate any one corner as $x$.
+Reflect and permute to obtain
+$1/2\ge x_1\ge\cdots\ge x_4\ge0$. This simplex has vertices
+$h_k$ with the first $k$ entries $1/2$ and the rest zero,
+$0\le k\le4$.
+
+Encode corners by integers, first coordinate least significant.
+Write $|i|_H$ for the number of set bits. Let $A_S(i,j)$
+be the minimum path cost through $S$ from $i$ to $j$. Its
+edge costs are $|i\mathbin{\oplus} j|_H^2$, with $\oplus$
+bitwise exclusive or. Put
+\[
+ W_k(i)=(k+4|\lfloor i/2^k\rfloor|_H)^2+\ind_{\{k>0\}},
+ \quad B_{ij}=\max_k(W_k(i)+W_k(j)).
+\]
+In fact $W_k(i)=16|h_k-i|^4+\ind_{\{k>0\}}$ with $i$
+interpreted as a point.
+
+For instance $h_2$ has two half coordinates, contributing
+$1/2$ to squared distance. Each nonzero bit from the two
+remaining coordinates contributes one. The extra unit in
+$W_2$ reserves a strict margin for interpolation.
+\pg
+For each of the $65\,519$ sets $S$ with $|S|\ge2$, the
+appendix checks
+\[
+         F(S)=\min_{i\ne j\ \in S}(16A_S(i,j)+B_{ij})\le512.
+\]
+The path recurrence removes $j$ and minimizes over the
+penultimate vertex, with $A_{\{i\}}(i,i)=0$. All other
+impossible states use a sentinel $999$ exceeding the largest
+finite optimum ($15\cdot16$). For a minimizing pair, the
+\emph{same} path may be closed through any $x$ in the simplex.
+The closing cost is convex in $x$. Since the total barycentric
+weight on the nonzero vertices is $2x_1$, the tour costs at most
+$32-x_1/4$. Thus a noncorner gives strictness.
+
+For $x=0$ the three masks with $F(S)=512$ are
+\texttt{8001}, \texttt{9668}, \texttt{9669} in hexadecimal,
+bit $i$ indicating membership of $i$. Only \texttt{9668}
+excludes $0$. Reinsertion gives the eight even-parity corners.
+Each edge has squared length at least two, so the lower bound
+is $8\cdot4=32$. Symmetries include the other parity class.
+Sets of size at most two are immediate.
+
+\subsection{Five dimensions}
+Again use unnormalized costs, rounded up for Hamming distances
+$0,\ldots,5$ to $(0,1,6,16,32,56)$. Split into two parallel
+four-cubes and label their occupied masks $a,b$, with
+$|a|_H\le|b|_H$. For each four-cube isometry applied to
+both, visit the first mask in reflected Gray order
+$G_i=i\oplus\lfloor i/2\rfloor$ and the second in reverse.
+Join corresponding ends. For an empty first mask close the
+second internally.
+
+It suffices to take one $a$ in each orbit, keeping every
+eligible $b$. The code tries the isometries until every case
+with at least three vertices has cost at most $111<2\cdot5^{5/2}$.
+There are $402$ orbits and $14\,846\,186$ tests of pairs
+before counting retries.
+\pg
+\section{Two terminal edges}\label{swap}
+Let $6\le d\le16$. Write $h$ for Hamming distance and
+$w_j=(j/d)^p$, so that an edge of distance $j$ costs $w_j$.
+Starting with singletons, greedily merge nearest endpoints on
+different paths until two paths remain. Their $n-2$ edges are
+called regular and have total cost $T$, where $n=|X|$.
+Make the shortest join $e$ and close by $f$. Call $e,f$
+terminal. Each has one endpoint on each final path.
+
+\begin{lem}\label{twoswap}
+For a cycle on $n\ge3$ points with two marked edges $e,f$
+and other cost $T$, put, for $u=ab$ marked,
+\[
+ M_u=\sum_{x\in X}(w(a,x)+w(b,x)),\quad
+ B_u=\max\left(0,\min\left(w(a,b),\frac{M_u-T}{n-1}\right)\right).
+\]
+For arbitrary symmetric nonnegative costs vanishing on the
+diagonal, some cycle has cost at most $T+B_e+B_f$.
+\end{lem}
+\begin{proof}
+Orient the cycle. Replace $ab,xy$ by $ax,by$ and reverse the
+intervening segment, allowing the identity for adjacent edges.
+Summed over all oriented edges $xy\ne ab$ in the ordering,
+the replacement cost totals $M_u$ since the omitted terms are
+zero. Thus if only one bound improves its original edge cost,
+exchange that edge by averaging. The other marked edge remains
+and omitting its subtraction only weakens the estimate.
+
+If both improve, let $g$ be the replacement cost for exchanging
+$e,f$ together. If $g\le B_e+B_f$ we are done. Otherwise,
+averaging for $e$ over the regular edges gives a cycle retaining
+$f$ with all other cost
+\[
+  S\le T+(M_e-g-T)/(n-2)<T+B_e-B_f/(n-2).
+\]
+\pg
+Now exchange $f$ by averaging. The resulting total is at most
+\[
+ S+\frac{M_f-S}{n-1}
+ \le T+\frac{n-2}{n-1}(S-T)+B_f\le T+B_e+B_f .
+\]
+If neither improves, use the given cycle.
+\end{proof}
+We bound $T+2B_u$ for each terminal edge and average the two
+bounds. This quantity is nondecreasing in $T,M_u$ and the
+direct edge cost. In the averaging branch the slope in $T$
+is $(n-3)/(n-1)\ge0$. This justifies upward rounding.
+
+\subsection{Nested sets of separated endpoints}
+For a fixed terminal $ab$, write $r=h(a,b)$ and put
+\[
+ m_j=2+\#\{\text{regular merges of distance at least }j\}.
+\]
+In particular $m_1=n$ and $m_{d+1}=2$. There are nested
+sets $S_j$ of $m_j$ representatives including $a,b$, one
+endpoint per component at that stage. Starting from $a,b$,
+undo merges in reverse order. Keep the representative on its
+child path, adding an endpoint on the other child. When
+$m_j>2$, the next merge at that stage has distance at least
+$j$, so representatives from distinct components are
+$j$-separated. In fact this holds for any choices of current
+endpoints. For $m_j=2$ the pair may fail to be $j$-separated.
+
+The sum of the three distances in a binary triangle is at most
+$2d$, by coordinates. Hence $m_j=2$ if $2j+r>2d$. For
+$3\le n\le4$ this already suffices. If a terminal has distance
+$d$, the other has at most $d-1$ since the first join was
+shortest and a vertex has a unique antipode. Regular distances
+are then at most $d/2$. Otherwise both terminals have distance
+at most $d-1$ and regular distances at most $2d/3$ by
+\eqref{last}. The bounds $1+e^{-1/2}+2/8$ and
+$2e^{-1/2}+2(2/3)^3$ are strictly below two.
+\pg
+\section{Counting the representatives}\label{codes}
+Assume $n\ge5$. Let $A(d,j)$ bound the size of a binary
+code of length $d$ and minimum distance $j$. The code uses
+the following elementary upper bounds.
+\begin{itemize}
+\item For $j=1$ use $2^d$. For even $j$, delete one
+coordinate and use $A(d-1,j-1)$. For odd $j$, the disjoint
+balls of radius $(j-1)/2$ give
+$2^d/\sum_{i=0}^{(j-1)/2}\binom di$.
+\item Fixing one coordinate gives $2A(d-1,j)$ when $j<d$.
+If $2j>d$, the Plotkin bound gives
+$2\lfloor j/(2j-d)\rfloor$. Indeed for $m$ words,
+$\binom m2 j\le d\lfloor m^2/4\rfloor$. For $m=2l$
+this gives $l\le j/(2j-d)$ and for $m=2l+1$ it gives
+$l+1\le j/(2j-d)$.
+\item Append a parity bit at odd distance $j$ to increase the
+minimum distance to $j+1$. In particular $A(9,5)\le6$
+from length ten and distance six.
+\end{itemize}
+For $9\le d\le16$ take $m_j\le\min(n,A(d,j))$, with
+the further restriction from $r$. All the bounds used are at
+least two. These bounds enter with nonnegative coefficients,
+\[
+  T=\sum_{j=1}^d(m_j-2)(w_j-w_{j-1})
+   =\sum_{j=1}^d(m_j-m_{j+1})w_j .
+\]
+For $M_u$, set $a=0$, $b=2^r-1$ by symmetry. Write
+$v(x)=w_{h(a,x)}+w_{h(b,x)}$. Add to $2w_r$ the $n-2$
+largest values off $a,b$. The appendix checks all $r,n$.
+The greatest bound on $T+2B_u$ is below $1.933$.
+\pg
+\subsection{Refinements in dimensions seven and eight}
+We have $m_2\le2^{d-1}$ by pairing along one coordinate if
+$m_2>2$, and trivially otherwise. Also
+\[
+                         m_2+d m_3\le2^d .
+\]
+For $m_3>2$ the radius-one balls around $S_3$ are disjoint
+and their neighbors lie outside $S_2$ by nesting. For
+$m_3=2$ the preceding bound on $m_2$ suffices. This argument
+also applies for $d=6$.
+
+Write $L(q)$ for the sum of the $q$ largest potentials $v$
+off the two endpoints. Define $Q(q)$ similarly on corners
+whose distances to both endpoints are at least three.
+Pair corners along bit zero. For each pair retain the larger
+potential among corners at distance at least two from both
+endpoints, or zero if none qualify. Write $A(q)$ for the sum
+of the $q$ largest retained values. When the averaged bound is
+used we have $r\ge5$ and
+\[
+ M_u\le 2w_r+\min\left\{
+ \begin{array}{l}
+ L(n-2),\\
+ A(m_2-2)+L(n-m_2),\\
+ Q(m_3-2)+L(n-m_3)
+ \end{array}\right\}.
+\]
+Indeed $S_2$ uses at most one per pair, and the last estimate
+counts the extra members of $S_3$ separately. We omit the
+last estimate for $d=8$.
+
+For $d=8$ the bounds of Section~\ref{codes} give
+$m_3\le28$, $m_4\le16$, $m_5\le4$, $m_6=2$.
+For $r\ge7$ we have $m_5=2$. If $r=7$, or $r=6$ and
+$m_5>2$, then $m_4\le9$. In the latter case a third member
+of $S_5$ has distances exactly $5,5$ to $a,b$ by the
+triangle perimeter bound. Thus in both cases $S_4$ contains
+an odd-distance pair whenever the refinement is needed.
+\pg
+To see the refinement, replace bits by signs. The Gram matrix
+$G$ of a distance-four code in length eight has nonpositive
+off-diagonal entries, strictly negative between opposite
+parities. With both parities present $8I-G$ is nonnegative
+and irreducible. If $G$ is singular, the largest eigenvalue
+of $8I-G$ is $8$ and simple by Perron--Frobenius. Thus $G$
+has nullity at most one and rank at most eight.
+
+For $d=7$ we have $m_3\le16$, $m_4\le8$, $m_5=2$.
+For $r=7$ we have $m_4=2$. For $r=5$ any extra $S_4$
+representative has both shared bits set and a two- or
+three-subset on the other five bits. Two pairs must be
+disjoint, two triples meet in at most one bit, and a mixed
+pair must be disjoint. There can be at most two such subsets
+(use complements for triples). Thus $m_4\le4$.
+
+For $r=6$ the extras are triples on six bits with the shared
+bit set. Two triples intersect in at most one place. Each
+bit lies in at most two triples, so there are at most four
+and $m_4\le6$.
+
+\key{The exceptional case.}
+If $r=6$ and $m_4\ge5$, the other terminal edge has distance
+at most four. Suppose otherwise. Since the first join was
+shortest, all cross distances between final endpoints are
+at least five. By symmetry suppose the path containing $a$
+is nontrivial, and take its other endpoint $c$. At the
+$m_4$ stage, $c$ is an endpoint. It must be in the component
+of $a$. It cannot belong to the other final path, and in any
+extra component it could be chosen as an extra representative,
+forcing $h(c,b)=4$.
+
+Write $l$ for its shared bit. Its weight on the other six
+bits is at most $1+l$ by $h(c,b)\ge5$. Any three extra
+triples cover all six bits by inclusion--exclusion.
+\pg
+If the six-bit weight is positive, choose a triple meeting
+its support. The distance to the corresponding representative
+is at most $(1+l)+3-2+(1-l)=3$. With zero weight the shared
+bit must be one and the distance is three as well. Both facts
+contradict separation of the components, proving the claim.
+
+\subsection{Combining the terminal estimates}
+The following are upper bounds rounded up from the appendix.
+Columns $c_4,c_5$ are caps on $m_4,m_5$.
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$d$& $r$ & $c_4$&$c_5$& $T+2B_u$\\
+\midrule
+7 & $\le4$ &8&2&1.937\\
+7 & 5&4&2&1.897\\
+7 & 6&4&2&1.974\\
+7 & 6&6&2&2.149\\
+7 & $\le4$&6&2&1.758\\
+7 & 7&2&2&1.878\\
+\midrule
+8 & $\le5$&16&4&1.830\\
+8 & 6&16&2&1.931\\
+8 & 6&9&4&1.813\\
+8 & 7&9&2&1.825\\
+8 & 8&16&2&1.982\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $r\le d-3$ the calculation uses only the direct cost at
+$r=d-3$. In eight dimensions the potential bound is independent
+of $m_3$ for fixed $m_2$. Thus choose the largest allowed
+$m_3$, followed by the largest allowed $m_4,m_5$. In dimension
+seven enumerate $m_3$ as well. The same greedy forest supplies
+the counts for both terminal edges. The exceptional row with
+bound $2.149$ is paired with the next row by the previous
+argument, and their average is less than two. Every remaining
+row is strictly below two by itself.
+\pg
+\section{The six-cube}\label{six}
+Use costs $j^3$ without normalization, with target $432$.
+Take the cyclic reflected Gray list $G_i=i\oplus\lfloor
+i/2\rfloor$, $0\le i<64$, repeated periodically. A gap of
+$j$ steps between consecutive occupied vertices skips $j-1$
+holes. The appendix checks for $1\le j\le64$ that
+\[
+ h(G_i,G_{i+j})^3\le
+ \min\{j+12(j-1),\ j+6(j-1)+14b_{ij}\}.
+\]
+Here $b_{ij}$ counts indices $i\le t\le i+j-3$ with
+$h(G_t,G_{t+3})=3$. Such an index marks the edge
+$G_{t+1}G_{t+2}$ between two holes. There are 32 marked edges
+on the full cyclic list. The first bound gives
+$64+12(64-n)<432$ for $n\ge34$.
+
+Apply a uniform cube symmetry to the list. Each cube edge is
+marked with probability $32/192=1/6$. With $H$ the missing
+vertices and $e(Z)$ the number of cube edges induced by $Z$,
+\[
+   e(H)=192-6n+e(X)\le192-6m_2.
+\]
+Indeed $X$ has an independent subset of size $m_2$, using
+$S_2$ if $m_2>2$. If $m_2=2$ use that a cube graph has no
+triangles. Counting edges incident to the other $n-m_2$
+vertices proves the estimate. Summing the second gap bound,
+the expected cost is at most
+\[
+       64+6(64-n)+14(192-6m_2)/6=896-6n-14m_2 .
+\]
+It remains to handle $5\le n\le33$ and
+$6n+14m_2\le464$.
+
+By parity extension to length seven, $m_3\le8$.
+We have $m_5=2$ by Plotkin. Also $m_4\le3$.
+Indeed a distance-four code of size four in length six
+attains equality in the pair sum bound.
+\pg
+Every coordinate would be balanced, so three representatives
+would determine the fourth. Since $n>4$ a nonsingleton
+component could supply either endpoint, a contradiction.
+
+For $r\ge5$ the triangle bound gives $m_4=2$.
+Also $m_3\le6$. If $r=6$, extra representatives are triples
+on six bits meeting in at most one bit, so there are at most
+four. If $r=5$, they have the shared bit set and a two- or
+three-subset on the other five bits. Two subsets of the same
+size must be at distance at least four, giving at most two of
+each size.
+
+For $r=6$ use $M_u\le432+72(m_2-2)+126(n-m_2)$, by
+maximizing $j^3+(6-j)^3$ for $2\le j\le4$ and then
+$1\le j\le5$. For $r=5$ write $a=0$, $b=11111$ on the
+five differing bits with common bit zero. The potentials on
+$S_2\setminus\{a,b\}$ are $133,91,35$. Let $q,s$ count
+the first two types. Value $133$ occurs on a singleton or a
+four-subset with shared bit set. Each extra $S_3$ member
+excludes two such neighbors. These excluded pairs are disjoint
+by separation. Hence $q\le10-2(m_3-2)$.
+Value $91$ uses the middle two layers with shared bit set,
+giving $s\le10$ since their inclusion graph is regular
+bipartite with a perfect matching.
+
+Outside $S_2$, at most two vertices have potential $217$,
+at most $10-q$ have $133$, and the rest have at most $91$.
+The endpoint contribution is $250$. Maximizing these bounds
+and applying Lemma~\ref{twoswap} gives upper bounds on
+$T+2B_u$ of $424$, $430.28$, $425.64$ for $r\le4,5,6$
+respectively. The first uses only the direct terminal cost.
+This completes Theorem~\ref{binary}.\hfill$\square$
+\pg
+\section{Limits, provenance and review}\label{audit}
+\key{Remaining gap.}
+For $4\le d\le16$ we have no reduction from general finite
+inputs to vertex sets. The cost of one fixed tour is convex in
+each point. Minimization over different tours need not preserve
+convexity. Our four-dimensional argument arranges for one
+ordering to work throughout a simplex for one moving point.
+It supplies no such ordering for multiple moving points. Even
+the path estimate $P\le1$ cannot be the general route in
+dimension four. The eight parity corners force path cost at
+least $7\cdot4/16>1$.
+
+\subsection{Assessment against G1--G6}
+\begin{description}[style=nextline,leftmargin=0pt,labelsep=0pt,labelwidth=0pt]
+\item[G1 \enspace Established source.]
+The named question predates this work
+\cite{bm,bcd,gor,v7}. The precise revised range is documented.
+\item[G2 \enspace Preserved.]
+The normalization is invertible, and the proof in high
+dimension concerns all finite sets with the original power
+and constant. The vertex theorem is a restriction.
+\item[G3 \enspace Supported, subject to literature coverage.]
+The cited 2026 sources describe an open exact question.
+We located no established general resolution in the sources
+screened.
+\item[G4 \enspace Partial for M1875.]
+Theorems~\ref{main}, \ref{profile} and \ref{binary} have
+unconditional proofs in their stated domains. Thirteen
+dimensions remain for arbitrary finite sets.
+\item[G5 \enspace Substantive extension.]
+The change of endpoint and rebuilding argument removes an
+asymptotic error. The profile and all-dimension vertex result
+are further claims proved here.
+\item[G6 \enspace Priority reserved.]
+The literature search did not identify the same results with
+essentially the same proofs. It cannot certify priority.
+\end{description}
+\pg
+\subsection{Prior-art checks and execution record}
+The search through 27 December 2026 UTC included web and
+arXiv queries combining the conjecture name with exactness,
+high dimensions, unit-cube tours, Hamiltonian paths, cube
+vertices, Hamming distance and Gordeev. We checked the
+statements of \cite{bcd,gor,mds,mw}, including the distinction
+between a constant approached as the dimension grows and a
+sharp bound in a fixed dimension. We used the metadata of
+\cite{corpus,openai} as a supplementary path-name screen.
+This was not a full-text review of those collections.
+Our principal mathematical debts are the greedy method of
+\cite{bcd} and the ball and path-family arguments of \cite{gor}.
+
+\key{Requested and executed research runs.}
+The request specified six GPT-6.3 Astra researchers at
+\texttt{ultra}. The model catalogue offered
+\texttt{gpt-6.3-astra} at that setting. All six named agents
+were launched with those explicit settings and returned
+analyses. The four active slots included the coordinator,
+allowing at most three researchers at once. The launches
+were staged. Meiji also reviewed the delicate terminal-edge
+arguments on a follow-up.
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Agent & Main contribution to the investigation\\
+\midrule
+Keio & Corner rounding, endpoint changes and localization.\\
+Meiji & Four- and five-cube checks and exchange review.\\
+Taisho & Distance deficits, cap estimates and prior work.\\
+Showa & Quantitative contraction and a separate cutoff analysis.\\
+Heisei & Two terminal edges, nested codes and dimension six.\\
+Reiwa & Sharp local profile and an independent localization test.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The coordinator selected the problem, combined the arguments,
+developed the effective packing calculation and ran the
+integrated checks. These are internal AI analyses. No external
+referee or proof assistant has certified this manuscript.
+\pg
+\phantomsection
+\addcontentsline{toc}{section}{References and source record}
+\renewcommand{\refname}{References and source record}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{5pt}
+\small
+\bibitem{bm} B.~Bollob\'as and A.~Meir,
+A travelling salesman problem in the $k$-dimensional unit cube,
+\emph{Operations Research Letters} \textbf{11} (1992), 19--21.
+\href{https://digitalcommons.memphis.edu/facpubs/4095/}{Publication record}.
+
+\bibitem{bcd} J.~Balogh, F.~C.~Clemen and A.~Dumitrescu,
+On a traveling salesman problem for points in the unit cube,
+\emph{Algorithmica} \textbf{86} (2024), 3054--3078.
+\href{https://doi.org/10.1007/s00453-024-01257-w}{Journal version}.
+\arx{2310.02839}, Theorem 1.4 and Conjectures 5.5--5.6.
+
+\bibitem{gor} A.~Gordeev,
+Bollob\'as--Meir TSP conjecture holds asymptotically,
+\arx{2603.22010v1}, 23 March 2026. See Conjecture 1.6,
+Theorems 1.7--1.9 and Propositions 4.3 and 5.4.
+
+\bibitem{mds} Y.~Teplitskaya,
+Open problems from the Length Optimization event at MDS 2026,
+\arx{2611.03403}, 2 November 2026, Section 4.
+
+\bibitem{mw} E.~W.~Weisstein,
+\href{https://mathworld.wolfram.com/Bollobas-MeirConjecture.html}
+{Bollob\'as--Meir conjecture}, \emph{MathWorld}, Wolfram
+Research, consulted 27 December 2026.
+
+\bibitem{cz} H.~Cohn and Y.~Zhao, Sphere packing bounds via
+spherical codes, \arx{1212.5966}, Sections 1--3 and Appendix A.
+
+\bibitem{szego} G.~Szeg\H{o}, \emph{Orthogonal Polynomials},
+fourth edition, American Mathematical Society, 1975, Chapter IV.
+
+\bibitem{v7}
+User-supplied \texttt{Universe\_V7\_1785\_PDF\_TEX.zip}.
+M1875, position 1132, PDF page 449, TeX lines 10685--10689.
+Archive SHA-256\\
+{\footnotesize\texttt{1ac99d3563fd0e0556db61c044613f50bafd9677130a6f9276bc7079d13810eb}}.
+
+\bibitem{corpus}
+QEEDDD, \href{https://github.com/QEEDDD/Verifiable-Mathematical-Reasoning-Corpus}
+{\emph{Verifiable Mathematical Reasoning Corpus}}.
+Snapshot of 3,171 paths.\\
+Commit \texttt{37213cf724af555b3096c6d273b05f94f71432e6}.
+
+\bibitem{openai}
+OpenAI, \href{https://github.com/openai/math/tree/main/preprints}
+{\emph{Math preprints}}, directory snapshot of 795 entries.
+\end{thebibliography}
+
+\pg
+\appendix
+\section{Executable certificate}
+Run the following code blocks in order as a single Python
+script with assertions enabled. Python 3.10 or later and
+NumPy suffice. No external input is needed. The last block,
+headed \emph{Recorded output}, is the expected standard output.
+
+\subsection{How to audit the implementation}
+The function \texttt{grid} packs an array of nonnegative
+integers into base $2^b$ digits, with the $i$th digit storing
+$F_h(i)$. The local variable \texttt{J} is the final index
+needed for that measure. The top bit of every digit is
+reserved. Since every candidate is at most $J W^{D_*}$,
+all sums fit below this bit. Shifting by $b r_{lj}$ implements
+the offset, with zero values below index zero. The low-digit
+mask drops the unused upper terms.
+
+To take the minimum of packed $B,C$, set the reserved bits of
+$B$ and subtract $C$. No digit borrows. Each reserved bit
+then says whether the corresponding digit of $B$ is at least
+that of $C$. Subtracting these bits shifted to the digit
+bottom creates the mask of all lower bits in precisely those
+digits. The exclusive-or update selects $C$ there. Duplicate
+rows impose identical conditions.
+
+\texttt{spectral} uses $m$ for the first omitted degree.
+\texttt{power} implements $Q_d$ and \texttt{calc} sums the
+integral bound. Output for dimensions 17 through 35 is in
+millionths. For the two smallest cubes the mask arrays use
+ordinary signed integers for costs. In dimension five the
+permuted masks fit in 16 unsigned bits.
+
+In the remaining code \texttt{u,v} denote $m_2,m_3$.
+The dimension-six lines use hundredths of an unnormalized
+cost. Thereafter the output uses billionths of normalized
+cost, with the optional final cap $c_5$ omitted from input
+labels when equal to two. In \texttt{total}, the ceiling in
+the averaged term preserves the direction of the bound.
+\pg
+\subsection{Product recurrence}
+
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+from math import comb, isqrt
+from fractions import Fraction as F
+
+def grid(L, M, D, k, j, J, target):
+    w = [j]+[2]*(k-1)+[j]
+    W = sum(w)
+    q = ((J*W**D).bit_length()+8)//8
+    b = 8*q
+    mask = (1 << (b*(J+1)))-1
+    H = (mask//((1 << b)-1)) << (b-1)
+    rows = set()
+    for l in range(M):
+        z = 2*k*M
+        r = [max(abs(k*l-2*a*M), abs(k*(l+1)-2*a*M))
+             for a in range(k+1)]
+        rows.add(tuple(-(-L*h*h//(z*z)) for h in r))
+    A = int.from_bytes(b''.join(i.to_bytes(q,'little')
+                       for i in range(J+1)), 'little')
+    for d in range(1,D+1):
+        B = None
+        for row in rows:
+            C = sum((c*A) << (b*t)
+                    for c,t in zip(w,row) if t<=J) & mask
+            if B is None:
+                B = C
+            else:
+                u = ((B | H)-C) & H
+                v = u-(u >> (b-1))
+                B ^= (B ^ C) & v
+        A = B
+        if d in target:
+            s = A.to_bytes(q*(J+1),'little')
+            for i in range(1, min(J,L*d//4)+1):
+                a = int.from_bytes(s[q*i:q*i+q],'little')
+                if a:
+                    target[d][i] = min(target[d][i], i*W**d//a)
+\end{verbatim}
+}
+\pg
+\subsection{Gegenbauer tests}
+The sentinel $10^{100}$ means that a valid bound has yet to
+be found. The subsequent assertion rules out its use in the sum.
+The two negative-denominator checks and early break reduce
+the number of tests. Every accepted test has been checked
+independently of sign predictions for the next polynomial.
+
+The input $n$ is the ambient dimension of the unit vectors,
+which changes from $d+1$ to $d$ at normalized squared
+distance $1/4$. The list \texttt{H} ends at $H_{m-1}$
+when the current tests are evaluated.
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+def spectral(n,s):
+    p = [F(1),s]
+    H = [1]
+    best = 10**100
+    for m in range(1,11):
+        p.append(((2*m+n-2)*s*p[m]-m*p[m-1])/(m+n-2))
+        a,b = p[m:m+2]
+        pairs = []
+        if a<0:
+            pairs.append((1/a,0))
+        if a+b<0:
+            u = 2/(a+b)
+            pairs.append((u,(-1)**m*(1-u*a)))
+        for u,v in pairs:
+            z = [1-u*p[i]-v*(-1)**i for i in range(m)]
+            if min(z)>=0 and max(z)>0:
+                best = min(best,int(sum(x*y for x,y in zip(H,z))))
+        if a<0<=b:
+            break
+        H.append((2*m+n-2)*comb(m+n-3,m)//(n-2))
+    return best
+\end{verbatim}
+}
+\pg
+\subsection{Upward rounding and integration}
+
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+B = 10**80
+def power(x,d):
+    y = x**d
+    return isqrt(B*B*y.numerator//y.denominator)
+
+def up(x):
+    return F(1+power(x,1),B)
+
+def init(d,z,t=9):
+    def V(q):
+        a = [F(1),F(2)]
+        for i in range(2,d+1):
+            a.append(2*q*a[-2]/i)
+        return a
+    v = V(F(314160,100000))
+    c = V(F(314159,100000))[d]
+    h = up(F(4*t+4,d*t))
+    return (2*t+1)*sum(comb(d,j)*v[j]*z**j*h**(d-j)
+                       for j in range(d+1))/c
+
+def calc(d,L,U,start):
+    J = L*d//4
+    S = sum(power(F(m*m//4,comb(m,2)),d)+1 for m in range(3,d+3))
+    for i in range(J-1,start-1,-1):
+        x = F(2*i,L*d)
+        if x>=F(1,5):
+            U[i] = min(U[i],spectral(d+(x<F(1,4)),1-2*x))
+        assert U[i] < 10**90
+        delta = power(F(2*i+2,L*d),d)+1
+        if i!=start:
+            delta -= power(x,d)
+        S += max(U[i]-d-2,0)*delta
+    return F(S,B)+init(d,up(x))
+\end{verbatim}
+}
+\pg
+\subsection{Dimension runs and local checks}
+The two calls compute the 19 rows of Section~\ref{cert}.
+The two final assertions bound the constants in the local
+calculation for dimension 17. The value stored in \texttt{I}
+is an upper bound for $I_{17}$ by the recurrence starting
+from an upward approximation to $\pi$.
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+def group(ds,L,M,h):
+    D = max(ds)
+    target = {d:[10**100]*(L*d//4+1) for d in ds}
+    for k,j,bnd in [(5,4,17),(4,3,7),(7,2,4),(12,2,2)]:
+        grid(L,M,D,k,j,L*D*bnd//100,target)
+    for d in ds:
+        e = calc(d,L,target[d],L*d*h//10000)
+        assert e < (F(856,1000) if d==17 else F(7,10))
+        print(d,-(-1000000*e//1))
+group([17,18],1200,140,32)
+group(range(19,36),480,72,55)
+assert init(17,F(2,25)) < F(59,1000)
+I = F(314160,100000)
+for j in range(3,18,2):
+    I *= F(j-2,j-1)
+assert 17*19*I*up(F(1,2))**17/2 < F(276,1000)
+\end{verbatim}
+}
+\pg
+\subsection{A common path on a four-simplex}
+A row of the array \texttt{D} corresponds to a set of corners
+and a column to a terminal corner. The outer loop chooses the
+starting vertex. The final maximum and the list of exceptional
+masks give both the bound and the equality test.
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+import numpy as np
+V = range(16)
+n = 1<<16
+weight = int.bit_count
+C = np.array([[weight(i^j)**2 for j in V] for i in V])
+W = np.array([[(k+4*weight(i>>k))**2+(k>0) for i in V]
+              for k in range(5)])
+B4 = (W[:,:,None]+W[:,None,:]).max(axis=0)
+s = np.arange(n)
+cnt = np.array([weight(i) for i in range(n)])
+F4 = np.full(n,9999)
+for i in V:
+    D = np.full((n,16),999,dtype=np.int16)
+    D[1<<i,i] = 0
+    for k in range(2,17):
+        A = s[(cnt==k)&((s>>i)&1!=0)]
+        for j in V:
+            if j==i:
+                continue
+            m = A[(A>>j)&1!=0]
+            D[m,j] = (D[m^(1<<j)]+C[j]).min(axis=1)
+            F4[m] = np.minimum(F4[m],16*D[m,j]+B4[i,j])
+M4 = F4[cnt>=2]
+print(len(M4),max(M4),sum(M4==512))
+print([hex(int(i)) for i in s[F4==512]])
+\end{verbatim}
+}
+\pg
+\subsection{Five-cube orbits}
+
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+from itertools import permutations
+N = 1<<16
+W = np.array([i.bit_count() for i in range(N)])
+C = np.array([0,1,6,16,32,56])[W[:32]]
+G = [i^(i>>1) for i in range(16)]
+s = np.arange(N)
+def mask(p):
+    return sum(((s>>i)&1)<<p[i] for i in range(16)).astype('uint16')
+rank = mask([G.index(i) for i in range(16)])
+P = []
+for p in permutations(range(4)):
+    f = [sum(((i>>j)&1)<<p[j] for j in range(4)) for i in range(16)]
+    for t in range(16):
+        P.append(mask([x^t for x in f]))
+L,R,D = np.zeros((3,N),int)
+for m in range(1,N):
+    r = m&(m-1)
+    L[m] = G[(m-r).bit_length()-1]
+    R[m] = R[r] if r else L[m]
+    D[m] = D[r]+C[L[m]^L[r]] if r else 0
+seen = set()
+cases = tries = reps = worst = 0
+for a in range(N):
+    if a in seen:
+        continue
+    reps += 1
+    seen.update(int(p[a]) for p in P)
+    b = s[(W>=W[a])&(W+W[a]>=3)]
+    cases += len(b)
+    for k,p in enumerate(P):
+        tries += len(b)
+        u,v = rank[p[a]],rank[p[b]]
+        z = D[u]+D[v]+(C[16+(L[u]^L[v])]+C[16+(R[u]^R[v])]
+                       if a else C[L[v]^R[v]])
+        b = b[z>111]
+        if not len(b):
+            break
+    assert not len(b)
+    worst = max(k,worst)
+print(reps,cases,tries,worst)
+\end{verbatim}
+}
+\pg
+\subsection{Gray gaps and six-cube bounds}
+
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+G = [x^(x>>1) for x in range(64)]*2
+def ham(i,j):
+    return (G[i]^G[j]).bit_count()
+for i in range(64):
+    for j in range(1,65):
+        b = sum(ham(t,t+3)==3 for t in range(i,i+j-2))
+        assert ham(i,i+j)**3 <= min(j+12*(j-1),j+6*(j-1)+14*b)
+assert sum(ham(i,i+3)==3 for i in range(64))==32
+
+def total(T,M,w,n):
+    return T+2*max(0,min(w,-((T-M)//(n-1))))
+
+for r in (4,5,6):
+    best = 0
+    for n in range(5,34):
+        for u in range(2,min(n,32,(464-6*n)//14)+1):
+            for v in range(2,min(u,8 if r==4 else 6)+1):
+                if u+6*v>64:
+                    continue
+                y = min(3,v) if r==4 else 2
+                T = n-u+8*(u-v)+27*(v-y)+64*(y-2)
+                if r==4:
+                    z = T+128
+                else:
+                    M = 432+72*(u-2)+126*(n-u)
+                    if r==5:
+                        M = 0
+                        for q in range(min(14-2*v,u-2)+1):
+                            s = min(10,u-2-q)
+                            a = min(2,n-u)
+                            b = min(10-q,n-u-a)
+                            c = n-u-a-b
+                            M = max(M,250+35*(u-2)+56*s+98*q
+                                      +217*a+133*b+91*c)
+                    z = total(100*T,100*M,100*r**3,n)
+                    z = F(z,100)
+                best = max(best,z)
+    print(r,-(-100*best//1))
+\end{verbatim}
+}
+\pg
+\subsection{Seven- and eight-cube bounds}
+
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+from itertools import accumulate
+scale = 10**9
+def weights(d):
+    return [0]+[isqrt(scale**2*j**d//d**d)+1 for j in range(1,d+1)]
+def ps(v):
+    return list(accumulate(sorted(v,reverse=True),initial=0))
+
+def check(d,r,C4,C5=2):
+    w = weights(d)
+    b = 2**r-1
+    def val(x):
+        return w[x.bit_count()]+w[(x^b).bit_count()]
+    def sep(x):
+        return min(x.bit_count(),(x^b).bit_count())
+    L = ps(val(x) for x in range(1,2**d) if x!=b)
+    Q = ps(val(x) for x in range(2**d) if sep(x)>=3)
+    A = ps(max([0]+[val(y) for y in (x,x+1) if sep(y)>=2])
+           for x in range(0,2**d,2))
+    best = 0
+    for n in range(5,2**d+1):
+        for u in range(2,min(n,2**(d-1))+1):
+            top = min(u,2**d//(d+1),(2**d-u)//d)
+            for v in (range(2,top+1) if d==7 else [top]):
+                y = min(v,C4)
+                z = min(y,C5)
+                T = ((n-u)*w[1]+(u-v)*w[2]+(v-y)*w[3]
+                       +(y-z)*w[4]+(z-2)*w[5])
+                if r<=d-3:
+                    ans = T+2*w[r]
+                else:
+                    M = 2*w[r]+min(L[n-2],A[u-2]+L[n-u],
+                          Q[v-2]+L[n-v] if d==7 else 999*scale)
+                    ans = total(T,M,w[r],n)
+                best = max(best,ans)
+    return best
+tests = [(7,4,8),(7,5,4),(7,6,4),(7,6,6),(7,4,6),(7,7,2),
+         (8,5,16,4),(8,6,16),(8,6,9,4),(8,7,9),(8,8,16)]
+for a in tests:
+    print(*a,check(*a))
+\end{verbatim}
+}
+\pg
+\subsection{The remaining corner dimensions}
+The maximum printed in each dimension includes all terminal
+distances $1,\dots,d$ and all input sizes $5,\dots,2^d$.
+The array \texttt{A} stores the representative count bounds
+before imposing the input size. At index zero the edge weight
+is exactly zero, which is needed in the telescoping sum.
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+def bound(d,k):
+    if k<=1:
+        return 2**d
+    if k%2==0:
+        return bound(d-1,k-1)
+    b = 2**d//sum(comb(d,j) for j in range((k+1)//2))
+    if k*2>d:
+        b = min(b,2*(k//(2*k-d)))
+    else:
+        b = min(b,2*bound(d-1,k))
+    return min(b,6) if (d,k)==(9,5) else b
+
+for d in range(9,17):
+    best = 0
+    w = weights(d)
+    for r in range(1,d+1):
+        b = 2**r-1
+        L = ps(w[x.bit_count()]+w[(x^b).bit_count()]
+               for x in range(1,2**d) if x!=b)
+        A = [bound(d,k) if 2*k+r<=2*d else 2
+             for k in range(1,d+1)]
+        for n in range(5,2**d+1):
+            T = sum((min(n,a)-2)*(w[k]-w[k-1])
+                    for k,a in enumerate(A,1))
+            best = max(best,total(T,2*w[r]+L[n-2],w[r],n))
+    print(d,best)
+\end{verbatim}
+}
+\pg
+\subsection{Recorded output}
+
+{\footnotesize\linespread{1.0}\selectfont
+\begin{verbatim}
+17 853995
+18 653520
+19 576557
+20 435671
+21 329772
+22 249203
+23 187683
+24 141559
+25 106717
+26 80213
+27 60410
+28 45351
+29 34117
+30 25667
+31 19267
+32 14509
+33 10935
+34 8232
+35 6219
+65519 512 3
+['0x8001', '0x9668', '0x9669']
+402 14846186 15000745 96
+4 42400
+5 43028
+6 42564
+7 4 8 1936125108
+7 5 4 1896541838
+7 6 4 1973390628
+7 6 6 2148100174
+7 4 6 1757094184
+7 7 2 1877841422
+8 5 16 4 1829101736
+8 6 16 1930031489
+8 6 9 4 1812809597
+8 7 9 1824378722
+8 8 16 1981081968
+9 1922634500
+10 1932625007
+11 1907663742
+12 1913376299
+13 1901383533
+14 1904609831
+15 1898999903
+16 1900938591
+\end{verbatim}
+}
+
+\end{document}
+

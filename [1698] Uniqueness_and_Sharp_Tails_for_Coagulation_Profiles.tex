@@ -1,0 +1,866 @@
+% Self-contained source. Compile with Tectonic (tested with 0.17.0).
+% All references, computations and mathematical displays are inline.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath,amssymb,amsthm,mathpazo}
+\usepackage[scaled=.90]{helvet}
+\usepackage[margin=26mm,top=27mm,bottom=26mm,headheight=24pt,headsep=12pt,footskip=29pt]{geometry}
+\usepackage{microtype,xcolor,booktabs,tabularx,fancyhdr,titlesec,listings}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{132F44}
+\definecolor{teal}{HTML}{106C68}
+\definecolor{soft}{HTML}{EBF6F3}
+\definecolor{ash}{HTML}{425B73}
+\hypersetup{colorlinks=true,urlcolor=teal,citecolor=teal,linkcolor=teal,
+ pdftitle={Uniqueness and sharp tails for self-similar coagulation profiles},
+ pdfauthor={WORK VI, Keio research group (AI)}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\bfseries\color{teal}WORK VI\enspace / \enspace KEIO\enspace / \enspace R34}
+\fancyhead[R]{\sffamily\footnotesize\color{ash}INTEGRAL EQUATIONS\enspace\textperiodcentered\enspace V9}
+\fancyfoot[L]{\sffamily\footnotesize\color{ash}Independent research manuscript \enspace / \enspace 28 December 2026}
+\fancyfoot[R]{\sffamily\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{teal}\leaders\hrule height\headrulewidth\hfill}}
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{ink}}{\color{teal}\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{0pt}{11pt}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{teal}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+\newtheoremstyle{main}{7pt}{6pt}{\itshape}{}{\sffamily\bfseries\color{ink}}{.}{.5em}{}
+\theoremstyle{main}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\renewcommand{\proofname}{\sffamily\bfseries\color{teal}Proof}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\kicker}[1]{\par\noindent{\sffamily\footnotesize\bfseries\color{teal}#1}\par}
+\newcommand{\panel}[1]{\par\smallskip\noindent\begingroup\setlength{\fboxsep}{9pt}%
+ \colorbox{soft}{\begin{minipage}{\dimexpr\linewidth-18pt\relax}#1\end{minipage}}\endgroup\par\smallskip}
+\newcommand{\lab}[1]{\textsf{\bfseries\color{ink}#1}}
+\lstset{language=Python,basicstyle=\linespread{1.23}\ttfamily\fontsize{9.3}{11.3}\selectfont,keywordstyle=\bfseries\color{teal},
+  stringstyle=\color{ink},columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=6pt,belowskip=5pt,frame=leftline,rulecolor=\color{teal},xleftmargin=9pt,framesep=6pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{1.8em}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\linespread{1.32}
+\raggedbottom
+
+
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\C}{\mathbb C}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\sph}{\mathbb S}
+\newcommand{\K}{\mathcal K}
+\newcommand{\V}{\mathcal V}
+\newcommand{\E}{\mathcal E}
+\newcommand{\X}{\mathcal X}
+\newcommand{\A}{\mathcal A}
+\newcommand{\M}{\mathcal M}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rad}{\mathrm{rad}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\se}{\mathcal S}
+\newcommand{\Ds}{\mathcal D}
+\newcommand{\LL}{\mathcal L}
+
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\parthead}[1]{\kicker{#1}\vspace{6pt}}
+\begin{document}
+\parthead{MSC 45G05 \enspace / \enspace 82C22 \hfill UNIVERSE V9 \enspace 981, 982, 977}
+{\sffamily\bfseries\fontsize{26}{30}\selectfont\color{ink}
+Uniqueness and sharp tails for\\[3pt]self-similar coagulation profiles\par}
+\vspace{4pt}
+{\sffamily\large\color{ash}Nonpositive exponents, sum kernels and Brownian coagulation\par}
+\vspace{12pt}
+\lab{WORK VI \enspace R34}\quad Keio research group \enspace / \enspace AI research manuscript
+
+\subsection*{Abstract}
+For the kernel $x^ay^b+x^by^a$ we prove uniqueness at prescribed mass in two regions, $a\le b\le0$ and $a=0\le b$, within the admissible exponent range. The same arguments give uniqueness at prescribed power-law tail amplitude for $\max(a+b,b)<\rho<1$. No auxiliary moment or small-size coefficient is prescribed.
+
+For negative powers, matching one moment by scaling forces a Laplace transform difference to change sign in a direction incompatible with the other moment. For positive sum kernels, comparing the inverse functions of weighted Bernstein transforms rules out any discrepancy between their terminal values. This includes exponents arbitrarily close to one.
+
+For $2k+(x/y)^h+(y/x)^h$, $k\ge0$ and $0<h\le1/2$, we also prove a pointwise equivalent for every finite-mass profile. If $\kappa$ is its exponential rate, then
+\[
+ f(x)\sim\frac{\kappa e^{-\kappa x}}{k+\Gamma(1+h)\Gamma(1-h)}.
+\]
+A complex Laplace estimate converts a real-axis limit into convergence on fixed spatial windows.
+
+\panel{\lab{Scope.} Partial results on M1580 and M1581. The prefactor theorem answers a separate asymptotic question for M0622 (P0799). Uniqueness at the physical Brownian coefficient remains open here.}
+
+\newpage
+\clubpenalty=10000\widowpenalty=10000\displaywidowpenalty=10000
+\linespread{1.24}\selectfont
+\section{Questions and normalizations}
+Let $f$ be a nonnegative measurable density on $(0,\infty)$, finite almost everywhere. Define
+\[
+ P(x)=\int_0^x yf(y)\,\dd y,\qquad M_j=\int_0^\infty x^jf(x)\,\dd x.
+\]
+We use the catalogue equation in the single notation
+\begin{equation}\label{eq:prof}
+ x^2f(x)=(1-\rho)P(x)+
+ \int_0^x\int_{x-y}^\infty yK(y,z)f(y)f(z)\,\dd z\,\dd y.
+\end{equation}
+Equalities of densities are almost everywhere. If the equation is imposed everywhere it fixes the representative everywhere, since its right side is unchanged by changes on null sets. We require finite right sides almost everywhere. Local finiteness of $P$ follows from the prescribed mass when $\rho=1$, and from positivity of the first term when $\rho<1$.
+
+\subsection*{981 \enspace M1580}
+\emph{Smoluchowski mass-conserving self-similar profile uniqueness.}
+Given
+\begin{equation}\label{eq:pow}
+ K_{a,b}(x,y)=x^ay^b+x^by^a,\quad
+ -1<a\le b<1,\quad -1<a+b<1,
+\end{equation}
+does \eqref{eq:prof} with $\rho=1$ have at most one solution for each prescribed $M_1\in(0,\infty)$?
+
+\subsection*{977 \enspace M0622, stable ID P0799}
+\emph{Uniqueness of the Brownian coagulation profile.}
+Put
+\[
+ K^{(h)}(x,y)=2+(x/y)^h+(y/x)^h .
+\]
+With $h=1/3$, $\rho=1$ and $M_1=1$, is there exactly one solution of \eqref{eq:prof}? The additive constant $2$ is part of the question. In particular the mixed-power kernel $K_{-1/3,1/3}$ alone gives a different equation.
+
+
+\subsection*{982 \enspace M1581}
+\emph{Fat-tailed coagulation profile uniqueness beyond small perturbations.}
+For continuous positive symmetric $K$ homogeneous of degree $\lambda<1$, with the bounds in \cite[(1.3)--(1.4)]{T}, is the solution of \eqref{eq:prof} unique when
+\begin{equation}\label{eq:tail}
+ \max\{\lambda,\beta\}<\rho<1,\qquad
+ \lim_{x\to\infty} x^{1+\rho} f(x)=1\,?
+\end{equation}
+Here the bounds include a positive lower bound on some square $[d,D]^2\subset(0,\infty)^2$, and $K\le C K_{\alpha,\beta}$ with $-1<\alpha\le\beta<1$ and $\lambda=\alpha+\beta\in(-1,1)$. In the power cases we take $\alpha=a$, $\beta=b$. We use uniqueness in the sense of at most one, with existence treated separately.
+
+\subsection*{Scaling and the exact coefficient}
+For any $c>0$ set $f_c(x)=c^{1+\lambda}f(cx)$. Changing both integration variables to $cy,cz$ in \eqref{eq:prof} gives the factor $c^{\lambda-1}$ on both sides evaluated at $cx$. The inverse is dilation by $1/c$. Moreover
+\[
+ M_j(f_c)=c^{\lambda-j}M_j(f),\qquad T(f_c)=c^{\lambda-\rho}T(f),
+ \qquad T(f)=\lim_{x\to\infty}x^{1+\rho}f(x).
+\]
+Thus different prescribed positive masses, or different prescribed positive tail coefficients, correspond bijectively. In particular the coefficient $1-\rho$ of \cite[Thm.~1.10]{T} becomes $1$ by taking $c^{\rho-\lambda}=1-\rho$.
+
+All transform identities below are consequences for actual solutions. We use injective transforms to compare them. No existence or reconstruction from a transform equation is assumed.
+
+
+\par\addvspace{13pt}
+\section{Results}
+\begin{theorem}[Uniqueness]\label{thm:unique}
+For \eqref{eq:pow} assume either
+\[
+  a\le b\le0\qquad\text{or}\qquad a=0\le b.
+\]
+Equation \eqref{eq:prof} admits at most one solution in each of the following classes.
+\begin{itemize}\setlength\itemsep{1pt}
+ \item $\rho=1$ and $M_1$ prescribed in $(0,\infty)$.
+ \item $\max(a+b,b)<\rho<1$ and $T$ prescribed in $(0,\infty)$.
+\end{itemize}
+\end{theorem}
+The second assertion includes $b<\rho\le0$ when $b<0$. The proof uses only exponentially damped transforms in that case. Neither a total number of clusters nor its finiteness is then required.
+
+\begin{theorem}[Pointwise prefactor]\label{thm:pref}
+Let $0<h\le1/2$, $k\ge0$ and $K=2k+(x/y)^h+(y/x)^h$. For every solution of \eqref{eq:prof} with $\rho=1$ and $0<M_1<\infty$, in its continuous representative, the rate $\kappa=\lim_{x\to\infty}x^{-1}\log(1/f(x))$ is finite and positive, and
+\begin{equation}\label{eq:prec}
+ \lim_{x\to\infty}e^{\kappa x}f(x)
+ =c_h^*:=\frac{\kappa}{k+\Gamma(1-h)\Gamma(1+h)}.
+\end{equation}
+In particular for the kernel of 977 the limit is $\kappa/(1+2\pi/(3\sqrt3))$.
+\end{theorem}
+The rate assertion is due to Niethammer and Vel\'azquez \cite{NV}. The coefficient follows formally by inserting a constant into their limiting convolution equation. The main issue is proving convergence to that constant at the original spatial scale. The rate itself can depend on the profile.
+
+
+\par\addvspace{13pt}
+\section{Negative powers at small sizes}
+Assume $a<0$, $a\le b\le0$ throughout Sections 3--5. Set $f_j(x)=x^jf(x)$ and
+\[
+ A(x)=\int_x^\infty f_a,\quad B(x)=\int_x^\infty f_b,
+ \qquad A=M_a,\quad B=M_b.
+\]
+The tails are finite for $x>0$ by $b<\rho$ in the power-law case and by finite mass otherwise. Restricting \eqref{eq:prof} to $z\ge x$ gives
+\begin{equation}\label{eq:small}
+ xP'(x)\ge [B(x)x^a+A(x)x^b]P(x).
+\end{equation}
+Indeed $y^a\ge x^a$ and $y^b\ge x^b$ for $0<y<x$. A fixed interval away from zero contains positive mass. Hence $B(x)\ge c>0$ near zero. Integration by a positive integrating factor yields
+$P(x)\le C\exp(-cx^a/|a|)$ even if $P$ has zeros. This gives finiteness of every moment at zero, by integration by parts. In particular $0<A,B<\infty$.
+
+Write $H=B$ if $a<b$ and $H=A+B$ if $a=b$. Applying \eqref{eq:small} again now gives, for each small $\eps>0$,
+\[
+ P(x)\le C_\eps\exp\big(-(H-\eps)x^a/|a|\big).
+\]
+The same estimate holds for $f$ near zero. In fact
+\[
+ x^2 f(x)\le \int_0^x(1-\rho+By^a+Ay^b)\,\dd P(y).
+\]
+Start with loss $\eps/2$ in the bound for $P$. For $j<0$, integration by parts gives $x^jP(x)+|j|\int_0^x y^{j-1}P(y)\,\dd y$ for the weighted integral. Any remaining powers, including $x^{-2}$, are absorbed by the spare exponential decay.
+
+
+\subsection*{An amplitude with no free functional data}
+Replacing the two tail integrals in \eqref{eq:prof} by their totals minus the integrals below $x-y$, the subtracted term becomes
+\[
+ \int_{y+z<x} (y+z) f_a(y) f_b(z)\,\dd y\,\dd z
+ =\int_0^x t(f_a*f_b)(t)\,\dd t .
+\]
+This uses symmetry and local integrability up to zero. Thus $f$ has a locally absolutely continuous representative on $(0,\infty)$ and
+\begin{equation}\label{eq:der}
+ xf'=(-1-\rho+Bx^a+Ax^b)f-f_a*f_b .
+\end{equation}
+Take $\phi_j(x)=x^j/j$ for $j<0$ and $\phi_0(x)=\log x$. Set
+\[
+ E(x)=x^{-1-\rho}\exp(B\phi_a(x)+A\phi_b(x)),
+ \qquad w=f/E.
+\]
+Then $w'=-(f_a*f_b)/(xE)\le0$. In particular $w(0+)>0$ since the solution is nonzero.
+
+For $j=a,b$, both $f_j$ and $E_j=x^j E$ are bounded near zero by $C_\eps e^{-(H-\eps)x^a/|a|}$, while $1/(xE)\le C_\eps e^{(H+\eps)x^a/|a|}$. Convexity gives
+\[
+ y^a+(x-y)^a\ge 2^{1-a} x^a,\qquad 0<y<x.
+\]
+Choosing $(H-\eps)2^{1-a}>H+\eps$ proves integrability of $|w'|$ and $(E_a*E_b)/(xE)$ at zero. Consequently
+\begin{equation}\label{eq:amp}
+ f(x)\sim dE(x)\quad(x\downarrow0),\qquad 0<d<\infty.
+\end{equation}
+This derivation also covers tails with infinite unweighted number.
+
+
+\subsection*{Uniqueness from three scalars}
+Suppose two profiles agree in $A,B,d$. Their normalized functions $w_1,w_2$ are bounded by $d$. Write $V(x)=\sup_{0<t\le x}|w_1(t)-w_2(t)|$. Subtracting the two integral equations for $w$ starting at zero gives
+\[
+ V(x)\le 2d\int_0^x \frac{(E_a*E_b)(t)}{t E(t)}V(t)\,\dd t .
+\]
+The coefficient is integrable on each $(0,R)$, so Gronwall's inequality gives equality of the profiles. The remaining task is to force the three scalars to agree after one dilation.
+
+\par\addvspace{13pt}
+\section{Laplace transforms and signs}
+For $s>0$ let $L_j(s)=\int_0^\infty e^{-sx}f_j(x)\,\dd x$ and $L=L_0$. Integrating \eqref{eq:der} against $e^{-sx}$ gives
+\begin{equation}\label{eq:lap}
+ \rho L-s L'=B L_a+A L_b-L_a L_b .
+\end{equation}
+Indeed the left side of \eqref{eq:der} transforms to $-L-sL'$. All terms are integrable after damping. The boundary term $xe^{-sx}f(x)$ tends to zero at both ends by the small-size bound and integrability of the function and its derivative at infinity.
+
+For two profiles put $D=L^{(1)}-L^{(2)}$, and similarly $D_j$. For $j=a,b$ strictly negative,
+\begin{equation}\label{eq:frac}
+ D_j(s)=\frac1{\Gamma(-j)}
+  \int_s^\infty (t-s)^{-1-j}D(t)\,\dd t,\quad s\ge0 .
+\end{equation}
+This is Tonelli's theorem applied separately to each profile and the gamma integral. At $s=0$ the integral over $(0,\infty)$ converges absolutely by the two finite $j$-moments even if $L(0)=\infty$. The power tail contributes at most $C\int_R^\infty x^{j-1-\rho}\dd x$ to each such moment for large $R$.
+
+
+\subsection*{Matching the less singular moment}
+Dilate one solution so both have $M_b=B$, possible since $M_b(f_c)=c^aB$. The normalization need not agree during this comparison. For $a=b$ the other moment already agrees. For $b=0$ we have $L(0)=B$ and $sL'(s)\to0$ at zero by dominated convergence. Equation \eqref{eq:lap} gives $\rho B=AB$, hence $A=\rho$.
+
+For $a<b<0$ suppose after exchanging labels that $\Delta=A_1-A_2>0$. By \eqref{eq:amp},
+\[
+ f^{(1)}(x)/f^{(2)}(x)\sim(d_1/d_2)\exp(\Delta x^b/b)\to0 .
+\]
+Thus $D(s)<0$ for all sufficiently large $s$. Indeed, if the density difference is negative on $(0,\eta)$, its integral on a fixed closed interval inside $(0,\eta)$ contributes at least $c e^{-s\eta'}$ in absolute value for some $\eta'<\eta$. The contribution above $\eta$ is $O(e^{-(s-1)\eta})$ by damping at $1$. This argument also applies with signs reversed.
+
+Since $D_b(0)=0$, \eqref{eq:frac} forces $D$ to be positive somewhere. It has a last zero $S>0$. Subtracting \eqref{eq:lap} gives
+\begin{align}
+ \rho D-s D'&=U D_a+V D_b+\Delta L_b^{(2)}=:R,\label{eq:diff}\\
+ U&=B-L_b^{(2)},\qquad V=A_1-L_a^{(1)}.\nonumber
+\end{align}
+Here $U,V$ are positive increasing functions. At $S$ we have $D'(S)\le0$ and $R(S)\ge0$. The next argument allows equality in this derivative test.
+
+
+\par\addvspace{13pt}
+\section{Excluding a last crossing}
+For $j=a,b<0$ and $0<s\le S$ split \eqref{eq:frac} into the parts below and above $S$. Denote the latter by $N_j(s)$. Since $-1-j<0$ and $D(t)<0$ above $S$,
+\[
+ N_j(S)<N_j(s)<0\quad(0<s<S).
+\]
+Thus $W=U N_a+V N_b+\Delta L_b^{(2)}$ satisfies $W(s)>W(S)=R(S)\ge0$ below $S$. This uses both the monotonicity of $U,V$ and the opposite monotonicity of $L_b^{(2)}$.
+
+On $[\epsilon,S]$, $\epsilon>0$, integrate $(s^{-\rho}D)'=-s^{-1-\rho}R$ from $s$ to $S$. The result is $D=g+\mathcal TD$, with
+\begin{align*}
+ g(s)&=s^\rho\int_s^S u^{-1-\rho}W(u)\,\dd u,\\
+ \mathcal TD(s)&=s^\rho\int_s^S\!u^{-1-\rho}\int_u^S
+ \left[\frac{U(u)(t-u)^{-1-a}}{\Gamma(-a)}
+ +\frac{V(u)(t-u)^{-1-b}}{\Gamma(-b)}\right]D(t)\,\dd t\,\dd u .
+\end{align*}
+After reversing integration, the kernel on $s<t<S$ is positive and bounded by $C_\epsilon[(t-s)^{-a}+(t-s)^{-b}]$, hence by a constant $K_\epsilon$. The powers of $\mathcal T$ have sup norms bounded by $(K_\epsilon S)^n/n!$ by simplex integration. Therefore $D=\sum_{n\ge0}\mathcal T^n g\ge g>0$ for $\epsilon\le s<S$.
+
+As $\epsilon$ is arbitrary, the sign pattern contradicts $\Delta>0$. Indeed,
+\[
+ \Gamma(-a)\Delta=\int_0^\infty
+ t^{-1-b}(t^{b-a}-S^{b-a})D(t)\,\dd t<0
+\]
+by subtracting $S^{b-a}\Gamma(-b)D_b(0)=0$.
+
+
+\subsection*{The small-size coefficient is forced}
+We have now matched both moments in all cases $a<0$, $b\le0$. If $d_1\ne d_2$, exchange labels so that $d_1>d_2$. The initial density sign in \eqref{eq:amp} gives $D>0$ eventually. If there were a last zero $S>0$, then $D_a(S)>0$ by \eqref{eq:frac}, and $D_b(S)\ge0$, including $D_0(S)=0$. Equation \eqref{eq:diff} holds with $\Delta=0$, also when $a=b$ or $b=0$. Its right side is positive, while $-S D'(S)\le0$. This is impossible.
+
+Consequently $D>0$ throughout $(0,\infty)$, contradicting $D_a(0)=0$. The three scalars agree. The Gronwall argument proves equality after dilation, and the prescribed mass or tail fixes the dilation to be one. This proves Theorem~\ref{thm:unique} for $a<0$, $b\le0$.
+
+\subsection*{Where the sign argument stops}
+Two features of \eqref{eq:frac} are essential. Its kernel is positive, and for a fixed $t$ its weight increases as $s$ approaches $t$. For $0<b<1$ the analogous formula is a difference integral
+\[
+ L_b(s)=\frac{b}{\Gamma(1-b)}
+  \int_0^\infty \frac{L(s)-L(s+t)}{t^{1+b}}\,\dd t
+\]
+when $L$ is finite. At a last zero of $D$ this gives $D_b$ the opposite sign to $D_a$ for $a<0<b$. The proof cannot infer the sign of their positive linear combination.
+
+\panel{\lab{Remaining case.} The obstruction occurs already for opposite powers of equal magnitude. The sharp tail in Theorem~\ref{thm:pref} does not restore this comparison.}
+
+
+\par\addvspace{13pt}
+\section{Sum kernels and their transforms}
+Take $a=0$, $0\le b<\rho\le1$. For $q>0$ define
+\[
+ F(q)=\int_0^\infty(1-e^{-qx}) f(x)\,\dd x,\quad
+ v(q)=\int_0^\infty(1-e^{-qx})x^b f(x)\,\dd x.
+\]
+Both are finite by local finiteness of $P$ and tail integrability with weight $x^b$. They vanish at zero and have positive derivatives on $(0,\infty)$. We have
+\begin{equation}\label{eq:low}
+ F(q)\sim C_F q^\rho\quad(q\downarrow0),\qquad
+ C_F=\begin{cases}M_1&\rho=1,\\
+ T\Gamma(1-\rho)/\rho&\rho<1.\end{cases}
+\end{equation}
+For mass this is dominated convergence. For a power tail the contribution of a bounded interval is $O(q)$ and on its complement substitute $t=qx$, dominating after division by $q^\rho$ by $C(1-e^{-t})t^{-1-\rho}$. Integrating by parts gives the stated constant.
+
+Multiply \eqref{eq:prof} by $qe^{-qx}$ and integrate. For fixed $y,z$ the collision interval is $y<x<y+z$, giving the factor $e^{-qy}(1-e^{-qz})$. Tonelli yields
+\[
+ -q F''=(1-\rho)F'+(Fv)' .
+\]
+Integrate from zero using $0\le qF'\le F$ to obtain
+\begin{equation}\label{eq:ode}
+ qF'/F=\rho-v .
+\end{equation}
+For $b=0$, $v=F$ and $F(q)^{-1}=\rho^{-1}+C_F^{-1}q^{-\rho}$ by separation. This determines $f$ by Laplace uniqueness applied to $F'$, damping $xf$ first by $e^{-x}$ to make a finite measure. We henceforth assume $b>0$.
+
+
+\subsection*{Two identities at positive arguments}
+Put $c_r=r/\Gamma(1-r)$ for $0<r<1$. By \eqref{eq:ode} and monotone convergence,
+\[
+ 0<m_F:=M_b=\lim_{q\to\infty}v(q)\le\rho.
+\]
+The bounded function $(1-e^{-u})u^{-b}$ tends to zero at infinity, so $q^{-b}F(q)\to0$ by domination with $x^b f$. If $m_F\le\rho-b$, \eqref{eq:ode} would make $q^{-b}F(q)$ nondecreasing. Therefore $m_F>\rho-b$.
+
+Write $A_q(t)=q^{-b}F(qt)$, with the prime on $A_q$ denoting differentiation in $t$. The gamma identity
+\[
+ u^b=c_b\int_0^\infty(1-e^{-tu})t^{-1-b}\,\dd t
+\]
+and Tonelli give
+\begin{align}
+ m_F-v(q)&=c_b\int_0^\infty
+ \frac{A_q(1+t)-A_q(1)}{t^{1+b}}\,\dd t,\label{eq:def}\\
+ qv'(q)&=c_b\int_0^\infty
+ \frac{A_q'(1)-A_q'(1+t)}{t^{1+b}}\,\dd t.\label{eq:slope}
+\end{align}
+Indeed the integrands before integration in $t$ contain $e^{-qx}(1-e^{-tqx})$, multiplied respectively by $q^{-b}$ and $q^{1-b}x$ against $f$.
+
+These two identities compare a remaining moment and its logarithmic slope. Once two profiles are evaluated at the same level of their weighted transforms, \eqref{eq:ode} fixes the ratio of their initial slopes in terms of the ratio of their initial values. The two integrals then give inequalities in opposite directions.
+
+
+\subsection*{The terminal asymptotic}
+Set $\theta(q)=\rho-v(q)$ and $p=\rho-m_F\in[0,b)$. Since $\theta$ decreases to $p$, \eqref{eq:ode} gives for $t\ge0$
+\[
+ (1+t)^p\le F(q(1+t))/F(q)\le (1+t)^{\theta(q)} .
+\]
+If $p=0$, divide \eqref{eq:def} by $\theta(q)=m_F-v(q)>0$. For large $q$ the resulting inequality is
+\[
+ 1\le c_b q^{-b}F(q)\int_0^\infty
+ \frac{(1+t)^{b/2}\log(1+t)}{t^{1+b}}\,\dd t .
+\]
+Here the mean value theorem uses $\theta(q)\le b/2$. The integral is finite and the right side tends to zero, a contradiction.
+
+Hence $0<p<b$. Dominated convergence in \eqref{eq:def}, using the upper exponent $(p+b)/2$ eventually, yields
+\begin{align}
+ m_F-v(q)&\sim k_b(p) q^{-b} F(q),\label{eq:k}\\
+ k_b(p)&=c_b\int_0^\infty\frac{(1+t)^p-1}{t^{1+b}}\,\dd t
+ =\frac{p\Gamma(b-p)}{\Gamma(1-p)}>0.\nonumber
+\end{align}
+For the last evaluation integrate by parts and use the beta integral. By \eqref{eq:ode}, $F(q)=O(q^{(p+b)/2})$. The defect $m_F-v(q)$ is therefore integrable at infinity against $\dd q/q$. This defect is the logarithmic derivative of $F(q)/q^p$ with respect to $\log q$, so
+\begin{equation}\label{eq:infty}
+ F(q)\sim D_F q^p,\qquad 0<D_F<\infty .
+\end{equation}
+In particular the inverse function of $v$ has a power asymptotic at its upper endpoint, with a strictly positive coefficient.
+
+
+\par\addvspace{13pt}
+\section{Comparing inverse functions}
+Take a second pair $G,w$ defined just as $F,v$ and arrange $m_F\ge m_G$. For $0<z<m_G$ put
+\[
+ x=v^{-1}(z),\quad y=w^{-1}(z),\quad S(z)=\log(x/y),\quad
+ r(z)=\frac{x^{-b}F(x)}{y^{-b}G(y)}.
+\]
+Set $h_F=xv'(x)$, $h_G=yw'(y)$. These are strictly positive, and
+\begin{equation}\label{eq:record}
+ S'=1/h_F-1/h_G,\qquad (\log r)'=(\rho-b-z)S'.
+\end{equation}
+If $m_F>m_G$, $x$ stays bounded and $y\to\infty$ at $m_G$. If $m_F=m_G$, \eqref{eq:k}--\eqref{eq:infty} apply with common $p$. Thus
+\[
+ S_*:=\lim_{z\uparrow m_G} S(z)
+ =\begin{cases}
+ -\infty&m_F>m_G,\\
+ \log(D_F/D_G)/(b-p)&m_F=m_G.
+ \end{cases}
+\]
+
+Suppose $S(z)\ge S(u)$ for every $z\le u<m_G$. Then $v(xt)\ge w(yt)$ for every $t\ge1$. Indeed take $u=w(yt)$ and use $v^{-1}(u)\le xt$. Consequently for
+\[
+ A(t)=x^{-b}F(xt),\qquad B(t)=y^{-b}G(yt)
+\]
+the ratio $A/B$ is nonincreasing on $[1,\infty)$ by \eqref{eq:ode}. Hence
+\[
+ A(t)\le r B(t),\qquad A'(t)\le r B'(t)\qquad(t\ge1).
+\]
+The second inequality uses $t A'(t)=A(t)(\rho-v(xt))$ and its analogue. Both inequalities are equalities at $1$.
+
+
+\subsection*{Excluding a strict excess}
+Equations \eqref{eq:def} and \eqref{eq:slope} give at each such $z$
+\begin{equation}\label{eq:opposite}
+ m_F-z\le r(m_G-z),\qquad h_F\ge r h_G.
+\end{equation}
+At such a maximum, $S(z)>S_*$ implies $r>1$. This follows immediately for unequal moments. For equal moments there is some later $u$ with $S(u)<S(z)$, so $v(xt)>w(yt)$ at $t=w^{-1}(u)/y$ and on an interval. The ratio $A/B$ drops there, making the first inequality strict. Thus $S'(z)<0$ by \eqref{eq:record}.
+
+Assume some $z_0$ satisfies $S(z_0)>S_*$. For every $z\le z_0$ the maximum on $[z,m_G)$ is attained and exceeds $S_*$. An interior maximizer is impossible by the strict derivative just proved. Hence every such $z$ itself maximizes $S$ to its right. Throughout this interval $r>1$ and $S'<0$, so by \eqref{eq:record} $r$ is bounded away from one above as $z\downarrow0$.
+
+Now put $d=\rho-b>0$. Using \eqref{eq:opposite} and \eqref{eq:low},
+\[
+ \frac{\dd x^d}{\dd y^d}
+ = (x/y)^d\frac{h_G}{h_F}
+ \le\frac{(x/y)^d}{r}
+ =\frac{G(y)/y^\rho}{F(x)/x^\rho}\ \longrightarrow\ C_G/C_F .
+\]
+Both powers vanish at zero. Integrating the upper bound from zero, first with an arbitrary positive error, gives $\limsup_{z\downarrow0}(x/y)^d\le C_G/C_F$. Substitution in $r$ yields $\limsup r\le1$, a contradiction. This endpoint argument uses no $(1+b)$-moment.
+
+
+\subsection*{Rigidity at equality}
+We have $S(z)\le S_*$ everywhere. In particular $S_*$ cannot be $-\infty$, so the moments are equal. Interchanging the profiles now gives the reverse inequality. Hence $S$ is constant, say $x=ky$.
+
+The identities \eqref{eq:opposite} hold in both directions, giving $r=1$ throughout. As $y$ ranges over $(0,\infty)$ this means
+\[
+ F(ky)=k^b G(y).
+\]
+The prescribed mass or tail gives $C_F=C_G$ in \eqref{eq:low}. Taking $y\downarrow0$ shows $k^{\rho-b}=1$, so $k=1$. Differentiating the common Bernstein transform and invoking Laplace uniqueness proves equality of the two densities. This completes Theorem~\ref{thm:unique}. \hfill$\square$
+
+\subsection*{Relation to conditional uniqueness}
+For finite mass, Ca\~nizo and Mischler \cite[Thms.~1.5--1.6]{CM} identified the role of extra scalar data. For a sum kernel they assumed agreement of the $b$-moment. For negative $a$ they assumed agreement of the two moments and the leading small-size behavior. The first proof above forces those data after dilation. The second proof forces the missing moment by comparing \emph{all} levels of the weighted transforms. The inverse comparison also recovers the profile itself.
+
+For $a=b<0$ and finite mass, uniqueness is already a theorem of Lauren\c{c}ot \cite{L}. His kernel is exactly $2(xy)^{-\alpha}$, agreeing with \eqref{eq:pow} when $a=b=-\alpha$. His proof matches a weighted moment by dilation and works with weighted tails. The extra issue off the diagonal is that a single dilation cannot freely match both moments. We count the constant kernel and this finite-mass diagonal as prior results.
+
+
+\par\addvspace{13pt}
+\section{The exponential rate and its tilt}
+We turn to Theorem~\ref{thm:pref}, allowing also $k=0$, the pure opposite powers of 981. All notation for transforms is reset. The argument near \eqref{eq:small} applies with just the term $x^{-h}\int_x^\infty z^h f(z)\,\dd z$ in the bracket. Thus $P$ is exponentially small in $x^{-h}$, and every moment is finite at zero. The corresponding upper estimate using the full moments also makes $f$ smaller than any power there. Put
+\[
+ N=M_0,\qquad A=M_{-h},\qquad B=M_h .
+\]
+These are finite by the mass bound at infinity. The derivation of \eqref{eq:der} gives local absolute continuity, adding $2kN f-k f*f$ to its right side with $a=-h$, $b=h$.
+
+We use \cite[Thms.~1.1--1.3]{NV}. Their equation (4) is \eqref{eq:prof} for $\rho=1$. The continuous representative satisfies it everywhere. The kernel has degree zero and is at least $2$ on the whole quadrant, so their lower bound has width parameter $1$. Writing $W=(x/y)^h+(y/x)^h$, we have $K\le(1+k)W$ and $x|\partial_x K|\le h W$. This checks (5)--(7). In particular the exponential rate $\kappa$ exists in $(0,\infty)$.
+
+Let $u(x)=e^{\kappa x}f(x)$ and $u_j(x)=x^ju(x)$. Their Theorem 1.3 implies $\int_0^\infty u=\infty$. Indeed a subsequence of $u(R\,\cdot)$ converges weakly to a nonzero measure on $(0,\infty)$, whereas finite total integral would force its integral against every compactly supported continuous function to tend to zero. This is the only information on the prefactor imported from that theorem.
+
+
+\subsection*{A scalar transform equation}
+Multiplication of the differentiated equation by $e^{\kappa x}$ gives
+\begin{equation}\label{eq:tilt}
+ xu'=(\kappa x-2+2kN+B x^{-h}+A x^h)u
+       -k u*u-u_{-h}*u_h .
+\end{equation}
+For $\Re z>0$ put $L_j(z)=\int_0^\infty e^{-zx}u_j(x)\,\dd x$, $L=L_0$ and $G=L_1=-L'$. All converge absolutely by the rate limit and small-size bound. Integration by parts yields
+\begin{align}
+ (\kappa-z)G&=kL^2+L_{-h}L_h+E(z),\label{eq:complex}\\
+ E(z)&=(1-2kN)L-BL_{-h}-A L_h.\nonumber
+\end{align}
+In fact the transform of $xu'$ is $-L+zG$. We keep this sign explicit because damping and the tilt act in opposite directions.
+
+On the positive real axis $L(s)\to\infty$ as $s\downarrow0$. The Cauchy--Schwarz inequality gives $L_{-h}L_h\ge L^2$. Also $L_{-h}\le C+L$ by the estimate near zero and $L_h\le L+G$. Thus \eqref{eq:complex} gives
+\[
+ (\kappa+A)G(s)\ge L(s)^2-C(1+L(s)) .
+\]
+Hence $G\ge cL^2$ near zero. Integrating $(1/L)'=G/L^2$ from zero, we get $L(s)\le C/s$. This bound holds on all of $(0,\infty)$ by the rapid small-size decay, splitting the integral at one for large $s$. In particular
+\[
+ \int_0^R u(x)\,\dd x\le e L(1/R)\le C R\qquad(R>0).
+\]
+
+
+\subsection*{Two-sided bounds and real ratios}
+For real $s>0$ split $L_{-h}(s)$ at $R=L(s)$. Above $R$ the bound is $R^{-h}L(s)$, and below $R$ the preceding integral estimate on dyadic shells gives $C R^{1-h}$. Also $L_h\le L^{1-h}G^h$ by H\"older. Dropping the negative terms in \eqref{eq:complex} gives, near zero,
+\[
+ G\le C L^2+C L^{2-2h}G^h .
+\]
+Dividing by $L^2$ bounds $G/L^2$ from above since $h<1$. Integrating again gives
+\begin{equation}\label{eq:growth}
+ L(s)\asymp 1/s,\qquad G(s)\asymp 1/s^2\quad(s\downarrow0).
+\end{equation}
+The upper estimate $G(s)\le C/s^2$ holds globally since $sG(s)\le C L(s/2)$. We have $E(s)=o(L(s)^2)$ by the same moment estimates.
+
+Set $Q=G/L^2$ and let $m,M$ be its lower and upper limits at zero, $0<m\le M<\infty$. For $t>0$ put
+\[
+ R_s(t)=L(s+t/L(s))/L(s).
+\]
+Integration of $(1/L)'=Q$ gives
+\[
+ R_s(t)=\left(1+\int_0^t Q(s+v/L(s))\,\dd v\right)^{-1}.
+\]
+Along any $s_n\downarrow0$ a subsequence converges locally uniformly in $t\ge0$ by equicontinuity on compact sets. Every such limit $R$ satisfies
+\begin{equation}\label{eq:bracket}
+  (1+Mt)^{-1}\le R(t)\le(1+mt)^{-1}.
+\end{equation}
+Also $R_s(t)\le C/(1+t)$ and $1-R_s(t)\le\min(1,Ct)$ for small $s$, by \eqref{eq:growth} and monotonicity of $G$.
+
+
+\par\addvspace{13pt}
+\section{Rigidity of the real-axis limit}
+The gamma integral for negative powers and the difference identity for positive powers give
+\begin{align*}
+ \frac{L_{-h}(s)}{L(s)^{1-h}}&=\frac1{\Gamma(h)}
+       \int_0^\infty t^{h-1}R_s(t)\,\dd t,\\
+ \frac{L_h(s)}{L(s)^{1+h}}&=c_h
+       \int_0^\infty t^{-1-h}(1-R_s(t))\,\dd t .
+\end{align*}
+Both pass to the preceding subsequential limit by domination. At $R(t)=(1+dt)^{-1}$ their values are $\Gamma(1-h)d^{-h}$ and $\Gamma(1+h)d^h$, respectively, by the beta integral.
+
+Let $r=M/m$ and $C_h=\Gamma(1-h)\Gamma(1+h)$. From \eqref{eq:bracket} any limiting product of the two ratios is between $C_h r^{-h}$ and $C_h r^h$. If $r>1$ both inequalities are strict. Indeed equality above requires the upper envelope in the first integral and the lower envelope in the second, at almost every positive $t$. These requirements are incompatible. The lower equality is excluded in the same way.
+
+Apply this argument along sequences realizing $M$ and $m$ in \eqref{eq:complex} divided by $L^2$. If $r>1$, it gives
+\[
+ r<\frac{k+C_h r^h}{k+C_h r^{-h}}\le r^{2h}\le r ,
+\]
+a contradiction, including $k=0$ and $h=1/2$. Thus $Q$ has a limit, equal to $(k+C_h)/\kappa$ by the product formula. Write $c=c_h^*$. Integration and substitution give
+\begin{equation}\label{eq:real}
+ L(s)\sim c/s,\quad G(s)\sim c/s^2,\quad
+ L_j(s)\sim c\Gamma(1+j)s^{-1-j}\quad(j=\pm h).
+\end{equation}
+The remaining step is to rule out oscillation on windows of bounded length.
+
+
+\par\addvspace{13pt}
+\section{Complex estimates away from zero}
+The three factors in \eqref{eq:complex} are horizontal integrals of $G$. For $j=0,-h,h$ we have
+\begin{equation}\label{eq:horizontal}
+ L_j(z)=\frac1{\Gamma(1-j)}\int_0^\infty t^{-j}G(z+t)\,\dd t .
+\end{equation}
+This follows by the gamma integral with absolute convergence controlled by $L_j(\Re z)$. In particular the three integrals are positive operators along the real direction.
+
+Fix $\tau_0>0$ and put
+\[
+ e_*=\limsup_{s\downarrow0}\sup_{|\tau|\ge\tau_0}
+ \frac{|G(s+\ii\tau)|}{G(s)}\in[0,1].
+\]
+The corresponding upper limit for $|L_j(s+\ii\tau)|/L_j(s)$ is at most $e_*$. Indeed fix $\eps>0$ and take $\delta>0$ small so the integrand in \eqref{eq:horizontal} at $s+t<\delta$ is bounded in modulus by $(e_*+\eps)t^{-j}G(s+t)$ before division by $\Gamma(1-j)$. The remaining integral is bounded uniformly for $s<\delta/2$ since $G(s+t)\le C/t^2$. Now $L_j(s)\to\infty$ by \eqref{eq:real}.
+
+Divide the absolute value estimate from \eqref{eq:complex} by $G(s)$. The linear terms vanish in the limit and $(kL(s)^2+L_{-h}(s)L_h(s))/G(s)\to\kappa$. Consequently
+\[
+ \sqrt{\kappa^2+\tau_0^2}\ e_*\le \kappa e_*^2,
+ \qquad\text{so}\quad e_*=0 .
+\]
+This gives a uniform little-oh estimate relative to $G(s)$. For Fourier inversion we will need a uniform absolute bound as $s\downarrow0$.
+
+
+\subsection*{Two rescalings}
+Let $\ell>0$ be small and define for $x>0$
+\begin{align*}
+ H(x)&=\ell^2G(\ell x+\ii\tau),\\
+ J_j(x)&=\ell^{1+j}L_j(\ell x+\ii\tau)
+ =\mathcal I_j H(x):=\frac1{\Gamma(1-j)}
+ \int_x^\infty(y-x)^{-j}H(y)\,\dd y .
+\end{align*}
+We have $|H(x)|\le C/x^2$ and exactly
+\begin{align}
+ (\kappa-\ell x-\ii\tau)H&=kJ_0^2+J_{-h}J_h+(1-2kN)\ell J_0
+ \label{eq:scale}\\
+ &\quad - B\ell^{1+h}J_{-h}- A\ell^{1-h}J_h .\nonumber
+\end{align}
+Consider the following two choices as $\ell\downarrow0$.
+\begin{itemize}
+ \item For arbitrary $|\tau|\ge\tau_0$, $H\to H_*=0$ uniformly on compact subintervals of $(0,\infty)$ by $e_*=0$ and \eqref{eq:real}.
+ \item For $\tau=\pm\ell$, $H\to H_*=c/(x\pm\ii)^2$ on the same compact sets. Indeed the analytic functions $\ell^2G(\ell z)$ are bounded by $C/(\Re z)^2$ on the right half-plane. By normal families, \eqref{eq:real} and the identity theorem, they converge locally uniformly to $c/z^2$.
+\end{itemize}
+In both cases $\kappa H_*=k(\mathcal I_0H_*)^2+(\mathcal I_{-h}H_*)(\mathcal I_hH_*)$. For the second case pass to the limit in \eqref{eq:scale} at fixed $x>0$ by domination. For the first case both sides vanish identically. Each $H_*$ extends continuously to $x=0$.
+
+
+\subsection*{Uniform continuation down to the boundary}
+We prove $\sup_{0<x\le1}|H(x)-H_*(x)|\to0$ in both regimes, uniformly over the permitted frequencies. Write $d(x)=|H(x)-H_*(x)|$. The parts of $\mathcal I_j(H-H_*)$ from $y\ge1$ are $o(1)$ uniformly in $0<x\le1$. Indeed the supremum of the absolute integrands is bounded by a constant times
+\[
+ [(y-1)^{-h}+1+y^h]y^{-2},
+\]
+integrable on $(1,\infty)$, with convergence at each $y>1$.
+
+While $d\le1$ on $[x,1]$, all $J_j(x)$ are uniformly bounded. Subtract the limit equation from \eqref{eq:scale}, using $|\kappa-\ell x-\ii\tau|\ge\kappa/2$. The term $(\ell x+\ii\tau)H_*$ vanishes in the first regime and is $O(\ell)$ in the second. Differences of products are Lipschitz on the bounded range. Thus
+\begin{equation}\label{eq:cont}
+ d(x)\le\eta_\ell+C\int_x^1(y-x)^{-h}d(y)\,\dd y,\qquad
+ \eta_\ell\to0 .
+\end{equation}
+The constants are independent of the left endpoint and frequency.
+
+Partition $(0,1]$ into finitely many intervals of length at most $\delta$ with $C\delta^{1-h}/(1-h)<1/2$. Work from right to left. On the first interval $d(1)=o(1)$, and until a first value $1$ is reached, taking a supremum in \eqref{eq:cont} bounds it by $2\eta_\ell$. This excludes such a first value by continuity. On each subsequent interval the part already estimated contributes $o(1)$, since $\int_x^1(y-x)^{-h}\dd y\le1/(1-h)$. Repeat the argument, on arbitrary positive truncations for the final interval. This proves the claimed uniform convergence.
+
+
+\par\addvspace{13pt}
+\section{From windows to a pointwise limit}
+For $|\tau|\ge\tau_0$, fix one sufficiently small $\ell$ in the first regime. Then $|G(s+\ii\tau)|\le C\ell^{-2}$ for $0<s\le\ell$. For small $0<|\tau|$ and $0<s\le|\tau|$, the second regime with $\ell=|\tau|$ gives a bound $C|\tau|^{-2}$. For $|\tau|\le s$ the real estimate suffices. Thus for some $\delta>0$, and all sufficiently small $s>0$,
+\begin{equation}\label{eq:bounds}
+ |G(s+\ii\tau)|\le
+ \begin{cases}
+ C/(s^2+\tau^2)&|\tau|<\delta,\\
+ C_\delta&|\tau|\ge\delta.
+ \end{cases}
+\end{equation}
+Here the first regime is applied with threshold $\tau_0=\delta$ after choosing the second regime's radius.
+
+Take $\psi\in C_c^\infty(\R)$ with $\widehat\psi(\tau)=\int e^{-\ii\tau y}\psi(y)\,\dd y$. Fourier inversion and absolute Fubini give
+\begin{align*}
+ &\frac1t\int_0^\infty x u(x)e^{-x/t}\psi(x-t)\,\dd x\\
+ &\hspace{12mm}=\frac1{2\pi t}\int_\R\widehat\psi(\tau)e^{-\ii t\tau}
+           G(1/t-\ii\tau)\,\dd\tau .
+\end{align*}
+The part $|\tau|\ge\delta$ is $O(1/t)$. In the rest substitute $\xi=t\tau$. Then $t^{-2}G((1-\ii\xi)/t)\to c/(1-\ii\xi)^2$ by the analytic limit, and \eqref{eq:bounds} gives an integrable bound $C/(1+\xi^2)$ on the expanding interval. The limit is
+\[
+ \frac{c\,\widehat\psi(0)}{2\pi}\int_\R\frac{e^{-\ii\xi}}{(1-\ii\xi)^2}\,\dd\xi
+ =c e^{-1}\int_\R\psi ,
+\]
+by inversion of $y e^{-y}\mathbf 1_{y>0}$ at $y=1$.
+
+
+\subsection*{Removing the weights and windows}
+For $\psi\ge0$, the weight $(x/t)e^{-x/t}$ tends uniformly to $e^{-1}$ on the translated support. Squeezing by constant multiples and using $u\ge0$ gives
+\begin{equation}\label{eq:avg}
+ \int_0^\infty u(x)\psi(x-t)\,\dd x\longrightarrow c\int_\R\psi .
+\end{equation}
+By \eqref{eq:tilt} and nonnegativity of each convolution,
+\[
+ u'(x)\le\left(\kappa+\frac{2kN-2}x+B x^{-1-h}+A x^{h-1}\right)u(x)
+ \le(\kappa+1)u(x)
+\]
+almost everywhere for all sufficiently large $x$. Hence $e^{-(\kappa+1)x}u(x)$ is eventually nonincreasing.
+
+Fix $d>0$ and choose nonnegative smooth test functions of integral one supported in $(-d,0)$ and $(0,d)$ respectively. In the past window $u(x)\ge e^{-(\kappa+1)d}u(t)$, and in the future window $u(x)\le e^{(\kappa+1)d}u(t)$. Equation \eqref{eq:avg} therefore gives
+\[
+ c e^{-(\kappa+1)d}\le\liminf_{t\to\infty}u(t)
+ \le\limsup_{t\to\infty}u(t)\le c e^{(\kappa+1)d}.
+\]
+Letting $d\downarrow0$ proves \eqref{eq:prec}. Euler's reflection formula gives $C_h=\pi h/\sin(\pi h)$, proving the stated Brownian constant. \hfill$\square$
+
+\panel{\lab{What this fixes.} The coefficient of the leading exponential is determined by the rate of the same solution. Two mass-one profiles have not been shown to share a rate or to coincide if they do. Theorem~\ref{thm:pref} therefore leaves the uniqueness question of 977 unresolved.}
+
+
+\par\addvspace{13pt}
+\section{An independent rigidity result}
+The limiting convolution in \cite[(9)]{NV} also admits a direct classification for finite mixtures. For a measure $\mu$ write $\mu_j(\dd x)=x^j\mu(\dd x)$.
+
+\begin{corollary}\label{cor:limit}
+Let $\kappa>0$, $k\ge0$, and let $d_i>0$, $0<h_i\le1/2$ for $1\le i\le n$, $n\ge1$. Among positive measures on $(0,\infty)$ with $c_0R\le\mu((0,R])\le C_0R$ for all $R>0$ and some $0<c_0\le C_0$, the equation
+\[
+ \kappa\mu_1=k\mu*\mu+\sum_{i=1}^n d_i\,\mu_{-h_i}*\mu_{h_i}
+\]
+has precisely the solution $\mu(\dd x)=\kappa(k+\sum_i d_i C_{h_i})^{-1}\dd x$.
+\end{corollary}
+\begin{proof}
+The constant density works by the beta integral. Let $L_j$ now transform $\mu_j$ and use $L=L_0$, $G=L_1$. The growth bounds imply $L(s)\asymp1/s$ and $G(s)\asymp1/s^2$ at all scales. For the lower bound on $G$ use $[\eta/s,1/s]$ with $C_0\eta<c_0/2$. Upper bounds follow by partition into intervals of length $1/s$. The weights $x^{-h_i}$ are integrable at zero by dyadic summation.
+
+Now $\kappa G=kL^2+\sum_i d_i L_{-h_i}L_{h_i}$. Take $m=\inf Q$, $M=\sup Q$ over all $s>0$. The same bounds on $R_s$ and its derivative hold globally. Along sequences approaching these extrema the argument of Section~9 gives, if $r=M/m>1$,
+\[
+ r<\frac{k+\sum_i d_i C_{h_i}r^{h_i}}
+          {k+\sum_i d_i C_{h_i}r^{-h_i}}\le r.
+\]
+Thus $Q$ is constant and $L(s)=1/(ms)$ since $1/L(0+)=0$. Laplace uniqueness and substitution finish the proof.
+\end{proof}
+
+\newpage
+\linespread{1.32}\selectfont
+\section{Reproducible checks}
+The next three listings run independently with Python 3.12.16 and mpmath 1.3.0. Each output is from the displayed code. The tests check algebra and constants on explicit inputs. They supply no step of the proofs. Printed zeros reflect the working precision.
+
+\subsection*{A. Sign and orientation}
+Use the test difference $D(t)=(-b-t)e^{-t}$ with $S=-b$. The gamma integrals in \eqref{eq:frac} give $D_b(0)=0$ and $D_a(0)=a-b$. For $s=S/2$ the substitution $t_{\rm old}=S+t$ gives the tail $N_j(s)$ from Section~5. We check its ordering relative to $D_j(S)$ and print the two absolute residuals. This tests the crossing argument independently of the profile equation.
+
+\begin{lstlisting}
+import mpmath as m
+m.mp.dps = 45
+def sign_test(a,b):
+    # D(t) = (-b-t) exp(-t) and S = -b
+    def frac(j,s):
+        f = lambda t: (-b-s-t)*m.exp(-s-t)*t**(-1-j)
+        return m.quad(f,[0,1,m.inf])/m.gamma(-j)
+    assert frac(a,0) < 0
+    for j in (a,b):
+        weight = lambda t: -t*m.exp(b-t)*(t-b/2)**(-1-j)
+        N = m.quad(weight,[0,1,m.inf])/m.gamma(-j)
+        assert frac(j,-b) < N < 0
+    return abs(frac(b,0)), abs(frac(a,0)-(a-b))
+for a,b in [('-0.6','-0.3'),('-0.5','-0.4')]:
+    errors = sign_test(m.mpf(a),m.mpf(b))
+    print(a,b,*[m.nstr(x,4) for x in errors])
+\end{lstlisting}
+\lab{Output}
+\begin{verbatim}
+-0.6 -0.3 4.951e-16 4.305e-31
+-0.5 -0.4 7.609e-21 6.011e-26
+\end{verbatim}
+
+\newpage
+\subsection*{B. Moment defect and slope}
+Take the test density $x^{-1-p}e^{-x}$, $0<p<b$. Direct integration gives
+\[
+ F(q)=\frac{\Gamma(1-p)}p((1+q)^p-1),\quad
+ m_F-v(q)=\Gamma(b-p)(1+q)^{p-b}.
+\]
+Differentiation gives the exact slope $\dd v/\dd(\log q)=qv'(q)$. The code uses a logarithmic integration variable for \eqref{eq:def}--\eqref{eq:slope} and prints relative errors in the defect and slope. This density tests singular behavior at zero without assuming that it solves \eqref{eq:prof}.
+
+\begin{lstlisting}
+import mpmath as m
+m.mp.dps = 50
+def check(b,p,q):
+    c = b/m.gamma(1-b)
+    a = m.gamma(1-p)/p
+    # F(q) = a*((1+q)**p - 1)
+    def integrand(t,r):
+        v = m.expm1(r*m.log1p(q*m.exp(t)/(1+q)))
+        return c*q**(-b)*a*(1+q)**p*m.exp(-b*t)*v
+    pts = [-m.inf,0,m.inf]
+    val = m.quad(lambda t: integrand(t,p),pts)
+    der = m.quad(lambda t: -integrand(t,p-1),pts)
+    der *= p*q/(1+q)
+    exact = m.gamma(b-p)*(1+q)**(p-b)
+    slope = exact*(b-p)*q/(1+q)
+    print(*[m.nstr(abs(x),4) for x in
+            [val/exact-1,der/slope-1]])
+for b,p,q in [('0.5','0.2',2),('0.9','0.6',9)]:
+    check(m.mpf(b),m.mpf(p),m.mpf(q))
+\end{lstlisting}
+\lab{Output}
+\begin{verbatim}
+0.0 1.336e-51
+1.336e-51 2.673e-51
+\end{verbatim}
+
+\newpage
+\subsection*{C. Complex rescaling and Fourier normalization}
+At unit rate take $H_*(x)=c/(x+\ii)^2$ and $x=0.02$. The first two lines of output give $c$ and the absolute residual in the limiting quadratic equation, using numerical horizontal integrals. They cover the physical coefficient and the pure endpoint. The final line checks the oscillatory integral for the window limit against $e^{-1}$ by conjugate symmetry.
+
+\begin{lstlisting}
+import mpmath as m
+m.mp.dps = 40
+for h,k in [(m.mpf(1)/3,1),(m.mpf(1)/2,0)]:
+    c = 1/(k+m.pi*h/m.sin(m.pi*h))
+    z = m.mpc('0.02',1)
+    def J(j):
+        f = lambda t: c*t**(-j)/(z+t)**2
+        return m.quad(f,[0,1,m.inf])/m.gamma(1-j)
+    err = k*J(0)**2+J(-h)*J(h)-c/z**2
+    print(m.nstr(c,14),m.nstr(abs(err),5))
+f = lambda v: m.re(m.exp(-1j*v)/(1-1j*v)**2)
+I = m.quadosc(f,[0,m.inf],omega=1)/m.pi
+print(m.nstr(I,14),m.nstr(abs(I-m.exp(-1)),4))
+\end{lstlisting}
+\lab{Output}
+\begin{verbatim}
+0.45265263075051 8.6884e-31
+0.63661977236758 8.1145e-23
+0.36787944117144 0.0
+\end{verbatim}
+\subsection*{Limits of the checks}
+The first check detects a reversal of the relative moment weights. The second distinguishes the two derivative signs in the inverse comparison. The third detects errors in the fractional exponents or the Fourier convention. None tests a continuum of profiles or verifies a quantified inequality by computation. The limiting convolution and the original profile equation are separate problems.
+
+\newpage
+\section{Sources and scope of the claims}
+\subsection*{Catalogue record}
+The source is the Library archive \texttt{Universe\_V9\_1745\_PDF\_TEX.zip}. We used the dated 2026-12-28 V9 TeX and PDF and the file \texttt{V7\_V8\_V9\_Correspondence.csv}. The crosswalk has 1,785 rows with 1,745 retained entries and 14 plus 26 provisional exclusions. All entries below are retained. Page numbers are the printed folios. The line numbers locate the original TeX entries.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrllrr@{}}
+\toprule
+V7&V8&V9&Catalogue&Stable&Page&Line\\
+\midrule
+1010&1000&981&M1580&M1580&393&9418\\
+1011&1001&982&M1581&M1581&394&9424\\
+1006&996&977&M0622&P0799&392&9381\\
+\bottomrule
+\end{tabular}
+\end{center}
+Section~1 gives the mathematical questions in common notation. For 982, the catalogue points to Definition 1.5. In the arXiv v1 text of \cite{T}, the relevant definition is 1.3 and the equation is (1.8). We retain the catalogue's coefficient one. For 981, \cite{CM} uses a collision multiplier $1-\lambda$ in its profile convention. Multiplying that density by $1-\lambda$ removes the multiplier by quadratic homogeneity and scales every prescribed mass by the same factor.
+
+\subsection*{Existence and uniqueness}
+For existence background on power tails see \cite{NVF,NTVF}. In particular the singular-kernel result of \cite{NTVF} has restrictions including $\rho>\max(\beta,0)$. No existence statement is inferred here from the larger range of our comparison proof. We have made no construction for $\rho\le0$. The paper addresses uniqueness of densities in the equation, independently of dynamical selection by a time-dependent solution.
+
+\newpage
+\subsection*{Prior results and the boundary of the search}
+Our comparison used the original statements in \cite{CM,L,NV,T} and the perturbative literature \cite{NTV,TS,CT,TF}. Targeted searches combined Smoluchowski, uniqueness, sum and inverse power kernels, fat tails, self-similar profiles, Brownian kernel and exponential prefactor. We followed references back to their hypotheses. Search coverage of recent, unindexed and differently phrased work is incomplete.
+
+\lab{Finite mass.} The extra data in \cite{CM} are discussed at the end of Section~7. The broad description of negative homogeneity in the introduction to \cite{CT} cites the diagonal theorem \cite{L}. Its statement does not cover unequal negative exponents. The revised proof \cite{NTV} and subsequent perturbative results \cite{TS,CT} have smallness or boundedness assumptions. We neither use the original uncorrected proof nor infer that its perturbation parameter can reach a specified physical value.
+
+\lab{Power tails.} The normalization and tail asymptotic in \cite{T} do not compare two distinct profiles. Theorem 1.9 of \cite{TF} deals with a small perturbation of a constant kernel, subject to additional hypotheses. The nonconstant families of Theorem~\ref{thm:unique} have nonzero homogeneity. Their exponents are unrestricted within the two stated regions.
+
+\lab{Prefactor.} Theorems 1.3--1.4 of \cite{NV} give a subsequential weak description and a result under additional closeness assumptions. The rate and the formal constant are prior ingredients. Our claim concerns the full pointwise limit at finite coupling and the separate measure result of Section~12. Neither establishes uniqueness among solutions of \eqref{eq:prof} for these mixed powers.
+
+We found no matching theorem and proof for the claimed extensions in the works checked. This is a provisional assessment of overlap. It gives no certification of priority.
+
+\newpage
+\section{Assessment and research record}
+\lab{G1 \enspace Pre-existing problem.} Met. All three questions have retained V9 entries. In particular the finite-mass conjecture appears explicitly after Remark 1.7 in \cite{CM}.
+
+\lab{G2 \enspace Invariance.} Met for the stated subfamilies. Section~1 checks the normalization maps in both directions. The restrictions on kernels are explicit. The prefactor question has no claimed equivalence to 977.
+
+\lab{G3 \enspace Open status.} Provisional for the extensions. The constant kernel, the finite-mass negative diagonal and the exponential rate are prior. The search in Section~14 found no established general solution.
+
+\lab{G4 \enspace Completeness.} The proofs close the stated restricted uniqueness claims and the separate asymptotic and measure theorems. The full catalogue targets remain unresolved. No conclusion uses a numerical cutoff, conjecture or assumed equality of auxiliary data.
+
+\lab{G5 \enspace Substantive advance.} The proposed advances are the last-zero comparison with unequal moments, the inverse-function comparison that determines an unknown terminal moment, and the passage from a real limit to pointwise convergence through uniform complex estimates. The underlying Laplace, Bernstein, gamma and Fourier identities are classical.
+
+\lab{G6 \enspace Prior overlap.} Pending. The cited conditional, diagonal and perturbative results have been separated. External checking of both novelty and proof correctness remains desirable.
+
+\panel{\lab{Disposition.} No global catalogue solution is claimed. Items 981 and 982 have partial solutions. For 981 the untouched regions are $a<0<b$ and $0<a\le b$, subject to \eqref{eq:pow}. For 982 general admissible kernels remain. Item 977 has a separate tail theorem. Corollary~\ref{cor:limit} concerns the limiting equation alone.}
+
+\newpage
+\subsection*{Internal collaboration}
+\small
+The requested GPT-6.3 Astra Ultra setting was available. The limit was four active agents including the coordinator. Six existing research sessions contributed in groups of at most three, with follow-ups. Their status logs do not independently attest the model settings of those earlier sessions. For the final audit we explicitly launched six fresh sessions using \texttt{gpt-6.3-astra} and effort \texttt{ultra}, one per role, with at most three active at once. All six audit sessions returned reports. The settings above describe the accepted launch requests.
+
+\lab{Research contributions, first group}
+\begin{itemize}\setlength\itemsep{2pt}
+\item \textbf{Keio} developed the single-crossing argument for unequal negative exponents and checked the zero-exponent endpoint.
+\item \textbf{Meiji} developed the inverse Bernstein comparison and checked its lower endpoint.
+\item \textbf{Heisei} developed the reciprocal-transform bounds and reviewed the complex continuation and Fourier argument.
+\end{itemize}
+\lab{Research contributions, second group}
+\begin{itemize}\setlength\itemsep{2pt}
+\item \textbf{Taisho} checked the singular amplitude for power tails and the backward integral argument at a possible tangency.
+\item \textbf{Showa} checked the scope of the diagonal theorem and the tail and perturbation literature.
+\item \textbf{Reiwa} analyzed an alternative Mellin estimate for sum kernels. Its restricted range is superseded by the inverse argument and it is unused here.
+\end{itemize}
+\lab{Final audit.} Keio and Taisho checked the negative powers and integrability, Meiji the sum case, Heisei the pointwise limit, Showa the V9 statements, and Reiwa the mixture corollary and test formulas.
+
+The coordinator combined the two normalizations, supplied the derivative comparison at the lower endpoint, developed the pointwise continuation and inversion proof, and prepared the manuscript and checks. This record describes internal AI work. No external referee review or formal proof verification has taken place.
+
+\newpage
+\begingroup
+\renewcommand{\refname}{References}
+\small
+\begin{thebibliography}{10}
+\setlength\itemsep{5pt}
+\bibitem{CM} J.~A. Ca\~nizo and S. Mischler.
+Regularity, asymptotic behavior and partial uniqueness for Smoluchowski's coagulation equation. \arx{0803.1462}, v2 (2009). See Theorems 1.5 and 1.6.
+\bibitem{L} P. Lauren\c{c}ot.
+Uniqueness of mass-conserving self-similar solutions to Smoluchowski's coagulation equation with inverse power law kernels.
+\emph{J. Stat. Phys.} 171 (2018), 484--492. \arx{1801.08308}, Theorem 1.
+\bibitem{NV} B. Niethammer and J.~J.~L. Vel\'azquez.
+Exponential tail behaviour of self-similar solutions to Smoluchowski's coagulation equation. \arx{1310.4732} (2013). See equations (4)--(9), Theorems 1.1--1.4 and Section 5.
+\bibitem{T} S. Throm.
+Precise tail behaviour of self-similar profiles with infinite mass for Smoluchowski's coagulation equation. \arx{1703.09192}, v1 (2017). See (1.3), (1.4), (1.8) and Theorem 1.10.
+\bibitem{NVF} B. Niethammer and J.~J.~L. Vel\'azquez.
+Self-similar solutions with fat tails for Smoluchowski's coagulation equation with locally bounded kernels. \arx{1111.6379} (2011).
+\bibitem{NTVF} B. Niethammer, S. Throm and J.~J.~L. Vel\'azquez.
+Self-similar solutions with fat tails for Smoluchowski's coagulation equation with singular kernels. \arx{1411.1602} (2014), Theorem 1.1.
+\bibitem{NTV} B. Niethammer, S. Throm and J.~J.~L. Vel\'azquez.
+A revised proof of uniqueness of self-similar profiles to Smoluchowski's coagulation equation for kernels close to constant. \arx{1510.03361} (2015).
+\bibitem{TS} S. Throm.
+Stability and uniqueness of self-similar profiles in $L^1$ spaces for perturbations of the constant kernel in Smoluchowski's coagulation equation. \arx{1902.10000} (2019).
+\bibitem{CT} J.~A. Ca\~nizo and S. Throm.
+The scaling hypothesis for Smoluchowski's coagulation equation with bounded perturbations of the constant kernel. \arx{1910.08015} (2019).
+\bibitem{TF} S. Throm.
+Uniqueness of fat-tailed self-similar profiles to Smoluchowski's coagulation equation for a perturbation of the constant kernel. \arx{1704.01949} (2017), Theorem 1.9.
+\end{thebibliography}
+\endgroup
+
+\end{document}
