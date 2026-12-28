@@ -1,0 +1,818 @@
+% Self-contained source. Compile with Tectonic (tested with 0.17.0).
+% All references, computations and mathematical displays are inline.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath,amssymb,amsthm,mathpazo}
+\usepackage[scaled=.90]{helvet}
+\usepackage[margin=26mm,top=27mm,bottom=26mm,headheight=24pt,headsep=12pt,footskip=29pt]{geometry}
+\usepackage{microtype,xcolor,booktabs,tabularx,fancyhdr,titlesec,listings}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{132F44}
+\definecolor{teal}{HTML}{106C68}
+\definecolor{soft}{HTML}{EBF6F3}
+\definecolor{ash}{HTML}{425B73}
+\hypersetup{colorlinks=true,urlcolor=teal,citecolor=teal,linkcolor=teal,
+ pdftitle={The critical exponent for diagonal gelation},
+ pdfauthor={WORK VI, Keio research group (AI)}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\bfseries\color{teal}WORK VI\enspace / \enspace KEIO\enspace / \enspace R35}
+\fancyhead[R]{\sffamily\footnotesize\color{ash}DIAGONAL GELATION\enspace / \enspace V9 M1582}
+\fancyfoot[L]{\sffamily\footnotesize\color{ash}Independent research manuscript \enspace / \enspace 28 December 2026}
+\fancyfoot[R]{\sffamily\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{teal}\leaders\hrule height\headrulewidth\hfill}}
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{ink}}{\color{teal}\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{0pt}{11pt}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{teal}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+\newtheoremstyle{main}{7pt}{6pt}{\itshape}{}{\sffamily\bfseries\color{ink}}{.}{.5em}{}
+\theoremstyle{main}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\renewcommand{\proofname}{\sffamily\bfseries\color{teal}Proof}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\kicker}[1]{\par\noindent{\sffamily\footnotesize\bfseries\color{teal}#1}\par}
+\newcommand{\panel}[1]{\par\smallskip\noindent\begingroup\setlength{\fboxsep}{9pt}%
+ \colorbox{soft}{\begin{minipage}{\dimexpr\linewidth-18pt\relax}#1\end{minipage}}\endgroup\par\smallskip}
+\newcommand{\lab}[1]{\textsf{\bfseries\color{ink}#1}}
+\lstset{language=Python,basicstyle=\linespread{1.23}\ttfamily\fontsize{9.3}{11.3}\selectfont,keywordstyle=\bfseries\color{teal},
+  stringstyle=\color{ink},columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=6pt,belowskip=5pt,frame=leftline,rulecolor=\color{teal},xleftmargin=9pt,framesep=6pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{1.8em}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\linespread{1.22}
+\raggedbottom
+
+
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\C}{\mathbb C}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\sph}{\mathbb S}
+\newcommand{\K}{\mathcal K}
+\newcommand{\V}{\mathcal V}
+\newcommand{\E}{\mathcal E}
+\newcommand{\X}{\mathcal X}
+\newcommand{\A}{\mathcal A}
+\newcommand{\M}{\mathcal M}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rad}{\mathrm{rad}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\se}{\mathcal S}
+\newcommand{\Ds}{\mathcal D}
+\newcommand{\LL}{\mathcal L}
+
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\parthead}[1]{\kicker{#1}\vspace{6pt}}
+
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\lag}[1]{#1_{\mathrm d}}
+\newcommand{\dc}{d_{\rm c}}
+\newcommand{\ds}{d_*}
+\newcommand{\bs}{\bar b}
+\newcommand{\sg}{\sigma}
+\newcommand{\ddt}{\frac{\dd}{\dd t}}
+\newcommand{\expo}{\mathrm e}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\begin{document}
+\parthead{V9 \enspace 983 \enspace / \enspace M1582 \hfill MSC 45 \enspace / \enspace 34K}
+{\sffamily\bfseries\fontsize{26}{30}\selectfont\color{ink}
+The critical exponent for\\[3pt]diagonal gelation\par}
+\vspace{5pt}
+{\sffamily\large\color{ash}A global shooting theorem for delayed power laws\par}
+\vspace{12pt}
+\lab{WORK VI \enspace R35}\quad Keio research group \enspace / \enspace AI research manuscript
+
+\subsection*{Abstract}
+Leyvraz asked which scaling exponent produces a rapidly decaying profile for a diagonal coagulation kernel. We give a proof that for each homogeneity $\gamma>1$ exactly one exponent $b>0$ gives the nonnegative, exponentially decaying solution in the normalization of Bonacini, Niethammer and Vel\'azquez.
+
+The proof treats a larger class of delay equations
+\[
+ u'=u+u^p-c\,u(t-d)^p,\qquad p,c>1,\qquad u(t)\sim e^t
+ \quad(t\to-\infty).
+\]
+A comparison of time translates prevents a second excursion from escaping the bounds of the first. At the boundary of the set of shots that reach zero, a positive pulse must exist. Comparing speeds at equal heights makes a pulse at larger delay descend faster. Its forced decay rate would make it descend more slowly. This proves uniqueness.
+
+We also obtain a smooth, possibly phase-dependent exponential rate with a uniform prefactor, and give a reproducible interval calculation at $\gamma=2$. The global argument uses no numerical estimates.
+
+\panel{\lab{Status.} Proposed complete resolution of the mathematical statement of M1582. The argument has undergone internal AI review. Priority and external mathematical validation remain open.}
+
+\smallskip
+{\small\color{ash}Sections~1--7 prove the conjecture. Sections~8--9 refine the tail estimate. Section~10 encloses the critical exponent at $\gamma=2$ by integer arithmetic.}
+
+
+\newpage
+\section{The original problem}
+The active catalogue entry is number 983 in Universe V9. Its catalogue and stable identifiers are both M1582. It is the \emph{Leyvraz unique critical gelling exponent conjecture}, originating in \cite[Section~5]{Ley} and stated in the following normalization in \cite[Section~1.2, (1.9)]{BNV}.
+
+\begin{theorem}[Critical gelling exponent]\label{main}
+For every $\gamma>1$ there is exactly one $b>0$ for which
+\begin{equation}\label{original}
+ bx\Phi'(x)=\Phi(x)-2^{\gamma-1}\Phi(x/2)^2+\Phi(x)^2,
+ \qquad \Phi(x)\sim x^{1/b}\quad(x\downarrow0)
+\end{equation}
+has a solution on $(0,\infty)$ with $F(x)=x^{-\gamma-1}\Phi(x)$ nonnegative and exponentially decaying at infinity. This solution is unique and strictly positive. There are constants $A>a>0$ such that for all sufficiently large $x$,
+\begin{equation}\label{twosided}
+ e^{-Ax}\le F(x)\le e^{-ax}.
+\end{equation}
+The selected $b=\bs(\gamma)$ is continuous and satisfies $\bs>2/(\gamma-1)$ and $\bs\sim 2/(\gamma-1)$ as $\gamma\downarrow1$.
+\end{theorem}
+
+We take solutions to be differentiable on the open half-line. Local absolute continuity and the equation almost everywhere yield the same class since the right side is then continuous. Exponential decay means an upper bound $C e^{-a x}$ with $a>0$. We prove the stronger \eqref{twosided} and study the detailed asymptotic separately.
+
+\subsection*{The exact change of variables}
+Put $c=2^{\gamma-1}$, $d=(\log 2)/b$, $t=(\log x)/b$ and $u(t)=\Phi(e^{bt})$. Then $u'=bx\Phi'(x)$ and $\Phi(x/2)=u(t-d)$. The condition at zero becomes $e^{-t}u(t)\to1$ at $-\infty$. The inverse is $\Phi(x)=u((\log x)/b)$, and $d\mapsto b$ is a bijection of $(0,\infty)$ with itself.
+
+In these variables exponential decay of $F$ implies $u(t)\to0$ at $+\infty$. The converse for our positive solutions will follow from a tail estimate. This implication matters because decay exponential in $t$ alone would yield only a power of $x$.
+
+\subsection*{A delay theorem}
+For $p,c>1$, consider
+\begin{equation}\label{delay}
+ u'=f(u)-c\,\lag{u}^{\,p},\quad f(v)=v+v^p,\quad
+ \lag{u}(t)=u(t-d),\qquad \lim_{t\to-\infty}e^{-t}u(t)=1.
+\end{equation}
+Set
+\[
+ \dc=\frac{\log c}{p},\qquad K=(c-1)^{-1/(p-1)}.
+\]
+The constant $K$ is the positive equilibrium. The normalized solution, followed until its first zero, is called the shot. A pulse is an everywhere positive shot tending to zero at $+\infty$.
+
+\begin{theorem}[Shooting trichotomy]\label{shoot}
+There is a unique $\ds=\ds(p,c)\in(0,\dc)$ with a pulse. It has a single critical point, a strict maximum. For $0\le d<\ds$ the shot remains positive and bounded, with strictly positive lower limit at $+\infty$. For $\ds<d<\dc$ it reaches zero with negative derivative on its first descent. For $d\ge\dc$ no shot is a pulse. The function $\ds$ is continuous on $(1,\infty)^2$.
+\end{theorem}
+
+The proof has two comparisons. For one delay we compare the solution with its translates to control all possible later turns. Between delays we compare the first ascent and descent in the height variable. Only the latter comparison uses the ordering of the delays.
+
+
+\section{Constructing and continuing the shot}
+To discuss a zero even when $p$ is nonintegral we may extend $v^p$ to $(v_+)^p$ locally past that zero. No conclusion about the sign of a shot depends on the extension after its first crossing.
+
+Put $y=e^{(p-1)t}$, $u(t)=e^t H(y)$, $\eta=e^{-(p-1)d}$ and $q=c e^{-pd}$. Equation \eqref{delay} becomes
+\begin{equation}\label{pant}
+ (p-1)H'(y)=H(y)^p-qH(\eta y)^p,\qquad H(0)=1.
+\end{equation}
+The change is reversible. If $H\to1$ at zero, the derivative on the right has a finite limit and the integrated equation starts at zero. Conversely a continuous solution of that integral equation gives the stipulated normalization.
+
+On a sufficiently short $[0,Y]$, integrate \eqref{pant} from zero to define a map on the closed ball $\|H-1\|_\infty\le1/2$. The bound on the integrand gives invariance for small $Y$, and the Lipschitz bound of the two powers times $Y/(p-1)$, with their respective coefficients, gives a contraction. The constants may be chosen locally uniformly in $p,c,d$, including $d=0$. This proves existence and uniqueness near $-\infty$. In particular,
+\begin{equation}\label{first}
+ H(y)=1+\frac{1-q}{p-1}y+o(y),\qquad
+ u'(t)=u(t)+(1-q)u(t)^p+o(u(t)^p).
+\end{equation}
+
+For clarity we give the continuity statement used below. On any compact $y$-interval on which a reference solution exists, truncate the powers outside a bounded range strictly containing that solution and its required arguments. The integral equation with this bounded Lipschitz right side extends by successive contractions. Subtracting two equations bounds the running supremum of the difference by a quantity tending to zero plus a constant times its integral. The argument change is controlled by uniform continuity of the reference $H$ applied to $\eta y$. Gronwall's inequality removes the difference and then the truncation. Equation \eqref{pant} gives convergence of derivatives. Transforming back gives $C^1$ dependence in the sense of convergence on compact time intervals. Positivity sufficiently far to the left is uniform in a parameter neighborhood.
+
+If $q>1$, $H$ is strictly decreasing while positive. At a proposed first stationary point $H(\eta y)\ge H(y)>0$ would give $H'<0$. Thus
+\begin{equation}\label{logistic}
+ u'\le u-(q-1)u^p,\qquad
+ 0<u\le (q-1)^{-1/(p-1)}
+\end{equation}
+up to the first zero, by scalar comparison. There is no finite blowup on the positive branch. At a first zero for $d>0$ the derivative is $-c\,u(t-d)^p<0$. For $d=0$ the equation is logistic and its shot tends increasingly to $K$.
+
+For $q=1$, uniqueness gives $H=1$. For $q<1$ the reversed stationary-point argument gives $H'>0$ on its interval of existence. In both cases $u\ge e^t$, excluding a pulse. This deals with $d\ge\dc$ and leaves $0<d<\dc$.
+
+
+\section{A positive minimum protects the shot}
+The danger in shooting is that solutions can oscillate. We must exclude a late crossing or a late approach to zero after a positive first minimum.
+
+\begin{lemma}[Separated zeros]\label{sep}
+On the positive branch of a shot with $0<d<\dc$, critical points are simple and consecutive ones are separated by more than $d$. Moreover the map $t\mapsto(u(t),u'(t))$ is injective there.
+\end{lemma}
+\begin{proof}
+Suppose $w$ is positive sufficiently far to the left and
+\[
+ w'=a(t)w-b(t)w(t-d),\qquad b(t)>0
+\]
+with continuous coefficients. A first zero $T$ has $w'(T)<0$. Multiplying by the positive integrating factor for $w'-a(t)w$ shows that the product decreases strictly on $(T,T+d)$ for as long as the equation holds. In particular it is negative at $T+d$ if defined there. If another zero occurs, it has negative delayed value and strictly positive derivative. Iterating with signs reversed proves simplicity and separation.
+
+A positive shot is smooth by differentiating \eqref{delay} repeatedly. Apply the argument to $u'$ using $b(t)=cp\,u(t-d)^{p-1}$ and \eqref{first}. For each $h>0$ apply it also to $w(t)=u(t+h)-u(t)$ on the common positive domain. This difference starts positive by the normalization. Its coefficients are divided differences of $f$ and $c v^p$, with their continuous derivative values at ties. The latter coefficient is strictly positive. Equality of both height and derivative at times separated by $h$ would give a nonsimple zero of $w$.
+\end{proof}
+
+At any maximum of height $M$, the preceding lag lies on the increasing branch, so $M+M^p=c\,\lag u^p<cM^p$. Thus $M>K$. At any minimum of height $m$ the reverse inequality gives $m<K$.
+
+\begin{lemma}[Nested turns]\label{nest}
+Once a strict positive first minimum $m_1$ occurs, the shot stays in $[m_1,M_1]$ thereafter, where $M_1$ is its first maximum. Subsequent maxima strictly decrease and subsequent minima strictly increase.
+\end{lemma}
+\begin{proof}
+On a strictly increasing branch view the positive derivative as a function of height, extending by zero to finite turning endpoints. Compare the first rise from zero to $M_1$ with the rise starting at $m_1$. At $m_1$ the earlier rise is faster. The derivative graphs cannot meet by Lemma~\ref{sep}. Hence the new rise cannot reach $M_1$, as the earlier speed there is zero. Its next maximum, if attained, has $K<M_2<M_1$.
+
+On the next descent compare the positive speed $-u'$ with that on the first descent. At $M_2$ the first descent is faster, so by the same reasoning the new descent cannot reach $m_1$. A next minimum must satisfy $m_1<m_2<K$. Repeat with each consecutive pair of rises and descents. In each comparison the starting point lies strictly inside the earlier height interval, since maxima exceed $K$ and minima lie below $K$. If a branch continues monotonically forever, the same bounds persist. Otherwise separation excludes accumulation of turning times in finite time. Boundedness and continuation now give the claim.
+\end{proof}
+
+Consequently a pulse has exactly one maximum and decreases strictly thereafter. A shot that reaches a zero must do so on its first descent. The occurrence of a positive minimum is an open condition on parameters, by the strict derivative signs on either side and compact-interval continuity. The same holds for a finite crossing, using its strictly negative derivative.
+
+
+\section{A monotone approach to equilibrium}
+A remaining possibility is a shot approaching $K$ monotonically, without a finite positive minimum. We show that such a shot cannot be a boundary point of the crossing set. Define
+\[
+ g(v)=v-(c-1)v^p,\quad B=cpK^{p-1}=\frac{cp}{c-1},
+ \quad A=p-1=-g'(K).
+\]
+With $C(t)$ the divided difference of $c v^p$ at $u(t)$ and $u(t-d)$, we have
+\begin{equation}\label{eq:energy}
+ u'=g(u)+C(t)\big(u(t)-u(t-d)\big).
+\end{equation}
+
+\begin{lemma}\label{plateau}
+If a shot tends monotonically to $K$ on a final interval, then $Bd<1$. All sufficiently nearby parameters also have shots bounded away from zero on a common final interval.
+\end{lemma}
+\begin{proof}
+For $d>0$, let $z=|u-K|$ on a sufficiently late interval. It decreases strictly to zero, since a stationary tail contradicts Lemma~\ref{sep}. For every small $\eps>0$, \eqref{eq:energy} gives
+\[
+ -z'\ge (A/2)z+(B-\eps)(z(t-d)-z(t)).
+\]
+The signs are identical on either side of $K$ after taking the distance. Integrating from $T$ to infinity and dropping the first term gives
+\[
+ z(T)\ge(B-\eps)\int_{T-d}^T z(s)\,\dd s
+ \ge (B-\eps)z(T)\,\frac{e^{Ad/2}-1}{A/2},
+\]
+where $T$ is late enough for the first differential inequality to hold also on $[T-d,T]$. The middle expression follows by shifting finite integrals and passing to the limit. Divide by $z(T)>0$ before letting $\eps\downarrow0$. Since $(e^{Ad/2}-1)/(A/2)>d$, the strict inequality follows. For $d=0$ it holds directly.
+
+Choose a constant $B_0>B$ with $B_0d<1$. Both $B_0d<1$ and $C(t)\le B_0$ persist for nearby parameters when the current and delayed values lie in a small fixed band about their own equilibrium $K$. In this band take
+\[
+ V(v)=-\int_K^v g(r)\,\dd r,\qquad
+ E(t)=V(u(t))+\frac{B_0}2
+ \int_{t-d}^t(s-t+d)\,u'(s)^2\,\dd s .
+\]
+Here $V(v)\ge a_0(v-K)^2$ with a common $a_0>0$, and the band stays strictly positive. Differentiation, \eqref{eq:energy} and $2|xy|\le x^2+y^2$ give
+\begin{align*}
+ E'&=-u'^2+C(t)u'(t)\int_{t-d}^t u'(s)\,\dd s\\
+ &\quad+\frac{B_0}2\left(d u'(t)^2-\int_{t-d}^t u'(s)^2\,\dd s\right)
+ \le -(1-B_0 d)u'(t)^2 .
+\end{align*}
+The reference shot has $u'\to0$ by the equation. Choose a time with its entire required history close to $K$ in $C^1$, using a history length slightly larger than $d$. By continuous dependence, nearby shots reach that time with histories inside the band and energy strictly below the potential on its boundary. The derivative estimate forbids a first exit. This includes perturbations from the zero-delay logistic shot.
+\end{proof}
+
+
+\section{Existence of a pulse}
+Fix $p,c>1$ and let $\mathcal Z$ be the set of delays in $(0,\dc)$ at which the shot reaches zero. This is open by transversality, and Lemma~\ref{plateau} at $d=0$ excludes a neighborhood of zero.
+
+\begin{lemma}\label{crash}
+The set $\mathcal Z$ contains a left neighborhood of $\dc$.
+\end{lemma}
+\begin{proof}
+At $\dc$ the shot is $e^t$. For $d\uparrow\dc$, the first increasing branch therefore attains arbitrarily large heights by compact-interval convergence and uniform positivity of $u'$ sufficiently far to the left. For the latter, use \eqref{pant} and the uniform local bounds on $H,H'$ near $y=0$. A bounded increasing shot without a peak would have a positive limit, necessarily $K$, since the right side of \eqref{delay} then tends to $g$ of the limit and this must vanish. By \eqref{logistic}, for $d$ close to $\dc$ a first peak exists and its height $M$ tends to infinity.
+
+Translate this peak to time zero. For $s\le0$ the inequality $u'\le u$ gives $u(s)\ge M e^s$. As long as positive, the shot decreases on $(0,d]$ by Lemma~\ref{sep}. Fix $0<\delta<\dc$ and take $d>\delta$. On $[d-\delta,d]$, if the solution is still positive,
+\[
+ u'\le M+M^p-cM^p e^{-p\delta}
+    =M-(c e^{-p\delta}-1)M^p.
+\]
+The coefficient of $M^p$ being subtracted is positive. For $M$ large this bound is less than $-M/\delta$, so the shot must reach zero by $d$.
+\end{proof}
+
+Choose a boundary point of $\mathcal Z$ in $(0,\dc)$, for instance $\inf\mathcal Z$. The corresponding shot stays positive since $\mathcal Z$ is open, and is bounded by \eqref{logistic}. It cannot have a positive minimum by Lemma~\ref{nest} and openness of that event. It therefore increases forever or increases to a unique maximum and then decreases forever. In either case it has a limit, which must be a zero of $g$. A limit $K$ would be protected by Lemma~\ref{plateau}. The only remaining limit is zero. This produces a pulse.
+
+The same argument shows that every positive shot in $(0,\dc)$ other than a pulse lies in an open set of shots having positive lower limit. Indeed either it has a positive minimum, or it approaches $K$ monotonically. The protection holds also under small changes in $p$ and $c$.
+
+
+\section{Uniqueness by comparison at equal heights}
+Suppose there are two pulses, with delays $d_2>d_1>0$ and peak heights $M_i$. Write $t_i^+(v)$ and $t_i^-(v)$ for the respective rising and falling times at height $0<v<M_i$. The superscript refers to the sign of the derivative. These inverse functions extend continuously to $M_i$.
+
+\subsection*{The larger delay gives the higher peak}
+Put $P_i(v)=u_i'(t_i^+(v))$ and $h_i(v)=u_i(t_i^+(v)-d_i)$. The delayed point is on the ascent. Hence
+\begin{equation}\label{rise}
+ P_i(v)=f(v)-c h_i(v)^p,\qquad
+ d_i=\int_{h_i(v)}^v\frac{\dd w}{P_i(w)} .
+\end{equation}
+These formulas also hold at the peak with $P_i(M_i)=0$ and an improper integral, by convergence of the inverse times. By \eqref{first},
+\[
+ P_2(v)-P_1(v)=c(e^{-p d_1}-e^{-p d_2})v^p+o(v^p)>0
+\]
+for small $v$. At any first equality before or at the smaller peak, equality of the delayed heights follows from \eqref{rise}. Integrating from that common height to the contact height gives $d_2<d_1$, impossible. Consequently $P_2>P_1$ throughout the common ascent including its upper endpoint. In particular $M_2>M_1$.
+
+\subsection*{The larger delay also gives the faster descent}
+On the falling branches set
+\[
+ N_i(v)=-u_i'(t_i^-(v)),\qquad H_i(v)=u_i(t_i^-(v)-d_i).
+\]
+Then $N_i=cH_i^p-f(v)$ and $N_2(M_1)>0=N_1(M_1)$. We claim
+\begin{equation}\label{down}
+ N_2(v)>N_1(v)\qquad (0<v\le M_1).
+\end{equation}
+If there is a contact, take the largest contact height $v<M_1$. At it $N_1=N_2=N>0$ and $H_1=H_2=H\le M_1$. At heights strictly between $v$ and $M_1$ both $N_2>N_1$ and $H_2>H_1$ hold.
+
+\lab{Case 1.} The delayed point of shot 2 is on its descent, including the peak. Then $H>v$. The time for shot 1 to descend from $H$ to $v$ is at most $d_1$, even if its delayed point was on the ascent. Thus
+\[
+ d_2=\int_v^H\frac{\dd w}{N_2(w)}
+ <\int_v^H\frac{\dd w}{N_1(w)}\le d_1,
+\]
+an impossibility. The integrals up to a peak are finite by the inverse-time interpretation.
+
+\lab{Case 2.} The delayed point of shot 2 is strictly on its ascent. Its derivative there is $P_2(H)>P_1(H)$. The derivative of shot 1 at its own delayed point is at most $P_1(H)$, whichever branch contains it. Differentiating with respect to height gives
+\[
+ H_i'(v)=-\frac{u_i'(t_i^-(v)-d_i)}{N},\qquad H_2'(v)<H_1'(v).
+\]
+But $H_2-H_1$ vanishes at $v$ and is positive just to its right. This contradicts the derivative inequality. The cases exhaust all possibilities and establish \eqref{down}.
+
+\subsection*{What the tail requires}
+For a single pulse define
+\begin{equation}\label{W}
+ W(t)=-\log(c^{1/(p-1)}u(t)),\qquad
+ L(t)=-u'(t)/u(t),\qquad U(t)=u(t)^{p-1}.
+\end{equation}
+On the final descent $L>0$ and
+\begin{equation}\label{Wdiff}
+ W(t)-pW(t-d)=\log S(t),\qquad S(t)=1+U(t)+L(t)
+                         =\frac{c\,u(t-d)^p}{u(t)}>1 .
+\end{equation}
+In particular $W(t)\ge pW(t-d)$, so $W(t)\ge a p^{t/d}$ on a late tail for some $a>0$, by starting on an interval of length $d$ with positive minimum.
+
+For $0<h<d$ integrate $u'=(1+U)u-c\,\lag u^p$ from $t$ to $t+h$ using an integrating factor. Since $U\le1$ eventually and the lagged values decrease,
+\[
+ u(t)\ge c h e^{-2h}u(t-d+h)^p,\qquad
+ W(t)\le pW(t-d+h)+2h-\log h .
+\]
+For fixed $h$ this gives $W(t)\le C_h p^{t/(d-h)}$ by iteration. Consequently, letting $h\downarrow0$ after taking limits,
+\begin{equation}\label{rate}
+ \lim_{t\to\infty}\frac{\log W(t)}{t}=\frac{\log p}{d}.
+\end{equation}
+Translate the two pulses so that they start at time zero on the descent at a common height strictly below $M_1$. Integrating $1/N_i$ to any lower height in \eqref{down} shows that shot 2 arrives there earlier. Thus $u_2(t)<u_1(t)$ for every $t>0$ in the shifted coordinates, and $W_2(t)>W_1(t)$ on the tail. Equation \eqref{rate} is unchanged by fixed translations and gives a strictly smaller limit for shot 2. This contradiction proves uniqueness.
+
+
+\section{Selection, continuity and the original exponent}
+The unique pulse delay separates two open sets in $(0,\dc)$, one of crossings, the other of positive lower limits. Each of $(0,\ds)$ and $(\ds,\dc)$ is connected, so the endpoint information fixes their respective behaviors. For any pair of delays strictly bracketing $\ds$ in $(0,\dc)$, the same two opposite outcomes persist under small perturbations of $(p,c)$. The perturbed critical delay is trapped between them. This proves continuity and completes Theorem~\ref{shoot}.
+
+\subsection*{An explicit bound at the onset of gelation}
+With $A=p-1$ and $B=cp/(c-1)$, for every $r>A$ we have
+\begin{equation}\label{lower}
+ \frac1r\log\left(1+\frac{r-A}{B}\right)\le\ds<\frac{\log c}{p}.
+\end{equation}
+Indeed take a delay below both the left expression and $\dc$. While increasing below $K$, the shot satisfies $u'<r(K-u)$ sufficiently far to the left. Up to a first contact, integration gives
+\[
+ u(t)-u(t-d)\le(e^{rd}-1)(K-u(t)).
+\]
+Since $g(u)\le A(K-u)$ by concavity and $C(t)\le B$ in \eqref{eq:energy}, at contact we would have
+\[
+ u'(t)\le [A+B(e^{rd}-1)](K-u(t))<r(K-u(t)).
+\]
+Thus contact is impossible. The differential inequality prevents reaching $K$ in finite time, and a first maximum below $K$ is impossible. This excludes a pulse. Applying the argument to any purported $\ds$ strictly below the left side proves \eqref{lower}.
+
+Set $r=A+\sqrt{2AB}$ and $\sigma=\sqrt{2A/B}\le\sqrt{2(c-1)/c}$. Multiplying the left and right sides of \eqref{lower} by $B$ gives, as $c\downarrow1$,
+\[
+ \frac{\log(1+\sigma)}{\sigma+\sigma^2/2}=1-\sigma+O(\sigma^2),
+ \qquad \frac{c\log c}{c-1}=1+O(c-1).
+\]
+Consequently $\ds/\dc=1+O(\sqrt{c-1})$ uniformly for $p>1$.
+
+\subsection*{Two-sided exponential order}
+For a pulse let $\alpha=(\log p)/d$. In the estimate above \eqref{rate} we may take $h=e^{-\alpha t}$ separately at each large $t$. Then
+\[
+ W(t)\le pW(t-d+e^{-\alpha t})+2+\alpha t .
+\]
+Iterate with $t_0=t$, $t_{j+1}=t_j-d+e^{-\alpha t_j}$ until $t_n\le T$, where $T$ is large enough for each decrement to lie in $[d/2,d]$. Then $T-d<t_n\le T$ and $\sum_{j<n}e^{-\alpha t_j}$ is bounded independently of $t$, by a geometric series read in reverse. Consequently $nd=t-t_n+O(1)$ and $p^n=O(e^{\alpha t})$. Since $t_j\le T+(n-j)d$, dividing the iterated inequality by $p^n$ bounds the accumulated errors by
+\[
+ \sum_{k\ge1}p^{-k}(2+\alpha T+\alpha kd)<\infty.
+\]
+Together with the lower estimate from \eqref{Wdiff} this proves $W(t)\asymp e^{\alpha t}$.
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+Take $p=2$ and $c=2^{\gamma-1}$. Any admissible shot is positive since it starts positive and a first zero has strictly negative derivative. It must tend to zero by Section~1. Theorem~\ref{shoot} therefore forces $d=\ds$. Conversely the pulse at $\ds$ has $e^{\alpha t}=x$ for $x=e^{bt}$ and $b=(\log 2)/\ds$. Thus $W\asymp x$, proving \eqref{twosided} after absorbing $x^{-\gamma-1}$ and fixed factors into the exponential bounds. The inverse map preserves the exact coefficient at zero. Uniqueness of the shot fixes the profile. Continuity and both claims about $\bs$ follow from \eqref{lower} and Theorem~\ref{shoot}.
+\end{proof}
+
+For example, on the original shooting interval $b>2/(\gamma-1)$, smaller $b$ than $\bs$ leads to a negative crossing, and larger $b$ gives $\liminf\Phi>0$. No assumption about the stability of all oscillatory trajectories enters this conclusion.
+
+
+\newpage
+
+\section{The tail at a fixed phase}
+Write $\alpha=(\log p)/d$, $\rho=1/(p-1)$ and retain $W,L,U,S$ from \eqref{W}--\eqref{Wdiff}. Subscripts $\mathrm d$ indicate a translation by $-d$.
+
+\begin{theorem}[Smooth tail law]\label{tail}
+For a pulse there is a positive smooth $V$ on $\R$ with $V(t+d)=pV(t)$ and $D=V'>0$ such that, uniformly for $s$ in compact sets, writing $\lambda=p^n$,
+\begin{equation}\label{pref}
+ u(s+nd)=p^{p\rho^2}\left(\frac{\lambda D(s)}c\right)^\rho
+ e^{-\lambda V(s)}\big(1+O(\lambda^{-1})\big)
+ \qquad(n\to\infty).
+\end{equation}
+In particular, for the critical solution of \eqref{original}, with $t=(\log x)/\bs$, there is a smooth positive $\ds$-periodic function $\Omega$ such that
+\begin{equation}\label{actual}
+ F(x)=\frac4c\,x^{-\gamma}
+ \big(\bs\Omega(t)+\Omega'(t)\big)e^{-x\Omega(t)}
+ \big(1+O(x^{-1})\big),
+\end{equation}
+where $\bs\Omega+\Omega'>0$. We leave open whether $\Omega$ is constant.
+\end{theorem}
+
+A continuous limit of normalized logarithms need not give a continuous limit of logarithmic derivatives. We first obtain a one-sided estimate and then rule out jumps by a second rescaling.
+
+\subsection*{Size of the logarithmic derivative}
+By \eqref{Wdiff} and differentiation,
+\begin{equation}\label{ric}
+ r=(\log S)'=L-p\lag L,\qquad
+ L'=S(L-p\lag L)+(p-1)UL,\qquad U'=-(p-1)UL .
+\end{equation}
+We prove $L(t)\asymp e^{\alpha t}$ on the tail.
+
+For $0<h<d$, let $M=\sup_{[t-d,t-d+h]}L$. If $L(t)>pM+1/h$, then on $[t,t+h]$ while $L>pM$ we have $L'\ge(L-pM)^2$. The inequality preserves $L>pM$ and forces blowup before $t+h$, impossible. Thus
+\[
+ L(t)\le p\sup_{[t-d,t-d+h]}L+1/h.
+\]
+Choose $h=e^{-\alpha t/2}$ and at each step take a maximizing point for the next time. The decrements are between $d-h$ and $d$. As in Section~7 their deficits from $d$ have bounded sum, so at stopping $p^n=O(e^{\alpha t})$. The accumulated errors divided by $p^n$ are bounded by $\sum_{k\ge1}p^{-k} e^{\alpha(T+kd)/2}<\infty$. This gives the upper bound.
+
+For the lower bound take $U\le1$. While $0<L\le1$, \eqref{ric} gives $L'\le(p+2)L$. A value $L(t)\le e^{-(p+2)d}/2$ would imply $L\le1$ for the next delay interval by a first-exit argument. But
+\[
+ \int_t^{t+d}L=W(t+d)-W(t)\ge(p-1)W(t)\longrightarrow\infty.
+\]
+Thus $m(t)=\inf_{s\ge t} L(s)>0$ for large $t$. Set $A_1=S+(p-1)U$. Integrate $L'=A_1L-pS\lag L$ backward from a finite future time, dropping the positive endpoint term. Since $A_1\ge1$ and $S(s)/A_1(s)\ge(1+(p-1)U(t))^{-1}$ for $s\ge t$, taking the endpoint to infinity gives
+\[
+ L(t)\ge\frac{p m(t-d)}{1+(p-1)U(t)}
+ \int_t^\infty A_1(s)e^{-\int_t^s A_1}\,\dd s
+ =\frac{p m(t-d)}{1+(p-1)U(t)} .
+\]
+The same lower bound holds for $m(t)$ by monotonicity of $m$ and decrease of $U$. Iterate over delay steps. The denominator product is uniformly bounded since $U(t)\le C\exp(-a e^{\alpha t})$ by Section~7. Hence
+\begin{equation}\label{size}
+ L(t)\asymp S(t)\asymp e^{\alpha t}.
+\end{equation}
+
+
+\subsection*{Limiting logarithm and a one-sided estimate}
+Define $W_n(s)=p^{-n}W(s+nd)$. For $n$ large, \eqref{Wdiff} and \eqref{size} give
+\[
+ W_n(s)-W_{n-1}(s)=p^{-n}\log S(s+nd)=O((1+n)p^{-n})
+\]
+on each compact interval of phases. Hence $W_n$ tends locally uniformly to a function $V$, strictly positive by Section~7. Shifting the index gives $V(s+d)=pV(s)$. Telescoping gives
+\begin{equation}\label{series}
+ W(t)=V(t)-\sum_{j\ge1}p^{-j}\log S(t+jd)
+     =V(t)-\rho\alpha t+O(1)
+\end{equation}
+on the tail. In particular $V$ is locally Lipschitz by \eqref{size} and $W_n'=p^{-n}L(s+nd)$.
+
+Differentiate \eqref{ric} to obtain
+\begin{align}
+ r'&=Sr-p\lag S\lag r + E,\quad
+ E=(p-1)(UL-p\lag U\lag L),\label{req}\\
+ p\lag S&=S-r+b_0,\qquad b_0=p-1+p\lag U-U .\nonumber
+\end{align}
+On a late tail $|E|\le1$, $b_0\le p$. For $h=d/2$ set
+\[
+ R=\max\left\{p+2,\ \sup_{[t-d,t-h]}r\right\}.
+\]
+If $r(t)\ge R$, then on $[t,t+h]$ as long as $r\ge R$,
+\[
+ r'\ge S(r-R)+(r-b_0)R-1\ge S(r-R)+1.
+\]
+This forces persistence and gives $r(t+h)-R\ge (e^{a h e^{\alpha t}}-1)/(a e^{\alpha t})$ by \eqref{size} for some fixed $a>0$. It contradicts $|r(t+h)|=O(e^{\alpha(t+h)})$ for all sufficiently large $t$. Thus $r(t)<R$ on the tail, giving $r\le C$ for a fixed $C>0$ by induction on intervals of length $h$.
+
+\subsection*{One-sided derivatives at every phase}
+Put $L_n(s)=p^{-n}L(s+nd)$. Since $L_n-L_{n-1}=p^{-n} r(s+nd)$, the functions $L_n+C p^{-n}/(p-1)$ decrease eventually on every compact interval. Their limit $D$ is upper semicontinuous and locally bounded above and away from zero. Also $p^{-n}S(s+nd)\to D(s)$. Since $(\log S)'\le C$, $e^{-Cs}D(s)$ is nonincreasing. Upper semicontinuity then implies left continuity. Integration and dominated convergence give
+\[
+ V(y)-V(x)=\int_x^y D(s)\,\dd s .
+\]
+In particular $V'_-(s)=D(s)$ and $V'_+(s)=D(s+)\le D(s)$ at every point.
+
+For each fixed $s$, take $t=s+nd$ in \eqref{series}. The quantities
+$\log S(s+(n+j)d)-(n+j)\log p$ are bounded uniformly in $j\ge1$ and large $n$ by \eqref{size}, and tend for fixed $j$ to $\log D(s)$. Thus
+\begin{equation}\label{point}
+ W(s+nd)=p^n V(s)-(\rho n+p\rho^2)\log p-\rho\log D(s)+o(1).
+\end{equation}
+Here $\sum_{j\ge1}j p^{-j}=p/(p-1)^2$. The formula so far is pointwise in phase.
+
+
+\section{Removing jumps and recovering smoothness}
+Fix $s\in\R$. Write $A=D(s)$, $B=D(s+)$, $C_*=p^{p\rho^2}c^{-\rho}$ and $\lambda=p^n$. For $z\ge0$ set
+\[
+ P_n(z)=\lambda^{-\rho}e^{\lambda V(s)}
+ u(s+nd+z/\lambda).
+\]
+By \eqref{point}, $P_n(0)\to C_* A^\rho$. The functions are positive and decreasing for $n$ large, hence uniformly bounded. Direct substitution of \eqref{delay} gives
+\[
+ P_n'(z)=\lambda^{-1}(1+U(s+nd+z/\lambda))P_n(z)
+              -c p^{-p\rho} P_{n-1}(z/p)^p .
+\]
+In particular $P(z)=C_* A^\rho e^{-Az}$ solves $P'=-c p^{-p\rho}P(z/p)^p$ and has the limiting initial value.
+
+We claim $P_n\to P$ uniformly on each $[0,Z]$. Indeed on that interval the integral equations yield, for $e_n(z)=\sup_{0\le v\le z}|P_n(v)-P(v)|$,
+\[
+ e_n(z)\le o(1)+C_Z\int_0^z e_{n-1}(v/p)\,\dd v .
+\]
+The error tends to zero uniformly since $U$ is bounded. Reverse Fatou applies since the integrands are uniformly bounded on $[0,Z]$. As $e=\limsup e_n$ is nondecreasing, $e(z)\le C_Z\int_0^z e(v)\,\dd v$. Gronwall proves the claim.
+
+On the other hand the uniform $O(1)$ in \eqref{series} gives a constant $k_s>0$ independent of $z$ such that for $0\le z/\lambda\le1$ and large $n$,
+\[
+ P_n(z)\ge k_s\,\exp\{-\lambda[V(s+z/\lambda)-V(s)]\}.
+\]
+Here $V(s+nd+z/\lambda)=\lambda V(s+z/\lambda)$ and $e^{\rho\alpha nd}=\lambda^\rho$. Taking limits first at each fixed $z$ gives $C_* A^\rho e^{-Az}\ge k_s e^{-Bz}$ for every $z\ge0$. This rules out $A>B$. Thus $D$ is continuous and $V'=D$. Dini's theorem applied to the corrected decreasing sequence in Section~8 yields locally uniform convergence $L_n\to D$. It follows that
+\begin{equation}\label{rat}
+ \frac{p\lag S(t)}{S(t)}\longrightarrow1
+\end{equation}
+uniformly for all sufficiently large $t$, by writing $t=s+nd$ with $s\in[0,d]$.
+
+\subsection*{An estimate for backward integration}
+We record explicitly the argument that will control repeated derivatives. Suppose $Y=O(e^{\alpha t})$ satisfies
+\[
+ Y'=a(t)Y-p\lag S(t)\lag Y(t)+O(1),\qquad a(t)=S(t)+O(1).
+\]
+For $h=d/2$, integrate backward from $t+h$. The endpoint contribution is at most $C e^{\alpha(t+h)}\exp(-a_0 h e^{\alpha t})$ by \eqref{size} with $a_0>0$. The bounded forcing contributes $O(e^{-\alpha t})$. Since the kernel $a(v)\exp(-\int_t^v a)$ has integral at most one on the interval,
+\begin{equation}\label{back}
+ |Y(t)|\le
+ \left(\sup_{t\le v\le t+h}\frac{p\lag S(v)}{a(v)}\right)
+ \sup_{t-d\le v\le t-h}|Y(v)|+O(e^{-\alpha t}).
+\end{equation}
+By \eqref{rat} the parenthesis is eventually at most $1+\delta$ for arbitrary $\delta>0$. Taking successive suprema on intervals of length $h$, each new supremum is bounded by $1+\delta$ times the maximum of the preceding two, plus a summable error. Thus $Y=O(e^{\beta t})$ for each $\beta>0$, choosing $1+\delta<e^{\beta h}$. If the parenthesis is at most $1+O(e^{-\beta t})$ for some $\beta>0$, the multiplier product is bounded and the same iteration gives $Y=O(1)$.
+
+Apply this first to $Y=r$ in \eqref{req}. It has the required initial growth by \eqref{size}. The resulting $r=O(e^{\alpha t/2})$ gives $p\lag S/S=1+O(e^{-\alpha t/2})$ by \eqref{req}. A second application gives $r=O(1)$. In particular
+\begin{equation}\label{small}
+ p\lag S=S+O(1),\qquad L_n-D=O(p^{-n})
+\end{equation}
+locally uniformly, the second estimate by summing consecutive differences.
+
+
+\subsection*{Differentiating the estimate}
+Write $r_j=r^{(j)}$, $B_0=p\lag S-S=b_0-r$. For $k\ge1$ assume $r_j=O(1)$ for $j<k$ and $S(r_j-r_j^\circ)=O(1)$ for $j<k-1$, where in this paragraph we write $r_j^\circ(t)=r_j(t-d)$. We use the difference form
+\begin{equation}\label{diffe}
+ r'=S(r-r_0^\circ)-B_0 r_0^\circ+E .
+\end{equation}
+Since $S'=rS$, derivatives $S^{(j)}$ through order $k$ are $O(S)$. The identities $L=S-1-U$ and $U'=-(p-1)UL$ show inductively that $U$ and its derivatives through order $k$ are bounded by a polynomial in $e^{\alpha t}$ times $U$, while $L^{(j)}=O(S)$ through that order. Hence the corresponding derivatives of $E$ are negligible. All positive-order derivatives of $b_0$ through order $k$ are negligible as well.
+
+Differentiating \eqref{diffe} $k-1$ times gives
+\[
+ S(r_{k-1}-r_{k-1}^\circ)=r_k+O(1),
+\]
+because every lower difference carries an $O(S)$ factor and $B_0$ has bounded derivatives through order $k-1$. In particular $r_k=O(S)$. At order $k$ the top difference and $-B_0 r_k^\circ$ combine into $Sr_k-p\lag S r_k^\circ$. The term with $S'$ is
+$kS'(r_{k-1}-r_{k-1}^\circ)=kr r_k+O(1)$.
+The top derivative of $-B_0$ contributes $r_k r_0^\circ+O(1)$. All other terms are bounded by induction. We obtain
+\[
+ r_k'=(S+kr+r_0^\circ)r_k-p\lag S r_k^\circ+O(1).
+\]
+Now \eqref{back} and \eqref{small} give $r_k=O(1)$ and hence the required bound on the next difference. The base $k=1$ uses just boundedness of $r$. This proves the induction.
+
+All derivatives of $L_n-L_{n-1}=p^{-n}r(s+nd)$ therefore sum uniformly on compact sets for large $n$. Thus $D$ and $V$ are smooth. By \eqref{small},
+\[
+ \log S(s+(n+j)d)=(n+j)\log p+\log D(s)+O(p^{-n-j}),
+\]
+uniformly for $j\ge1$ on compact phase intervals. Substitution in \eqref{series} improves the error in \eqref{point} to $O(p^{-n})$. Exponentiation proves \eqref{pref}.
+
+Finally take $p=2$ and define $\Omega(t)=e^{-\bs t}V(t)$. Then $D(t)=e^{\bs t}(\bs\Omega+\Omega')$. With $t=s+n\ds$, $s\in[0,\ds]$, we have $x=e^{\bs t}$ and $2^n\asymp x$. Substitution gives \eqref{actual}, proving Theorem~\ref{tail}. \hfill$\square$
+
+
+\newpage
+
+\section{An interval enclosure at homogeneity two}
+Set $p=c=\gamma=2$. In Leyvraz's notation the power at zero is $\tau=3-1/\bar b$. The following separate enclosure illustrates the global theorem. No result above relies on the calculation.
+
+\begin{proposition}\label{num}
+At $\gamma=2$ the selected quantities satisfy
+\begin{align*}
+ 0.308943523880730 &< \ds < 0.308943523880731,\\
+ 2.24360482412163 &< \bar b < 2.24360482412165,\\
+ 2.55428871018250 &< \tau < 2.55428871018251.
+\end{align*}
+\end{proposition}
+
+\subsection*{Starting the integration}
+We give the enclosure proof including all rounding conventions. Variables in this section are local to the calculation. Let $N=32$, $h=d/N$, and start the grid at $t_0=-10d$ with times $t_k=t_0+kh$. For $t\le t_0$ use
+\[
+ u(t)=\sum_{j\ge1}a_j e^{jt},\quad a_1=1,\qquad
+ a_j=\frac{1-2e^{-jd}}{j-1}\sum_{i=1}^{j-1}a_i a_{j-i}\quad(j\ge2).
+\]
+Induction gives $|a_j|\le1$ since $|1-2e^{-jd}|\le1$. The series and all derivatives converge locally uniformly for $t<0$, and substitution verifies the equation. It is positive for $t\le t_0$ by the geometric bound on its tail, and agrees with the normalized shot by Section~2.
+
+At every initial node $t_{-N},\ldots,t_0$ we enclose Taylor coefficients $h^n u^{(n)}(t)/n!$, $0\le n<J=54$. Truncate the series after $K=61$ terms. Since $(jh)^n/n!\le e^{jh}$ and $e^{t_0+h}<1/16$, the omitted absolute tail is less than $2/16^K$ for every such coefficient. The code checks the inequality for the exponential using a rational interval for $e^{-h}$ from its alternating series. It also checks $2e^{-2d}>1$, hence $d<\dc$.
+
+\newpage
+\subsection*{Propagating the bounds}
+Let $A_j$ and $B_j$ be the scaled Taylor coefficients at the current node and one delay earlier. The exact recurrence is
+\[
+ A_{j+1}=\frac{h}{j+1}
+ \left(A_j+\sum_{i=0}^j A_i A_{j-i}-2\sum_{i=0}^j B_i B_{j-i}\right).
+\]
+Use the polynomial extension across zero for this calculation. Initially $|u|<4$ throughout the past. If that bound holds up to a node, $|u'|\le52$ until a first exit. The check $|A_0|+52h<4$ precludes exit on that step. Existence up to the next node follows by bounded continuation. Inductively, wherever this past bound has been proved,
+\[
+ \frac{|u^{(n)}|}{n!}\le4\cdot13^n.
+\]
+Indeed differentiating the equation $n$ times and using the convolution recurrence with unit step bounds the next normalized derivative by $4\cdot13^n/(n+1)+48\cdot13^n\le4\cdot13^{n+1}$. Hence the Taylor remainder on a full step is at most $4(13h)^J$.
+
+A negative node proves a crossing. A positive node with positive derivative following a negative derivative proves a positive minimum, provided the solution has stayed positive. Once it reaches zero it cannot later be positive, by scalar comparison with $u'=u+u^2$ starting at zero and the nonpositive delayed term. Thus positivity at the final node suffices. By Theorem~\ref{shoot} the two events bracket the unique pulse.
+
+\subsection*{Exact arithmetic}
+The first two listings form one Python program. Integer pairs represent closed intervals with endpoints divided by $S=10^{80}$. All rescalings use nonnegative integer multipliers and positive divisors. Products take extrema of all four corners. Floors and negative floors round outwards. All quantities passed to the exponential series are exact fractions and $0<h<1$ for the two decimal inputs. The code uses only the standard library and was run with Python 3.12.16, assertions enabled.
+
+
+\newpage
+\subsection*{Program A \enspace / \enspace part 1 of 2}
+\begin{lstlisting}
+from fractions import Fraction as F
+from math import factorial
+S, N, J, K = 10**80, 32, 54, 61
+one, zero = (S,S), (0,0)
+def add(a,b):
+    return a[0]+b[0], a[1]+b[1]
+def sub(a,b):
+    return a[0]-b[1], a[1]-b[0]
+def mul(a,b):
+    l,r = a
+    u,v = b
+    vals = l*u,l*v,r*u,r*v
+    return min(vals)//S, -(-max(vals)//S)
+def scale(a,m,n=1):
+    return (a[0]*m)//n, -((-a[1]*m)//n)
+def conv(a,n):
+    w = zero
+    for i in range(n+1):
+        w = add(w,mul(a[i],a[n-i]))
+    return w
+def run(d):
+    h = F(d)/N
+    def times(a,j):
+        return scale(a,h.numerator,h.denominator*j)
+    def pad(a,b):
+        return add(a,(-b,b))
+    def ceil(x):
+        return -((-x.numerator)//x.denominator)
+    E = sum((-h)**i/factorial(i) for i in range(32))
+    q = (int(S*E),ceil(S*(E+h**32/factorial(32))))
+    powers = [one]
+    for j in range(11*N):
+        powers.append(mul(powers[-1],q))
+    assert powers[10*N-1][1]*16 < S
+    assert powers[2*N][0]*2 > S and 13*h < 1
+    rpow = [one]
+    for j in range(K):
+        rpow.append(mul(rpow[-1],powers[N]))
+    coeff = [zero,one]
+    for j in range(2,K+1):
+        v = sub(one,scale(rpow[j],2))
+        coeff.append(scale(mul(v,conv(coeff+[zero],j)),1,j-1))
+\end{lstlisting}
+
+
+\newpage
+\subsection*{Program A \enspace / \enspace part 2 of 2}
+\begin{lstlisting}
+    def history(i):
+        z, term = powers[i], one
+        A = [zero]*J
+        for j in range(1,K+1):
+            term = mul(term,z)
+            u = mul(term,coeff[j])
+            for n in range(J):
+                A[n] = add(A[n],u)
+                u = times(scale(u,j),n+1)
+        return [pad(u,ceil(F(2*S,16**K))) for u in A]
+    a = [history(i) for i in range(11*N,10*N,-1)]
+    y = history(10*N)[0]
+    err = ceil(4*S*(13*h)**J)
+    fell = False
+    for k in range(21*N):
+        if y[1]<0:
+            return 'cross', k, y[1]//10**54
+        assert y[0]>0 and y[1]+ceil(52*h*S)<4*S
+        A, B = [y], a[k]
+        for j in range(J-1):
+            v = sub(add(A[j],conv(A,j)),scale(conv(B,j),2))
+            A.append(times(v,j+1))
+            if j==0:
+                if v[1]<0:
+                    fell = True
+                if fell and v[0]>0:
+                    return 'turn', k, v[0]//10**54
+        a.append(A)
+        y = pad(tuple(map(sum,zip(*A))),err)
+    raise ValueError('no exit')
+for d in ['0.308943523880730','0.308943523880731']:
+    print(d,*run(d))
+\end{lstlisting}
+\lab{Recorded output}
+\begin{verbatim}
+0.308943523880730 turn 594 1162019975794
+0.308943523880731 cross 589 -150293772419
+\end{verbatim}
+The last integer is the floor of $10^{26}$ times a lower endpoint for the current derivative in the turn case, or an upper endpoint for the current value in the crossing case. The preceding integer is the grid index $k$. Both decisions are strict.
+
+
+\newpage
+\subsection*{Program B \enspace / \enspace converting the delay}
+To enclose $\log 2$ we use
+\[
+ \log 2=2\sum_{j=0}^\infty\frac{3^{-2j-1}}{2j+1}.
+\]
+The first thirty terms give a strict lower bound. The omitted sum is at most $2\cdot3^{-61}/(1-1/9)<3\cdot3^{-61}$. Taking ratios with the two rational delays yields the bounds for $\bar b$ and $\tau$.
+
+\begin{lstlisting}
+from fractions import Fraction as F
+lo,hi = F("0.308943523880730"),F("0.308943523880731")
+L = sum(F(2,(2*j+1)*3**(2*j+1)) for j in range(30))
+U = L + F(3,3**61)
+for a,b in [(L/hi,U/lo),(3-hi/L,3-lo/U)]:
+    q = 10**14
+    print(int(q*a),int(q*b)+1)
+\end{lstlisting}
+\lab{Recorded output}
+\begin{verbatim}
+224360482412163 224360482412165
+255428871018250 255428871018251
+\end{verbatim}
+Dividing these strict integer bounds by $10^{14}$ gives the last two enclosures in Proposition~\ref{num}. The derivation of the recurrences, the error bounds and the integer outputs complete its computer-assisted proof. \hfill$\square$
+
+\subsection*{Comparison with the original computation}
+For $\gamma=2$ the two exponent values illustrated in \cite[Fig.~2]{Ley} are $2.5542887$ and $2.5542888$. The enclosure lies strictly between them. Delay increases as $\tau$ decreases since $d=(3-\tau)\log 2$. The larger delay in Program A gives the crossing, in agreement with the orientation of the analytic comparison.
+
+The code tests finite inequalities at two delays. Theorem~\ref{shoot} is needed to infer a unique critical value between them. Conversely, removing this entire section leaves the proofs of Theorems~\ref{main}, \ref{shoot} and \ref{tail} unchanged.
+
+
+\newpage
+\section{Prior work and scope}
+\subsection*{Source record}
+The supplied Library archive \texttt{Universe\_V9\_1745\_PDF\_TEX.zip} contains the 2026-12-28 V9 TeX and PDF and the correspondence table for V7, V8 and V9. The table has 1,745 retained rows. M1582 is retained, with the following locators.
+\begin{center}
+\small
+\begin{tabular}{@{}llllll@{}}
+\toprule
+V7&V8&V9&Stable ID&Printed page&TeX line\\
+\midrule
+1012&1002&983&M1582&394&9430\\
+\bottomrule
+\end{tabular}
+\end{center}
+Equation \eqref{original}, the asymptotic normalization, the nonnegativity and exponential decay of $F$ and the quantifier over every $\gamma>1$ are the original conditions. The current paper is independent of earlier WORK VI manuscripts. In particular the neighboring finite-mass and power-tail questions use different equations.
+
+\subsection*{What was known}
+Leyvraz \cite[Section~5]{Ley} proposed the diagonal gelling shooting problem and gave numerical evidence. The exponents are related by $\tau=1+\gamma-1/b$. The precise all-homogeneities uniqueness conjecture in the present variables is explicit immediately after equation (1.9) of \cite{BNV}. We use $\bar b$ for its selected exponent. We make no claim about its relation to the separate stability threshold called $b_*$ in that paper.
+
+Bonacini, Niethammer and Vel\'azquez \cite{BNV} already use the two transformations of Sections~1 and 2 for $p=2$. Their Lemma~2.1 gives the local construction and decreasing bound, Proposition~2.2 the negative crossing close to $2/(\gamma-1)$ from above, and Proposition~3.4 the equilibrium limit for large $b$. Their Theorem~5.1 states existence for sufficiently large $\gamma$. The discussion in their introduction concerns uniqueness near $b=1$ in that limit. We do not attribute global uniqueness to that result.
+
+The separated-zero argument is related to classical sign-variation methods for delay equations, for example \cite{MPS}. Our proof works directly on the given orbit and its translates. It uses neither a classification of all limit sets nor a stability hypothesis on periodic solutions.
+
+
+\newpage
+\section{Assessment against G1--G6}
+\lab{G1 \enspace Named question.} Met. Leyvraz's problem and the explicitly quantified formulation of \cite{BNV} predate this work. The V9 identifier and exact locators are given in Section~11.
+
+\lab{G2 \enspace Original statement.} Met. Sections~1, 2 and 7 prove the changes of variables and both directions of the decay test on solutions. The factor $2^{\gamma-1}$, the argument $x/2$ and the coefficient one at zero are retained. The extended power $p$ is set to two in the application.
+
+\lab{G3 \enspace Open status.} Provisionally supported. The established large-homogeneity result is separated above. Searches for diagonal gelation, Leyvraz's critical exponent, the title and citations of \cite{BNV}, homoclinic delay equations and negative feedback did not identify a prior general resolution in the sources checked.
+
+\lab{G4 \enspace Completeness.} Theorem~\ref{main} is a proposed global proof for all $\gamma>1$ and all candidate $b>0$. No parameter region is deferred, and no computational bound enters that proof. The separate Proposition~\ref{num} uses interval arithmetic only for one homogeneity.
+
+\lab{G5 \enspace Substantive contribution.} The proposed advance is the combination of trapping after a positive turn, protection of a monotone limit, and comparison of descent speeds across distinct delays with the forced tail rate. It applies also to real $p>1$. The smooth prefactor uses a further rescaling to eliminate jumps of a limiting derivative.
+
+\lab{G6 \enspace Overlap.} Pending. The searches and comparison of hypotheses give no assurance of complete coverage, particularly for recent or differently indexed work. We claim no certification of priority.
+
+\panel{\lab{Boundary of the result.} The proposed solution concerns the normalized profile equation. Convergence of a time-dependent coagulation process to this solution, the full behavior of all oscillating shots, and constancy of the periodic function in Theorem~\ref{tail} are separate questions. None is used in resolving M1582.}
+
+
+\newpage
+\section{Research and verification record}
+Six research sessions were launched for R35 with the requested model identifier \texttt{gpt-6.3-astra} and reasoning effort \texttt{ultra}. Both were available in the model catalogue. The execution limit was four simultaneous agents including the coordinator. Two groups of three ran, followed by targeted rereadings of the draft. All six returned results. The identifiers describe the accepted launch settings.
+
+\subsection*{First group}
+\lab{Keio} developed the two speed comparisons and checked the final interval calculation by extracting and executing the listings.
+
+\lab{Meiji} supplied the first-peak crossing argument, local energy estimate and sharp two-sided exponential order, independently checked the descent comparison, and reread the main proof.
+
+\lab{Heisei} checked the exclusion of multiple pulses by translated differences, the plateau estimate and the comparison, and reviewed the proof of the smooth tail law.
+
+\subsection*{Second group}
+\lab{Taisho} audited the general power extension, the strict stability margin and both contact cases. A further review checked the written formulation in Sections~1--7.
+
+\lab{Showa} checked the historical formulation, the local and large-homogeneity results in the primary sources and the delayed-branch cases in the uniqueness argument.
+
+\lab{Reiwa} developed the lower logarithmic derivative bound, the argument excluding jumps in its limit, the smoothness induction and the prefactor estimate, then checked the tail sections.
+
+The coordinator selected the problem, developed the general-power formulation, the near-onset estimate and part of the derivative argument, combined the proofs, implemented the integer enclosures and prepared the manuscript.
+
+\panel{\lab{Review status.} The mathematical reviews described here are internal AI checks. The proof has not received independent external peer review or formal proof verification.}
+
+
+\newpage
+\begin{thebibliography}{9}
+\bibitem{Ley} F. Leyvraz.
+Rigorous results in the scaling theory of irreversible aggregation kinetics.
+\emph{Journal of Nonlinear Mathematical Physics} \textbf{12}, supplement 1 (2005), 449--465.
+\href{https://www.atlantis-press.com/article/466.pdf}{Publisher PDF}.
+See Section~5, especially equation (5.4), Figure~2 and the discussion on page 461.
+
+\bibitem{BNV} M. Bonacini, B. Niethammer and J.~J.~L. Vel\'azquez.
+Self-similar gelling solutions for the coagulation equation with diagonal kernel.
+\emph{Annales de l'Institut Henri Poincar\'e C, Analyse non lin\'eaire}
+\textbf{36} (2019), 705--744.
+\href{https://doi.org/10.1016/j.anihpc.2018.09.001}{doi:10.1016/j.anihpc.2018.09.001}.
+\href{https://arxiv.org/pdf/1711.02966}{Open manuscript}.
+See (1.8)--(1.11), (2.1)--(2.2), (3.1)--(3.2), Lemma~2.1, Propositions~2.2 and 3.4 and Theorem~5.1.
+
+\bibitem{MPS} J. Mallet-Paret and G.~R. Sell.
+The Poincar\'e--Bendixson theorem for monotone cyclic feedback systems with delay.
+\emph{Journal of Differential Equations} \textbf{125} (1996), 441--489.
+\href{https://www.sciencedirect.com/science/article/pii/S0022039696900376}{Publisher record}.
+Background on sign variation and delayed feedback.
+\end{thebibliography}
+
+\subsection*{Reading guide}
+The two results that directly settle the proposed selection argument are Theorem~\ref{shoot} and the conversion of its tail rate in Section~7. For a short audit, first inspect Lemmas~\ref{sep}--\ref{plateau}, the two cases in the proof of \eqref{down}, and the reversal of speed order required by \eqref{rate}. The stronger Theorem~\ref{tail} and Proposition~\ref{num} are independent supplements.
+
+\medskip
+\kicker{WORK VI \enspace / \enspace R35 \hfill END OF MANUSCRIPT}
+
+\end{document}

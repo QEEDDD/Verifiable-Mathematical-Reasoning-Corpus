@@ -1,0 +1,699 @@
+% Self-contained source. Compile with tectonic or run pdfLaTeX twice.
+% All references, computations and mathematical displays are inline.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathpazo}
+\usepackage[scaled=.90]{helvet}
+\usepackage[margin=26mm,top=27mm,bottom=26mm,headheight=24pt,headsep=12pt,footskip=29pt]{geometry}
+\usepackage{microtype,xcolor,booktabs,tabularx,fancyhdr,titlesec,listings}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{182E45}
+\definecolor{teal}{HTML}{453B90}
+\definecolor{soft}{HTML}{EFEDFA}
+\definecolor{ash}{HTML}{51617F}
+\hypersetup{colorlinks=true,urlcolor=teal,citecolor=teal,linkcolor=teal,
+ pdftitle={The Hausdorff dimension of repeated sums of subsum sets},
+ pdfauthor={WORK VI, Keio research group (AI)}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\bfseries\color{teal}WORK VI\enspace / \enspace KEIO\enspace / \enspace R21}
+\fancyhead[R]{\sffamily\footnotesize\color{ash}FRACTAL GEOMETRY\enspace\textperiodcentered\enspace V7 0952}
+\fancyfoot[L]{\sffamily\footnotesize\color{ash}Independent research manuscript \enspace / \enspace 27 December 2026}
+\fancyfoot[R]{\sffamily\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{teal}\leaders\hrule height\headrulewidth\hfill}}
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{ink}}{\color{teal}\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{0pt}{11pt}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{teal}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+\newtheoremstyle{main}{7pt}{6pt}{\itshape}{}{\sffamily\bfseries\color{ink}}{.}{.5em}{}
+\theoremstyle{main}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\renewcommand{\proofname}{\sffamily\bfseries\color{teal}Proof}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\kicker}[1]{\par\noindent{\sffamily\footnotesize\bfseries\color{teal}#1}\par}
+\newcommand{\panel}[1]{\par\smallskip\noindent\begingroup\setlength{\fboxsep}{9pt}%
+ \colorbox{soft}{\begin{minipage}{\dimexpr\linewidth-18pt\relax}#1\end{minipage}}\endgroup\par\smallskip}
+\newcommand{\lab}[1]{\textsf{\bfseries\color{ink}#1}}
+\lstset{language=Python,basicstyle=\linespread{1.23}\ttfamily\fontsize{9.6}{11.4}\selectfont,keywordstyle=\bfseries\color{teal},
+  stringstyle=\color{ink},columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=6pt,belowskip=5pt,frame=leftline,rulecolor=\color{teal},xleftmargin=9pt,framesep=6pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{1.8em}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\linespread{1.30}
+\raggedbottom
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\HD}{\dim_{\mathrm H}}
+\newcommand{\BD}{\dim_{\mathrm B}}
+\newcommand{\LB}{\underline{\dim}_{\mathrm B}}
+\newcommand{\UB}{\overline{\dim}_{\mathrm B}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\cD}{\mathcal D}
+\newcommand{\cU}{\mathcal U}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\F}{\mathbb F}
+\newcommand{\sep}{\operatorname{sep}}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cI}{\mathcal I}
+\newcommand{\cV}{\mathcal V}
+\newcommand{\cC}{\mathcal C}
+\begin{document}
+\kicker{MSC 28A78, 28A80, 40A05, 55M20 \enspace / \enspace V7 M1426}
+\vspace{16pt}
+{\sffamily\bfseries\color{ink}\fontsize{25}{30}\selectfont
+The Hausdorff dimension of\\repeated sums of subsum sets\par}
+\vspace{12pt}
+{\sffamily\large\color{teal}A covering argument for Miska's question\\
+using cyclic symmetry and sparse changes of digits\par}
+\vspace{13pt}
+{\sffamily\color{ash}Keio research group \enspace\textperiodcentered\enspace WORK VI, round 21
+\enspace\textperiodcentered\enspace AI research manuscript\par}
+\vspace{11pt}
+
+\lab{Abstract.} Let $E$ be the set of all subsums of an absolutely convergent real series. We prove that for every positive integer $m$,
+\[
+ \dim_{\rm H}(E+\cdots+E)\le m\dim_{\rm H} E
+ \qquad\text{($m$ summands).}
+\]
+This gives an affirmative answer to the double-sum question of Piotr Miska, including when $E+E$ is a Cantor set.
+
+\panel{A cyclic labeling lemma finds summands at the same scale of a Hausdorff cover, up to a short list of digit changes. The possible changes may have large metric entropy. We compensate for their number by producing many covering tuples for each target point.}
+
+We also give a finite-dimensional version with uniformly bounded digit alphabets, an elementary binary proof of the labeling step and an overlapping example with different Hausdorff and box dimensions. All the probabilistic choices in the main proof may be made on finite spaces.
+
+\kicker{Status}
+We submit a proposed complete proof for V7 \#952. Its independent assessment and historical priority remain open.
+\newpage
+\section{The question and the result}
+For $\sum_i |a_i|<\infty$ put
+\[
+ E(a)=\left\{\sum_{i\ge1}\xi_i a_i:\xi_i\in\{0,1\}\right\},
+ \qquad mF=\{x_1+\cdots+x_m:x_j\in F\}.
+\]
+Absolute convergence makes $E(a)$ a compact continuous image of the binary product space. G{\l}\k{a}b and Prus-Wi\'sniowski \cite[Problem 17, p.~9]{GP} record the following question of Piotr Miska, listed in \cite{V} as position 952.
+
+\panel{\lab{Miska's question.} If $E=E(a)$ and $E+E$ is a Cantor set, must $\HD(E+E)\le2\HD E$?}
+
+The survey writes the equivalent inequality $\HD E\ge\frac12\HD(E+E)$. For every negative term the substitution $\xi_i\mapsto1-\xi_i$ gives
+\[
+ E(a)=\sum_{a_i<0}a_i+E(|a|).
+\]
+Its $m$-fold sum is translated by $m$ times the same constant. Thus dimensions and the Cantor condition are unchanged. We henceforth use nonnegative terms. Zeros are harmless, and we may reorder.
+
+\begin{theorem}\label{main}
+For every absolutely convergent real series and every positive integer $m$,
+\[
+ \HD(mE)\le\min\{1,m\HD E\},\qquad E=E(a).
+\]
+\end{theorem}
+There are no conditions on ratios of successive terms, separation, multiplicities or rates of tail decay. For Miska's question we need only $m=2$. Sections 4 and 7--16 give a proof of this case independent of the argument for odd primes.
+
+\subsection{Reduction to primes}
+For every integer $b\ge1$, $bE$ is itself the achievement set obtained by repeating every term $b$ times. Counting the ones in each column proves both inclusions, since each integer from $0$ to $b$ can occur. Hence the theorem follows for arbitrary $m$ by applying its prime cases successively, including repeated prime factors. The assertion for $m=1$ is immediate.
+\newpage
+\section{An extension to vector sums}
+Let $B_i$ be nonempty finite subsets of $\R^h$. Assume
+\[
+ \sup_i |B_i|\le L<\infty,\qquad
+ \sum_i\max_{x\in B_i}\|x\|_\infty<\infty .
+\]
+Write $\mathcal S(B)=\{\sum_i b_i:b_i\in B_i\}$. This is a compact set in the maximum norm. There are no relations required between the alphabets at different positions.
+
+\begin{theorem}\label{vector}
+For every positive integer $m$,
+\[
+ \HD(m\mathcal S(B))\le \min\{h,m\HD\mathcal S(B)\}.
+\]
+\end{theorem}
+Taking $B_i=\{0,a_i\}$ gives Theorem~\ref{main}. We prove the scalar binary case first, then verify the changes required by vector sums. In particular an individual digit may have several possible destinations. We will use differences between two destinations to describe the possible movements from a third.
+
+\subsection{Why lengths in a cover matter}
+A cover of $E$ by intervals of a common length gives a sum cover by at most the $m$th power of their number. This yields $m\LB E$ as an upper bound, which can exceed $m\HD E$. In a Hausdorff cover the lengths vary. Our argument produces enough summands close to the same length class to permit a counting argument there.
+
+\subsection{Notation}
+We use $\LB$ and $\UB$ for lower and upper box dimension. The radius parameter is $r_n=2^{-n}$. For finite sets $|F|$ is cardinality, and $\diam$ denotes diameter. The set $B-C$ consists of all $b-c$ with $b\in B$ and $c\in C$. All logarithms are natural. Constants may depend on the sequence, the ambient dimension and the fixed number of summands.
+\newpage
+\section{How the proof works}
+Fix a prime $p$. Write $R=E(a)$ for the binary achievement set. Think of $z\in pR$ as a row of digits in $\{0,\ldots,p\}$ multiplying the terms $a_i$. Cyclically allocating the ones in each column gives $p$ binary sums whose total is $z$.
+
+\subsection{Choosing a common scale}
+Group a fine finite cover into levels $n_j$ growing geometrically in $j$. Give a binary sum color $j$ if a suitable random perturbation hits that level with sufficient probability. A labeling lemma gives $p$ sums of one color whose total differs from $z$ on only $O_p(j)$ columns. It is essential that the cost depends on the selected color, regardless of how many finer colors occur in the cover.
+
+\subsection{Paying for the possible changes}
+At resolution $r=2^{-n}$ a short list of changes can have exponentially many values. We enlarge the set of possible errors to a set of signed sums occupying $K$ cells, chosen so that a bounded number of its additions still occupies at most $K\exp(o(n))$ cells.
+
+For any binary sum, we produce feasible perturbations with at most $\exp(o(n))/\sqrt K$ probability in an interval of length $r$. Thus each point will have many witnesses among the ordered covering tuples. Their multiplicity pays for the $K$ possible errors, including at $p=2$ where the exponents balance exactly.
+
+\subsection{Keeping one coloring for all levels}
+The perturbations use disjoint indices for different levels. Their laws depend on the initial digits. To count all target points together, we dominate the perturbations from the other levels by a single measure independent of those digits. Only the perturbation at the chosen level is used for the probability bound on short intervals.
+
+Throughout, $\exp(o(n))$ in an upper bound denotes a factor at most $\exp(\eps n)$ for every fixed $\eps>0$ once $n$ is large enough. The estimates are uniform in the final depth of the finite cover.
+\newpage
+\section{A labeling lemma and its binary proof}
+Write $C_p=\Z/p\Z$ and let $T$ add one to every coordinate of $C_p^N$.
+
+\begin{lemma}\label{color}
+For any coloring of $C_p^N$ by colors $1,\ldots,b$, some color $i$ has witnesses $v_t$ of that color for $t\in C_p$ and a word $v$ such that
+\[
+ v_t=T^t v \quad\text{outside a common set of at most }(p-1)i+1
+ \text{ coordinates.}
+\]
+\end{lemma}
+We may pad by dummy coordinates ignored by the coloring and then project back. For $p=2$ take $N>b$. Use the cube with these vertices, cellular chains over $\F_2$ and antipodal involution $T$. A cochain is a function on faces of the given dimension. Its coboundary $\partial^*$ sums over facets.
+
+\begin{proof}[Binary case]
+Assume the conclusion fails. Start with $c_0=1$ on vertices. Given a closed invariant $(i-1)$-cochain $c_{i-1}$, choose $a$ zero off its support and equal to one on exactly one face of each supported antipodal pair. Give priority to a face with a vertex at Hamming distance at most one from a vertex of color $i$. Both faces cannot qualify, since that would give two such colored vertices within $i-1+2$ of being antipodal.
+
+Then $a+Ta=c_{i-1}$, so $c_i=\partial^*a$ is invariant and closed. It vanishes on any $i$-face with a vertex of color $i$, since every facet is within one step of this vertex and $a$ agrees with $c_{i-1}$ there.
+
+Take a vertex $h_0$ and chains $\partial h_i=(1+T)h_{i-1}$ through degree $b$. The cube is contractible and each requested boundary is a cycle, of augmentation zero in degree zero. Thus $c_i(h_i)=c_{i-1}(h_{i-1})=1$. From a supported $b$-face descend along supported facets. The final vertex avoids all colors, a contradiction.
+\end{proof}
+\newpage
+\section{Cyclic chains for the prime case}
+Here and in Section 6 we prove Lemma~\ref{color} for every prime, even with the final $+1$ omitted. Put $d=p-1$, $D=db$ and pad so that $N>D$. Use the product of $N$ copies of the simplex $\Delta$ on vertex set $C_p$, with its product cells. The cyclic generator $T$ acts diagonally. Every cell of dimension at most $D$ has a full orbit of length $p$, since the only invariant nonempty face of one factor is the whole factor.
+
+Work over $\F_p$. Write
+\[
+ L_j=
+ \begin{cases}T-1&j\text{ odd},\\
+ 1+T+\cdots+T^{p-1}&j\text{ even}.
+ \end{cases}
+\]
+Take cellular chains $h_j$ of degree $j\le D$, starting with a vertex, with $\partial h_j=L_jh_{j-1}$ for $j\ge1$. Such fillings exist by contractibility, $L_jL_{j-1}=0$, and augmentation zero for the first requested boundary. Subdivide these chains barycentrically. Subdivision commutes with boundary and the action. Each top simplex occurring in $h_D$ is now a full flag of faces
+\[
+ Q_0\subset Q_1\subset\cdots\subset Q_D,\qquad \dim Q_j=j .
+\]
+Choosing the chains in product cells first ensures that $Q_0$ is a vertex.
+
+\subsection{Labels on faces}
+For each $i$ label a face $Q$ of dimension at most $D$ by an element of $C_p$. Prefer a label $s$ for which no vertex of $Q$ belongs to $T^s A_i$, where $A_i$ is the class of color $i$. If no such label exists, allow any. Make choices equivariantly, possible by the full orbits. Labels give a simplicial map $f_i$ from the subdivided $D$-skeleton to $\Delta$.
+
+The induced chain map uses the ordered image vertices with their orientation sign and sends simplices with repeated image vertices to zero. The pullback $\alpha_i$ of the cochain evaluating to one on the oriented top simplex of $\Delta$ is a closed $d$-cochain. It is invariant, since a $p$-cycle preserves orientation over $\F_p$.
+\newpage
+\section{A flag with all the required labels}
+Consider any chain sequence as above with $h_0$ of nonzero augmentation and length at least $d$. We claim $\alpha_i(h_d)\ne0$. Indeed its images $u_j=(f_i)_\# h_j$ satisfy the same recurrence. If $u_d=0$ then $L_d u_{d-1}=0$. On proper simplex chains one has
+\[
+ \ker L_j=\operatorname{im}L_{j+1}.
+\]
+Each face orbit is a free cyclic permutation module by primality, with orientations transported around the orbit. On that module the two kernels are respectively the constants and the vectors with sum zero, proving the formula.
+
+With $v_d=0$ one therefore obtains successively
+$u_j=\partial v_{j+1}+L_{j+2}v_j$ for $j=d-1,\ldots,0$. Indeed apply $\partial$ to the preceding equation and use the recurrence. This makes the augmentation of $u_0$ zero, a contradiction.
+
+\subsection{Removing one block of a flag}
+On ordered simplices define the cap operation
+\[
+ C_i[Q_0,\ldots,Q_s]=
+ \alpha_i[Q_0,\ldots,Q_d]\,[Q_d,\ldots,Q_s]\quad(s\ge d).
+\]
+Expanding the boundary gives $\partial C_i=(-1)^d C_i\partial$ for $s>d$ by closedness of $\alpha_i$. This sign is one in $\F_p$. Invariance gives equivariance and $L_{j+d}=L_j$, including $p=2$. Thus $C_i h_{j+d}$ is another such sequence with nonzero initial augmentation, by the claim.
+
+Apply $C_1,\ldots,C_b$ successively. Nonzero final augmentation implies a flag on which every block of consecutive ranks $(i-1)d,\ldots,id$ uses all $p$ labels of $f_i$. Let $i$ be the color of $Q_0$. Label zero occurs somewhere in this block although every face contains $Q_0$. That face therefore meets every $T^s A_i$. Its vertices agree outside at most $id$ coordinates. Translating the witnesses back proves the lemma. \hfill$\square$
+\newpage
+\section{Signed sums on a small support}
+Write $r=2^{-n}$. For a bounded set $B$ let $\sep_r(B)$ be the greatest size of a subset with all mutual distances strictly larger than $r$. A maximal separated subset covers $B$ by intervals of length $2r$. Constants in packing estimates for fixed multiples of $r$ are immaterial, since an interval of length $Cr$ contains at most $1+\lceil C\rceil$ separated points.
+
+For a finite set $V$ of indices and positive integer $k$ put
+\[
+ D_k(V)=\left\{\sum_{i\in V}\eps_i a_i:
+   \eps_i\in\{-1,0,1\},\ \#\{i:\eps_i\ne0\}\le k\right\}.
+\]
+Indices within a representation are distinct. An index can recur in different summands of $qD_k(V)$.
+
+Fix $q=2p$ for the rest of the proof. At level $n$ take
+\begin{equation}\label{window}
+ V_n=\{i:2^{-n}\le a_i\le 2^{-\sqrt n}\}.
+\end{equation}
+This set is finite by summability. There is an integer $k=k_n$ with
+\begin{align}
+ n^{1/10}\le k\le n^{1/5},\qquad
+ K=K_n&=\sep_r(D_k(V_n)),\label{choice}\\
+ \sep_r(D_{qk}(V_n))&\le K\exp(O_{a,p}(n/\log n)).\notag
+\end{align}
+Indeed take a geometric list starting at $\lceil n^{1/10}\rceil$ with ratio $q$, up to $n^{1/5}$. All the logarithms of packing numbers lie between zero and $O_a(n)$ because the sums lie in a fixed bounded interval. There are order $\log n$ consecutive differences, so at least one has the required bound.
+
+\panel{We need a comparable estimate after $q$ independent additions. The inclusion $qD_k\subset D_{qk}$ would ignore repeated indices and is generally false.}
+\newpage
+\section{Keeping repeated indices in the count}
+\begin{lemma}\label{growth}
+With the choices in \eqref{choice},
+\[
+ \sep_r\big(qD_k(V_n)\big)\le K\exp(o(n)).
+\]
+\end{lemma}
+\begin{proof}
+Write $V=V_n$, $D=D_k(V)$ and $B=D_{qk}(V)$. After deleting any set $F$ of at most $2qk$ indices from $V$,
+\[
+ \sep_r(D_k(V\setminus F))\ge K\,3^{-2qk}.
+\]
+Indeed a separated family of size $K$ has at most $3^{|F|}$ sign patterns on $F$ in chosen representations. Subtracting a common pattern preserves separation.
+
+Take a largest $r$-separated family of $z$ in $qD$ and fix a decomposition $z=u_1+\cdots+u_q$ with specified supports. For each $z$ select $v_1,\ldots,v_{q-1}$ successively in $D$, avoiding all the supports of the $u_i$ and of earlier $v_i$. At each node allow a separated family of at least $K3^{-2qk}$ choices, each with one representation. Form the point
+\[
+ (u_1+v_1,\ldots,u_{q-1}+v_{q-1},u_q-v_1-\cdots-v_{q-1})
+ \ \in B^q.
+\]
+Different $z$ give separation greater than $r/q$ in the maximum norm by summing coordinates. For the same $z$, the first different choice of $v_i$ gives separation greater than $r$.
+
+Cover $B$ by $\sep_r(B)$ intervals of length $2r$. Each product box contains at most $C_q$ of the displayed points by subdivision. Hence
+\[
+ \sep_r(qD)\,(K3^{-2qk})^{q-1}
+       \le C_q\,\sep_r(B)^q.
+\]
+Use \eqref{choice} and $k\le n^{1/5}$ to conclude.
+\end{proof}
+\newpage
+\section{Assigning disjoint sets of indices}
+\begin{lemma}\label{disjoint}
+For any finite set of sufficiently large distinct levels $n$ one can choose pairwise disjoint $J_n\subseteq V_n$ with
+\[
+ \sep_{r_n}(D_{k_n}(J_n))\ge K_n\exp(-o(n)).
+\]
+The errors and the lower threshold for $n$ are independent of the finite set of levels.
+\end{lemma}
+
+\begin{proof}[Proof, removal of frequent indices]\renewcommand{\qedsymbol}{}
+Label every index in the finite union of the $V_n$ independently, assigning label $n$ with probability $\rho_n=n^{-2}$ for each requested level, and a spare label with the remaining probability. Take $J_n$ to be the indices in $V_n$ labeled $n$.
+
+Fix a level and abbreviate $k,K,V,r,\rho$ as above. For each of $K$ separated signed sums choose one representation. Set $\gamma=\exp(-n^{2/5})$. Remove from every representation all indices occurring in more than $\gamma K$ representations. The removed set $F$ has size at most $k/\gamma$ by counting occurrences. There are at most
+\[
+ (1+2|F|)^k=\exp(O(n^{3/5}+n^{1/5}\log n))
+\]
+different removed signed patterns, by listing at most $k$ signed indices with padding.
+
+Keep the residual representations as an indexed list, even when sums coincide. Denote by $Z$ the fraction of this list whose residual supports are contained in $J_n$. Since each uses at most $k$ indices,
+\[
+ \E Z\ge \rho^k.
+\]
+Two indicators of survival are independent for disjoint residual supports. Each residual support intersects at most $k\gamma K$ others, counting itself when nonempty. Empty supports have constant indicators. Thus $\operatorname{Var} Z\le k\gamma$.
+\end{proof}
+\newpage
+\section{From signed sums to actual changes}
+\begin{proof}[Completion of Lemma~\ref{disjoint}]
+Chebyshev's inequality gives
+\[
+ \PP(Z<\rho^k/2)\le 4k\gamma\rho^{-2k}
+ \le \exp(-n^{2/5}/2)
+\]
+for all sufficiently large $n$. The tail sum is less than one, so a simultaneous choice exists by the union bound. Among survivors choose a most frequent removed pattern. Their residual sums are separated by more than $r$ and their number is at least $K\rho^k/(2(1+2|F|)^k)$. This proves the uniform assertion.
+\end{proof}
+
+Fix a level $n$ and a separated list of size $L\ge K\exp(-o(n))$ from $D_k(J_n)$ as just obtained. Retain one representation for each member. For a binary configuration $x=(x_i)$ write $X(x)=\sum x_i a_i$. A change on a subset $U$ is a flip of its bits, giving displacement
+\[
+ \sum_{i\in U}(1-2x_i)a_i .
+\]
+
+\begin{lemma}\label{law}
+There is a probability measure $\nu_n$, independent of $x$, such that for every $x$ there is a random feasible displacement $H_n(x)$ on at most $k$ indices in $J_n$ satisfying
+\begin{align}
+ \mathcal L(H_n(x))&\le 2\cdot 3^k\,\nu_n,\label{dom}\\
+ \sup_{u\in\R}\PP(H_n(x)\in[u,u+r])&\le C/\sqrt L.\label{small}
+\end{align}
+Here $\mathcal L$ denotes law, and domination means inequality on every event.
+\end{lemma}
+
+The reference measure may charge moves that are infeasible for a particular configuration. Feasibility will be used to select a cover level. Domination will then let us compare many configurations using just one measure.
+\newpage
+\section{The two endpoints of a signed sum}
+\begin{proof}[Proof of Lemma~\ref{law}]
+For each listed sum $w=\sum\eps_i a_i$, partition its support into the indices with $\eps_i=1-2x_i$ and the remaining indices. Let $A_w,B_w$ be the respective feasible displacements. Then
+\[
+ w=A_w-B_w.
+\]
+Use half-open bins of length $r/4$ on the line. The ordered pair of bins containing $A_w,B_w$ identifies $w$ uniquely in the list. Two sums with the same pair would differ by less than $r/2$.
+
+Count the total incidences of both endpoints in each bin. Call a bin heavy if its count exceeds $4\sqrt L$. There are at most $\sqrt L/2$ heavy bins. At most $L/4$ of the ordered pairs have both endpoints in heavy bins. Discard these pairs, choose a remaining pair uniformly, and return one endpoint in a nonheavy bin, resolving ties deterministically.
+
+The probability of any bin is at most $4\sqrt L/(3L/4)$. An interval of length $r$ hits at most six bins, giving \eqref{small}. For $\nu_n$, choose a member of the original list uniformly and then assign independent uniform coefficients in $\{-1,0,1\}$ on its support. The selected endpoint for each surviving pair occurs in this experiment with probability at least $1/(L3^k)$ from that particular list member. Its probability from that member in the feasible experiment is at most $2/L$. Summing gives \eqref{dom}, even when endpoint values coincide.
+\end{proof}
+
+\panel{The loss $3^k$ is paid for a change of measure. The number of possible indices, which can be exponential in $n$, is absent from this loss.}
+
+Each displacement in either experiment has magnitude at most $k_n 2^{-\sqrt n}$ by \eqref{window}. This second property will allow us to ignore sufficiently remote finer levels without paying any change of measure there.
+\newpage
+\section{Coloring by a Hausdorff cover}
+Let $s>\HD(R)$, $0<\delta\le1$ and $n_j=\lfloor(1+\delta)^j\rfloor$. Take the initial index $J$ so large that the levels strictly increase from $J$ onward. There is a finite cover of the compact set $R$ by intervals with lengths $2^{-k}$ for $k\ge n_J$ and sum of $s$th powers of lengths at most one. Indeed take open intervals at an arbitrarily small cost, extract a finite subcover and round lengths up, starting sufficiently far below the length threshold.
+
+For $n_j\le k<n_{j+1}$ enlarge the corresponding intervals to length $r_{n_j}$ with the same centers. Let $\cU_j$ be the enlarged family and $U_j$ its union. Let $b$ be the last occupied index, allowing empty families in between. Then
+\begin{equation}\label{number}
+ |\cU_j|\le 2^{s n_{j+1}}.
+\end{equation}
+
+Use Lemmas~\ref{disjoint} and \ref{law} on the levels $\mathcal N=\{n_J,\ldots,n_b\}$. For each binary configuration $x$ draw the displacements $H_l(x)$ independently across $l\in\mathcal N$. There is no need to couple different $x$. Because the index sets $J_l$ are disjoint, all flips are simultaneously feasible and
+\[
+ X(x)+\sum_{l\in\mathcal N}H_l(x)\in R .
+\]
+Give $x$ any color $j$ such that
+\begin{equation}\label{hit}
+ \PP\left(X(x)+\sum_{l\in\mathcal N} H_l(x)\in U_j\right)\ge j^{-2}.
+\end{equation}
+At least one exists since $\sum_{j\ge J}j^{-2}<1$. Choices may be made by the first qualifying index. Only finitely many configurations at a time are used in Lemma~\ref{color}.
+\newpage
+\section{Separating one level from the others}
+Consider any word $x$ of color $j$, and write $n=n_j$, $r=r_n$. Let $U_j^+$ be the union of the intervals of $\cU_j$ enlarged by $r$ at each end. Uniformly in $x$,
+\[
+ \sum_{l>4n^2} l^{1/5}2^{-\sqrt l}=o(r),
+\]
+as is seen by grouping between consecutive squares. Dropping all displacements from these levels preserves the lower bound in \eqref{hit} with $U_j^+$ in place of $U_j$.
+
+Replace the remaining displacements except $H_n(x)$ by independent variables of laws $\nu_l$. Denote the law of their sum by $\lambda_j$. It is common to all words. By \eqref{dom}, the cost of this replacement is at most
+\[
+ B_n=\prod_{\substack{l\in\mathcal N,\ l\le4n^2\\ l\ne n}}2\cdot3^{k_l},
+ \qquad \log B_n=O_\delta(n^{2/5}\log n)=o(n),
+\]
+since the levels grow geometrically. Put $\eta_j=j^{-2}/(2B_n)=\exp(-o(n))$. We obtain
+\[
+ \int\PP\bigl(X(x)+u+H_n(x)\in U_j^+\bigr)\,d\lambda_j(u)
+ \ge 2\eta_j.
+\]
+Thus a set of shifts $u$ of $\lambda_j$-mass at least $\eta_j$ gives conditional probability at least $\eta_j$.
+
+For each such shift, at least $\sqrt{K_n}\exp(-o(n))$ intervals $I\in\cU_j$ can be hit after enlargement. Indeed each has enlarged length $3r$, so \eqref{small} bounds its probability by $3C/\sqrt L$ with $L\ge K_n\exp(-o(n))$.
+
+\panel{All shifts outside the selected level are now governed by $\lambda_j$, which is fixed before a target point or a decomposition is chosen. We have only used the common law to count hits after first selecting a color by feasible changes.}
+\newpage
+\section{Cyclic witnesses for a target point}
+Fix $z\in pR$ and write $z=\sum c_i a_i$, $0\le c_i\le p$ integral. Choose $N$ so that $\sum_{i>N}a_i\le 2^{-n_b}$. For a word $v\in C_p^N$ define a binary configuration $x(v)$ by
+\[
+ x_i(v)=\mathbf 1_{\{0,\ldots,c_i-1\}}(v_i)\quad (i\le N),
+ \qquad x_i(v)=0\quad(i>N).
+\]
+Use residue representatives $0,\ldots,p-1$ and the empty set for $c_i=0$. Then $\sum_{t\in C_p} X(x(T^tv))=\sum_{i\le N} c_i a_i$.
+
+Give $v$ the color of $x(v)$ from Section 12. By Lemma~\ref{color}, there exist some color $j$ and $p$ words of this color matching a cyclic orbit outside at most $(p-1)j+1$ coordinates. Denote the resulting configurations by $x^1,\ldots,x^p$. Missing colors below $J$ are allowed.
+
+\subsection{The size and location of the error}
+Put $n=n_j$, $r=2^{-n}$ and $D=D_{k_n}(V_n)$. Since $j=O_\delta(\log n)$, the exceptional coordinates in $V_n$ number at most $k_n$ for large $J$. Their coefficients in the error are integers of absolute value at most $p$. Splitting each coefficient into $p$ signed digits puts this part in $pD$.
+
+The indices with $a_i>2^{-\sqrt n}$ number at most $2^{\sqrt n}\sum_i a_i$. All contributions of at most $(p-1)j+1$ of them, with coefficients bounded by $p$, form a fixed set $F_j$ of cardinality $\exp(O(\sqrt n\log n))$. Smaller terms below $r$, together with the omitted tail, cost $O_p((1+j)r)$ in magnitude. Thus
+\begin{equation}\label{exception}
+ z-\sum_{t=1}^p X(x^t)\in pD+F_j+[-C_p(1+j)r,C_p(1+j)r].
+\end{equation}
+\newpage
+\section{Counting incidences}
+Let $Z_j$ be the points in $pR$ admitting witnesses as above for color $j$. The union covers $pR$. For each point in a maximal $r$-separated subset $Z$ of $Z_j$, fix one choice of witnesses. There are only finitely many such points.
+
+Draw $u_1,\ldots,u_p$ independently from the common law $\lambda_j$. For a fixed point of $Z$, the probability that every shift is good for its corresponding witness as in Section 13 is at least $\eta_j^p$. When all are good there are at least
+\[
+ K_n^{p/2}\exp(-o(n))
+\]
+ordered tuples of intervals $(I_1,\ldots,I_p)\in\cU_j^p$ such that for each $t$ some feasible displacement $h_t\in D$ satisfies
+\[
+ X(x^t)+u_t+h_t\in I_t^+ .
+\]
+Here $I_t^+$ denotes enlargement by $r$ on each side. There is no requirement of simultaneous feasibility across different witnesses.
+
+Count an incidence between a point and each such tuple. By \eqref{exception}, for fixed shifts and a fixed tuple all its incident points belong to
+\[
+ \sum_{t=1}^p I_t^+-\left\{\sum_{t=1}^p u_t\right\}
+  +2pD+F_j+[-C_p(1+j)r,C_p(1+j)r].
+\]
+We used symmetry of $D$. Lemma~\ref{growth} with $q=2p$ bounds the number of these separated points by $K_n\exp(o(n))$, since the interval lengths cost only $O_p(1+j)$ and $|F_j|=\exp(o(n))$.
+
+\panel{The lower count is in expectation over the common shifts. The upper count holds for every fixed choice of those shifts. No interchange of point-dependent probability laws is needed.}
+\newpage
+\section{Completion of the dimension bound}
+By linearity of expectation the two incidence estimates give
+\[
+ |Z|\,\eta_j^p K_n^{p/2}\exp(-o(n))
+       \le |\cU_j|^p K_n\exp(o(n)).
+\]
+Since $\eta_j^{-1}=\exp(o(n))$, this yields the finite-scale estimate
+\begin{equation}\label{master}
+ |Z|\le |\cU_j|^p K_n^{1-p/2}\exp(o(n))
+ \le 2^{ps n_{j+1}}\exp(o(n_j)).
+\end{equation}
+The last step uses $K_n\ge1$, $p\ge2$ and \eqref{number}. In particular the exponent of $K_n$ is exactly zero at $p=2$.
+
+A maximal separated family gives a cover of $Z_j$ by $|Z|$ intervals of length $2r$. Take any $s'>ps(1+\delta)$. Since $n_{j+1}\le(1+\delta)n_j+2$, the total $s'$-cost of the covers is bounded by
+\[
+ 2^{s'+2ps}\sum_{j\ge J}
+  \exp\left(-\big(s'-ps(1+\delta)\big)n_j\log 2+o(n_j)\right).
+\]
+This tends to zero with $J$. All estimates were uniform over the choice of cover and its terminal level. Hence $\HD(pR)\le ps(1+\delta)$. Send $\delta$ to zero and $s$ down to $\HD R$. Section 1 gives the assertion for all positive integers. This proves Theorem~\ref{main}. \hfill$\square$
+
+\subsection{What was compared}
+The proof selects a new decomposition for each point, and even that decomposition is used only up to the controlled errors in \eqref{exception}. It gives no corresponding assertion about $\HD(R\times R)$. In general the geometry of a specific pair of expansions can change when their sum is kept fixed.
+\newpage
+\section{Vector alphabets}
+\begin{proof}[Proof of Theorem~\ref{vector}, first steps]\renewcommand{\qedsymbol}{}
+Use the maximum norm throughout. Choose a reference digit in each $B_i$ and subtract it from the entire alphabet. This translates the answer, so assume $0\in B_i$. Put $a_i=\diam B_i$, so $\sum a_i<\infty$, and use the same windows \eqref{window}. Define
+\[
+ D_k(V)=\left\{\sum_{i\in U} (b_i-c_i):
+ U\subseteq V,\ |U|\le k,\ b_i,c_i\in B_i\right\}.
+\]
+These sets are symmetric. All lie in a fixed box with packing numbers bounded by $O(2^{hn})$. Thus \eqref{choice} holds with constants now depending on $h$. In Lemma~\ref{growth}, deleting $F$ costs at most $(1+L^2)^{|F|}$ signed patterns. The product packing proof works in dimension $hq$ with a fixed subdivision constant. In Lemma~\ref{disjoint} the number of removed patterns is at most $(1+L^2|F|)^k$. Neither the variance estimate nor disjointness changes.
+
+At an initial word $x_i\in B_i$, the two feasible endpoints for a listed sum on support $U$ are now
+\[
+ A_w=\sum_{i\in U}(b_i-x_i),\qquad
+ B_w=\sum_{i\in U}(c_i-x_i).
+\]
+Their difference is $w$. Bins of side $r/4$ determine a unique listed difference per ordered bin pair. The incidence argument in Section 11 gives a probability bound $C_h/\sqrt{L_n}$ per cube of side $r$, writing $L_n$ for the size of the separated list. For domination choose independent uniform differences of ordered pairs of digits on the support. Any proposed endpoint arises with conditional probability at least $L^{-2k}$, so the domination factor is at most $2L^{2k}$. This still costs $\exp(o(n))$ over all levels through $4n^2$.
+\end{proof}
+\newpage
+\section{Cyclic allocation of vector digits}
+\begin{proof}[Completion of Theorem~\ref{vector}]
+Use cubes in the maximum norm in Sections 12--13. Such cubes suffice for Hausdorff covers, since a set of diameter $r$ lies in a cube of side $r$. Enlarging by $r$ costs at most $3^h$ unit cubes of side $r$. Simultaneous feasibility on disjoint supports now means replacing the original letters on those supports. A change at position $i$ has norm at most $a_i$, giving the same bound for discarded finer levels.
+
+For $z\in p\mathcal S(B)$ fix the $p$ digit choices $b_{i,0},\ldots,b_{i,p-1}$ at index $i$ in an initial decomposition. A word $v$ specifies the letters $b_{i,v_i}$ through the truncation and zero afterwards. Its cyclic translates sum to the prescribed truncation of $z$. A change of the word in one coordinate changes the corresponding sum by an element of $B_i-B_i$.
+
+The exceptional contributions within $V_n$ thus lie in $pD_{k_n}(V_n)$, since each of the $p$ configurations changes in at most $(p-1)j+1$ positions. For larger coordinates there are at most $(1+L^{2p})^{(p-1)j+1}$ choices of the local differences once positions have been chosen. The bound $|F_j|=\exp(o(n))$ follows as before. The remaining error lies in a cube of radius $O_p((1+j)r)$.
+
+In Section 15 the last thickening costs $O_{p,h}((1+j)^h)$ in the packing estimate, still subexponential. This proves \eqref{master} for cubes. The Hausdorff summation is unchanged. Finally $m\mathcal S(B)$ is represented by repeating each alphabet $m$ times. Iteration over the prime factors gives the claim.
+\end{proof}
+
+This includes absolutely summable vector series by taking $B_i=\{0,v_i\}$. No algebraic independence, separation, convexity or restrictions on the directions of the vectors are needed.
+\newpage
+\section{Why a box dimension substitution fails}
+Here is a scalar achievement set with a Cantor double, strictly different Hausdorff and box dimensions and $\HD E<1/2$. This illustrates the obstruction to a direct passage from equal-size covers.
+
+Let $s_i$ enumerate the positive integers not divisible by three. Take the series consisting of pairs
+\[
+ 6^{-s_i},\qquad 6^{-s_i}+6^{-3i},\qquad i\ge1.
+\]
+For $m=1,2$, the two multiplicities $a,b\in\{0,\ldots,m\}$ of pair $i$ give digit $a+b$ at $s_i$ and digit $b$ at $3i$. These positions are disjoint over the pairs and all digits are at most four. Prefixes of length $l$ therefore determine sets of diameter at most $(4/5)6^{-l}$, separated from different prefixes by at least $6^{-l}/5$.
+
+For each possible first digit $j$ in a pair let $r_j$ count its permitted second digits. The lists are
+\[
+ (1,2,1)\quad\text{and}\quad(1,2,3,2,1).
+\]
+Put $c=2m+1$ and $Z=\sum_j\sqrt{r_j}$. The first $3k$ positions specify $2k$ first digits and the initial $k$ second digits. Thus the number of prefixes is $(c\sum_j r_j)^k$. This proves the box dimension formula below, since the ratio of successive resolutions is constant.
+\begin{equation}\label{example}
+ \BD(mE)=\frac{\log(c\sum_j r_j)}{3\log6},
+ \qquad
+ \HD(mE)=\frac{2\log Z}{3\log6}.
+\end{equation}
+We establish the second formula on the next page. The difference is strict by Cauchy--Schwarz because the $r_j$ are not constant. Since the upper box dimension of $2E$ is $\log 45/(3\log6)<1$, it has no intervals. It is compact and perfect, as arbitrarily late digit pairs can be varied, so it is a Cantor set.
+\newpage
+\section{The dimension calculation}
+Assign the first digit of each pair independently with probabilities $\sqrt{r_j}/Z$ and choose the second digit uniformly among its permitted values conditional on the first, independently from pair to pair. Write $j_i$ for the first digit of the $i$th pair and put
+\[
+ S_k=\sum_{i=1}^k\log r_{j_i}.
+\]
+The resulting probability measure gives each prefix of length $3k$ mass
+\begin{equation}\label{mass}
+ Z^{-2k}\exp\left(\frac{S_{2k}-2S_k}{2}\right).
+\end{equation}
+
+\subsection{Lower bound}
+By the strong law, $(S_{2k}-2S_k)/k\to0$ almost surely. For any $s<2\log Z/(3\log6)$, restrict the measure to a positive-mass set where all prefixes through each point have mass at most $6^{-3ks}$ for every $k$ beyond a common threshold. Such a threshold exists by taking an increasing countable union. The separation estimate bounds the mass of an interval of length $6^{-3k}$ under this restriction by a constant times $6^{-3ks}$. Comparison between successive scales and summation over any cover give $\HD(mE)\ge s$.
+
+\subsection{Upper bound}
+For each infinite choice of digits the ratios $S_k/k$ are bounded. Consequently for every $\eps>0$ there are infinitely many dyadic $k$ with
+\[
+ S_{2k}/(2k)-S_k/k\ge-\eps.
+\]
+Otherwise the ratios would eventually decrease by at least $\eps$ at every doubling. By \eqref{mass} the corresponding prefixes have mass at least $Z^{-2k}e^{-\eps k}$. For each $k$ there are at most $Z^{2k}e^{\eps k}$ such prefixes. Taking their union over all sufficiently large dyadic $k$ covers the whole set. The $s$-cost tends to zero when $3s\log6>2\log Z+\eps$. Sending $\eps$ to zero proves \eqref{example}.
+\newpage
+\section{Finite checks}
+Both listings use only the Python standard library. Run them in order in one session. The following results were obtained with Python 3.12.16. They are separate from all proof steps.
+
+\subsection{Colors and digit prefixes}
+For the $4$-cube, enumerate all $2^{16}$ binary colorings. We test the stronger bound $i$ from Sections 5--6, so the required ordinary Hamming distance in color $i$ is at least $4-i$. Exactly $65{,}143$ colorings have such a pair in color one. Each of the remaining $393$ has one in color two. The example in Section 19 gives the following checks.
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Set & Prefixes of length 6 & Hausdorff & Box\\
+\midrule
+$E$ &144&0.45688691&0.46228427\\
+$E+E$ &2,025&0.69989434&0.70817960\\
+\bottomrule
+\end{tabular}
+\end{center}
+The dimensions are decimal evaluations of \eqref{example}. Only the prefix counts are obtained by direct digit enumeration.
+
+\subsection{Repeated indices and feasible moves}
+For the ten listed integers in Listing 2 there are $183$ distinct signed sums of support at most three and $299$ of support at most nine. Three additions of the first set give $631$ values, confirming the need to account for repetitions in Section 8.
+
+We enumerate all $1{,}024$ baseline orientations, taking unit-separated integer locations as distinct bins. To exercise rejection, use threshold $3\sqrt L$ in place of $4\sqrt L$. At most $4L/9$ ordered pairs can have two heavy endpoints by the same count. At least $180$ of the $183$ pairs actually survive in every orientation. The largest observed probability of a single endpoint is $0.08241758$ rounded to eight decimal places.
+\newpage
+\section{Listing 1. Colors and digit counts}
+The integer mask for a pair has ones at the two vertex indices. A coloring assigns its indicated vertices to the first color and all remaining vertices to the second.
+\begin{lstlisting}
+from itertools import product, combinations
+from collections import Counter
+from math import log, sqrt
+
+def label_test():
+    V = range(16)
+    pairs = {i: [(1<<x)|(1<<y) for x,y in combinations(V,2)
+                 if (x^y).bit_count() >= 4-i] for i in [1,2]}
+    out = Counter()
+    for red in range(1<<16):
+        blue = red ^ 65535
+        if any(red & a == a for a in pairs[1]):
+            out[1] += 1
+        else:
+            assert any(blue & a == a for a in pairs[2])
+            out[2] += 1
+    print("colors",out[1],out[2])
+
+def dimensions(m):
+    cols = Counter(a+b for a,b in product(range(m+1),repeat=2))
+    Z = sum(sqrt(c) for c in cols.values())
+    d = 2*log(Z)/(3*log(6))
+    b = log(len(cols)*sum(cols.values()))/(3*log(6))
+    k = 2
+    rows = product(range(m+1),repeat=4*k)
+    def prefix(x):
+        return (tuple(x[2*i]+x[2*i+1] for i in range(2*k))
+                + x[1:2*k:2])
+    N = len({prefix(x) for x in rows})
+    assert N == (len(cols)*sum(cols.values()))**k
+    print("digits",m,N,round(d,8),round(b,8))
+
+label_test()
+for m in [1,2]:
+    dimensions(m)
+\end{lstlisting}
+\newpage
+\section{Listing 2. Signed sums and changes}
+The vector $x$ here lists the available directions $1-2x_i$ of Section 10. The repeated value eight occurs at two distinct positions.
+\begin{lstlisting}
+a = [1,2,3,5,8,8,13,21,34,55]
+k = 3
+def sparse(k):
+    D = {}
+    for j in range(k+1):
+        for I in combinations(range(len(a)),j):
+            for s in product([-1,1],repeat=j):
+                rep = list(zip(I,s))
+                w = sum(a[i]*t for i,t in rep)
+                D.setdefault(w,rep)
+    return D
+
+D = sparse(k)
+L = len(D)
+triple = {x+y+z for x in D for y in D for z in D}
+assert not triple.issubset(sparse(3*k))
+worst, low = 0,L
+for x in product([-1,1], repeat=len(a)):
+    P = []
+    for w,rep in D.items():
+        A = sum(x[i]*a[i] for i,t in rep if t==x[i])
+        B = sum(x[i]*a[i] for i,t in rep if t!=x[i])
+        assert A-B==w
+        P.append((A,B))
+    deg = Counter(u for pair in P for u in pair)
+    # Use a smaller threshold to exercise the rejection step.
+    chosen = [min(pair,key=deg.get) for pair in P
+              if min(map(deg.get,pair)) <= 3*sqrt(L)]
+    counts = Counter(chosen)
+    assert len(chosen) >= L*(1-4/9)
+    assert max(counts.values()) <= 3*sqrt(L)
+    low = min(low,len(chosen))
+    worst = max(worst,max(counts.values())/len(chosen))
+print("sums",L,len(sparse(3*k)),len(triple))
+print("endpoints",2**len(a),low,round(worst,8))
+\end{lstlisting}
+\newpage
+\section{Prior work and the boundary of the claim}
+\subsection{The question}
+The discussion preceding Problem 17 in \cite{GP} addresses a different question by constructing an example with both dimensions zero. The authors then pose Miska's second question explicitly. We checked the PDF against the text of the supplied catalog \cite{V}. The Cantor assumption has a topological meaning and was not read as a separation condition.
+
+Bartoszewicz and G{\l}\k{a}b \cite[Corollary 5.3]{BG} give dimension estimates from finite blocks. Under the separation and tail-ratio assumptions there, one obtains the desired upper bound by covering the double with at most the square of the prefix count and using the formula for the original set. Our proof does not require those hypotheses. In contrast, Schmeling and Shmerkin \cite{SS} realize arbitrary nondecreasing Hausdorff dimension profiles for iterated sums of general compact subsets of the line. Thus general compactness cannot imply this theorem.
+
+\subsection{Proof ingredients}
+The cyclic argument uses classical ideas from equivariant topology, including antipodal labeling, cyclic chain operators and the cap product. See \cite{Ha,Ma,Pr} for background and related combinatorial results. Our proof supplies the color-dependent estimate it needs. No priority claim is made for an isolated version of that finite lemma. The repeated-sum count in Section 8 uses the same kind of representation counting as the Ruzsa triangle inequality \cite{TV}.
+
+\subsection{Search limits}
+We searched the source title, attribution, problem number, double subsums, achievement sets, iterated sumsets, Hausdorff dimension and antipodal colorings in public web and research records, including arXiv. Additional checks covered GitHub and Zenodo. We found related results and work on other problems from the survey. We did not locate a proof of the unrestricted assertion by this search. Indexing delay, variant vocabulary and incomplete access to full texts limit any inference about priority.
+\newpage
+\section{Status of the claims}
+\lab{G1 \enspace Prior named problem.} Piotr Miska's question is recorded as Problem 17 on page 9 of \cite{GP} and as V7 position 952, M1426. The 2025 survey predates this round.
+
+\lab{G2 \enspace Statement preserved.} Section 1 records the inequality and translation for signed terms. Absolute convergence is the only assumption on the real series used in the proof. The original factor two is retained and the conclusion includes every case with a Cantor double.
+
+\lab{G3 \enspace Open status provisionally supported.} The source states the question is open. The search in Section 24 found no established general solution. This is evidence with a date and a scope.
+
+\lab{G4 \enspace Proposed global proof.} Theorem~\ref{main} covers all integer multiplicities. Its binary case alone answers the catalog question. Every scale selection and every error estimate used in the Hausdorff limit is uniform in the depth of the finite cover. The proof is independent of the numerical checks.
+
+\lab{G5 \enspace Proposed substantive contribution.} The argument combines color-dependent exceptional sets, disjoint choices of indices, and a common probability comparison to offset the cost of all possible signed errors. Theorem~\ref{vector} includes nonscalar alphabets with uniformly bounded cardinality.
+
+\lab{G6 \enspace Priority withheld.} Earlier dimension estimates, the general compact-set obstruction and standard topological machinery are credited. The literature review cannot certify that the complete result or an equivalent proof has never appeared.
+
+\panel{We know of no remaining mathematical gap in the proposed proofs. External expert review and formal verification have not taken place. We do not establish optimality of the coefficient $m$, or a product-dimension identity.}
+\newpage
+\section{Research and review record}
+\subsection{Execution}
+The request specified GPT-6.3 Astra ULTRA. The choices included \texttt{gpt-6.3-astra} and effort \texttt{ultra}. The six previously configured agents returned analyses. The four simultaneous slots included the coordinator. The first group was Keio, Meiji and Taisho, followed by Showa, Heisei and Reiwa. Further checks ran in smaller groups. One additional review dispatch reached the concurrency limit and the review was assigned after a slot became available. The configuration is reported at the interface level. Backend routing was not independently audited.
+
+\subsection{Development}
+Keio and Meiji analyzed random splitting and matching scales. Meiji also developed the digit example. Taisho checked the source, proposed disjoint choices by thinning and derived an injection for repeated indices. Showa developed the variable-tolerance cubical argument and studied feasible signed displacements. Heisei gave entropy estimates for an earlier restricted result and checked the cyclic chain argument. Reiwa studied block discrepancies and reviewed the final incidence argument.
+
+The coordinator combined the sparse perturbations with the color selection, developed the cyclic flag proof and the common-law comparison, and wrote the manuscript and code. Earlier approaches limited the number of significant coefficients. Those estimates are not prerequisites here.
+
+\subsection{Checks}
+Heisei, Keio and Reiwa reread the main proof in parts. The rounding estimate in Section 16 uses the explicit restriction $\delta\le1$ added after their review. This is internal AI review. The finite tests cover selected mechanisms only. Both listings and the references are part of this source. Compilation does not execute code or require additional files from this project.
+\newpage
+\phantomsection\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{7pt}
+\bibitem{V}
+\emph{Open Problems Universe V7}. Supplied archive of 1,785 problems, position 952, M1426, PDF p.~384. \emph{Miska Hausdorff dimension of a double subsum set}.
+
+\bibitem{GP}
+Szymon G{\l}\k{a}b and Franciszek Prus-Wi\'sniowski.
+\emph{Achievement sets -- current results and open problems}.
+\href{https://arxiv.org/abs/2512.17285}{arXiv:2512.17285}, 19 December 2025.
+See \href{https://arxiv.org/pdf/2512.17285#page=9}{Section 3, Problem 17, p.~9}.
+
+\bibitem{BG}
+Artur Bartoszewicz and Szymon G{\l}\k{a}b.
+\emph{Achievement sets on the plane -- perturbations of geometric and multigeometric series}.
+Chaos, Solitons \& Fractals \textbf{77} (2015), 84--93.
+\href{https://im0.p.lodz.pl/~sglab/szymon/achievset.pdf#page=12}{Author version, Corollary 5.3}.
+
+\bibitem{SS}
+J\"org Schmeling and Pablo Shmerkin.
+\emph{On the dimension of iterated sumsets}.
+In \emph{Fractals and Related Fields}, 2010, 55--72.
+\href{https://arxiv.org/abs/0906.1537}{arXiv:0906.1537}.
+
+\bibitem{Ha}
+Allen Hatcher. \emph{Algebraic Topology}. Cambridge University Press, 2002. Cellular homology and cap products.
+
+\bibitem{Ma}
+Ji\v r\'i Matou\v sek. \emph{Using the Borsuk--Ulam Theorem}. Springer, 2003. Equivariant combinatorics.
+
+\bibitem{Pr}
+Pritam Chandra Pramanik.
+\emph{A combinatorial Dold theorem with a combinatorial proof}.
+\href{https://arxiv.org/abs/2612.13068}{arXiv:2612.13068}, 8 December 2026. Related cyclic labeling methods.
+
+\bibitem{TV}
+Terence Tao and Van Vu. \emph{Additive Combinatorics}. Cambridge University Press, 2006. Sumset and difference-set estimates.
+\end{thebibliography}
+\end{document}
+

@@ -1,0 +1,830 @@
+% WORK IV, R03. Self-contained source. Run pdflatex twice or tectonic once.
+% Python 3 checks are printed in Appendix A. No external data or bibliography.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=27mm,top=25mm,bottom=26mm,headheight=15pt,headsep=9mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,lmodern,microtype}
+\usepackage{xcolor,booktabs,fancyhdr,enumitem,listings}
+\definecolor{deep}{HTML}{152B46}
+\definecolor{teal}{HTML}{235EA2}
+\definecolor{slate}{HTML}{486072}
+\definecolor{rulec}{HTML}{B8CED1}
+\usepackage[colorlinks=true,linkcolor=teal,urlcolor=teal,citecolor=teal,
+pdftitle={The Kiefer--Weiss problem},pdfauthor={WORK IV}]{hyperref}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{slate}WORK IV\enspace /\enspace R03}
+\fancyhead[R]{\small\sffamily\color{slate}The Kiefer--Weiss problem}
+\fancyfoot[L]{\small\sffamily\color{slate}Research manuscript\enspace $\cdot$\enspace 27 December 2026}
+\fancyfoot[R]{\sffamily\color{deep}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{2.2pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\clubpenalty=7000 \widowpenalty=7000 \displaywidowpenalty=6000
+\newtheoremstyle{work}{8pt}{6pt}{\itshape}{}{\color{deep}\bfseries}{.}{.5em}{}
+\theoremstyle{work}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert_1}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\fl}[1]{\lfloor #1\rfloor}
+\newcommand{\cl}[1]{\lceil #1\rceil}
+\newcommand{\osc}{\operatorname{osc}}
+\newcommand{\tagline}[1]{\noindent{\sffamily\small\bfseries\color{teal}#1}\par}
+\newcommand{\divider}{\par\smallskip\noindent{\color{rulec}\rule{\linewidth}{.6pt}}\par\smallskip}
+\renewcommand{\qedsymbol}{\textcolor{teal}{$\square$}}
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,
+  frame=leftline,rulecolor=\color{rulec},xleftmargin=8pt,framesep=5pt,
+  showstringspaces=false,language=Python,keywordstyle=\color{deep}\bfseries,
+  commentstyle=\color{slate},upquote=false}
+
+
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\ii}{\infty}
+\newcommand{\Th}{\overline{\Theta}}
+\newcommand{\ac}{\mathcal A}
+\newcommand{\la}{\lambda}
+\newcommand{\LR}{\mathop{\rm LR}}
+\newcommand{\KL}{\mathop{\rm KL}}
+\newcommand{\NN}{\mathcal N}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\st}{\star}
+\newcommand{\ee}{\mathrm e}
+\newcommand{\lag}{\mathcal L}
+\begin{document}
+\thispagestyle{empty}
+\tagline{WORK IV\enspace / \enspace R03 \hfill 27 DECEMBER 2026}
+\vspace{7mm}
+{\fontsize{25}{30}\selectfont\bfseries\color{deep}\noindent
+The Kiefer--Weiss problem in\\one-parameter exponential families\par}
+\vspace{3mm}
+{\large\itshape\noindent Least favorable priors, exact horizons and certified construction\par}
+\vspace{4mm}
+{\small\sffamily\color{slate}\noindent
+Keio\enspace $\cdot$\enspace Meiji\enspace $\cdot$\enspace Taisho\enspace $\cdot$\enspace Showa\enspace $\cdot$\enspace Heisei\enspace $\cdot$\enspace Reiwa\par}
+\divider
+\noindent\textbf{Abstract.}
+The Kiefer--Weiss criterion minimizes the largest expected number of observations over the entire parameter space, subject to two error bounds. For independent sampling in a regular one-parameter exponential family we characterize all optimal randomized tests and their least favorable priors. We obtain a dual with countably additive priors on the closed parameter interval, classify the possible boundary terms and give a finite computation with certified error. A sequence of finite designs selects one exact optimizer in a strong limit. In a four-point family we prove that no single-parameter constrained optimum is minimax. The two worst parameters straddle the upper hypothesis.
+
+Our main structural result concerns the distinction between exact stopping and approximation. Fix the two hypotheses. Write $M=\max\{\log(1/\alpha),\log(1/\beta)\}$ for the larger log accuracy requirement. As both error bounds decrease to zero, at arbitrary relative rates, \emph{every} minimax test satisfies
+\[
+  \boxed{\displaystyle
+     \tau\ \le\ C M\big(1+\sqrt{\max\{\alpha,\beta\}}\,\log M\big)
+       \quad\text{almost surely}.}
+\]
+The proof combines two stopped likelihood ratios to control the cost of rare wrong decisions, even when the two error requirements are very different. A comparison test then forces every least favorable prior to put mass strictly between the hypotheses. For general fixed error bounds the situation changes. We give Bernoulli examples with a unique optimizer of unbounded duration and determine the exact exponential rate of the truncation loss.
+\divider
+\tagline{Scope and status}
+\noindent V7 position 1338, M0778 / P1010, MSC 62L10. This is an independent research manuscript. We claim a global characterization under the randomized testing convention of the cited problem. Numerical effectiveness requires effective inputs. The general exact rule is specified by a limit. We also give a terminating exact construction for a class of finite-alphabet problems. Priority and external verification remain open.
+\vfill
+{\small\color{slate}\noindent
+Sections~\ref{sec:question}--\ref{sec:dual} give the characterization. Sections~\ref{sec:force}--\ref{sec:examples} prove the horizon results. Sections~\ref{sec:effective}--\ref{sec:exact} give algorithms. The appendices contain the checks and scope audit.}
+\newpage
+
+\section{The statistical question}\label{sec:question}
+Kiefer and Weiss~\cite{KW} introduced the problem. We follow the error inequalities, randomization and compulsory first observation of Novikov and Farkhshatov~\cite{NF}, pp.~2--4. In particular, the expected sample size at a parameter is infinite if the test can fail to stop there. The problem is stated in the V7 archive as a research programme asking for a characterization, existence conditions and an effective construction.
+
+\subsection{Model and conventions}
+Take independent observations from a regular natural exponential family on a nonempty open interval $\Theta=(l,r)\subseteq\mathbb R$, allowing infinite endpoints and restrictions to open subintervals. Index the two hypotheses by $\theta_0<\theta_1$ in $\Theta$. Write $Y$ for the real canonical statistic, $\theta_\st\in\Theta$ for a reference parameter, $P_\st$ for its law and $\psi$ for the log normalizer. For $s=Y_1+\cdots+Y_n$ the density with respect to $P_\st^n$ is
+\begin{equation}\label{eq:density}
+ f_{\theta,n}(s)=
+ \exp\{(\theta-\theta_\st)s-n[\psi(\theta)-\psi(\theta_\st)]\}.
+\end{equation}
+We use $f_{i,n}$, $P_i$ and $\E_i$ for the hypotheses, $i=0,1$. We assume a nonconstant statistic. Then $\psi$ is analytic in the open interval, $\psi'(\theta)=\E_\theta Y$ and $\psi''(\theta)=\operatorname{Var}_\theta Y>0$, by differentiation with a local exponential moment. This includes discrete, continuous and mixed laws. A regular change of the scalar natural parameter just relabels the laws. All parameters are fixed throughout each experiment.
+
+A test $T=(\tau,D)$ may use private independent randomness. Its stopping time is at least one and its decision $D$ is 0 or 1. Put
+\begin{align}
+ e_0(T)&=P_0(D=1),&e_1(T)&=P_1(D=0),&
+ R_\theta(T)&=\E_\theta\tau,\nonumber\\
+ V&=\inf_{T:\ e_0\le\alpha,\ e_1\le\beta}\ \sup_{\theta\in\Theta}R_\theta(T).
+ \label{eq:KW}
+\end{align}
+Only tests of finite worst expected duration are needed when the value is finite. Let $V_N$ impose the extra bound $\tau\le N$. We treat $0<\alpha,\beta$ and $\alpha+\beta<1$ below. If $\alpha+\beta\ge1$, a one-observation randomized constant decision attains one. All optimizers then stop at one and obey the error constraints. If an error bound is zero and the sum is less than one, equivalence on each finite history rules out a finite-value test. The latter impossibility also holds for identical hypotheses or a constant statistic with sum less than one.
+
+\subsection{Why the original observation can be reduced}
+Use $a_{n,d}$ for the conditional mass of first stopping at $n$ with decision $d$, given the first $n$ data and averaging all private randomness. These nonnegative functions have partial sums at most one, with earlier functions pulled back to longer histories. Conversely such masses are implemented by dividing each by the remaining probability just before the step, choosing arbitrarily on histories already exhausted.
+
+When the observed data contain more than $Y$, replace each mass by its conditional expectation under the reference law given $Y_1,\ldots,Y_n$. Independence ensures that conditional expectations of earlier masses agree with their earlier projections. The partial-sum conditions persist. Equation~\eqref{eq:density} preserves every stopping and decision probability at every parameter. Conversely a rule on the statistics can be applied to the original data. This proves equivalence before any optimization. We use the same notation for a rule and its projected version where appropriate.
+
+\subsection{Results}
+\begin{theorem}[Value, tests and construction]\label{th:main}
+For \eqref{eq:KW}, the optimum is attained. The saddle formula on the closed interval in Theorem~\ref{th:dual} characterizes all minimizers, including randomization at ties, and all least favorable laws. For a constant $0<\rho<1$ determined by the two hypotheses,
+\[
+                 0\le V_N-V=O(\rho^N/\sqrt N).
+\]
+One may take $\rho$ equal to their Chernoff coefficient. Under the input conditions of Section~\ref{sec:effective}, for any prescribed $\eps>0$ a finite algorithm gives a feasible test and a certified interval of width at most $\eps$ for $V$. The tests can be chosen to converge in the sense of Section~\ref{sec:selection} to one exact optimizer.
+\end{theorem}
+\begin{theorem}[Exact stopping horizons]\label{th:horizon}
+For fixed family and hypotheses, there are $C<\infty$ and $\eps_0>0$ such that, whenever $0<\alpha,\beta<\eps_0$, every optimal test is supported on times at most
+\begin{equation}\label{eq:horizon}
+    C M(1+\sqrt{\max\{\alpha,\beta\}}\,\log M),
+    \qquad M=\max\{\log(1/\alpha),\log(1/\beta)\}.
+\end{equation}
+Every least favorable compactified distribution then charges $(\theta_0,\theta_1)$. For arbitrary positive tolerances there are full Bernoulli families with a unique unbounded optimum. The rate in Theorem~\ref{th:main} admits no universal improvement replacing $\rho$ by $\rho^{1+\delta}$ for any fixed $\delta>0$.
+\end{theorem}
+The finite bound refers to the support of \emph{every} optimal stopping time, even when a rare path is very costly. The constants in~\eqref{eq:horizon} need not be uniform over different hypotheses. The example varying the hypotheses in Section~\ref{sec:examples} is consistent with this distinction.
+
+\section{Attainment and the cost of truncation}\label{sec:primal}
+Define the overlap
+\[
+    h_N=\int\min(f_{0,N},f_{1,N})\,\dd P_\st^N .
+\]
+The final likelihood decision choosing the larger density makes each error at most $h_N$. Applied only on paths still active at $N$, it increases each error by at most $h_N$ and cannot increase any expected duration. By strict convexity,
+\[
+ h_N\le\rho^N,\quad
+ \rho=\exp\{-\max_{0\le u\le1}g((1-u)\theta_0+u\theta_1)\}<1,\quad
+ g(t)=(1-u)\psi(\theta_0)+u\psi(\theta_1)-\psi(t)
+\]
+where $u=(t-\theta_0)/(\theta_1-\theta_0)$ in the last definition. Indeed the geometric mean with weights $1-u,u$ dominates the smaller density. Fix a benchmark $T_s$ using $m$ observations with errors at most $\alpha-s_0,\beta-s_1$ for positive slacks $s_i$ and set $s_*=\min_i s_i$. Such a benchmark exists by the overlap bound. We may take $s_i$ equal to half the respective tolerance by increasing $m$.
+
+\begin{lemma}\label{lem:cut}
+For $N\ge m$,
+\begin{equation}\label{eq:gap}
+           0\le V_N-V\le \frac{m h_N}{s_*+h_N}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Truncate any feasible test as above. With probability $h_N/(s_*+h_N)$ run $T_s$ instead, making this choice before using the data. This restores both inequalities and increases the objective by at most the displayed amount. Take the infimum.
+\end{proof}
+
+For the sharper estimate let $\theta_c$ maximize $g$, so that $\psi'(\theta_c)$ is the chord slope. Under $P_{\theta_c}$, $Z_N=\sum(Y_i-\psi'(\theta_c))$ has positive variance proportional to $N$. Changing measure gives
+\[
+ h_N=\rho^N\E_{\theta_c}
+ \exp\{-(\theta_c-\theta_0)(Z_N)_+-(\theta_1-\theta_c)(-Z_N)_+\}.
+\]
+By the Berry--Esseen theorem the probability of any unit interval is $O(N^{-1/2})$, since the third absolute moment is finite. Sum the exponentially decreasing weights on both sides. This proves the claimed rate without a nonlattice assumption.
+
+\subsection{Compactness}
+The compatible masses $a_{n,d}$ lie in a countable product of weak-star compact unit balls of $L^\infty(P_\st^n)$. These balls are metrizable in this topology since $L^1$ on each real history space is separable. Pullback to longer histories is continuous by conditional expectation. Thus the inequalities defining the masses are closed. Call this compact convex space $\ac$. A point may initially leave mass at infinity. Define its two errors by summing masses of the wrong decisions and its duration by
+\begin{equation}\label{eq:surv}
+ R_\theta=1+\sum_{n\ge1}\int b_n f_{\theta,n}\,\dd P_\st^n,
+ \quad b_n=1-\sum_{j\le n,d}a_{j,d}.
+\end{equation}
+The finite partial sums for each error and duration are continuous. The infinite sums are lower semicontinuous, as is the supremum of durations. The constrained infimum is attained by compactness, and $V\le m$ rules out nontermination anywhere in $\Theta$ at a minimizer. This argument also applies with a finite horizon. It does not require a common countable list of worst parameters.
+
+\section{The least favorable law and the decision rule}\label{sec:dual}
+A least favorable law here prices duration by first drawing \emph{one} parameter and then keeping it fixed. Redrawing it at each observation would change the experiment.
+
+\subsection{The ends of the parameter interval}
+Write $\Th=[l,r]$ with the compact order topology, including infinite endpoints. At a finite endpoint $t$ with finite normalizing integral use the normalized tilt $P_t$. At $+\infty$ use a point mass at the finite essential supremum of $Y$ if it has positive probability. At $-\infty$ use the corresponding lower atom. Call these ends proper. All other ends are called escaping. At proper ends define $R_t$ by~\eqref{eq:surv} under their laws. For an escaping end put $R_t=1$.
+
+At proper ends there is total variation convergence in each finite experiment. At finite ends this follows by dominated convergence using the endpoint and an interior tilt as envelope. At an infinite end divide the exponential weight by its value at the extreme atom and use dominated convergence. Proper endpoint laws are absolutely continuous with respect to $P_\st$. At a finite escaping end the normalizing integral diverges by Fatou's lemma and the probability of any bounded interval tends to zero. At an infinite escaping end mass moves past every cut strictly short of the essential extreme, by comparing integrals on either side of two separated cuts. If the extreme is finite it has no atom in this case.
+
+Consequently every test with finite worst mean has $R_t\le\sup_{\theta\in\Theta} R_\theta$ at both ends, by taking finite partial sums first. The constant one at an escaping end is justified below by early stopping. An arbitrary rule need not have continuous risk there.
+
+For a probability $\pi$ on $\Th$ and $\la_0,\la_1\ge0$, set
+\begin{align}
+ \lag(T;\pi,\la)&=\int R_t(T)\,\pi(\dd t)
+       +\la_0(e_0(T)-\alpha)+\la_1(e_1(T)-\beta),\nonumber\\
+ d(\pi,\la)&=\inf_{T\ \mathrm{bounded}}\lag(T;\pi,\la).
+ \label{eq:dual}
+\end{align}
+Bounded means a deterministic cap on the number of samples. Truncating any finite-value rule shows $d\le\lag(T;\pi,\la)$ for that rule. A law is least favorable if the infimum of its mean duration over feasible finite-value tests is $V$.
+
+\begin{theorem}[Saddle and complementary conditions]\label{th:dual}
+There is an attained maximum
+\begin{equation}\label{eq:saddle}
+                    V=\max_{\pi,\la\ge0}d(\pi,\la).
+\end{equation}
+The laws appearing in maximizing pairs are exactly the least favorable laws. Every such pair satisfies
+\begin{equation}\label{eq:boundlambda}
+       s_0\la_0+s_1\la_1\le m-1 .
+\end{equation}
+For any maximizing pair, every minimizer $T$ of \eqref{eq:KW} obeys
+\begin{equation}\label{eq:complement}
+ \lag(T;\pi,\la)=d(\pi,\la),\quad
+ \la_i(e_i(T)-\alpha_i)=0,\qquad R_t(T)=V\quad\pi\text{-a.e.},
+\end{equation}
+where $(\alpha_0,\alpha_1)=(\alpha,\beta)$. Conversely a feasible finite-value test that minimizes the Lagrangian, satisfies multiplier complementarity and has $R_t=\sup_\Theta R_\theta$ almost everywhere under its pricing law is minimax, and the pair maximizes~\eqref{eq:saddle}. If $V>1$, escaping endpoints have zero mass.
+\end{theorem}
+\begin{proof}
+Work first with the partial sums of both errors at every depth and the partial sums for each $R_\theta$ in~\eqref{eq:surv}. For any $v<V$ the closed inequalities bounding these by $\alpha,\beta,v$ have empty simultaneous intersection in $\ac$. Compactness gives a finite subcollection. Its image is compact convex in a finite-dimensional coordinate space. Strictly separate it from the closed lower orthant with the stated bounds. The separating coefficients are nonnegative, and their sum over duration coordinates is positive because $T_s$ satisfies the error bounds strictly. Normalize the latter sum to one. Replacing partial sums by full nonnegative sums only increases the functional. Thus some finite prior on $\Theta$ and two nonnegative multipliers give $d>v$. The reverse inequality follows by truncation of an optimal test. Evaluating at $T_s$ shows $d\le m-\sum s_i\la_i$, bounding the multipliers of a maximizing sequence.
+
+To pass to a maximum, restrict the infimum defining $d$ to bounded tests that stop at one if the first statistic falls outside a bounded interval kept away from any finite non-atomic extreme corresponding to an infinite escaping end. These rules have continuous duration on $\Th$ by the endpoint analysis. Any bounded rule can be so modified with arbitrarily small change in both errors, since the intervals exhaust the support up to null sets under $P_0,P_1$. Duration can only decrease, also at proper endpoints. Thus the restricted infimum equals $d$. An infimum of continuous affine functions is upper semicontinuous for weak convergence of priors and ordinary convergence of multipliers. Compactness of probabilities on $\Th$ proves attainment.
+
+Fix now a least favorable law $\pi$. The bound $\int R_t\,\pi(\dd t)\le v<V$ and the error constraints have no common solution in $\ac$. Indeed, even if an alleged solution has infinite duration at an unpriced parameter, truncate at $N$ and repair its errors by Lemma~\ref{lem:cut}. This gives bounded feasible tests of mean under $\pi$ at most $v+o(1)$, a contradiction. The integrated duration has continuous partial sums by integrating its densities first. The same finite separation, now using this single integrated criterion, gives multipliers approaching $V$ for the fixed $\pi$. The bound and upper semicontinuity give a maximum. The converse follows from weak duality. Finally
+\[
+        V=d\le\lag(T;\pi,\la)\le\int R_t\,\pi(\dd t)\le V
+\]
+at a primal optimum. This proves~\eqref{eq:complement}, exclusion of escaping mass when $V>1$, and the converse by reversing the argument.
+\end{proof}
+
+\subsection{A Bellman test for Lagrangian equality}\label{sec:bellman}
+For $n\ge1$ put
+\[
+  m_n=\int_{\text{non-escaping }t} f_{t,n}\,\pi(\dd t),\qquad
+  G_n=\min(\la_0 f_{0,n},\la_1 f_{1,n}).
+\]
+For a proper extreme atom use its product density relative to $P_\st^n$. This is also a function of the sum almost surely, since the sum attains its extreme only on the constant extreme history. Define
+\begin{equation}\label{eq:bell}
+ W_N^{N}=G_N,\qquad
+ W_n^{N}(s)=\min\left\{G_n(s),\ m_n(s)+
+                 \int W_{n+1}^{N}(s+y)P_\st(\dd y)\right\}.
+\end{equation}
+Escaping mass incurs only the compulsory first observation. By conditioning, the infimum with horizon $N$ is $1+\E_\st W_1^N-\la_0\alpha-\la_1\beta$. These values decrease to $d$ and $W_n^N$ decreases to a limit $W_n$ satisfying the same recursion by domination. One can also start with zero instead of $G_N$ for a lower bound. The two root costs differ by at most
+\[
+                   \E_\st G_N\le \max_i\la_i\, h_N .
+\]
+The lower recursion allows a free perfect decision at $N$ and therefore costs no more than any longer plan. The bound follows by propagation of the terminal difference through the minimum.
+
+For a finite-value test, Lagrangian equality holds precisely when every action used with positive probability on reached histories minimizes the three terms in the limiting recursion, almost surely. The two stopping terms are $\la_0 f_{0,n}$ for decision 1 and $\la_1 f_{1,n}$ for decision 0. Subtract $W_n$ from the term for each action, weight by the first-stop masses or $b_n$, integrate and sum to depth $k$. Successive expectations of $W_n$ cancel by the survival identity, leaving the partial cost minus the root value and a remaining term $\E_\st[b_k W_{k+1}]$ on the extended history. This term is bounded by $\max_i\la_i\,h_{k+1}\to0$. Thus the excess is a sum of nonnegative integrated differences, proving necessity and sufficiency. Ties may require randomization to meet~\eqref{eq:complement}.
+
+The prior on the original open interval need not attain the dual supremum, as Section~\ref{sec:boundary} illustrates. A law on $\Theta$ is least favorable exactly when it admits multipliers as in Theorem~\ref{th:dual}. No finite-support conjecture is required.
+
+\section{How to force an exact horizon}\label{sec:force}
+For $t=(1-u)\theta_0+u\theta_1$ with $0<u<1$, we have the pointwise identity
+\begin{equation}\label{eq:interp}
+ f_{t,n}=\ee^{ng(t)} f_{0,n}^{1-u} f_{1,n}^{u}.
+\end{equation}
+This is a relation on full histories, so it also applies on paths with arbitrarily small probability.
+
+\begin{lemma}[Forcing by comparison]\label{lem:force}
+Suppose a feasible test has duration at most $H$ in expectation everywhere and at most $w<V$ off a compact interval $J\subset(\theta_0,\theta_1)$, including the ends. Then every maximizing pair has $\pi(J)\ge(V-w)/H$. If $L_i>0$ bound the corresponding $\la_i$ from above, every optimal test stops by time $n$ whenever
+\begin{equation}\label{eq:force}
+    \frac{V-w}{H}
+     \inf_{t\in J}\frac{\exp(ng(t))}{L_0^{1-u}L_1^u}>1 .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Price the comparison test under any maximizing law. This gives $V\le w+H\pi(J)$. At depth $n$, \eqref{eq:interp} and the geometric mean inequality show $m_n>G_n$ at every history up to null sets if~\eqref{eq:force} holds. Even the immediate price of one more sample exceeds the cost of stopping. Section~\ref{sec:bellman} proves the result.
+\end{proof}
+
+An interior parameter was already useful in the modified problem~\cite{Lorden}. Our task is to show that the full criterion forces enough price there.
+
+\section{When both errors are small}\label{sec:gap}
+Put $A=\log(1/\alpha)$, $B=\log(1/\beta)$, $\Delta=\theta_1-\theta_0$ and
+\[
+ D(t\mid v)=(t-v)\psi'(t)-\psi(t)+\psi(v),\qquad
+ D_i=D(\theta_i\mid\theta_{1-i}).
+\]
+Write $c,C$ for positive constants depending only on the fixed family and hypotheses, allowed to change at each use. By reflecting the statistic and interchanging decisions we may assume $A\ge B$, so $M=A$. All estimates below apply for sufficiently large $A,B$. A fixed-sample benchmark of size $m\le C A$ with half-error slacks exists by Section~\ref{sec:primal}. Thus we may take
+\begin{equation}\label{eq:L}
+             L_0=C A\ee^A,\qquad L_1=C A\ee^B
+\end{equation}
+in Lemma~\ref{lem:force}.
+
+\subsection{A uniform inequality close to a hypothesis}
+When $B$ grows very slowly, multiplying even a small change in the wrong decision probability by $A$ can obscure the entire improvement. The next lemma prices this event separately.
+
+\begin{lemma}\label{lem:tilt}
+Write $R=\min(\sqrt A,\beta^{-1/2})$. Then
+\begin{equation}\label{eq:gain}
+                         V\ge (1-\beta)A/D_1+c R .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Let $k=\eta R$ for a sufficiently small fixed $\eta>0$ and put $t=\theta_1-k/A$. For one observation write $\ell_{v,w}$ for the log density ratio of $P_v$ to $P_w$. Under $P_t$ the variable
+\[
+                   Z=\ell_{t,\theta_0}-A\ell_{t,\theta_1}
+\]
+has mean $D(t\mid\theta_0)-A D(t\mid\theta_1)\ge D_1/2$, since $k^2/A\le\eta^2$. Its centered part is $(t-\theta_0+k)(Y-\psi'(t))$. For $h=C_0(1+k)^2$, with $C_0$ sufficiently large independent of $\eta$, one has $\E_t\exp(-Z/h)\le1$. Indeed Taylor expansion of $\psi$ in a fixed neighborhood bounds the log moment by $-D_1/(2h)+C(1+k)^2/h^2$. Choose $\eta$ small enough that also $h\le A/4$ for large $A$.
+
+Consider any feasible finite-value test. Denote stopped sums by a superscript $\tau$ and put $F=\{D=0\}$, $q=P_t(F)$. Nonnegative optional stopping followed by Fatou gives $\E_t\exp(-Z^\tau/h)\le1$. Jensen on $F$ yields $\E_t[Z^\tau\one_F]\ge hq\log q$. Stopped likelihood ratios are exact by summing over finite stopping events. Jensen applied to their reciprocals also gives
+\[
+ \E_t[\ell_{t,\theta_1}^\tau\one_F]\ge q\log(q/\beta),\quad
+ \E_t[\ell_{t,\theta_0}^\tau\one_{F^c}]\ge(1-q)\log((1-q)/\alpha).
+\]
+Use the continuous convention at probability zero. By Wald's identity and $(1-q)\log(1-q)\ge-q$,
+\begin{align*}
+ D(t\mid\theta_0)\E_t\tau
+    &\ge A+q[(A+h)\log q+AB-A-1]\\
+    &\ge A-(A+h)\exp\{(1-h-AB)/(A+h)\}.
+\end{align*}
+The last inequality minimizes over all $q\ge0$. The subtracted term is at most
+\[
+              A\beta+h\beta+hB\beta^{4/5}.
+\]
+Indeed bound the exponential by $\beta\exp(Bh/(A+h))$ and use $\ee^x-1\le x\ee^x$. The last two terms are $o(k)$ uniformly since $k\le\eta\beta^{-1/2}$ and $B\to\infty$. Finally
+\[
+ D(t\mid\theta_0)=D_1-\Delta\psi''(\theta_1)k/A+O(k^2/A^2).
+\]
+Division gives~\eqref{eq:gain}. All stopped sums used with Wald are integrable by finite mean duration and finite one-step absolute moments.
+\end{proof}
+
+\subsection{An additional bound when both errors are small enough}
+For $B\ge4\log A$ we also have
+\begin{equation}\label{eq:B}
+                   V\ge A/D_1+c B .
+\end{equation}
+To prove this, take an optimizer, so $V\le C A$, and put $t=\theta_1-\xi B/A$ for a small fixed $\xi>0$. With $q=P_t(D=0)$ as above, the binary information inequality at the stopped experiment gives
+\[
+ C\xi^2 B^2/A\ \ge\ D(t\mid\theta_1)V
+         \ge q\log(q/\beta)-q .
+\]
+This follows by applying conditional Jensen on both decisions. If $q\ge\ee^{-B/2}$, it implies $q\le C'\xi^2 B/A$. Otherwise $q\le A^{-2}$. At the other hypothesis the same inequality gives
+\[
+ D(t\mid\theta_0)V\ge(1-q)A-\log2\ge A-C'\xi^2 B-O(1).
+\]
+Since $D(t\mid\theta_0)\le D_1-c_0\xi B/A$ with $c_0>0$ uniform for small $\xi$, taking $\xi$ small proves~\eqref{eq:B}. Interchanging the hypotheses gives $V\ge B/D_0+c A$ whenever $A$ and $B$ have ratio bounded above and below, with constants depending on that bound. Indeed in this case $V\le C' B$ and one uses $t=\theta_0+\xi A/B$ with $\xi$ chosen for the ratio bound.
+
+\subsection{A test that is inexpensive away from the middle}
+Let $X=\ell_{\theta_1,\theta_0}$ and $d(t)=\E_t X$. We use a one-sided passage estimate. In a fixed neighborhood of $\theta_1$,
+\begin{equation}\label{eq:pass}
+       \E_t\inf\{n\ge1:\textstyle\sum_{j=1}^n X_j\ge a\}
+                          \le (a+C)/d(t),\qquad a>0 .
+\end{equation}
+Indeed $d(t)>0$ and $\E_t\exp(-\lambda X)\le r_0<1$ for some common $\lambda>0$. The passage time is integrable by the tail bound $\ee^{\lambda a}r_0^n$. After the first visit to any unit interval, the expected total number of visits there, including the first, is at most $1+\ee^\lambda\sum_{j\ge1}r_0^j$ by the strong Markov property. Split the distance below $a$ into $[j,j+1)$ for $j=0,1,\ldots$. The expected overshoot is at most this visit bound times $\sum_{j\ge0}\E_t(X-j)_+$, uniformly finite by the second moment. Wald proves~\eqref{eq:pass}. The reflected statement holds near $\theta_0$. The upper passage time decreases stochastically with $t$ since $X$ is increasing in the statistic and the single-step laws are stochastically ordered by their increasing density ratios. One may couple the sequences with common uniforms.
+
+For $A\ge B$ use probability $(\beta-1/A)_+$ to decide 0 after one observation, ignoring its value. Otherwise use the cumulative log likelihood ratio, starting with that same first observation, with upper and lower levels
+\[
+        a=A+\log2,\qquad -b=-\max\{B,\log A\}-\log2.
+\]
+Stop at a crossing, choosing 1 above and 0 below. Cap at $H=\cl{C A}$ with a likelihood decision on surviving paths. Choose $C$ so large that $h_H<\alpha/4$. By the nonnegative likelihood-ratio martingale bound, upper and lower crossing errors are at most $\alpha/2$ and $\min(\beta,1/A)/2$ respectively. Including the cap and initial coin gives both error constraints with strict slack.
+
+Write $R_t^\circ$ for this test's expected duration. For small nonnegative $x,y$ the passage bounds and monotonicity give
+\begin{align}
+ \sup_{t\ge\theta_1-y}R_t^\circ
+ &\le (1-\beta) A/D_1 + C(1+A y),\label{eq:outerR}\\
+ \sup_{t\le\theta_0+x}R_t^\circ
+ &\le \max(B,\log A)/D_0+C(1+\max(B,\log A)x).\label{eq:outerL}
+\end{align}
+Here $d(\theta_1-y)=D_1+O(y)$ and the probability of running the likelihood test is at most $1-\beta+1/A$. These estimates extend to the corresponding endpoints by finite-horizon convergence at proper ends and the convention at escaping ends.
+
+\subsection{Completing the proof of the common cap}
+Choose a fixed sufficiently small $\kappa>0$. For $B\ge\kappa A$, the two estimates of the form~\eqref{eq:B} yield $V\ge\max(A/D_1,B/D_0)+c A$. Taking small fixed positive $x,y$ in~\eqref{eq:outerR}--\eqref{eq:outerL} gives a compact $J=[\theta_0+x,\theta_1-y]$ with $w\le V-c'A$ off $J$. Lemma~\ref{lem:force} gives positive mass bounded away from zero, and $\inf_J g>0$. Equations~\eqref{eq:L} and~\eqref{eq:force} give a cap of $C A$.
+
+For $B<\kappa A$, put $S=\max(B,R)$. Equations~\eqref{eq:gain} and~\eqref{eq:B} give
+\[
+                    V\ge(1-\beta) A/D_1+c S .
+\]
+Here if $B<4\log A$ then $R\ge B$ for all sufficiently large $A,B$, since $R=\min(\sqrt A,\ee^{B/2})$. Choose $x>0$ fixed and small. By taking $\kappa$ sufficiently small, the left bound in~\eqref{eq:outerL} is at most $A/(2D_1)$. Set $y=c_1 S/A$ with $c_1>0$ small enough for~\eqref{eq:outerR} to be at most $V-c_2 S$, using $S\to\infty$. Thus on $J=[\theta_0+x,\theta_1-y]$ we have
+\[
+ \pi(J)\ge c_3 S/A,\quad g(t)\ge c_4(\theta_1-t),\quad
+ (1-u)\log L_0+u\log L_1
+   \le C+\log A+B+A(\theta_1-t)/\Delta .
+\]
+The middle inequality follows from strict concavity of $g$ and $g'(\theta_1)<0$. Inserting these bounds in~\eqref{eq:force} shows that an integer cap
+\[
+         n=\cl{C A(1+(B+\log A)/S)}
+\]
+suffices for large enough $C$. Since $S\ge B$ and $1/S\le A^{-1/2}+\sqrt\beta$, this proves~\eqref{eq:horizon}. It also proves the claim about interior mass in both regimes. No relation between the two rates of decrease has been imposed.
+
+\section{A genuinely mixed least favorable law}\label{sec:mixed}
+Many constructions try to find a single parameter at which the constrained minimum expected sample size solves the original problem. The following example shows why a general solution must allow more. The parameter space is the full natural line.
+
+\begin{theorem}\label{th:mixed}
+There is a four-point regular exponential family and a pair of positive error tolerances of sum less than one for which every minimax test has two distinct worst parameters. One is strictly between the hypotheses and one is beyond the upper hypothesis. A two-point law is least favorable. No minimax test minimizes expected duration subject to the same constraints at \emph{any} single parameter in the open family.
+\end{theorem}
+
+\subsection{The rule and its two peaks}
+Use $z=\ee^\theta\in(0,\infty)$. Give $Y=0,1,2,5$ probabilities $(o,p,q,r)$ proportional to $(\varepsilon,z,z^2,c z^5)$, with $\varepsilon=10^{-10}$ and $c$ to be chosen. All finite decimals in this construction denote exact rationals. Put $a=.91$ and $b=1/2$. Apply the following rule.
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item At time one continue on 2, continue with probability $a$ on 5, and stop otherwise.
+\item At time two continue for sums 4 and 5, continue with probability $b$ for sum 6, and stop otherwise. Stop at time three in every case.
+\item At any stop with time $n$ and sum $s$, choose 1 exactly when $s\ge n+4$.
+\end{itemize}
+The expected duration is
+\begin{equation}\label{eq:two}
+                    T(z)=1+q+ar+q^2+ar(o+bp).
+\end{equation}
+Use the boxes
+\[
+ I=[.418470,.418472],\quad U=[2.307,2.308],\quad
+ W=[4.940,4.941].
+\]
+We specify $c$ by an exact algebraic condition. Write $D_z=\varepsilon+z+z^2+cz^5$. Differentiating~\eqref{eq:two} gives
+\begin{align*}
+ D_z^3 T'(z)/z^3
+ &=2\varepsilon^2/z^2+3\varepsilon/z+6\varepsilon+1+3z
+     +9.1c\varepsilon^2 z+13.65c\varepsilon z^2\\
+ &\quad+(5.46+7.19\varepsilon)c z^3+5.28c z^4-6.27c z^5
+             +1.82c^2 z^7-.27c^2 z^8 .
+\end{align*}
+This expression has signs $+,-,+,-$ at the ordered ends of $U,W$ uniformly for $c\in I$. Multiplying by $z^2$ gives a polynomial with three sign changes. Descartes' rule thus gives exactly three simple positive roots. The first and last, $u\in U,v\in W$, are maxima. The intervening root is a minimum. At the two ends of $I$, respectively, the peak differences $T(u)-T(v)$ belong to
+\[
+       (4.4,4.6)\cdot 10^{-8},\qquad (-1.6,-1.5)\cdot10^{-8}.
+\]
+The interval calculations here and below are reproduced in Appendix~\ref{app:code}.
+
+The two simple maxima depend continuously on $c$. Take the least $c\in I$ at which their heights agree. This exists by continuity, and is algebraic by real quantifier elimination since the root and equality conditions are polynomial after clearing positive denominators. The signs of the derivative prove that exactly these two points attain the global maximum. In particular it exceeds the limiting value $1+a$ at infinity. This specification avoids rounding a tie.
+
+\subsection{An infinite-horizon certificate}
+Set $z_1=3.15$. Use subscripts 0 and 1 for the hypotheses, and bars for averaging under $\nu=.32\delta_u+.68\delta_v$ in the $z$ coordinate. Set
+\begin{align*}
+ d_*&=\frac{\overline{rp}+2r_1p_1o_1}
+                {\bar r+\overline{ro}+2r_1o_1(o_1+p_1)},&
+ z_0&=\frac{\varepsilon d_*}{1-d_*},\\
+ A_*&=\frac{\bar r+\overline{ro}+2r_1o_1(o_1+p_1)}
+                 {o_0(o_0+p_0)},&
+ \la_0&=A_*/r_0,\qquad \la_1=2 .
+\end{align*}
+The bounds below give $0<z_0<u<z_1<v$. These choices give the exact identities
+\begin{align}
+ A_*o_0(o_0+p_0)&=\bar r+\overline{ro}+2r_1o_1(o_1+p_1),\label{eq:t1}\\
+ A_*p_0o_0&=\overline{rp}+2r_1p_1o_1 .\label{eq:t2}
+\end{align}
+Indeed $p_0/(o_0+p_0)=d_*$. Equation~\eqref{eq:t2} compares stopping with decision 1 at history $(5,1)$ to continuing one step and deciding 0 only on 0. Equation~\eqref{eq:t1} compares stopping at the first 5 with continuing, using immediate decision 1 at the tied sum 6 on the next step. The only further continuation in that comparison is after $(5,0)$, where decision 0 is taken on a final 0 or 1.
+
+For all other inequalities divide path probabilities by the product of base weights. In these units put
+\[
+ L_z(n,s)=p_z^n z^{s-n},\quad M(n,s)=\overline{L_z(n,s)},\quad
+ Q(n,s)=2L_{z_1}(n,s),\quad H(n,s)=\la_0 L_{z_0}(n,s).
+\]
+Here $p_z=P_z(Y=1)$. The immediate costs of decisions 0 and 1 are $Q,H$, respectively. The continuation term is
+\[
+ C_n(s)=M(n,s)+\varepsilon W_{n+1}(s)+W_{n+1}(s+1)
+          +W_{n+1}(s+2)+cW_{n+1}(s+5),
+\]
+with $W$ the minimum in these units. The exact formula
+\[
+       H(n,s)=(A_*/c)p_0^{\,n-1}z_0^{s-n-4}
+\]
+avoids large multipliers in near-boundary comparisons. Rational interval calculations over the full boxes above give
+\begin{align*}
+ &.0207<d_*<.0211,\quad .92<A_*<.96,\quad
+ .065<p_u<.067,\quad .022<p_1<.023,\\
+ &6\cdot10^{-13}<o_1<8\cdot10^{-13},\quad r_1>.90,\enspace
+ .020<p_0<.022,\quad o_0>.97,\enspace
+ 10^{-12}<z_0<3\cdot10^{-12}.
+\end{align*}
+For $n\ge3$ and $s\le n+3$, the ratio $Q(n,s)/(.32L_u(n,s))$ is bounded by its value at $(3,6)$, below $.61$. For $s\ge n+4$ the analogous ratio for $H$ is bounded by its value at $(3,7)$, below $.40$. These claims follow from $z_0<u<z_1$ and $p_0,p_1<p_u$. Thus even one more observation costs more than the cheaper decision, uniformly over the entire infinite future. For $n=1,2,3$ the checks give $H(n,n+3)>Q(n,n+3)$, and $H/Q$ decreases in $s$. At time three the cheaper decision is exactly as specified since $H(3,7)/Q(3,7)<.50$.
+
+At time two for $s\le3$ the ratio for $Q$ is at most its value at $(2,3)$, below $.97$. For $s\ge7$ the ratio for $H$ is at most its value at $(2,7)$, below $10^{-8}$. At 6 we have $H(2,6)/Q(2,6)<.51$ and the tie~\eqref{eq:t2}. The remaining comparisons are
+\[
+\begin{array}{c|rrrr}
+ n &\multicolumn{4}{c}{s\ \text{and interval for }C_n(s)/Q(n,s)}\\ \midrule
+ 2&4\ ( .87,.90)&5\ ( .64,.68)&&\\
+ 1&0\ (1.35,1.40)&1\ (1.05,1.09)&2\ ( .51,.55)&5\ ( .50,.53)
+\end{array}
+\]
+They follow by substituting $W_3(s)=Q(3,s)$ below 7 and $H(3,s)$ at and above 7. The time-two values are $Q$ up to 3, $C_2$ at 4 and 5, and $H$ from 6 on. These strict inequalities and~\eqref{eq:t1} prove optimality at the first step as well.
+
+Set the tolerances equal to the two errors of the displayed rule. Both are positive, the first is at most $q_0+r_0<10^{-12}$ and the second at most $1-(1-a)r_1<.92$. The two peaks and the Bellman certificate give minimax optimality by Theorem~\ref{th:dual}. Every optimizer must use the strict actions above and equalize duration at $u,v$. Its free probabilities $a',a'b'$ are therefore determined by two linear equations with rows $(r(1+o),rp)$ at $u,v$, by~\eqref{eq:two}. These rows are independent since $p/(1+o)=1/(2\varepsilon/z+1+z+cz^4)$ strictly decreases for $z\ge2$. Thus both randomizations are necessary.
+
+\subsection{Excluding even an inactive single parameter}
+Suppose an optimum also minimizes the constrained duration at a single $z>0$. For this argument restrict competitors to a finite horizon at least three large enough to include a strictly feasible benchmark. Ordinary finite linear programming duality gives nonnegative error multipliers $\la'_0,\la'_1$. Since both ties randomize with positive probabilities, equations~\eqref{eq:t1}--\eqref{eq:t2} still hold with bars replaced by evaluation at $z$, $2$ by $\la'_1$ and $A_*$ by $A'=\la'_0r_0$.
+
+Stopping on a first 1, compared with one more sample and decision 1 only on 5, gives $\la'_1p_1r_1\le p+A'p_0$. The first tie gives $A'\le(2+8\cdot10^{-13}\la'_1)/.97^2$, so substitution yields $\la'_1<60$ and $A'<3$. Dividing the two ties expresses $d_*$ as a weighted average of $p/(1+o)$ and $p_1/(o_1+p_1)$. The latter exceeds $.99$, hence $p/(1+o)\le d_*$. This excludes $\varepsilon/10\le z\le3.16$, because the convex denominator $2\varepsilon/z+1+z+cz^4$ is less than 47 at both ends, and $1/47>.0211$.
+
+If $0<z<\varepsilon/10$, continuation at the first 2 requires $\la'_1q_1\ge q$, while $r/q=cz^3<10^{-33}$. The weight on $p/(1+o)$ before normalization is $r(1+o)\le2r$. The other weight is $\la'_1r_1o_1(o_1+p_1)>10^{-14}q$. This forces $d_*>.98$, a contradiction. Thus $z>3.16$. Here $r\ge r_1>.90$ by monotonicity, so the second normalized weight is at most $60\cdot 8\cdot10^{-13}/.90$. Consequently $p>.0206$.
+
+Continuation after $(2,2)$ followed by decision 1 only on 5, and stopping after $(2,1)$ compared with the same extra observation, imply respectively
+\[
+    \la'_1 q_1^2r_1\ge q^2,\qquad
+    \la'_1 p_1 q_1r_1\le pq+A'p_0q_0 .
+\]
+Combining these and using $q_0=p_0z_0$ gives
+\[
+ z=q/p\le z_1\left(1+\frac{A'p_0q_0}{pq}\right)
+ <3.15\left(1+\frac{3(.022)^2\,3\cdot10^{-12}}{(.0206)^2\,3.16}\right)<3.16,
+\]
+a contradiction. This proves Theorem~\ref{th:mixed}.
+
+\section{Unbounded optima and boundary priors}\label{sec:examples}
+\subsection{A family with a sharp truncation exponent}
+Take Bernoulli observations. Use increments $+1$ for success and $-1$ for failure. Starting at zero, stop on first hitting $1$ or $-b$, $b\ge2$ an integer, with decisions 1 or 0 respectively. Denote this time by $\sigma$. Write $m'=b+1$, using $m'$ only in this subsection. For failure probability $q$ let $p=1-q$ and $z=p/q$. Solving the difference equation for duration with absorbing endpoints gives
+\begin{equation}\label{eq:walk}
+ U(q)=\E_q\sigma=
+ \frac{b+\sum_{j=1}^{m'-1}(2m'-1-2j)z^j}{\sum_{j=0}^{m'-1}z^j}.
+\end{equation}
+Indeed after shifting to $[0,m']$ the solution from $i$ for $p\ne q$ is
+$[i-m'(1-(q/p)^i)/(1-(q/p)^{m'})]/(q-p)$, by substitution in the first-step recurrence. At $i=b$ this simplifies to~\eqref{eq:walk}. The unbiased solution is $i(m'-i)$. Finite expectation follows from a uniform positive chance of absorption within $m'$ steps in the more likely direction.
+
+Let $q_b$ maximize this duration. It is unique and lies in $(1/2,1)$. To see this, put $S=\sum_{j=0}^{m'-1}z^j$. For $z>0$, $z\ne1$,
+\[
+ (b-U)(z-1)S=(m'-2)(z+z^{m'})-2\sum_{j=2}^{m'-1}z^j>0
+\]
+by strict convexity of $j\mapsto z^j$. Thus the maximum exceeds $b$ and occurs at $0<z<1$. Subtracting the maximum times $S$ from the numerator gives a polynomial with at most two sign changes. Each interior maximum is at least a double root. Descartes' rule proves uniqueness.
+
+Now set the two \emph{success} probabilities to $p_0=1-q_b,\ p_1=q_b$, and use the actual errors $\alpha,\beta$ of the first-hit rule as constraints. Its likelihood ratio $L=dP_1/dP_0$ is $r$ to the power of the running sum, where $r=q_b/(1-q_b)>1$. Its final values are $l_1=r,\ l_0=r^{-b}$, which in particular imply $\alpha+\beta<1$. Its worst expectation $U(q_b)$ occurs exactly at hypothesis 0.
+
+For any feasible finite-value competitor with actual errors $\alpha',\beta'$ define $g(x)=x-1-\log x$. With $D_0=(2q_b-1)\log r$ one has the exact identity
+\begin{align}
+ D_0(\E_0\tau-U(q_b))&=\E_0 g(L_\tau/l_D)
+     +(\alpha-\alpha')\log(l_1/l_0) \nonumber\\
+ &\quad+(\beta-\beta')(1/l_0-1/l_1).\label{eq:regret}
+\end{align}
+Expand $g$, use $\E_0 L_\tau\one_{\{D=0\}}=\beta'$ and Wald for the log likelihood, then subtract the identity for $\sigma$. All terms on the right are nonnegative. Hence $V=U(q_b)$. Equality requires hitting the specified boundary for the assigned decision, so $\tau\ge\sigma$ on the same path. Equality of expectations forces $\tau=\sigma$ almost surely. This proves uniqueness in law on histories, unbounded duration by alternating paths, and uniqueness of the least favorable law $\delta_{\theta_0}$ by the strict maximum. For $b=2$, $U=(1+q)/(1-q+q^2)$ and $q_b=\sqrt3-1$.
+
+For a cap $N$, on $\{\sigma>N\}$ the first term in~\eqref{eq:regret} costs at least $\min(g(r),g(1/r))>0$ pointwise. Conversely truncate $\sigma$ at $N$ and mix with a fixed strictly feasible test. Under either hypothesis the probability of survival is of order
+\[
+                 \omega_b^N,\qquad
+        \omega_b=2\sqrt{p_0q_b}\cos(\pi/m').
+\]
+Indeed for upward probability $p$ and downward probability $q$ the killed transition matrix on $1,\ldots,m'-1$ has positive eigenvector $(q/p)^{i/2}\sin(\pi i/m')$ with the displayed eigenvalue. Bound the all-ones vector above and below by multiples of this eigenvector. Both error increases are at most the respective survival probabilities. Thus
+\[
+                         V_N-V=\Theta_b(\omega_b^N).
+\]
+
+For completeness, $\rho_b=2\sqrt{p_0q_b}$ is the Chernoff coefficient by symmetry, and $\log\omega_b/\log\rho_b\to1$. Put $\delta=\log(q/p)>0$. Formula~\eqref{eq:walk} becomes
+\[
+ U=m'(1+\ee^{-\delta})/(1-\ee^{-m'\delta})-\coth(\delta/2)
+ \le m'(1+\ee^{-\delta}),
+\]
+using $m'/(\ee^{m'\delta}-1)\le1/\delta\le1/(1-\ee^{-\delta})$. Taking $\delta=1/\sqrt{m'}$ shows the maximum divided by $m'$ tends to two. Therefore the maximizing $\delta_b$ tends to zero and $m'\delta_b\to\infty$. Indeed a bounded subsequence tending after scaling to $x\ge0$ would give $2/(1-\ee^{-x})-2/x<2$ for $x>0$, and one for $x=0$ by the Taylor expansion at zero. Since $-\log\rho_b=\log\cosh(\delta_b/2)\sim\delta_b^2/8$ and $-\log\cos(\pi/m')=O((m')^{-2})$, the rate assertion follows. This completes Theorem~\ref{th:horizon}.
+
+\subsection{An open interval without an attaining prior}\label{sec:boundary}
+Restrict Bernoulli success probabilities to $(0,.91)$, with hypotheses $.3,.9$ and tolerances $.09,.19$. Stop at a first failure or at two, choosing 1 only on two successes. Both constraints bind. Duration is $1+p$, with supremum $1.91$.
+
+At the proper boundary $.91$ take prices $\la_0=8,\la_1=2.5$. Use the lower recursion in Section~\ref{sec:bellman} with free decision at depth five. In units of counting measure, the costs at time one for failure and success are $1/4$ and $371/200$. Including the first observation and subtracting penalties gives $1.91$ exactly. The rational calculation appears in Appendix~\ref{app:code}. This proves optimality, whereas any prior confined to the open interval costs at most $1+\int p\,\pi(\dd p)<1.91$ on the exhibited test. This particular nonattainment example uses a restricted regular interval.
+
+\section{A certified finite construction}\label{sec:effective}
+We specify information about the input, since arbitrary real probability measures have no automatic finite representation. The choice of a very large linear program makes the error proof transparent. Efficiency is a separate question.
+
+\subsection{Input and conventions}
+Assume the finite interval endpoints and both hypothesis parameters are computable reals, with infinite endpoints indicated. Assume that the probabilities of intervals $(a,b]$ in the statistic, including either tail, are computable to certified accuracy for cuts in a known effective dense set, at the hypotheses and at interior rational parameters. Take the anchor $\theta_\st=\theta_0$. One may use rational cuts when their probabilities are available. These inputs cover, for example, the standard normal location and Bernoulli models. Assume the tolerances are computable and positive in the nontrivial case. No oracle is assumed for optimal tests, for an extreme atom or for the distribution at an excluded boundary.
+
+A cut with distinct tail probabilities under the hypotheses can be found by search, since the laws differ. Choose a certified lower bound $d>0$ on the difference. The empirical frequency of that event, compared to a rational separator at distance at least $d/3$ from both probabilities, gives a fixed-sample test with errors at most $\exp(-2nd^2/9)$ by Hoeffding's inequality. Use this for a benchmark of size $m$ with known rational common slack $s>0$, and for truncation at $N\ge m$ with a rational error bound $t_N\downarrow0$ converging exponentially. This replaces the likelihood decision only in the implementation.
+
+\subsection{A finite alphabet and a grid}
+Take rational $0<\delta<1/(20N^2)$. Choose a bounded safe interval $S\subset[-K,K]$, $K\ge1$, with $P_i(S^c)<\delta$ for both hypotheses. Force an immediate decision 0 on encountering any unsafe observation. Choose interior grid ends $L<\theta_0<\theta_1<U$. At a finite parameter endpoint take the grid end within $h$ of it. For an infinite right endpoint require either
+\begin{enumerate}[label=(\roman*),leftmargin=2.4em,itemsep=1pt]
+\item $P_U(S)<\delta$ certified by $P_U(Y\le\sup S)<\delta$, or
+\item a last cell $J=(a,b]\subset S$ ending at the upper end of $S$ with $P_U(J)>1-\delta$.
+\end{enumerate}
+Impose the reflected condition at an infinite left endpoint. The first cell on the left can be taken half-open with the same orientation as all other cells. Require $(U-L)\operatorname{diam}(J)<\delta$ for each prescribed extreme cell. Partition the remainder into intervals of the same width bound. The grid includes $\theta_0,\theta_1$ and has mesh at most $h$, with $2Kh<\delta$.
+
+Here is why the simultaneous search terminates. At an infinite right endpoint with no upper extreme atom, take the upper safe cut strictly below the essential supremum but with arbitrarily small excluded mass under the hypotheses. Exponential tilting then gives (i). With an upper extreme atom, first choose $U$ to put more than $1-\delta$ at the atom, then bracket the atom by an arbitrarily short cell, giving (ii). The left construction works the same way. Choose a bounded surrounding interval large enough also for finite ends, and then choose the mesh. The two tail cuts can each be made to lose less than $\delta/2$ under the hypotheses. A joint enumeration of finite choices with strict inequalities and progressively refined probability approximations will succeed. This proof uses the atom dichotomy only to establish termination.
+
+For a rule on these cells write $R_t=1+\sum_{j=1}^{N-1}P_t(\tau>j)$. Each surviving path is safe throughout. For $t$ between grid points, or beyond the grid near a finite endpoint, take an inner grid point $\phi$ between $t$ and $\theta_\st$ at distance at most $h$. For $t\ge\phi\ge\theta_\st$,
+\[
+  \E_\phi\exp((t-\phi)Y)\ge(1-\delta)\exp(-hK)
+\]
+by stochastic ordering and $P_\st(S)>1-\delta$. Thus on $S$ the density ratio is at most $\ee^{2hK}/(1-\delta)\le\ee^{3\delta}$, also on the reflected side. The increase of duration from $\phi$ to $t$ is at most $N(\ee^{3N\delta}-1)\le 6N^2\delta$.
+
+Beyond an infinite right grid end, case (i) bounds duration by $1+N\delta$. In case (ii), $P_t(Y\le a)\le\delta$ for $t\ge U$. A surviving history of length $j$ has either seen some $Y\le a$ or has used the last cell exclusively. Its probability is at most
+\[
+         j\delta+(1-\delta)^{-j}P_U(\tau>j),
+\]
+since the rule sees only the cells. This gives the same $6N^2\delta$ bound on the excess over the grid maximum. The left end is identical after reversing the inequalities, using the probability strictly above the first cell. This proves uniform control even when the full family is noncompact in total variation.
+
+\subsection{Linear program and certificate}
+Use variables $a_{j,d}$ on each finite cell history to depth $N$. Enforce the partial sum constraints, equality at $N$, and assignment of all residual mass to decision 0 at the first unsafe cell. The two errors and each grid duration are linear in these variables by~\eqref{eq:surv}. Use rational approximations of the one-step cell laws to total variation at most $\delta$. Coupling the $N$ symbols gives errors at most $N\delta$ in decision probabilities and $N^2\delta$ in duration, uniformly over rules.
+
+To see what this finite space can achieve, truncate an optimum with the frequency test at $N$, then enforce the unsafe stop. This increases each error by at most $t_N+N\delta$ and cannot increase duration. Project the masses conditionally onto cell histories under $P_\st$. At a grid parameter, within any safe cell the single-step density varies by a factor at most $\ee^\delta$. Conditional on any cell history, averaging the raw decisions with the anchor laws instead of the actual laws changes their expected masses by a factor at most $\ee^{N\delta}$ in either direction. This holds also for the first unsafe stop, since its mass depends only on the previous safe history. Histories of zero anchor mass have zero mass throughout the open family. Equivalently one can resample each safe statistic from its anchor law within its cell and run the original truncated test. Thus the projection adds at most $2N\delta$ to each error and $2N^2\delta$ to each grid duration.
+
+Use rational upper approximations $\alpha_i^+$ with $\alpha_i\le\alpha_i^+\le\alpha_i+\delta$. Minimize the largest rational grid duration subject to rational error bounds $\alpha_i^++t_N+4N\delta$. Let the optimal value be $v$. The preceding argument proves feasibility and $v\le V+3N^2\delta$. Conversely the resulting rule has true worst duration at most $v+7N^2\delta$, and its true errors exceed their tolerances by at most $e=t_N+6N\delta$. Mix in the strictly feasible benchmark with probability $e/(s+e)$. Therefore
+\begin{equation}\label{eq:LP}
+       v-3N^2\delta\le V\le v+7N^2\delta+me/(s+e).
+\end{equation}
+The right endpoint is an upper certificate for the returned feasible rule. Taking $N$ large, then $\delta$ small, gives any requested precision. The program can have exponentially many histories. The error bounds leave the size of the program unrestricted.
+
+\subsection{Selecting a particular optimizer}\label{sec:selection}
+We give the promised strong limiting construction. Use the squared Hilbert norm
+\[
+             \Phi(a)=\sum_{n\ge1}2^{-n}
+                   \sum_{d=0}^1\E_\st a_{n,d}^2 .
+\]
+The convex set of minimizers of~\eqref{eq:KW} in $\ac$ is compact convex, and $\Phi$ is weak-star lower semicontinuous by weak $L^2$ convergence at each depth. Strict convexity gives a unique minimum-norm element $a^\circ$ up to anchor null sets.
+
+Take $N\to\infty$, $\delta\le N^{-5}$, and minimize the rational grid duration plus $N^{-1}\Phi$ over the same relaxed polytope. The norm of a cell rule is a finite expression in its variables and the anchor probabilities. Use uniform rational approximation of $\Phi$ within $N^{-2}$ and objective accuracy $N^{-2}$, for instance by enumerating rational convex combinations of the finitely many vertices to a sufficiently fine mesh. A modulus follows from $|x^2-y^2|\le2|x-y|$ on $[0,1]$. For comparison, project $a^\circ$ as above. Truncation changes $\Phi$ by $O(2^{-N})$, forcing unsafe stops by $O(N\delta)$ under the anchor, and conditional projection cannot increase it by Jensen. The comparison grid duration is at most $V+3N^2\delta$. For the minimizing raw rule the grid duration is at least $V-7N^2\delta-me/(s+e)$ by the same repair argument. All errors in these duration comparisons are $o(1/N)$. Subtracting the duration terms in the penalized inequality gives
+$\limsup\Phi(a^{(N)})\le\Phi(a^\circ)$. The final repair changes the norm by $o(1)$ and leaves durations at most $V+o(1)$.
+
+Every cluster point is optimal by lower semicontinuity, hence equals $a^\circ$ by the norm bound. The entire sequence converges weakly in the displayed Hilbert space by boundedness and coordinate convergence, and the norms converge, giving strong convergence. At each fixed parameter this also gives total variation convergence of the laws of $(\tau,D)$, by convergence on each finite prefix and the common mean bound for tails. Finite-prefix convergence follows by truncating each integrable likelihood ratio. This constructs an exact test via the limiting masses and conditional hazards. We give a computable error for the value and finite designs. No computable rate of convergence of the individual hazards is claimed.
+
+\section{A terminating exact scheme on a finite alphabet}\label{sec:exact}
+Suppose the statistic has finite integer support and positive algebraic base weights. In the variable $z=\exp(\theta)$ suppose the hypothesis points, finite interval ends in this coordinate and tolerances are algebraic. Allow domain endpoints zero and infinity. Every finite-horizon problem is now described by polynomial equalities and inequalities over the reals, since the path probabilities are rational functions with positive denominators. The condition on the supremum uses one universal real quantifier. Elimination of real quantifiers gives the exact minimum and a sample point of its optimizing set, with algebraic coordinates.
+
+The following search avoids any need to know the constants in Theorem~\ref{th:horizon}. At depth $N$ allow a free perfect decision at $N$, retaining the cost of sampling to that time. Let $v_N^-$ be the constrained minimum in this relaxation. It is computable by the same procedure, ignoring unresolved errors at depth $N$. One has $v_N^-\le V$ and $v_N^-\to V$ by replacing the free decision with a likelihood decision and repairing the errors as in Lemma~\ref{lem:cut}.
+
+Enumerate depths, rational $w$, and closed intervals $J$ with rational $z$-endpoints strictly between the hypotheses. Test whether $w<v_N^-$ and some feasible rule capped at the chosen depth has duration at most $w$ outside $J$. These predicates are decidable by real quantifier elimination. Proper extremes follow by continuity. If successful, $\pi(J)\ge(v_N^--w)/N$. Use a benchmark from Section~\ref{sec:primal} to bound the prices and compute a sufficient cap by~\eqref{eq:force}. For this step the smaller value of $g$ at the two ends of $J$ is a positive lower bound by concavity. Strict bounds can be obtained by rational approximation. Solve that capped problem exactly.
+
+For all sufficiently small tolerances the comparison test in Section~\ref{sec:gap} supplies a strict gap. Enlarge its $J$ slightly inside the hypotheses to allow rational ends, take $N$ sufficiently large and choose $w$ in the gap. Hence the search terminates there. The same algorithm terminates whenever the stated comparison certificate exists. The unbounded family in Section~\ref{sec:examples} explains why a general construction also needs a limiting method.
+
+\clearpage
+\appendix
+\section{Exact recomputation in Python 3}\label{app:code}
+Run the following three consecutive blocks in one process. They require only the standard library. The first certifies the boundary Bellman lower bound in Section~\ref{sec:boundary}. The 44 first-step checks are diagnostics for~\eqref{eq:walk}. The next two blocks certify the rational inequalities used for Theorem~\ref{th:mixed}. No floating-point comparison is used in an assertion.
+\begin{lstlisting}
+from fractions import Fraction as F
+
+def prob(p,n,j):
+    return p**j * (1-p)**(n-j)
+
+p0,p1,t=F(3,10),F(9,10),F(91,100)
+v=[F(0)]*6
+for n in (4,3,2,1):
+    rows=[(8*prob(p0,n,j), F(5,2)*prob(p1,n,j),
+           prob(t,n,j)+v[j]+v[j+1]) for j in range(n+1)]
+    v=list(map(min,rows))
+    if n<=2:
+        print(n, [str(x) for x in v])
+value=1+sum(v)-8*p0**2-F(5,2)*(1-p1**2)
+assert value==1+t
+print("open interval",value)
+
+# Duration recurrence and rational formula.
+for b in range(2,13):
+    m=b+1
+    for q in [F(1,6),F(2,5),F(3,4),F(4,5)]:
+        p=1-q
+        z=p/q
+        r=q/p
+        u=[(i-m*(1-r**i)/(1-r**m))/(q-p) for i in range(m+1)]
+        assert u[0]==u[m]==0
+        for i in range(1,m):
+            assert u[i]==1+p*u[i+1]+q*u[i-1]
+        s=sum(z**i for i in range(m))
+        a=b+sum((2*m-1-2*i)*z**i for i in range(1,m))
+        assert u[b]*s==a
+        assert (b-u[b])*(z-1)*s>0
+print("walk checks",11*4)
+\end{lstlisting}
+In the second block the signs at box ends hold for the entire coefficient interval. Together with the root count these signs isolate the two relevant roots. Bisection encloses each peak location before evaluating the duration. Displayed height differences are rounded only for printing.
+
+\clearpage
+\lstset{basicstyle=\ttfamily\fontsize{8.3pt}{9.7pt}\selectfont}
+\tagline{Peak isolation and rational interval operations}
+\begin{lstlisting}
+# Rational closed intervals. Powers here have nonnegative bases.
+class I:
+    def __init__(s,l,h=None):
+        s.l,s.h=F(l),F(l if h is None else h)
+    def __add__(s,t):
+        t=iv(t)
+        return I(s.l+t.l,s.h+t.h)
+    __radd__=__add__
+    def __neg__(s):
+        return I(-s.h,-s.l)
+    def __sub__(s,t):
+        return s+(-iv(t))
+    def __rsub__(s,t):
+        return iv(t)+(-s)
+    def __mul__(s,t):
+        t=iv(t)
+        w=[x*y for x in (s.l,s.h) for y in (t.l,t.h)]
+        return I(min(w),max(w))
+    __rmul__=__mul__
+    def __truediv__(s,t):
+        t=iv(t)
+        assert t.l>0
+        return s*I(1/t.h,1/t.l)
+    def __pow__(s,n):
+        assert s.l>0
+        return I(min(s.l**n,s.h**n),max(s.l**n,s.h**n))
+def iv(t):
+    return t if isinstance(t,I) else I(t)
+def check(x,l,h):
+    assert F(l)<x.l<=x.h<F(h),(float(x.l),float(x.h))
+
+U=I("2.307","2.308")
+V=I("4.940","4.941")
+C=I(".418470",".418472")
+Z=I("3.15")
+a=F(".91")
+e=F("1e-10")
+def der(c,z):
+    return (2*e**2*z**(-2) + 3*e*z**(-1) + 6*e + 1
+            + F("9.1")*c*e**2*z + F("13.65")*c*e*z**2
+            + F("7.19")*c*e*z**3 + 3*z+c*z**3*(F("5.46")+F("5.28")*z-F("6.27")*z**2)
+            +c**2*z**7*(F("1.82")-F(".27")*z))
+
+for J in (U,V):
+    assert der(C,I(J.l)).l>0 and der(C,I(J.h)).h<0
+
+def peak(c,J):
+    l,h=J.l,J.h
+    for _ in range(40):
+        z=(l+h)/2
+        if der(c,z)>0:
+            l=z
+        else:
+            h=z
+    z=I(l,h)
+    p=I(1)/(e*z**(-1)+1+z+c*z**4)
+    q,r=z*p,c*z**4*p
+    y=1+q+a*r+q**2+a*r*p*(e*z**(-1)+F(1,2))
+    assert y.l>1+a
+    return y
+
+for c,l,h in [(C.l,"4.4e-8","4.6e-8"),(C.h,"-1.6e-8","-1.5e-8")]:
+    w=peak(c,U)-peak(c,V)
+    check(w,l,h)
+    print("height gap","%.5g"%float(w.l),"%.5g"%float(w.h))
+\end{lstlisting}
+
+\clearpage
+\tagline{Bellman inequalities and output}
+\begin{lstlisting}
+def p(z):
+    return I(1)/(e*z**(-1)+1+z+C*z**4)
+def L(z,n,s):
+    return p(z)**n*z**(s-n)
+def M(n,s):
+    return F(".32")*L(U,n,s)+F(".68")*L(V,n,s)
+def Q(n,s):
+    return 2*L(Z,n,s)
+def rat(n,s):
+    return Q(n,s)/(F(".32")*L(U,n,s))
+
+o1=e*L(Z,1,0)
+r1=C*L(Z,1,5)
+D=C*(M(1,5)+e*M(2,5))+2*r1*o1*(o1+p(Z))
+d=(C*M(2,6)+2*r1*p(Z)*o1)/D
+z0=e*d/(1-d)
+p0=p(z0)
+o0=e*p0/z0
+A=D/(o0*(o0+p0))
+def H(n,s):
+    return A*p0**(n-1)*z0**(s-n-4)/C
+check(d,".0207",".0211")
+check(A,".92",".96")
+check(p(U),".065",".067")
+check(p(Z),".022",".023")
+check(o1,"6e-13","8e-13")
+check(r1,".90","1")
+check(p0,".020",".022")
+check(o0,".97","1")
+check(z0,"1e-12","3e-12")
+check(rat(3,6),0,".61")
+check(H(3,7)/(F(".32")*L(U,3,7)),0,".40")
+check(H(3,7)/Q(3,7),0,".50")
+check(rat(2,3),0,".97")
+check(H(2,6)/Q(2,6),0,".51")
+check(H(2,7)/(F(".32")*L(U,2,7)),0,"1e-8")
+for n in [1,2,3]:
+    assert H(n,n+3).l>Q(n,n+3).h
+def nextcost(n,s,W):
+    return e*W(s)+M(n,s)+W(s+1)+W(s+2)+C*W(s+5)
+def W3(s):
+    return Q(3,s) if s<=6 else H(3,s)
+def W2(s):
+    if s<=3:
+        return Q(2,s)
+    if s<=5:
+        return nextcost(2,s,W3)
+    return H(2,s)
+for s,l,h in [(4,".87",".90"),(5,".64",".68")]:
+    check(W2(s)/Q(2,s),l,h)
+for s,l,h in [(0,"1.35","1.40"),(1,"1.05","1.09"),
+              (2,".51",".55"),(5,".50",".53")]:
+    check(nextcost(1,s,W2)/Q(1,s),l,h)
+print("mixed certificate passed")
+\end{lstlisting}
+\noindent Output with assertions enabled was
+\begin{lstlisting}[language={}]
+2 ['243/10000', '9/40', '18/25']
+1 ['1/4', '371/200']
+open interval 191/100
+walk checks 44
+height gap 4.4587e-08 4.4587e-08
+height gap -1.5594e-08 -1.5594e-08
+mixed certificate passed
+\end{lstlisting}
+The first two lines list the minima at depths two and one of the free-decision recursion. The peak code checks opposite signs with exact rational enclosures. The coefficient boxes contain the exactly specified tie. The bound for all future times uses the likelihood ratio comparison proved in Section~\ref{sec:mixed}.
+
+\clearpage
+\section{Previous work and scope audit}\label{app:scope}
+\tagline{What was known}
+The archive \texttt{Universe\_V7\_1785\_PDF\_TEX.zip} identifies position 1338 as M0778, alternate code P1010, and cites~\cite{NF} under key s0751. The older line of research includes Kiefer and Weiss~\cite{KW}, Lai~\cite{Lai} and Lorden~\cite{Lorden}. In the modified problem one minimizes expected duration at a given parameter. Optimal stopping, Lagrange multipliers, the sequential probability ratio test at the hypotheses and bounded stopping at a fixed strictly intermediate parameter are classical. Uniform passage estimates are also classical~\cite{Overshoot}. Huffman~\cite{Huffman} gives asymptotically efficient approximations in exponential families.
+
+The Bernoulli, discrete and continuous computations in~\cite{NNF,NF,Continuous} use modified problems and numerical optimization. In particular~\cite{NNF}, pp.~7--9, already discusses unbounded stopping in other settings. Linear programming for sequential tests and least favorable laws under distributional uncertainty appear in~\cite{LP,Markov}. The nonparametric variant in~\cite{NPKW} takes a supremum over arbitrary sequence distributions with a bound on duration and a weighted error objective. These works provide important related methods. We have kept the common parameter fixed throughout each sample path and imposed the two original constraints separately.
+
+\medskip
+\tagline{Assessment against the six criteria}
+\begin{description}[leftmargin=2.65em,labelwidth=2.15em,font=\sffamily\bfseries\color{teal},itemsep=3pt]
+\item[G1] \textbf{Documented.} This is an existing named problem with an explicit formulation in the V7 source and in~\cite{NF}.
+\item[G2] \textbf{Preserved.} The supremum includes the whole open parameter interval. The reduction to the statistic preserves every law of the stopping time and decision. The two endpoint conventions are proved compatible with the original optimization.
+\item[G3] \textbf{Provisionally supported.} The V7 item is a research programme. We found special cases, general stopping results and numerical procedures. We did not locate an established solution with the full scope of the characterization and constructions here.
+\item[G4] \textbf{Global characterization claimed.} Attainment, duality and the tests apply at arbitrary tolerances as specified in Section~\ref{sec:question}. The small-error result is a stronger theorem with its own quantifiers. Finite numerical construction assumes effective data. A finite exact output is proved for the class in Section~\ref{sec:exact}.
+\item[G5] \textbf{Substantive results claimed.} The mixed example excludes every single pricing parameter. The stopped likelihood comparison and the outside test force a common cap at arbitrary relative error rates. The finite approximation has a two-sided certificate on open intervals.
+\item[G6] \textbf{Priority reserved.} Searches of web-indexed papers, arXiv, bibliographies and recent preprints covered the original and modified problems, boundedness, linear programming and least favorable distributions. We found no matching combined theorem or four-point example. Negative searches cannot establish priority.
+\end{description}
+
+\clearpage
+\tagline{Limitations and execution record}
+There is no general claim of a finite symbolic optimizer, a finite-support prior in arbitrary models, a sharp order for the common cap, or a computationally efficient implementation of the full history program. The result concerns a regular scalar natural exponential family with common support and independent sampling. Deterministic-only rules, curved multiparameter models and adversarial changes of law are outside its scope.
+
+This WORK IV R03 manuscript uses no result from the two earlier submissions. The six research agents were originally configured as \texttt{gpt-6.3-astra} with effort \texttt{ultra}. Both settings were listed as supported. The same agents were resumed for R03. With four concurrent slots including the coordinator, Keio, Meiji and Taisho worked on truncation, boundary behavior, unbounded stopping and the small-error problem. Showa, Heisei and Reiwa then worked on finite approximations, the mixed example and stopped likelihood bounds. A capacity-limited resume was retried after a slot became free. All six returned analyses. The coordinator combined and extended the arguments, derived the quantitative cap, prepared the manuscript and ran the checks. Model configuration has no independent backend attestation. Internal AI review provides neither external peer review nor proof-assistant verification.
+
+\begin{thebibliography}{12}
+\small\raggedright\setlength{\itemsep}{3pt}
+\bibitem{KW} J. Kiefer and L. Weiss.
+\href{https://doi.org/10.1214/aoms/1177707037}{Some properties of generalized sequential probability ratio tests}.
+Annals of Mathematical Statistics \textbf{28} (1957), 57--75.
+\bibitem{Lai} T. L. Lai.
+\href{https://doi.org/10.1214/aos/1176342461}{Optimal stopping and sequential tests which minimize the maximum expected sample size}.
+Annals of Statistics \textbf{1} (1973), 659--673.
+\bibitem{Lorden} G. Lorden.
+\href{https://doi.org/10.1007/BF00587355}{Structure of sequential tests minimizing an expected sample size}.
+Zeitschrift f\"ur Wahrscheinlichkeitstheorie und verwandte Gebiete \textbf{51} (1980), 291--302.
+\bibitem{Overshoot} G. Lorden.
+\href{https://authors.library.caltech.edu/records/8eyxa-q6789}{On excess over the boundary}. Annals of Mathematical Statistics \textbf{41} (1970), 520--527.
+\bibitem{Huffman} M. D. Huffman.
+\href{https://thesis.caltech.edu/17611/}{Efficient approximate solutions to the Kiefer--Weiss problem}.
+Ph.D. thesis, California Institute of Technology (1980).
+\bibitem{NNF} A. Novikov, A. Novikov and F. Farkhshatov.
+\href{https://arxiv.org/abs/2110.04802}{A computational approach to the Kiefer--Weiss problem for sampling from a Bernoulli population}. Sequential Analysis \textbf{41} (2022), 198--219.
+\bibitem{NF} A. Novikov and F. Farkhshatov.
+\href{https://arxiv.org/abs/2203.13957}{Design and performance evaluation in Kiefer--Weiss problems when sampling from discrete exponential families}. Sequential Analysis \textbf{41} (2022), 417--434.
+\bibitem{Continuous} A. Novikov, A. Novikov and F. Farkhshatov.
+\href{https://doi.org/10.1080/07474946.2023.2193602}{Numerical solution of Kiefer--Weiss problems when sampling from continuous exponential families}. Sequential Analysis \textbf{42} (2023), 189--209.
+\bibitem{LP} M. Fau{\ss} and A. M. Zoubir.
+\href{https://arxiv.org/abs/1501.05870}{A linear programming approach to sequential hypothesis testing}. arXiv:1501.05870 (2015).
+\bibitem{Markov} M. Fau{\ss}, A. M. Zoubir and H. V. Poor.
+\href{https://doi.org/10.1214/19-AOS1899}{Minimax optimal sequential hypothesis tests for Markov processes}. Annals of Statistics \textbf{48} (2020), 2599--2621.
+\bibitem{NPKW} M. Fau{\ss}, H. V. Poor and A. M. Zoubir.
+\href{https://arxiv.org/abs/2605.31465}{The nonparametric Kiefer--Weiss problem}. arXiv:2605.31465 (2026).
+\end{thebibliography}
+\end{document}
+

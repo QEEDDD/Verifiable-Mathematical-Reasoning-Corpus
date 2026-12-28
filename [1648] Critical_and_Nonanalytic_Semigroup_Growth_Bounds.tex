@@ -1,0 +1,865 @@
+% Self-contained source. Compile with tectonic or run pdfLaTeX twice.
+% All references, computations and mathematical displays are inline.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath,amssymb,amsthm,mathpazo}
+\usepackage[scaled=.90]{helvet}
+\usepackage[margin=26mm,top=27mm,bottom=26mm,headheight=24pt,headsep=12pt,footskip=29pt]{geometry}
+\usepackage{microtype,xcolor,booktabs,tabularx,fancyhdr,titlesec,listings}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{132F44}
+\definecolor{teal}{HTML}{7B3255}
+\definecolor{soft}{HTML}{F7EDF2}
+\definecolor{ash}{HTML}{425B73}
+\hypersetup{colorlinks=true,urlcolor=teal,citecolor=teal,linkcolor=teal,
+ pdftitle={The critical and non-analytic growth bounds coincide},
+ pdfauthor={WORK VI, Keio research group (AI)}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\bfseries\color{teal}WORK VI\enspace / \enspace KEIO\enspace / \enspace R29}
+\fancyhead[R]{\sffamily\footnotesize\color{ash}OPERATOR SEMIGROUPS\enspace\textperiodcentered\enspace V7 1037}
+\fancyfoot[L]{\sffamily\footnotesize\color{ash}Independent research manuscript \enspace / \enspace 28 December 2026}
+\fancyfoot[R]{\sffamily\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{teal}\leaders\hrule height\headrulewidth\hfill}}
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{ink}}{\color{teal}\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{0pt}{11pt}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{teal}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+\newtheoremstyle{main}{7pt}{6pt}{\itshape}{}{\sffamily\bfseries\color{ink}}{.}{.5em}{}
+\theoremstyle{main}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\renewcommand{\proofname}{\sffamily\bfseries\color{teal}Proof}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\kicker}[1]{\par\noindent{\sffamily\footnotesize\bfseries\color{teal}#1}\par}
+\newcommand{\panel}[1]{\par\smallskip\noindent\begingroup\setlength{\fboxsep}{9pt}%
+ \colorbox{soft}{\begin{minipage}{\dimexpr\linewidth-18pt\relax}#1\end{minipage}}\endgroup\par\smallskip}
+\newcommand{\lab}[1]{\textsf{\bfseries\color{ink}#1}}
+\lstset{language=Python,basicstyle=\linespread{1.23}\ttfamily\fontsize{9.3}{11.3}\selectfont,keywordstyle=\bfseries\color{teal},
+  stringstyle=\color{ink},columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=6pt,belowskip=5pt,frame=leftline,rulecolor=\color{teal},xleftmargin=9pt,framesep=6pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{1.8em}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\linespread{1.32}
+\raggedbottom
+
+
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\C}{\mathbb C}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\BB}{\mathcal B(X)}
+\newcommand{\Rea}{\operatorname{Re}}
+\newcommand{\Ima}{\operatorname{Im}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\crit}{\omega_{\mathrm{crit}}}
+\newcommand{\ent}{\omega_{\mathrm{ent}}}
+\newcommand{\Cinf}{C_c^\infty}
+\newcommand{\wt}{\widetilde}
+\newcommand{\wh}{\widehat}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\ee}{\mathrm e}
+\begin{document}
+\kicker{MSC 47D06, 44A10, 41A30 \enspace / \enspace V7 M1524}
+\vspace{19pt}
+{\sffamily\bfseries\color{ink}\fontsize{25}{31}\selectfont
+The critical and non-analytic\\growth bounds coincide\par}
+\vspace{10pt}
+{\sffamily\large\color{teal}Entire approximation of strongly continuous\\semigroups on arbitrary Banach spaces\par}
+\vspace{12pt}
+{\sffamily\color{ash}Keio research group \enspace\textperiodcentered\enspace WORK VI, round 29
+\enspace\textperiodcentered\enspace AI research manuscript\par}
+\vspace{12pt}
+
+\lab{Abstract.} We give an affirmative answer to Batty's growth-bound problem. For a strongly continuous semigroup on any complex Banach space, every exponent strictly above its critical growth bound admits an operator-valued entire approximant of exponential type. Consequently the critical and non-analytic growth bounds agree, including at minus infinity.
+
+\panel{One accurate time average produces a contractive delay. The average admits an absolutely convergent Fourier inversion formula, so a finite contour approximates it. The delay transfers the error bound back to the original semigroup.}
+
+A second proof glues local Taylor polynomials by Poisson averaging. We derive a decay criterion on the imaginary axis, a joint approximate spectrum theorem for almost every tuple of times and a sharp logarithmic integral condition for approximation by entire functions bounded on the whole real line.
+
+Equality of infima has a limitation. Even on Hilbert space, a bounded error for continuous approximation can coexist with arbitrarily large subexponential losses for analytic approximation.
+
+\kicker{Status}
+This manuscript presents proofs and reproducible checks. Independent expert review and priority assessment remain outstanding.
+\newpage
+\section{Batty's question}
+Let $X$ be an arbitrary complex Banach space. Let $(T(t))_{t\ge0}$ be a strongly continuous semigroup of bounded linear operators on $X$, with $T(0)=I$ and generator $A$. Uniform boundedness on $[0,1]$ and the semigroup law give $\|T(t)\|\le M e^{at}$ for some finite $M,a$.
+
+For an exponentially bounded operator family $F$ on the positive axis define
+\[
+ \omega_0(F)=\inf\{b\in\R:\ \exists C<\infty,\ 
+                     \|F(t)\|\le C e^{bt}\text{ for all }t>0\}.
+\]
+The following infima are taken in the extended reals.
+\begin{align}
+ \crit(T)&=\inf_{S\in\mathcal C}\omega_0(T-S),\label{crit}\\
+ \zeta(T)&=\inf_{S\in\mathcal H}\omega_0(T-S),\label{zeta}\\
+ \ent(T)&=\inf_{S\in\mathcal E}\omega_0(T-S).\label{ent}
+\end{align}
+Here $\mathcal C$ consists of exponentially bounded norm-continuous maps $(0,\infty)\to\BB$. In $\mathcal H$ we require a norm-holomorphic extension to some sector $\Sigma_\theta=\{z\ne0:|\arg z|<\theta\}$, $\theta>0$, satisfying $\|S(z)\|\le C e^{b|z|}$ throughout that sector. In $\mathcal E$ we require the same estimate on all of $\C$ with $S$ entire. In each case the constants for $S$ and for the error may differ. No semigroup law is imposed on $S$.
+
+\panel{\lab{V7 no.~1037, M1524 \cite{V}.} Does $\zeta(T)=\crit(T)$ hold on every complex Banach space? This is Batty's 2003 Bari question, Problem 13 on page 10 of \cite{OP} (v2).}
+
+The definitions agree with \cite[Sections 3 and 4.2]{Sei}, where $\crit$ is denoted by $\delta$. We also prove equivalence to the critical quotient formulation below.
+\newpage
+\section{Main result}
+\begin{theorem}\label{main}
+For every strongly continuous semigroup on a complex Banach space,
+\begin{equation}\label{equal}
+             \boxed{\ \crit(T)=\zeta(T)=\ent(T)\ }.
+\end{equation}
+For every real $\beta>\crit(T)$ there are $S\in\mathcal E$ and $\epsilon>0$ such that
+\[
+          \|T(t)-S(t)\|\le C e^{(\beta-\epsilon)t}
+                   \qquad(t\ge0).
+\]
+This applies to every real $\beta$ when $\crit(T)=-\infty$.
+\end{theorem}
+
+The inclusions immediately give $\crit\le\zeta\le\ent$. Multiplication by $e^{-\beta t}$ carries each admissible class onto itself and subtracts $\beta$ from the growth bound. Thus it suffices to prove that a negative critical bound implies exponentially accurate entire approximation. We call $\zeta(T)<0$ \emph{asymptotic analyticity}.
+
+\subsection{Outline}
+The first proof uses a single approximation to $T(\tau)$ by a time average. Subtracting this average produces a delay coefficient of norm less than one. The Laplace transform of the resulting recurrence can be continued to high frequencies across a vertical strip. Only the average must be recovered by an absolutely convergent inversion. A finite contour and the contraction then give the result. Sections 3--7 contain the complete argument and its resolvent form.
+
+Sections 8--11 give a fixed-time formula and a second proof using strong derivatives and local polynomials. Sections 12--13 address decay on the imaginary axis. Sections 14--17 treat joint spectral approximation and Sections 18--21 the cost of requiring boundedness on the full real axis. Sections 22--23 separate equality of infima from uniform approximation at the endpoint.
+
+\panel{The proof uses neither a geometric restriction on $X$ nor an extra regularity assumption on the semigroup. Throughout, integrals of strongly continuous families are taken on vectors unless operator-norm integrability is specified.}
+\newpage
+\section{Continuity measured at a single time}
+Put $d(t)=\limsup_{h\downarrow0}\|T(t+h)-T(t)\|$ and $M_1=\sup_{0\le h\le1}\|T(h)\|$. If $\|T(t)-S(t)\|\le C e^{bt}$ with $S\in\mathcal C$, then
+\begin{equation}\label{defect}
+                     d(t)\le 2C e^{bt}\qquad(t>0).
+\end{equation}
+In particular, after the shift of Section 2 one can make $d(\tau)$ arbitrarily small. This implication alone suffices for the first proof.
+
+\subsection{The critical quotient}
+For comparison with \cite{NP}, let $Z=\ell^\infty(\N;X)$ and
+\[
+ N=\{(x_j)\in Z:\sup_j\|(T(h)-I)x_j\|\to0
+                              \text{ as }h\downarrow0\}.
+\]
+This is closed by the bound $M_1+1$ and invariant under the coordinatewise action. Let $\wh T(t)$ denote the induced operator on $Z/N$. Then
+\begin{equation}\label{quot}
+          \|\wh T(t)\|\le d(t)\le (1+M_1)\|\wh T(t)\|.
+\end{equation}
+Indeed, for $x$ in the unit ball of $Z$ replace $T(t)x_j$ by its forward average over $[t,t+\ell]$. The averaged sequence belongs to $N$ since shifting the integration interval changes only its ends. The error has limsup at most $d(t)$ as $\ell\downarrow0$. Taking the infimum over lifts proves the first bound. For the other, take $h_j\downarrow0$ and unit $x_j$ realizing $d(t)$ in the limit. Subtracting any sequence in $N$ from $(T(t)x_j)$ before applying $T(h_j)-I$ leaves that limit unchanged. Take the quotient norm.
+
+Section 8 will close the equivalence with \eqref{crit}. The zero space case is immediate, so in using unit vectors we assume $X\ne\{0\}$.
+\newpage
+\section{A delay and a smooth convolution}
+We isolate the analytic argument. Write $(k*F)(t)=\int k(s)F(t-s)\,ds$ on $\R$. Suppose $F$ is zero for negative times, strongly measurable on vectors and bounded by $C e^{a_0t}$ for $t\ge0$. Let $\tau>0$, $U\in\BB$ and $k\in\Cinf(\R)$. Assume
+\begin{equation}\label{delay}
+       D(t)=F(t)-UF(t-\tau)-(k*F)(t)
+\end{equation}
+vanishes outside a bounded interval, pointwise. No commutation is assumed.
+
+\begin{theorem}\label{transfer}
+If $e^{-b\tau}\|U\|<1$ for some real $b$, then $F(t)=S(t)+O(e^{bt})$ for $t\ge0$ in operator norm, with $S$ entire of exponential type.
+\end{theorem}
+
+\begin{proof}[Proof, first step]\renewcommand{\qedsymbol}{}
+Take $a>\max(a_0,b)$. Use bilateral Laplace transforms with factor $e^{-\lambda t}$. Let $R$ denote the transform of $F$ on $\Rea\lambda>a_0$, let $D_*$ denote the transform of $D$, and put $q(\lambda)=\int e^{-\lambda s}k(s)\,ds$. Applying the equation to vectors and using Fubini gives
+\begin{equation}\label{eqR}
+      [(1-q(\lambda))I-e^{-\lambda\tau}U]R(\lambda)=D_*(\lambda).
+\end{equation}
+The transforms are norm-holomorphic on their stated domains and $D_*,q$ are entire. Indeed exponential power series on each smaller disk of convergence integrate with operator-norm remainder bounds obtained from the scalar majorants. Strong integrability on vectors suffices.
+
+On $b\le\Rea\lambda\le a$, $D_*$ is bounded and $q$ decreases faster than any inverse power of $|\Ima\lambda|$ by integration by parts. Choose $B>0$ large enough that
+\[
+      e^{-b\tau}\|U\|+|q(\lambda)|\le r<1\quad (|\Ima\lambda|\ge B)
+\]
+there. The inverse in \eqref{eqR} exists by a Neumann series on these two half-strips.
+\end{proof}
+\newpage
+\section{Deforming only the smoothed integral}
+Consequently $R$ has a bounded holomorphic continuation to the two high-frequency regions by \eqref{eqR}, agreeing with its original values wherever they overlap. Strict inequalities allow local open neighborhoods of the contours.
+
+Set $M=k*F$. This function is norm-continuous, as is seen by shifting the smooth kernel against the locally bounded $F$. The function $e^{-at}M(t)$ is integrable in norm, vanishes sufficiently far to the left and has Fourier transform $q(a+\ii s)R(a+\ii s)$. This transform is integrable in norm. Scalar Fourier inversion after testing against vectors and functionals gives
+\begin{equation}\label{Minv}
+ M(t)=\frac1{2\pi\ii}\int_{a-\ii\infty}^{a+\ii\infty}
+             e^{\lambda t}q(\lambda)R(\lambda)\,d\lambda .
+\end{equation}
+In particular no operator-norm measurability of $F$ was needed.
+
+Let $\Gamma$ be the three oriented line segments in the indicated order,
+\[
+         b-\ii B\ \longrightarrow\ a-\ii B\
+              \longrightarrow\ a+\ii B\ \longrightarrow\ b+\ii B .
+\]
+We may choose $a$ strictly to the right of the convergence abscissa throughout. Move only the two infinite tails in \eqref{Minv} to $\Rea\lambda=b$. Horizontal segments at infinity vanish by the rapid decay of $q$ and the uniform high-frequency bound for $R$. Both displaced integrals have norm bounded by a common constant times $e^{bt}$ for $t\ge0$. Thus
+\begin{equation}\label{Mshort}
+ M(t)=\frac1{2\pi\ii}\int_\Gamma e^{\lambda t}
+                      q(\lambda)R(\lambda)\,d\lambda+O(e^{bt}).
+\end{equation}
+
+\panel{The central rectangle may contain singularities. The proof makes no continuation of $R$ across that rectangle and no absolute inversion claim for its unsmoothed vertical integral.}
+\newpage
+\section{Returning to the original family}
+Define a finite contour integral without the averaging factor,
+\begin{equation}\label{S}
+             S(z)=\frac1{2\pi\ii}\int_\Gamma
+                            e^{\lambda z}R(\lambda)\,d\lambda .
+\end{equation}
+It is norm-entire and bounded by $C_\Gamma\exp(|z|\max_\Gamma|\lambda|)$. Identity \eqref{eqR} yields
+\begin{align*}
+ S(t)-US(t-\tau)
+   &=\frac1{2\pi\ii}\int_\Gamma e^{\lambda t}
+                [q(\lambda)R(\lambda)+D_*(\lambda)]\,d\lambda\\
+   &=M(t)+O(e^{bt}).
+\end{align*}
+Indeed, \eqref{Mshort} controls the first term. The second integrand is entire and its contour can be replaced by the segment from $b-\ii B$ to $b+\ii B$.
+
+For $t\ge t_1\ge\tau$ sufficiently large, \eqref{delay} therefore gives
+\[
+ e^{-bt}\|F(t)-S(t)\|
+     \le e^{-b\tau}\|U\|\,e^{-b(t-\tau)}\|F(t-\tau)-S(t-\tau)\|+C .
+\]
+The weighted error is bounded on $[0,t_1]$. Iterating with ratio less than one gives a uniform bound on the full positive axis. This proves Theorem~\ref{transfer}. \hfill$\square$
+
+\subsection{A quantitative choice}
+With $L=\sup_{b\le\Rea\lambda\le a}\|D_*(\lambda)\|$ and $r$ as in Section 4, one can take for the additive constant above
+\[
+ \frac{L}{2\pi}\left(2B+
+     (1-r)^{-1}\int_{|s|\ge B}|q(b+\ii s)|\,ds\right).
+\]
+The amplification of this constant is at most $(1-e^{-b\tau}\|U\|)^{-1}$. If $D$ has support in $(-\infty,\tau]$, one may start just beyond $\tau$, using the bounded weighted error on $[0,\tau]$.
+\newpage
+\section{Applying the transfer theorem}
+Work first with $\crit(T)<0$. Choose $\tau>0$ with $d(\tau)<1$ by \eqref{defect}. For a nonnegative $\rho\in\Cinf((0,\ell))$ of integral one with $\ell$ sufficiently small,
+\begin{equation}\label{U}
+             U=T(\tau)-\int_0^\ell\rho(h)T(\tau+h)\,dh
+                       \quad\text{satisfies}\quad \|U\|<1 .
+\end{equation}
+Indeed the norm is at most $\sup_{0<h<\ell}\|T(\tau+h)-T(\tau)\|$. Put $F=T_+$, the extension by zero to the negative axis, and $k(s)=\rho(-s)$. By the semigroup law, for every $t\ge\tau$,
+\[
+             U T(t-\tau)=T(t)-\int_0^\ell\rho(h)T(t+h)\,dh .
+\]
+Thus \eqref{delay} has support in $[-\ell,\tau]$. Choose $b<0$ close enough to zero that $e^{-b\tau}\|U\|<1$. Theorem~\ref{transfer} gives an entire approximant with error $O(e^{bt})$.
+
+For general $T$ and any $\beta>\crit(T)$, apply this to $e^{-\beta t}T(t)$ and multiply the resulting approximant by $e^{\beta z}$. The result belongs to $\mathcal E$ with error $O(e^{(\beta+b)t})$. Section 2 proves Theorem~\ref{main}, including the case $\crit(T)=-\infty$. \hfill$\square$
+
+\subsection{The contour uses true resolvents}
+In the semigroup case $R(\lambda)=(\lambda-A)^{-1}$ on the starting half-plane by the Laplace formula. The continued values are actual inverses. For any $x$, the pair
+$(R(\lambda)x,\lambda R(\lambda)x-x)$ lies in the closed graph of $A$ by analytic continuation in the quotient of $X\times X$ by that graph. Also $R(\lambda)(\lambda-A)y=y$ for $y\in D(A)$ by continuation. This checks both sides, even when $A$ is unbounded.
+
+Integrating in the graph norm gives $S(z)X\subset D(A)$. Since $\lambda R(\lambda)-AR(\lambda)=I$, the approximant in \eqref{S} satisfies
+\begin{equation}\label{forcing}
+                S'(z)-AS(z)=e^{bz}\frac{\sin(Bz)}{\pi z}I
+\end{equation}
+with the removable value at zero. This also checks the orientation of $\Gamma$.
+\newpage
+\section{A formula at any fixed time}
+If $d(t)\le C e^{at}$, then the defect for $e^{-\beta t}T(t)$ equals $e^{-\beta t}d(t)$ by local boundedness. For $\beta>a$ it is eventually below one. Section 7 yields $\crit(T)<\beta$. Together with \eqref{defect} and \eqref{quot} this proves
+\[
+       \crit(T)=\omega_0(d)=\omega_0(\wh T).
+\]
+Here the same growth notation is used for scalar functions and quotient operators.
+
+Let $\mathcal J$ be the norm closure of the operators $\int\phi(s)T(s)\,ds$ for $\phi\in\Cinf((0,\infty))$. Use the closed unital algebra $\mathcal A$ generated by these operators \emph{and} all the $T(t)$. Translation and convolution of kernels show that $\mathcal J$ is an ideal. Write $p(t)=\operatorname{dist}(T(t),\mathcal J)$.
+\begin{corollary}\label{fixed}
+For every fixed $\tau>0$, with $\log0=-\infty$,
+\[
+ \crit(T)=\inf_{s>0}\frac{\log p(s)}s
+         =\frac1{\tau}\log r_{\mathcal A/\mathcal J}(T(\tau)+\mathcal J).
+\]
+In the zero quotient use spectral radius zero.
+\end{corollary}
+\begin{proof}
+Forward averages give $p(t)\le d(t)$. For $J\in\mathcal J$, $(T(h)-I)J\to0$ in norm, first by translation of kernels and then by closure. Hence $d(t)\le(1+M_1)p(t)$. The quotient norm $p$ is submultiplicative. Writing $t=ns+u$ with $0\le u<s$ gives $p(t)\le p(s)^n\sup_{[0,s]}p$. Thus the limit of $t^{-1}\log p(t)$ equals the stated infimum and the growth bound, also if a value vanishes. Along $n\tau$ the spectral radius formula finishes the proof.
+\end{proof}
+
+The estimate $d(\tau)<1$ at a single time is therefore sufficient for asymptotic analyticity. The quotient in Section 3 gives a second fixed-time formula with $r(\wh T(\tau))$.
+\newpage
+\section{A second proof by time averages}
+We now give an independent proof of Theorem~\ref{main} using \eqref{defect} alone from Section 3. Work with the shifted semigroup, here denoted by $U$, with generator $G$. Fix $a\ge0$, $M\ge1$, $c>0$ with
+\[
+        \|U(t)\|\le Me^{at},\qquad d_U(t)\le Me^{-2ct}.
+\]
+Put $\eta=\eps=c/[16(a+c+1)]$. Choose $h$ so large that
+$\log 2\le ch/4$, $Me^{-2ch}<e^{-ch}$ and $Me^a\le e^h$.
+For sufficiently small $0<\ell\le1$ put
+\[
+ V=\ell^{-1}\int_0^\ell U(s)\,ds,\quad
+ B=U(h)(I-V),\qquad W=U(h)V .
+\]
+These commuting operators satisfy $\|B\|\le e^{-ch}$ by the defect bound and $\|W\|\le e^{(a+1)h}$. Moreover $V$ maps into $D(G)$ with $GV=(U(\ell)-I)/\ell$, by the difference quotient for the integral.
+
+Fix a large center $x>0$. Let
+\[
+ n=\lfloor(1-\eps)x/h\rfloor,\quad d=\lceil\eta n\rceil,\quad
+ F_x(t)=U(t-nh)\sum_{k=d}^n\binom nk B^{n-k}W^k .
+\]
+On $|t-x|\le\eps x/2$ one has $0<t-nh\le3\eps x/2+h$. Since $U(h)=B+W$, the omitted terms satisfy
+\begin{align*}
+ \|U(t)-F_x(t)\|
+ &\le M e^{a(3\eps x/2+h)}2^n
+          \exp\{[-c+(a+1+c)\eta]nh\}\\
+ &\le C e^{-cx/4}.
+\end{align*}
+Indeed the exponent multiplying $nh$ after absorbing $2^n$ is at most $-11c/16$, and $nh>(1-\eps)x-h$. Each surviving term contains at least $d$ factors of the average. This supplies a number of derivatives proportional to $x$.
+\newpage
+\section{Taylor approximation on long intervals}
+The derivatives are taken on individual vectors. For $0\le j\le d\le k$, on the interval of Section 9,
+\[
+ \frac{d^j}{dt^j}U(t-nh)W^k
+       =U(t-nh+kh)(GV)^j V^{k-j}.
+\]
+This follows by iterating the derivative formula for $U(t)V$ since $GV$ is bounded and commutes with every factor. Put $C_0=\max(1,\|GV\|)$. There are constants $C,K>0$ independent of $x,j$ with
+\[
+             \|F_x^{(j)}(t)\|\le C e^{Kx} C_0^j.
+\]
+Indeed $t-nh+kh\le t\le2x$ and the binomial sum of the remaining norm bounds is at most $(1+\max(1,\|V\|))^n$.
+
+For large $x$ one has $d\ge\gamma x$, where $\gamma=\eta(1-\eps)/(2h)$. Choose $0<\delta\le\eps/2$ such that
+$(e C_0\delta/\gamma)^\gamma\le e^{-K-1}$. Form the polynomial
+\[
+             P_x(z)=\sum_{j=0}^{d-1}F_x^{(j)}(x)\frac{(z-x)^j}{j!}.
+\]
+Taylor's integral remainder on vectors, using $d!\ge(d/e)^d$, gives
+\[
+ \|F_x(t)-P_x(t)\|\le C e^{Kx}(e C_0\delta x/d)^d\le C e^{-x}
+                   \quad (|t-x|\le\delta x).
+\]
+Set $P_x=0$ for $0\le x$ below the fixed large cutoff. Enlarging constants, for some $D,C,\alpha>0$ we obtain
+\begin{align}
+ \|U(t)-P_x(t)\|&\le C e^{-\alpha x}\qquad (|t-x|\le\delta x),\label{near}\\
+ \|P_x(z)\|&\le C e^{D(x+|z|)}\qquad (z\in\C).\label{far}
+\end{align}
+The second inequality follows by summing the absolute exponential series. None of these estimates needs norm differentiability at the highest order.
+\newpage
+\section{Poisson averaging of the polynomials}
+For a parameter $\lambda>0$ define
+\[
+           H(z)=e^{-\lambda z}\sum_{j=0}^\infty
+                     \frac{(\lambda z)^j}{j!}P_{j/\lambda}(z).
+\]
+Estimate \eqref{far} gives normal convergence on compact sets and
+\[
+             \|H(z)\|\le C\exp\{(D+\lambda+\lambda e^{D/\lambda})|z|\}.
+\]
+For real $t>0$, $H(t)$ is the mean of $P_{J/\lambda}(t)$ for $J$ of Poisson law with mean $\lambda t$.
+
+Let $E$ be the event $|J/\lambda-t|>\delta t/2$. On its complement $x=J/\lambda\ge t/2$ and $|x-t|\le\delta x$, so the mean error there is at most $Ce^{-\alpha t/2}$. On $E$ use
+\[
+                    \Pr(E)\le 2 e^{-\lambda t\delta^2/12}.
+\]
+Indeed the exponential moment $\mathbb E e^{uJ}=\exp(\lambda t(e^u-1))$ with $u=\log(1\pm v)$, $v=\delta/2$, yields rate functions $(1\pm v)\log(1\pm v)\mp v\ge v^2/3$ for $0<v<1/2$ by the second derivative bound.
+
+By Cauchy--Schwarz and the same moment formula,
+\begin{align*}
+ \mathbb E[\one_E\|P_{J/\lambda}(t)\|]
+ &\le C e^{Dt}\Pr(E)^{1/2}
+                  \exp\{\tfrac{\lambda t}{2}(e^{2D/\lambda}-1)\}.
+\end{align*}
+The coefficient $\lambda(e^{2D/\lambda}-1)$ stays bounded for $\lambda\ge1$. Choose a single sufficiently large $\lambda$. Then this expression and $Me^{at}\Pr(E)$ decay exponentially. Thus $U-H$ has negative growth bound. Undoing the shift proves Theorem~\ref{main}. \hfill$\square$
+
+\panel{The long interval in \eqref{near} is essential here. Fixed relative deviations of the random center have exponentially small probability. This pays for the global growth allowed by \eqref{far}.}
+\newpage
+\section{Decay and the imaginary axis}
+In Sections 12--13 and 18--21 let $M=\sup_{t\ge0}\|T(t)\|<\infty$ and write
+$E=\{\xi\in\R:\ii\xi\in\sigma(A)\}$. By Sections 3 and 7,
+\begin{equation}\label{zero}
+ \zeta(T)<0\ \Longleftrightarrow\ d(t)\to0\
+ \Longleftrightarrow\ T(t)=S(t)+o(1)\text{ for some }S\in\mathcal C.
+\end{equation}
+Indeed any such error forces $d(t)\to0$, which gives $d(\tau)<1$ for some $\tau$. Under these conditions $E$ is compact by the high-frequency resolvent construction of Sections 4 and 7 with $b<0$.
+
+\begin{lemma}\label{cut}
+Assume \eqref{zero} holds with $\zeta(T)<0$. For any Schwartz function $g$ with $\wh g\in\Cinf(\R)$ equal to one near $E$,
+\[
+                T_+(t)-(g*T_+)(t)\longrightarrow0
+                     \quad(t\to\infty)
+\]
+in norm. Use $\wh g(s)=\int e^{-\ii st}g(t)\,dt$.
+\end{lemma}
+\begin{proof}
+For $\wh f\in\Cinf(\R)$ supported off $E$, Fourier inversion gives
+\[
+ (f*T_+)(t)=\frac1{2\pi}\int e^{\ii st}\wh f(s)R(\ii s,A)\,ds .
+\]
+First insert $e^{-\epsilon t}$ on $T_+$, then pass to the limit by domination on vectors and uniform resolvent convergence on the compact support. Integration by parts gives rapid decay.
+
+Take $\wh u\in\Cinf(\R)$ equal to one near zero and $u_r(t)=ru(rt)$. For large $r$, $u_r-g$ is covered by the preceding argument. Given $\alpha>0$, choose $\tau$ with $d(\tau)<\alpha/M$ for $X\ne0$. Factoring through $T(\tau)$ gives $\|T(t-h)-T(t)\|\le\alpha$ for all $t>\tau+1$ and sufficiently small $|h|$, by comparing at the earlier time. Since $\int u_r=1$ and the $L^1$ tails outside any fixed neighborhood of zero vanish, the limsup in the lemma is at most $\alpha\|u\|_1$. Let $\alpha\downarrow0$.
+\end{proof}
+\newpage
+\section{Finite spectral sets}
+\begin{theorem}\label{finite}
+If $E$ is finite, including the empty set, then
+\[
+ \zeta(T)<0\quad\Longleftrightarrow\quad
+ \|T(t)B_E\|\longrightarrow0,\qquad
+ B_E=\prod_{\beta\in E}\big[(A-\ii\beta I)R(1,A)\big].
+\]
+If $\zeta(T)=0$, then $\|T(t)B_E\|\ge1$ for every $t>0$.
+\end{theorem}
+\begin{proof}
+In the algebra of Section 8, $R(1,A)\in\mathcal J$ by $L^1$ approximation to $e^{-t}\one_{t>0}$. Hence $B_E$ equals $(-1)^{|E|}I$ modulo $\mathcal J$, also for the empty product. If $\zeta(T)=0$, Corollary~\ref{fixed} gives the lower bound.
+
+For the other direction take $\zeta(T)<0$. Let $m$ be the convolution of the measures
+\[
+              \delta_0-(1-\ii\beta)e^s\one_{s\le0}\,ds,\quad\beta\in E.
+\]
+For $E=\varnothing$ use $m=\delta_0$. Then $\wh m$ vanishes on $E$ and
+$(m*T_+)(t)=(-1)^{|E|}T(t)B_E$ for $t\ge0$. By Lemma~\ref{cut} and bounded convergence it suffices to show that $(m*g)*T_+$ tends to zero.
+
+Write $v=\wh m\,\wh g\in\Cinf(\R)$. Excise disjoint small neighborhoods by subtracting $v(s)\chi((s-\beta)/r)$ for each $\beta$, where $\chi\in\Cinf(\R)$ is one near zero. The remaining multiplier gives rapid decay as in Lemma~\ref{cut}. Each subtracted part has inverse transform of $L^1$ norm $O(r)$. Indeed $v(\beta+ru)\chi(u)$ has fixed compact support and $C^2$ norm $O(r)$, so two integrations by parts give that bound, preserved by frequency translation and dilation. The resulting limsup is $O(r)$ for arbitrarily small $r$.
+\end{proof}
+This applies to $E=\{0\}$ in \cite[Section 4.2]{Sei}. The sufficiency of asymptotic analyticity for decay also follows from the measure theorem there.
+\newpage
+\section{Several times and one vector}
+Write $\mathbb T=\{z:|z|=1\}$. We now allow unbounded growth. Fix $\lambda_0>\omega_0(T)$ real and write $R_0=R(\lambda_0,A)$. For a fixed time $u>0$ call $\mu\in\C$ admissible here if there are unit vectors $x_j$ with
+\begin{equation}\label{anchor}
+          R_0x_j\to0,\qquad (T(u)-\mu I)x_j\to0 .
+\end{equation}
+This is independent of $\lambda_0$ by the resolvent identity.
+
+\begin{theorem}\label{torus}
+For each $u>0$, all admissible values satisfy $|\mu|\le e^{u\zeta(T)}$. If $\zeta(T)>-\infty$ the bound is attained. For \emph{any} fixed nonzero admissible $\mu$, set $\alpha=u^{-1}\log|\mu|$. For every $m\ge1$ and almost every time tuple $t\in(0,\infty)^m$, the following holds for every $z\in\mathbb T^m$.
+\begin{equation}\label{joint}
+ \inf_{\|x\|=1}\left(\|R_0 x\|+\|(T(u)-\mu I)x\|
+  +\sum_{\nu=1}^m\|(e^{-\alpha t_\nu}T(t_\nu)-z_\nu I)x\|\right)=0 .
+\end{equation}
+\end{theorem}
+
+For each such tuple a single approximate eigenvector sequence works for the fixed value at $u$ and every coordinate of a prescribed phase tuple. The null set can depend on $u,\mu,m$ and is independent of the phases. This is closely related to the single-circle theorem of Kmita and Lizama \cite{KL}.
+
+\subsection{The largest possible modulus}
+Form $X_\infty=\ell^\infty(\N,X)/c_0(\N,X)$ with norm $\limsup_j\|x_j\|$ and denote coordinatewise actions by a subscript $\infty$. The space $Y_0=\ker (R_0)_\infty$ is invariant under $T_\infty(t)$. Every element of $\mathcal J$ acts as zero there. Indeed for $J=\int\phi(s)T(s)\,ds$ as in Section 8, $AJ=-\int\phi'(s)T(s)\,ds$ by a difference quotient. Thus $J=(\lambda_0 J-AJ)R_0$, and the conclusion passes to the closure.
+\newpage
+\section{Finding a singular sequence}
+Let $L(t)$ be the restriction of $T_\infty(t)$ to $Y_0$. With the notation of Sections 3 and 8,
+\[
+             \frac{d(t)}{1+M_1}\le \|L(t)\|\le p(t).
+\]
+The upper bound follows from annihilation of $\mathcal J$. For the lower bound choose unit $x_j$ and $h_j\downarrow0$ realizing the limsup for $d(t)$. Then $((T(h_j)-I)x_j)_j$ represents a vector in $Y_0$ of norm at most $1+M_1$, since
+\[
+                 \|(T(h)-I)R_0\|\le h M_1\|AR_0\|
+                         \quad(0\le h\le1).
+\]
+Its image under $L(t)$ has norm $d(t)$. By Section 8 and Theorem~\ref{main} we get
+\[
+                        r(L(u))=e^{u\zeta(T)}
+\]
+by taking $n$th roots at $t=nu$. Use radius zero on the zero space.
+
+Each admissible value is an eigenvalue of $L(u)$ by \eqref{anchor}. If the radius is positive, choose a spectral value $\mu$ of that modulus. It is an approximate eigenvalue. Indeed resolvent norms blow up on approaching this boundary point from outside the spectral disk, and normalizing almost norm-maximizing resolvent images supplies approximate eigenvectors.
+
+For clarity, lift a unit approximate eigenvector with error below $1/n$ in $Y_0$ to a sequence $(v_j)$ of limsup norm one. Then $R_0v_j\to0$ and $\limsup_j\|(T(u)-\mu I)v_j\|<1/n$. Take a late coordinate with norm at least $1/2$ and both errors below $1/n$. Normalizing and letting $n$ grow proves admissibility.
+
+\panel{The condition $R_0x_j\to0$ prevents any norm-convergent subsequence of unit vectors. In particular \eqref{joint} distinguishes the resulting approximate eigenvectors from those generated by a single fixed eigenvector of $A$.}
+
+\newpage
+\subsection{Variable times on the eigenspace}
+Now fix any nonzero admissible $\mu$, put $\eta=\mu/|\mu|$ and $U(t)=e^{-\alpha t}T(t)$. Work on
+\[
+                Z=Y_0\cap\ker(U_\infty(u)-\eta I)\ne\{0\}.
+\]
+Every bounded sequence $a=(a_j)$ of nonnegative times induces a bounded operator $V_a$ on $Z$ by coordinatewise $U(a_j)$. This follows from local boundedness and commutation. These operators obey $V_{a+b}=V_a V_b$.
+
+Write $a_j=k_ju+s_j$ with $k_j$ nonnegative integers and $0\le s_j<u$. For a representative $(x_j)$ of a vector in $Z$, the error $U(u)x_j-\eta x_j$ tends to zero. As the $k_j$ for this $a$ are bounded, telescoping gives
+\[
+                    U(a_j)x_j-\eta^{k_j}U(s_j)x_j\to0 .
+\]
+Thus $\|V_a\|\le\sup_{[0,u]}\|U(s)\|$ uniformly in $a$. Moreover $V_aV_{Nu-a}=\eta^N I$ for $Nu\ge\sup a_j$. The equivalent norm $\sup_a\|V_a x\|$ makes all the $V_a$ surjective isometries since each inverse is a unimodular multiple of a family member.
+
+\subsection{A nontrivial sequence near zero}
+Choose unit $x_j$ as in \eqref{anchor}. For every $\ell>0$ the averaging operator $\ell^{-1}\int_0^\ell U(s)\,ds$ belongs to $\mathcal J$ by $L^1$ approximation, so its value at $x_j$ tends to zero. Taking $\ell=1/k$ and increasing $k$ sufficiently slowly with $j$, the average at $x_j$ has norm below $1/3$ eventually. There is then some $0<h_j\le1/k$ with $\|U(h_j)x_j-x_j\|\ge1/2$. Thus $h_j\to0$ and $V_h\ne I$ on $Z$.
+
+If $c\|v\|\le\|R_0v\|+\|(T(u)-\mu I)v\|+\sum_\nu\|(U(a_{\nu,j})-z_\nu I)v\|$ for every $v\in X$ and all large $j$, taking limsups gives the same inequality on $Z$ in its original norm with only the sum involving $V_{a_\nu}-z_\nu I$ on the right. Equivalent norms preserve a positive lower bound.
+\newpage
+\section{Characters and approximate eigenvectors}
+Take a maximal commutative unital subalgebra of $\mathcal B(Z)$ containing all $V_a$. It is closed and inverse-closed by maximality. All character values on each $V_a$ are unimodular because both power directions are bounded. There is a character $\chi$ with $\chi(V_h)\ne1$ by the commutative Banach algebra spectrum formula and the following fact.
+
+\begin{lemma}
+A doubly power-bounded operator $L$ with spectrum $\{1\}$ equals $I$.
+\end{lemma}
+\begin{proof}
+Here is a proof of this classical theorem of Gelfand. For a smooth periodic operator-valued function $f(\theta)=\sum_k e^{\ii k\theta}f_k$, put $D(f)=\sum_{k\in\Z} L^k f_k$. Two integrations by parts bound this by $C(\|f\|_\infty+\|f''\|_\infty)$. For $f$ zero near $0$ modulo $2\pi$, write $f=(e^{\ii\theta}I-L)g$ with $g$ smooth, by the spectrum hypothesis. The series telescopes, so $D(f)=0$. Thus in evaluating $D((e^{\ii\theta}-1)^3I)$ we may multiply the argument by a smooth cutoff equal to one near zero and supported on $|\theta|\le r$ modulo $2\pi$, obtained by rescaling a fixed bump. The resulting $C^2$ norm is $O(r)$. Hence $(L-I)^3=0$. Boundedness of the polynomial $L^n$ in $n$ forces $L=I$.
+\end{proof}
+
+For any finite list of $V_{a_\nu}$ put $w_\nu=\chi(V_{a_\nu})$. These values have simultaneous approximate eigenvectors. Indeed
+\[
+     P_N=\prod_\nu\left(\frac1N\sum_{k=0}^{N-1}
+                        (\overline{w_\nu}V_{a_\nu})^k\right)
+\]
+has norm at most one and character value one, so its norm is one. Telescoping gives $\|(V_{a_\nu}-w_\nu I)P_N\|\le2/N$. Normalize images of unit vectors with image norm at least $1/2$ and let $N\to\infty$.
+\newpage
+\section{Translation of sets of times}
+For nonnegative rational $r$, $r\mapsto\chi(V_{rh})$ is multiplicative under addition. It extends by inverses to a nontrivial homomorphism of $\mathbb Q$ into $\mathbb T$. Its image is dense, since any proper closed subgroup of the circle is finite, whereas a finite divisible group is trivial. Already the nonnegative rational values are dense, since the closure of the positive powers of a rotation contains its inverse by recurrence on the circle.
+
+Fix $m$ and $z\in\mathbb T^m$. If \eqref{joint} fails on a set of positive measure, the expression under the infimum is uniformly at least $c>0$ on unit vectors for all time tuples in some bounded measurable set $H$ of positive measure. Indeed the infimum is upper semicontinuous by strong continuity and we may take countably many levels and boxes.
+
+Choose tuples $t_j\in H$ such that
+\[
+             t_j+h_j r\in H\quad\text{eventually for each }
+                                    r\in\mathbb Q_{\ge0}^m .
+\]
+For every finite list the intersection of $H$ with the translated sets $H-h_jr$ has measure tending to $|H|$ by translation continuity in $L^1$. Enumerate the tuples and impose increasing initial lists as $j$ grows.
+
+Let $a_\nu=(t_{j,\nu})_j$. Section 15 transfers the lower bound for each rational tuple to $Z$, possibly decreasing $c$ by a fixed factor. Testing it on the simultaneous approximate eigenvectors of Section 16 gives
+\[
+             c\le\sum_{\nu=1}^m
+             |\chi(V_{a_\nu})\chi(V_{r_\nu h})-z_\nu| .
+\]
+Independent density in each coordinate contradicts this inequality. Intersect the full-measure sets for a countable dense subset of $\mathbb T^m$ and use the Lipschitz dependence of the infimum on $z$. This proves Theorem~\ref{torus}. \hfill$\square$
+
+\panel{The same vector approximates all phases in a given tuple. Its resolvent image can simultaneously be made arbitrarily small. No assumption was made on the intersection of the generator spectrum with the imaginary axis.}
+
+\newpage
+\subsection{A spectral criterion for bounded semigroups}
+Recall that $z\in\sigma_{\rm ap}(L)$ if $\inf_{\|x\|=1}\|(L-zI)x\|=0$.
+
+\begin{corollary}\label{minus}
+For a bounded semigroup, the following are equivalent.
+\begin{enumerate}
+\item $\zeta(T)<0$.
+\item $-1\in\rho(T(t))$ for every sufficiently small $t>0$.
+\item Some fixed $z\in\mathbb T$ is missing from $\sigma_{\rm ap}(T(t))$ on a set of times of positive Lebesgue measure.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+Renorm by $\sup_{s\ge0}\|T(s)x\|$ to make the semigroup contractive. All assertions are invariant under this change. Under (1), choose $\tau$ with $d(\tau)<1$. For sufficiently small $t>0$, take $n=\lceil\tau/t\rceil$. Then
+\[
+ \|T(nt)(T(t)-I)\|\le\|T(\tau+t)-T(\tau)\|<1 .
+\]
+At $-1$ the polynomial $z^n(z-1)$ has modulus two. Polynomial spectral mapping thus excludes $-1$ from $\sigma(T(t))$. This proves (2), which implies (3). If (1) fails then $\zeta(T)=0$ by boundedness. Theorem~\ref{torus} at $u=1$ provides a unimodular admissible $\mu$, so \eqref{joint} with $m=1$ puts the whole circle in the approximate point spectrum for almost every time. This contradicts (3).\qedhere
+\end{proof}
+
+This gives a general Banach space answer to the small-time criterion suggested by \cite[Section 4.3]{Sei}. The result does not require the generator spectrum to be disjoint from the imaginary axis. The exceptional sets in \eqref{joint} must be allowed. For example the diagonal group $T(t)e_k=e^{2\pi\ii kt}e_k$ on $\ell^2$ satisfies $d(t)=2$ and $T(1)=I$. Its critical and non-analytic bounds are zero, but at time one only a single phase occurs.
+\newpage
+\section{Approximants bounded on the real line}
+The approximant from Section 6 may grow exponentially on the negative axis. What is the cost of requiring boundedness there as well?
+
+\begin{theorem}\label{weight}
+Let $w:[0,\infty)\to[0,\infty)$ be continuous, nondecreasing and subadditive, with $w(0)=0$. The following are equivalent.
+\begin{enumerate}
+\item The logarithmic integral satisfies
+\begin{equation}\label{log}
+                   \int_1^\infty\frac{w(t)}{t^2}\,dt<\infty .
+\end{equation}
+\item Every bounded strongly continuous semigroup with $\zeta(T)<0$ on any complex Banach space admits an entire $S$ of exponential type with
+\[
+   \sup_{t\in\R}\|S(t)\|<\infty,\qquad
+   \sup_{t\ge0}e^{w(t)}\|T(t)-S(t)\|<\infty .
+\]
+\end{enumerate}
+When \eqref{log} fails, the same bounded analytic diagonal semigroup on $\ell^2$ witnesses failure for every such $w$.
+\end{theorem}
+
+For example $w(t)=t^\alpha$ is admissible for $0<\alpha<1$. Another family is
+\[
+                   w(t)=\int_0^t\frac{du}{(\log(e+u))^p},
+                     \qquad p>0 .
+\]
+Its decreasing derivative gives subadditivity, and Tonelli's theorem reduces \eqref{log} to convergence of $\int_1^\infty du/[u(\log(e+u))^p]$. Hence the threshold is exactly $p>1$.
+
+\panel{The scalar Fourier decay phenomenon goes back to work such as Ingham's \cite{Ing}. We give the needed kernel and uniqueness arguments. The semigroup step is to absorb an additional convolution error in the same weighted norm as the delay.}
+\newpage
+\section{A Fourier cutoff with weighted tails}
+Assume \eqref{log}. Monotonicity and dyadic summation give
+$\sum_{j\ge0} 2^{-j}w(2^{j+1})<\infty$ and $w(t)=o(t)$. Let $m_j$ be the smallest even integer with
+$m_j\log 2\ge w(2^{j+1})+3(j+1)\log2$. Put
+\[
+ g(z)=\prod_{j\ge0}\left(\frac{\sin(2^{1-j}z)}{2^{1-j}z}\right)^{m_j},
+ \qquad A_*=\sum_{j\ge0}2^{1-j}m_j<\infty .
+\]
+The product converges locally uniformly by the quadratic Taylor estimate at zero and $\sum m_j4^{-j}<\infty$. Thus $g(0)=1$ and $g\ge0$ on $\R$. Each sinc factor with argument $u$ has modulus at most $e^{|\Ima u|}\min(1,1/|u|)$, by its cosine integral and the sine bound. For $2^j\le |x|<2^{j+1}$ the $j$th group therefore gives
+\begin{equation}\label{tails}
+ |g(x+\ii y)|\le C e^{A_*|y|}(1+|x|)^{-3}e^{-w(|x|)}
+\end{equation}
+with the remaining groups bounded by their exponential factors. Enlarge $C$ for $|x|<1$. Shifting the Fourier integral vertically down for frequencies $s>A_*$ and up for $s<-A_*$ proves $\supp\wh g\subset[-A_*,A_*]$. The vertical sides vanish by \eqref{tails}.
+
+Write $v(t)=e^{w(|t|)}$. For $r\ge1$ take
+\[
+       g_0(t)=r g(rt)/\int_\R g,\qquad
+       g_1(z)=g(z)\frac{\sin(Lz)}{\pi z},\quad L>(r+1)A_* .
+\]
+Then $\wh g_1=(2\pi)^{-1}\wh g*\one_{[-L,L]}$ equals $g(0)=1$ on $\supp\wh g_0$. This follows by writing the sine quotient as the inverse Fourier integral of the indicator and using Fourier inversion for $g$. Hence $g_0*g_1=g_0$.
+\newpage
+\section{Absorbing the weighted remainder}
+Use the decomposition of Section 7 with $F=T_+$. Since $d(t)$ decays exponentially and $w(t)=o(t)$, first choose $\tau$ large and then the averaging interval small so that $\|U\|v(\tau)<1/2$. Next choose $r$ large so that
+\[
+                  \|k-g_0*k\|_{L^1(v\,dt)}<1/2 .
+\]
+Indeed $v$ is submultiplicative and the difference norm is bounded by
+\[
+      (\textstyle\int g)^{-1}\int g(u)
+           \|k-k(\cdot-u/r)\|_{L^1(v\,dt)}\,du .
+\]
+The translated difference tends to zero for fixed $u$ by compact support and continuity. Its norm is bounded by $(1+v(u))\|k\|_{L^1(v\,dt)}$, so \eqref{tails} gives domination.
+
+Choose $L$ accordingly and set $S(z)=\int_0^\infty g_1(z-s)T(s)\,ds$. By \eqref{tails} and the sinc bound it has norm at most $C e^{(A_*+L)|\Ima z|}$. The integral is norm-entire, for instance by Cauchy's formula on local disks with the integrable scalar majorant, applied on vectors. On the real line set $H=F-S$. Since $g_0*H=0$, convolution of \eqref{delay} with $\delta_0-g_1$ gives
+\[
+ H=U H(\cdot-\tau)+(k-g_0*k)*H+D-g_1*D .
+\]
+All interchanges follow from absolute integrability on vectors.
+
+Use strongly measurable families on vectors with pointwise norm $\sup_t v(t)\|H(t)\|$. This space is complete by pointwise operator-norm convergence. The first two terms define a contraction by the two strict inequalities above. The forcing has finite weighted norm since $D$ is bounded with compact support and $g_1\in L^1(v\,dt)$. Hence there is a weighted solution. It equals our bounded $H$ by uniqueness in the unweighted norm, where the same operator is contractive. This proves sufficiency in Theorem~\ref{weight}.
+\newpage
+\section{The logarithmic obstruction}
+For completeness, a nonzero scalar entire $f$ of exponential type bounded on $\R$ satisfies
+\begin{equation}\label{paley}
+             \int_\R\frac{\log^-|f(x)|}{1+x^2}\,dx<\infty,
+             \qquad \log^- u=\max(0,-\log u).
+\end{equation}
+Indeed $F(z)=e^{\ii b z}f(z)$ for $b$ larger than a type bound is bounded on the real and positive imaginary axes. In each upper quadrant with central angle $\theta$ multiply $F$ by
+$\exp[-\epsilon(e^{-\ii\theta}z)^p]$, $1<p<2$, using the branch centered on that quadrant. The real part of the power is at least $|z|^p\cos(p\pi/4)$. Apply the maximum principle on truncated quadrants and let the outer radius tend to infinity, then $\epsilon\downarrow0$. Thus $F$ is bounded on the upper half-plane.
+
+Map the unit disk conformally onto that half-plane, taking zero to a point $a+\ii b_0$ where $F\ne0$. Jensen's inequality for the subharmonic logarithm bounds the circular means of its negative part uniformly, since its positive part is bounded. Fatou's lemma at the boundary gives \eqref{paley}, as the image of normalized arc measure has density $b_0/(\pi((x-a)^2+b_0^2))$ and $|F|=|f|$ on $\R$.
+
+Now suppose \eqref{log} diverges. On $\ell^2$ let $T(t)e_n=e^{-t/n}e_n$, $n\ge1$. This bounded analytic semigroup itself extends to an entire function of exponential type, so $\zeta(T)=-\infty$. For an approximant as in Theorem~\ref{weight}, its diagonal entries $f_n(t)$ satisfy
+\[
+ |f_n(t)|\le e^{-t/n}+Ce^{-w(t)}\le (1+C)e^{-c_nw(t)}\qquad(t\ge1)
+\]
+for some $c_n>0$ since $w(t)\le2w(1)t$. By \eqref{paley} every $f_n$ vanishes identically. Thus $\|T(t)-S(t)\|\ge\sup_n e^{-t/n}=1$. Divergence implies $w(t)\to\infty$, a contradiction. \hfill$\square$
+\newpage
+\section{Failure of the endpoint estimate}
+We return to general semigroups. Equality in Theorem~\ref{main} does not identify which uniform error estimates hold at the common infimum.
+
+\begin{theorem}\label{endpoint}
+Let $L:[0,\infty)\to[1,\infty)$ be locally bounded with $\log L(t)=o(t)$, and let $0<\delta_n\le1$ be arbitrary. There is a strongly continuous Hilbert space semigroup $T$ with
+\[
+       \omega_0(T)=\crit(T)=\zeta(T)=0,\qquad
+          \sup_{t>0}\|T(t)-S_0(t)\|\le1\quad(S_0\in\mathcal C),
+\]
+yet for every $S\in\mathcal H$,
+\begin{equation}\label{bad}
+ \lim_{n\to\infty}\ 
+ \inf_{\substack{I\subset[n,2n]\ {\rm interval}\\|I|\ge\delta_n}}
+ \frac{\int_I\|T(t)-S(t)\|\,dt}{|I|\sup_{[n,2n]}L}=+\infty .
+\end{equation}
+\end{theorem}
+
+Put $M_n=\sup_{[n,2n]}\log L$, $m_n=\lceil\sqrt{n(1+M_n)}\rceil$, $h_n=\delta_n e^{-n^2}/n^2$, $\xi_n=\pi/h_n$. We have $m_n=o(n)$, $m_n\to\infty$ and $M_n=o(m_n)$. Use the Hilbert direct sum of $\C^{m_n+1}$, $n\ge1$, and on the $n$th summand put
+\[
+ T_n(t)=\exp((\ii\xi_n-m_n/n)t)\exp((2m_n/n)tN_n),
+\]
+where $N_n$ has ones on the first superdiagonal and all other entries zero. Then $\|T_n(t)\|\le e^{m_n t/n}$, so the sum is strongly continuous by local boundedness and finite-coordinate approximation. Its growth bound is at most zero by the vanishing tail rates and decay on each fixed block.
+
+Take $S_0$ by subtracting the scalar diagonal in each block. On compact time intervals the remaining block norms tend uniformly to zero by the exponential series. Hence $S_0$ is norm-continuous and the error is bounded by one. Testing on the first coordinate of the $n$th block at $t$ and $t+h_n$ gives $d(t)\ge2$, proving all equalities by Section 8.
+\newpage
+\section{Oscillations on short intervals}
+The top-right entry in block $n$ is $e^{\ii\xi_n t}a_n(t)$ with
+\[
+       a_n(t)=e^{-m_nt/n}\frac{(2m_nt/n)^{m_n}}{m_n!}.
+\]
+This decreases on $[n,2n]$. By Stirling's bound,
+\[
+             a_n(t)\ge a_n(2n)\ge c(4/e)^{m_n}/\sqrt{m_n}=:D_n .
+\]
+Consequently $D_n e^{-M_n}\to\infty$.
+
+Use $\Delta_h f(t)=f(t+h)-f(t)$. If $[t,t+nh_n]\subset[n,2n]$, the $n$th normalized difference $2^{-n}\Delta_{h_n}^n$ of this entry has modulus at least $D_n$. Indeed $e^{\ii\xi_n h_n}=-1$ cancels the alternating signs and leaves a convex combination of amplitudes.
+
+For any fixed $S\in\mathcal H$, the closed disks of radius one centered on $[n,2n]$ are eventually in its sector. Hence Cauchy's estimate and $n$ applications of the fundamental theorem of calculus give
+\[
+      2^{-n}\|\Delta_{h_n}^n S(t)\|
+      \le C 2^{-n} n! h_n^n e^{b(2n+1)}=o(1)
+\]
+for some $b\ge0$, uniformly on those stencils.
+
+Therefore the binomial mean of $\|T(t+kh_n)-S(t+kh_n)\|$, $0\le k\le n$, is at least $D_n-o(1)$. The norm is measurable by lower semicontinuity. Integrate over $t\in I$ with $t+nh_n\in I$. Each translated integral is bounded by the integral over $I$, giving mean at least
+\[
+                   (1-nh_n/|I|)(D_n-o(1)).
+\]
+Since $nh_n/|I|\le e^{-n^2}/n$, this proves \eqref{bad}. \hfill$\square$
+
+\panel{Even $S=0$ attains $\omega_0(T-S)=0$ here. The failure concerns a uniform bound at that exponent. Multiplication by $e^{bt}$ shifts the example to any prescribed finite common exponent, with errors measured after dividing by $e^{bt}$.}
+\newpage
+\section{Exact check of the time shift}
+Run the three Python blocks in order in one interpreter. They use the standard library and \texttt{mpmath}. We first test the delay identity on $T(t)=\exp(tN)$ with $N^r=0$, working in the truncated polynomial ring $\mathbb Q[N]/(N^r)$. The average is at times $t+\ell u$ with density $6u(1-u)$ on $[0,1]$. Its $j$th moment before scaling is $6/((j+2)(j+3))$.
+
+\begin{lstlisting}
+from fractions import Fraction as F
+from math import factorial as fac, comb
+ell, tau = F(1, 64), F(7, 5)
+count = 0
+for r in range(2, 15):
+    def orbit(t):
+        return [t**i / fac(i) for i in range(r)]
+    def avg(t):
+        return [sum(comb(i,j)*t**(i-j)*ell**j
+                    * F(6, (j+2)*(j+3)) for j in range(i+1))
+                / fac(i) for i in range(r)]
+    def sub(x,y):
+        return [a-b for a,b in zip(x,y)]
+    def mul(x,y):
+        return [sum(x[j]*y[i-j] for j in range(i+1))
+                for i in range(r)]
+    U = sub(orbit(tau), avg(tau))
+    assert sum(map(abs,U)) < 1
+    for k in range(r):
+        t = tau + F(k, 3)
+        assert mul(U,orbit(t-tau)) == sub(orbit(t),avg(t))
+        count += r
+print("exact coefficient tests", count)
+\end{lstlisting}
+
+The coefficients are polynomials in $t$ of degree at most $r-1$, so $r$ evaluations suffice for these examples. The kernel used in this algebra test is piecewise polynomial. The test addresses the sign of the translation and the factor $T(t-\tau)$ in Section 7. It does not test the smoothness hypothesis in Theorem~\ref{transfer}.
+\newpage
+\section{Contour and finite difference checks}
+Take the scalar generator $\alpha=-1/3+2\ii$ and use $b=-1$, $a=1$, $B=4$. The pole is inside the rectangle. The residue formula gives $S(t)-e^{\alpha t}$ equal to the upward left segment integral, bounded by $6e^{-t}/\pi$. We also check \eqref{forcing} directly.
+
+\begin{lstlisting}
+import mpmath as mp
+mp.mp.dps = 45
+a0 = -mp.mpf(1)/3 + 2j
+path = [-1-4j, 1-4j, 1+4j, -1+4j]
+err, peak = [], []
+for t in [0, 1, 2, 5, 8]:
+    def q(z):
+        return mp.exp(z*t)/(z-a0)/(2j*mp.pi)
+    S = mp.quad(q, path)
+    D = mp.quad(lambda z: z*q(z), path)
+    left = mp.quad(q, [-1-4j, -1+2j, -1+4j])
+    y = S-mp.exp(a0*t)
+    force = mp.exp(-t)*4*mp.sinc(4*t)/mp.pi
+    err.extend([abs(D-a0*S-force), abs(y-left)])
+    peak.append(mp.exp(t)*abs(y))
+assert max(err) < mp.mpf("1e-35") and max(peak) < 6/mp.pi
+print("contour residual < 1e-35", len(err))
+print("max weighted error", mp.nstr(max(peak), 10))
+\end{lstlisting}
+
+The next test uses the exact half-period sign from Section 23. It also checks the endpoint amplitude bound with the rational majorant $e<11/4$.
+
+\begin{lstlisting}
+for n in range(1, 301):
+    assert sum((-1)**(n-k)*comb(n,k)*(-1)**k
+               for k in range(n+1)) == (-2)**n
+    low = F(4*n)**n * F(4,11)**(2*n) / fac(n)
+    assert low**2 * (9*n) >= F(7,5)**(2*n)
+print("phase and amplitude tests", 2*n)
+\end{lstlisting}
+\newpage
+\section{Reproduction and proof checks}
+\kicker{Observed output \enspace / \enspace Python 3.12.16 and mpmath 1.3.0}
+\begin{verbatim}
+exact coefficient tests 1014
+contour residual < 1e-35 10
+max weighted error 0.4625505913
+phase and amplitude tests 600
+\end{verbatim}
+
+There are $\sum_{r=2}^{14}r^2=1014$ exact polynomial coefficient comparisons. The ten quadrature residuals include both the derivative identity and the comparison with the fourth side of the rectangle. The last 600 assertions check the phase identity and a finite lower estimate for orders 1 through 300. The quadrature tolerance is numerical and carries no interval certificate. All universal statements above are proved analytically.
+
+\subsection{Checks on the proof itself}
+\lab{High frequencies.} Continuation is needed only for the two tails. In the central band $R$ is integrated on the original right line. The only integral moved through the rectangle involves $D_*$, which is entire.
+
+\lab{Strong continuity.} An operator family may fail to be norm-measurable. The transform of $F$ is formed on vectors. Absolute operator-norm Fourier inversion is used only on $k*F$, which is norm-continuous. The second proof likewise uses strong Taylor remainders with scalar majorants.
+
+\lab{Quantifiers.} The chosen delay, contour and type can depend on $\beta$ and $T$. No uniform type as $\beta$ decreases to $\crit(T)$ is used. In \eqref{joint}, one fixes the time $u$ and its spectral value before dropping a null set of tuples. In Theorem~\ref{weight}, the approximant may depend on the weight.
+
+\lab{Reproduction.} Compile the single source with Tectonic, or use a standard full \LaTeX{} distribution with the packages in the preamble. The code blocks are ordinary Python source. No shell escape, external bibliography, figures or data files are required for typesetting.
+\newpage
+\section{Prior results and scope}
+\lab{Critical growth.} Nagel and Poland \cite{NP} studied critical spectrum via a quotient. Blake \cite{Bl} studied the spectral bound associated with loss of norm continuity. The defect and quotient comparisons are background. We include the inequalities needed for compatibility of conventions.
+
+\lab{Non-analytic growth.} Batty, Blake and Srivastava \cite{BBS} developed the growth bound for Laplace transforms and semigroups. See also \cite{BS} on inhomogeneous Cauchy problems. The problem list \cite{OP} records equality on Hilbert spaces, for semigroups with an $L^p$-resolvent for some $1<p<\infty$, and for eventually differentiable semigroups. Seifert \cite[Section 4.2]{Sei} explicitly describes general equality as open. Neither proof here requires any of those three hypotheses.
+
+\lab{Decay.} For $E=\{0\}$ the sufficiency direction in Theorem~\ref{finite} is known from \cite{Sei}. The same paper's Proposition 4.1 gives negativity of the critical bound from decay. Theorem~\ref{main} provides the missing implication to negativity of $\zeta$. Section 13 uses only the finite-set case and gives a separate proof with a lower bound in the complementary case.
+
+\lab{Spectral circles.} Kmita and Lizama \cite[Theorem 1.1]{KL} obtain circles of approximate eigenvalues from a nonzero spectral point outside the exponential image of the generator spectrum. Their proof includes joint approximation at a fixed time. Their Proposition 4.1 treats a spectral gap for a bounded periodic representation, and Proposition 5.2 deals with a line avoiding the generator spectrum. Those results are substantial precedent. We start at \eqref{anchor}, identify the extremal modulus with $e^{u\zeta(T)}$, then vary finitely many further times with independent phases and a common vector. Our use of bounded time sequences and rational translates avoids needing an exclusion from the exponential image.
+
+\lab{Additional results.} Theorem~\ref{weight} applies a classical scalar decay principle to the delay equation. Theorem~\ref{endpoint} separates uniform estimates at the common exponent, even on arbitrarily short prescribed intervals.
+\newpage
+\section{Assessment against the original question}
+\lab{G1 \enspace Pre-existing named problem \enspace / \enspace verified.}
+The Library archive \cite{V} identifies no.~1037 as M1524. Its source is Batty's Bari problem, reproduced as Problem 13 in \cite{OP}. The earlier first arXiv version numbers the growth-bounds question 18.
+
+\lab{G2 \enspace Unchanged statement \enspace / \enspace verified.}
+Equations \eqref{crit} and \eqref{zeta} use the original error growth bounds. The direct proof starts with these classes. The shift is reversible, and Sections 3 and 8 separately establish the quotient convention. Only the applications impose extra hypotheses.
+
+\lab{G3 \enspace Open status \enspace / \enspace supported, provisional.}
+The 2024 problem list and the discussion in \cite{Sei} support open status at their dates. Searches through the date of this manuscript found no established general answer. Unindexed or newly released work could change this assessment.
+
+\lab{G4 \enspace Completeness \enspace / \enspace affirmative within the manuscript.}
+Sections 3--7 and 9--11 give two unconditional arguments on arbitrary complex Banach spaces, covering every strictly larger real exponent and the case of minus infinity. We know of no remaining proof gap in the target statement.
+
+\lab{G5 \enspace Substance \enspace / \enspace affirmative assessment.}
+The first method recovers an unsmoothed family through a strict delay contraction. The second obtains a growing order of differentiability after discarding exponentially small terms. Both give approximation by entire functions of exponential type on the full class.
+
+\lab{G6 \enspace Nonduplication \enspace / \enspace reserved.}
+We checked the original entry, arXiv problem and status texts, web and SciSpace records under critical and non-analytic growth bounds, asymptotically norm-continuous and asymptotically analytic semigroups, and related spectral circles. The search found no identical general theorem or matching complete argument. It cannot certify priority. In particular the spectral overlap with \cite{KL} calls for a separate comparison by specialists.
+\newpage
+\section{Research record}
+\kicker{WORK VI \enspace / \enspace Round 29 \enspace / \enspace V7 no. 1037}
+
+Six GPT-6.3 Astra agents with Ultra reasoning were requested. The catalogue listed \texttt{gpt-6.3-astra} and \texttt{ultra}. The six named agent sessions configured for that model and effort were used for this round. Four concurrent slots included the coordinator. The research assignments therefore proceeded in two groups of three with additional checks. The model and effort are interface settings. Backend execution was not independently attested.
+
+\subsection{Division of work}
+\lab{Keio, Meiji and Taisho.}
+Keio developed and rechecked the proof by time averages, Taylor polynomials and Poisson weights. Meiji examined the recurrence, the algebra of averages and the simultaneous use of spectral bounds. Taisho checked sources and the resolvent approach, and identified a useful resolvent kernel for spectral circles.
+
+\lab{Showa, Heisei and Reiwa.}
+Showa checked definitions and prior work and proposed using variable times, isometries and rational translates to establish a circle criterion. Heisei examined endpoint failure and the use of nilpotent blocks on short intervals. Reiwa checked the weighted contraction, decay consequences and the diagonal obstruction.
+
+\lab{Coordination.}
+The coordinator chose the target, developed the delay and contour argument, combined the spectral arguments for tuples at general growth rates, developed the weighted criterion with the team, and prepared the proofs and checks.
+
+\panel{This is an AI research manuscript. The six contributions are internal analyses. No external peer review, proof-assistant verification or independent certification of novelty has taken place.}
+
+\subsection{What remains}
+The general equality is presented as proved. Priority and independent checking of the arguments remain open for review. Theorems~\ref{weight} and \ref{endpoint} do not classify the possible exact endpoint errors for each individual semigroup.
+\newpage
+\begingroup
+\small
+\linespread{1.16}\selectfont
+\begin{thebibliography}{10}
+\setlength{\itemsep}{7pt}
+\bibitem{V}
+\emph{Open Problems Universe V7}, 27 December 2026.
+Library archive\\
+\texttt{Universe\_V7\_1785\_PDF\_TEX.zip}. Entry 1037, M1524, \emph{Equality of nonanalytic and critical semigroup growth bounds}, printed p.~411, PDF page 412. The accompanying source lists the entry at lines 9827--9831.
+
+\bibitem{OP}
+K.~R. Madou, I. Remizov and R. Vafadar,
+\emph{Open problems in one-parameter operator semigroups theory},
+\href{https://arxiv.org/pdf/2410.00416v2\#page=10}{arXiv:2410.00416v2} (2024),
+Problem 13, p.~10, attributed to C.~J.~K. Batty at Bari in 2003.
+See also \href{https://arxiv.org/pdf/2410.00416v1\#page=16}{v1, Problem 18}.
+
+\bibitem{NP}
+R. Nagel and J. Poland,
+The critical spectrum of a strongly continuous semigroup,
+\emph{Adv. Math.} \textbf{152} (2000), 120--133.
+
+\bibitem{Bl}
+M.~D. Blake, A spectral bound for asymptotically norm-continuous semigroups,
+\emph{J. Operator Theory} \textbf{45} (2001), 111--130.
+
+\bibitem{BBS}
+C.~J.~K. Batty, M.~D. Blake and S. Srivastava,
+A non-analytic growth bound for Laplace transforms and semigroups of operators,
+\emph{Integral Equations Operator Theory} \textbf{45} (2003), 125--154.
+
+\bibitem{BS}
+C.~J.~K. Batty and S. Srivastava,
+The non-analytic growth bound of a $C_0$-semigroup and inhomogeneous Cauchy problems,
+\emph{J. Differential Equations} \textbf{194} (2003), 300--327.
+
+\bibitem{Sei}
+D. Seifert, A Katznelson--Tzafriri theorem for measures,
+\emph{Integral Equations Operator Theory} \textbf{81} (2015), 255--270.
+\href{https://arxiv.org/pdf/1410.1301\#page=6}{Preprint, Section 3, equation (3.1)}
+and \href{https://arxiv.org/pdf/1410.1301\#page=15}{Sections 4.2--4.3}.
+
+\bibitem{KL}
+D. Kmita and C. Lizama,
+\emph{Spectral circles for strongly continuous semigroups on Banach spaces},
+\href{https://arxiv.org/abs/2612.11054}{arXiv:2612.11054} (2026).
+See Theorem 1.1, Proposition 4.1 and Section 5.
+
+\bibitem{Ing}
+A.~E. Ingham, A note on Fourier transforms,
+\emph{J. London Math. Soc.} \textbf{9} (1934), 29--32.
+\href{https://doi.org/10.1112/jlms/s1-9.1.29}{doi:10.1112/jlms/s1-9.1.29}.
+\end{thebibliography}
+\endgroup
+\end{document}

@@ -1,0 +1,871 @@
+% Self-contained source. Compile with Tectonic (tested with 0.17.0).
+% All references, computations and mathematical displays are inline.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath,amssymb,amsthm,mathpazo}
+\usepackage[scaled=.90]{helvet}
+\usepackage[margin=26mm,top=27mm,bottom=26mm,headheight=24pt,headsep=12pt,footskip=29pt]{geometry}
+\usepackage{microtype,xcolor,booktabs,tabularx,fancyhdr,titlesec,listings}
+\usepackage{textcomp}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{132F44}
+\definecolor{teal}{HTML}{106C68}
+\definecolor{soft}{HTML}{EBF6F3}
+\definecolor{ash}{HTML}{425B73}
+\hypersetup{colorlinks=true,urlcolor=teal,citecolor=teal,linkcolor=teal,
+ pdftitle={Sharp subcritical rates for discrete coagulation-fragmentation},
+ pdfauthor={WORK VI, Keio research group (AI)}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\bfseries\color{teal}WORK VI\enspace / \enspace KEIO\enspace / \enspace R38}
+\fancyhead[R]{\sffamily\footnotesize\color{ash}DISCRETE KINETICS\enspace / \enspace V9 M2016}
+\fancyfoot[L]{\sffamily\footnotesize\color{ash}Independent research manuscript \enspace / \enspace 28 December 2026}
+\fancyfoot[R]{\sffamily\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{teal}\leaders\hrule height\headrulewidth\hfill}}
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{ink}}{\color{teal}\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{10pt}{11pt}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{teal}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+\newtheoremstyle{main}{7pt}{6pt}{\itshape}{}{\sffamily\bfseries\color{ink}}{.}{.5em}{}
+\theoremstyle{main}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\renewcommand{\proofname}{\sffamily\bfseries\color{teal}Proof}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\kicker}[1]{\par\noindent{\sffamily\footnotesize\bfseries\color{teal}#1}\par}
+\newcommand{\panel}[1]{\par\smallskip\noindent\begingroup\setlength{\fboxsep}{9pt}%
+ \colorbox{soft}{\begin{minipage}{\dimexpr\linewidth-18pt\relax}#1\end{minipage}}\endgroup\par\smallskip}
+\newcommand{\lab}[1]{\textsf{\bfseries\color{ink}#1}}
+\lstset{upquote=true,language=Python,basicstyle=\linespread{1.08}\ttfamily\fontsize{9.3}{11.3}\selectfont,keywordstyle=\bfseries\color{teal},
+  stringstyle=\color{ink},columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=6pt,belowskip=5pt,frame=leftline,rulecolor=\color{teal},xleftmargin=9pt,framesep=6pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{1.8em}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\linespread{1.15}
+\raggedbottom
+
+
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\C}{\mathbb C}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\sph}{\mathbb S}
+\newcommand{\K}{\mathcal K}
+\newcommand{\V}{\mathcal V}
+\newcommand{\E}{\mathcal E}
+\newcommand{\X}{\mathcal X}
+\newcommand{\A}{\mathcal A}
+\newcommand{\M}{\mathcal M}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rad}{\mathrm{rad}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\se}{\mathcal S}
+\newcommand{\Ds}{\mathcal D}
+\newcommand{\LL}{\mathcal L}
+
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\parthead}[1]{\kicker{#1}\vspace{6pt}}
+
+\newtheorem{proposition}[theorem]{Proposition}
+
+\newcommand{\e}{\mathrm e}
+\newcommand{\ph}{\varphi}
+\newcommand{\G}{\Gamma}
+\newcommand{\Rplus}{(0,\infty)}
+\newcommand{\bK}{\mathcal B}
+\newcommand{\pos}[1]{#1_{\!+}}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+
+
+\newcommand{\mc}[1]{M_{#1}}
+\newcommand{\ma}{\mathfrak m}
+\newcommand{\qnorm}[1]{\|#1\|_{\mathrm{mass}}}
+\newcommand{\pct}{\mathcal P}
+\newcommand{\ind}{\mathbf1}
+\newcommand{\sumin}{\sum_{i=1}^n}
+\newcommand{\mon}{\mathcal D_1}
+\begin{document}
+\kicker{MATHEMATICAL KINETICS \quad / \quad ORIGINAL RESEARCH \quad / \quad REPORT 38}
+\vspace{10pt}
+{\sffamily\bfseries\color{ink}\fontsize{25}{30}\selectfont
+Sharp subcritical rates for discrete\\[3pt]
+coagulation--fragmentation\par}
+\vspace{8pt}
+{\sffamily\color{ash}WORK VI \enspace $\cdot$ \enspace Keio research group \enspace $\cdot$ \enspace V9 entry 985, M2016, stable ID V5-C122\par}
+\vspace{11pt}
+\panel{\lab{Answer in the source norm.} Under Ca\~nizo's hypotheses, the sharp uniform order for the fixed-mass problem with a bound on the initial moment of order $2-\lambda$ is $(1+t)^{-1}$. The lower bound uses a single fully positive coefficient system for each $\lambda$.}
+
+\subsection{Abstract}
+For the discrete coagulation--fragmentation equations with detailed balance, we prove a sharp rate in the mass norm below critical density. An initial moment of order $p\ge 2-\lambda$ gives a uniform bound of order
+\[
+ (1+t)^{-(p-1)/(1-\lambda)} .
+\]
+Every fixed datum has little-oh decay at this exponent. We prove matching lower bounds on moment balls and rule out a common faster modulus at the highest moment required by the hypotheses. We also give stretched exponential bounds for stronger tails.
+
+The proof constructs a bounded correction of the size coordinate from a killed reversible chain. A marked population carries the large initial excess and dissipates its corrected moments. The complementary population stays in a small weighted Hilbert ball. This separates the slow return of mass from the relaxation of the remaining clusters. The estimates hold uniformly up to the upper boundary of conservative finite systems.
+
+We also identify a distinction in the source's solution definitions. Without fixed mass, the coordinate equations permit prescribed entrance from infinity for admissible coefficients. We characterize the possible mass curves in that example.
+\vfill
+{\small\color{ash}Research manuscript with internal AI review. It includes a proof, explicit sharpness constructions, verification code and a comparison with the source literature. Priority and external validation remain open.\par}
+
+
+\newpage
+\section{Problem and precise answer}
+The question at position 985 of Universe V9 \cite{V9} is called \emph{Optimal convergence rates for coagulation-fragmentation equilibria}. Its catalogue ID is M2016 and its stable ID is V5-C122. The supplied text reads
+\begin{quote}\raggedright
+Determine the optimal convergence-to-equilibrium rate for discrete coagulation--fragmentation below critical mass under the detailed-balance hypotheses in Ca\~nizo's paper.
+\end{quote}
+The locator is p.~5 of \cite{C}. We retain the mass norm, moment dependence and subcritical equilibrium of Theorem 1.2 there. Optimality requires care because both the coefficients and the initial tail influence convergence. We state a uniform upper bound, a matching worst case with fixed coefficients and moments, and a separate fixed-datum result. Section \ref{entrance} treats the broader coordinate-only reading of the question.
+
+\subsection{Equations and hypotheses}
+For nonnegative densities $c_i$ of clusters of integer size $i\ge1$, set
+\begin{equation}\label{eq}
+ W_{ij}=a_{ij}c_ic_j-b_{ij}c_{i+j},\qquad
+ \dot c_i=\tfrac12\sum_{j=1}^{i-1}W_{j,i-j}-\sum_{j\ge1}W_{ij}.
+\end{equation}
+Use $M_p(c)=\sum_{i\ge1}i^pc_i$ and $\qnorm h=\sum_{i\ge1}i|h_i|$. A coordinate solution has nonnegative locally absolutely continuous coordinates, bounded mass, finite coordinate gain and loss sums a.e. and satisfies \eqref{eq} a.e., as in Definition 2.1 of \cite{C}. A solution of mass $\rho$ has $M_1(c(t))=\rho$ throughout.
+
+Here are Hypotheses 1--6 of \cite{C} in our notation.
+\begin{enumerate}
+\setlength{\itemsep}{1pt}
+\item The symmetric coefficients are nonnegative and for $K>0$, $0\le\lambda<1$, $\gamma\in\R$ satisfy
+\[
+ a_{ij},b_{ij}\le K(i^\lambda+j^\lambda),\qquad
+ \sum_{j=1}^{i-1}b_{j,i-j}\le Ki^\gamma .
+\]
+\item There are $Q_i>0$ with $Q_1=1$ and $a_{ij}Q_iQ_j=b_{ij}Q_{i+j}$.
+\item $Q_i^{1/i}\to z_s^{-1}$ for some $0<z_s<\infty$. Define $\rho_s=\sum iQ_iz_s^i$, possibly infinite.
+\item The sequence $Q_i z_s^i$ is nonincreasing.
+\item $a_{i1}\ge K_1 i^\lambda$ for some $K_1>0$.
+\item The nonnegative initial data $c^0$ have finite $M_\mu$, where
+\[
+ \mu=\max(2-\lambda,1+\lambda,1+\gamma).
+\]
+\end{enumerate}
+Let $0<\rho=M_1(c^0)<\rho_s$. The zero-mass case is immediate for conservative solutions. There is a unique $z\in(0,z_s)$ with $\sum_i iQ_i z^i=\rho$ by continuity, strict increase and monotone convergence. Put $q_i=Q_i z^i$. Detailed balance gives $W_{ij}(q)=0$. Write
+\[
+ d=1-\lambda,\qquad p_0=1+d=2-\lambda,\qquad
+ \alpha_p=\frac{p-1}{d}.
+\]
+
+\begin{theorem}[Sharp uniform order]\label{main}
+Under Hypotheses 1--6 there is a unique mass-conserving solution. Fix the coefficients, $\rho$, $p\ge p_0$ and a bound $M_p(c^0)\le B$. Then
+\begin{equation}\label{mainbound}
+ \sup_{t\ge0} M_p(c(t))\le C,\qquad
+ \qnorm{c(t)-q}\le C(1+t)^{-\alpha_p}.
+\end{equation}
+Here $C$ depends only on the indicated quantities and the coefficient bounds. In particular no numerical bound on a higher initial moment is needed when $p<\mu$. Each fixed such datum satisfies
+\begin{equation}\label{little}
+ \lim_{t\to\infty}t^{\alpha_p}\qnorm{c(t)-q}=0 .
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Matching obstructions]\label{lower}
+For every $0\le\lambda<1$ a single system of strictly positive coefficients satisfies Hypotheses 1--5 and has finite critical mass. Fix any positive subcritical mass. For each $p\ge p_0$ and any $B>\rho$, the supremum of the mass error over data satisfying Hypothesis 6 with $M_p(c^0)=B$ is bounded below by $c(1+t)^{-\alpha_p}$ for all sufficiently large $t$, with $c>0$.
+
+For $p\ge\mu$, given any positive $r(t)=o(t^{-\alpha_p})$, there is a single datum with $M_p<\infty$ for which the error is not $O(r(t))$.
+\end{theorem}
+
+Thus the exponent in the uniformity class of Theorem 1.2 of \cite{C} is exactly one. If one uses the full finite moment in Hypothesis 6, the fixed-data threshold is $\alpha_\mu$. The lower example below works with any declared $\gamma\ge\lambda$, and $\gamma\ge\lambda$ is necessary by $b_{i1}\ge z_s a_{i1}$ and Hypothesis 1. There is no assertion of a common asymptotic equivalent for each individual kernel or datum.
+
+\begin{theorem}[Stronger initial tails]\label{exp}
+Under the same hypotheses, if $\sum i\e^{\sigma i^\nu} c_i^0\le B$ with $\sigma>0$ and $0<\nu\le d$, there exist $C,\kappa>0$ depending only on the coefficients, mass, $B$, $\sigma$ and $\nu$ such that
+\[
+ \qnorm{c(t)-q}\le C\e^{-\kappa t^{\nu/d}} .
+\]
+The exponent $\nu/d$ cannot be increased in general, even for a fixed bound $B>\rho\e^\sigma$. In particular exponential initial moments imply exponential relaxation.
+\end{theorem}
+
+\subsection{Outline of the argument}
+An entropy estimate brings a conservative finite system close in mass to $q$ at some time bounded uniformly in its size. A small absolute perturbation in the far tail could still have enormous relative error there. We therefore mark the positive excess at large sizes and follow all marked clusters until they fragment into smaller ones.
+
+The main obstruction to a direct moment estimate is oscillation of the rates in the size index. For instance $a_{i1}$ and $a_{i-1,1}$ need not be asymptotically equal. In Section \ref{corrector} a reversible chain produces a bounded correction of $i$ with strictly negative drift. A fixed downward shift then makes the weight compatible with splits having two marked daughters. Section \ref{bath} controls the unmarked population in a squared relative norm. The marked drift and the unmarked estimate close simultaneously.
+
+\panel{\lab{Solution class.} The fixed-mass theorem covers the conservative solutions obtained in Proposition 2.2 and used in Section 4 of \cite{C}, as well as any other solution preserving that mass. Section \ref{entrance} proves that Definition 2.1 alone would admit a different answer.}
+
+
+\section{Conservative systems and uniqueness}\label{cap}
+Restrict sizes to $1,\ldots,n$ and keep precisely the reactions with $i+j\le n$. Denote the solution started at the restriction of $c^0$ by $c^{(n)}$ and its mass by $\rho_n$. Nonnegativity follows from the signs at a zero coordinate. The finite-dimensional system exists globally since mass is conserved and bounds every coordinate. For time-independent tests $f$ its exact identity is
+\begin{equation}\label{weak}
+ \frac{\dd}{\dd t}\sum_{i\le n} f_i c_i^{(n)}
+ =\tfrac12\sum_{i+j\le n}(f_{i+j}-f_i-f_j)W_{ij}(c^{(n)}).
+\end{equation}
+This follows by rearrangement and symmetry. Taking coordinate indicators recovers the finite equations. For time-dependent tests one adds $\sum \dot f_i c_i^{(n)}$. We omit the superscript in finite calculations when no confusion is possible.
+
+For $p>1$ and $i\ge j$, the increment of $i^p$ is nonnegative and at most $C_p i^{p-1}j$. Dropping fragmentation in \eqref{weak} gives
+\begin{equation}\label{rough}
+ \frac{\dd}{\dd t}M_p(c^{(n)})\le C_p\rho M_{p-d}(c^{(n)}).
+\end{equation}
+In particular $M_{p_0}\le M_{p_0}(c^0)+C\rho^2t$, and any finite initial moment of order $p>1$ is bounded uniformly in $n$ on finite time intervals.
+
+\subsection{Limit and comparison}
+For fixed $i$ the derivatives of $c_i^{(n)}$ are uniformly bounded using Hypothesis 1 and the mass. Coordinate compactness and the $M_{p_0}$ estimate give subsequential convergence in the mass norm, uniformly on compact time intervals, after extension by zeros. Indeed the tail mass above $L$ is bounded by $L^{-d} M_{p_0}$. The tails in each coordinate's infinite sums go to zero uniformly since $i$ is fixed, $\lambda<1$ and mass is bounded. Passing to the integral equations proves \eqref{eq} and mass conservation. Fatou's lemma with \eqref{rough} gives a solution $c$ with locally bounded $M_\mu$.
+
+Suppose $u$ is any other coordinate solution with the same data and $M_1(u(t))\le\rho$. Let $v=c-u$. Test the difference on indices through $L$ by $h_i=i\ind_{\{i\le L,\ v_i>0\}}$. The chain rule yields the derivative of $\sum_{i\le L}i(v_i)_+$ a.e. All sums for this test are absolutely convergent by the mass bound and Hypothesis 1. Use $\Delta h=h_{i+j}-h_i-h_j$.
+
+For coagulation, pairs of two positive or two nonpositive differences contribute at most zero. In the mixed case $v_i>0\ge v_j$,
+\[
+ -i\le\Delta h\le j,\qquad
+ -c_i|v_j|\le c_ic_j-u_i u_j=v_i c_j+u_i v_j\le v_i c_j.
+\]
+Indeed if $i>L$ then $i+j>L$ as well. Thus the contribution before multiplying by the rate is at most $i c_i|v_j|+j c_j v_i$. Summing gives an upper bound $C M_{1+\lambda}(c)\qnorm v$. For fragmentation with parent $k\le L$ the sign is favorable, since if $v_k>0$ then $h_k=k\ge h_i+h_j$, and otherwise $h_k=0$. For $k>L$ the positive contribution is at most $(K/2)\sum_{k>L} k^{1+\gamma}c_k$.
+
+Integrate and take $L\to\infty$ using the locally bounded $M_\mu(c)$. Since $\qnorm v\le2\sum_i i(v_i)_+$ by the mass inequality, Gronwall gives $u=c$. This also proves convergence of the entire conservative approximation. The higher moments used here enter only the uniqueness argument, and will not enter the constants for \eqref{mainbound}.
+
+
+\section{Uniform entry into a mass neighborhood}\label{entry}
+Detailed balance on the monomer edges gives constants
+\begin{equation}\label{ratios}
+ 0<\ell\le q_{i+1}/q_i=z a_{i1}/b_{i1}\le\theta=z/z_s<1 .
+\end{equation}
+For the lower bound use Hypotheses 1 and 5. The upper bound follows from Hypothesis 4. In particular $q$ has all polynomial moments and $|\log q_i|\le C i$.
+
+\begin{lemma}\label{entrylemma}
+Given $\epsilon>0$ and $M_{p_0}(c^0)\le B$, there is $T$ depending only on the coefficients, $\rho,B,\epsilon$ such that, for every sufficiently large $n$, some $s_n\in[0,T]$ satisfies
+\[
+ \sum_{i\le n} i|c_i^{(n)}(s_n)-q_i|<\epsilon .
+\]
+\end{lemma}
+\begin{proof}
+For finite $n$ let
+\[
+ \mathcal F=\sum_{i\le n}\big[c_i\log(c_i/q_i)-c_i+q_i\big],\qquad
+ D_1=\sum_{i<n} i^\lambda
+ \left(\sqrt{c_{i+1}}-\sqrt{c_1 Q_{i+1}c_i/Q_i}\right)^2 .
+\]
+The entropy is nonnegative and its initial value is bounded uniformly by $C(\rho,q)$ using $c_i\le\rho$, \eqref{ratios} and the convention $0\log 0=0$. By \eqref{weak} and detailed balance its negative derivative is
+\[
+ \tfrac12\sum_{i+j\le n}(A_{ij}-B_{ij})\log(A_{ij}/B_{ij}),\qquad
+ A_{ij}=a_{ij}c_ic_j,\quad B_{ij}=b_{ij}c_{i+j}.
+\]
+Absent reactions are omitted. This computation applies at positive times once $n$ includes a nonzero coordinate. Indeed positive coordinates persist by bounded loss rates on a finite system. Successive positive monomer fragmentation rates make $c_1$ positive and monomer additions then make all coordinates positive, by the variation of constants formula. Integrate from a positive time and pass to zero by continuity. The inequality $(A-B)\log(A/B)\ge4(\sqrt A-\sqrt B)^2$ and $b_{i1}\ge z_s K_1 i^\lambda$ yield $\int_0^\infty D_1(t)\,\dd t\le C$.
+
+Choose $z<z'<z_s$ and $m$ with $\sum_{i\le m}iQ_i(z')^i>\rho$. If $n\ge m$, sufficiently small $D_1$ implies $c_1<z'$. Otherwise a convergent subsequence of the first $m$ components with $D_1\to0$ gives $c_i=Q_i c_1^i$ there and contradicts the mass bound. For $c_1<z'$, put $\xi_i=Q_i c_1^i$ and $R_i=c_1Q_{i+1}/Q_i\le z'/z_s<1$. Iterating
+\[
+ |c_{i+1}-\xi_{i+1}|\le R_i|c_i-\xi_i|+|c_{i+1}-R_i c_i|
+\]
+from $c_1=\xi_1$ and summing the geometric series gives
+\begin{align}
+ \sum_{i\le n}i|c_i-\xi_i|&\le C\sum_{i<n}i|c_{i+1}-R_i c_i|
+ \le C\sqrt{D_1 M_{p_0}(c)}.\label{prod}
+\end{align}
+For the last step factor the squares and use Cauchy--Schwarz with weights $i^\lambda$. The distance between $\xi$ and $q$ on $1,\ldots,n$ equals the absolute difference of their truncated masses by monotonicity in the activity. Thus the desired distance is at most twice \eqref{prod} plus $|\rho_n-\sum_{i\le n}i q_i|$, which tends uniformly to zero since $\rho-\rho_n\le B n^{-d}$.
+
+By \eqref{rough}, $M_{p_0}\le B+C\rho^2t$. For any $\delta>0$, taking $T$ sufficiently large forces $(1+s_n)D_1(s_n)<\delta$ at some time through $T$, since $\int_0^T(1+t)^{-1}\dd t$ diverges as $T\to\infty$. Choose $\delta$ small enough for the finite-coordinate test and \eqref{prod}, and then $n$ large. This proves the lemma.
+\end{proof}
+
+
+\section{A bounded correction to the size}\label{corrector}
+Large clusters interact with an approximately equilibrated population of small clusters. We construct a function of the large size that decreases in this environment. We must include the upper cutoff in the construction because the function will have bounded oscillations and need not be increasing.
+
+For $1\le J<n$ consider the following sub-Markov generator on $\{1,\ldots,n\}$:
+\begin{align}
+ (L f)_i=i^{-\lambda}\Big[&
+ \sum_{\substack{j\le J\\i+j\le n}}a_{ij}q_j(f_{i+j}-f_i)
+ +\sum_{\substack{j\le J\\j<i}}b_{i-j,j}(f_{i-j}-f_i)\Big]
+ -\ind_{\{i=1\}} f_1 .\label{chain}
+\end{align}
+The killing at one is auxiliary. At small indices this chain is only a tool. For $i>2J$ the downward transitions represent the larger daughter of a split with small daughter $j\le J$. The reversible weights are $\pi_i=i^\lambda q_i$ by detailed balance.
+
+\begin{lemma}[Uniform corrected drift]\label{corr}
+There exist $C_0<\infty$ and $v>0$, independent of $n,J$, and a vector $w$ for each $n,J$ satisfying
+\begin{equation}\label{weight}
+ i\le w_i\le i+C_0,\qquad (Lw)_i\le-v\quad(2\le i\le n).
+\end{equation}
+\end{lemma}
+\begin{proof}
+For any vector $f$,
+\[
+ -\langle f,Lf\rangle_{\pi}
+ \ge \pi_1 f_1^2+K_1 z\sum_{i<n}\pi_i(f_{i+1}-f_i)^2
+ \ge g\sum_{i\le n}\pi_i f_i^2
+\]
+with $g>0$ independent of both cutoffs. For the second inequality telescope $f_i=f_1+\sum_{k<i}(f_{k+1}-f_k)$ and multiply by $\sqrt{\pi_i}$. For $i\ge k$,
+\[
+ \sqrt{\pi_i/\pi_k}\le(1+i-k)^{\lambda/2}\theta^{(i-k)/2}.
+\]
+The sequence on the right is summable in $i-k$, so the triangle inequality for translates in $\ell^2$ proves the bound. This proof will also be used with a mass constraint.
+
+The matrix $P_t=\exp(tL)$ is nonnegative and has row sums at most one by the nonnegative off-diagonal entries and $L\mathbf1\le0$. The gap and symmetry give
+\begin{equation}\label{heat}
+ P_t(i,k)\le\min\left(1,\e^{-gt}\sqrt{\pi_k/\pi_i}\right)
+\end{equation}
+by applying the weighted operator norm to the $k$th indicator and evaluating at $i$.
+
+Choose $0<\delta<-\tfrac12\log\theta$ and put $f_i=\e^{\delta i}$. For $k\ge i$, \eqref{heat} summed against $f_k/f_i$ gives at most $C\e^{-gt}$. For $k<i$, $\pi_k/\pi_i\le\ell^{-(i-k)}$ by \eqref{ratios}. Use $\min(1,x)\le x^\beta$ for $0<\beta<1$ so small that $\e^{-\delta}\ell^{-\beta/2}<1$. Summing this part gives at most $C\e^{-\beta gt}$. Therefore
+\[
+ P_t f\le C\e^{-\beta gt} f .
+\]
+On the other hand $Lf\le C_1 f$ uniformly, since the downward terms are nonpositive and $\sum_j(1+j^\lambda)q_j\e^{\delta j}<\infty$. Put
+\[
+ U=f+(C_1+1)\int_0^\infty P_t f\,\dd t .
+\]
+Taking $C_1\ge0$, we have $f\le U\le C_2 f$ and $LU=Lf-(C_1+1)f\le-f$. For $i\ge2$ there is no killing, so $\log y-\log x\le(y-x)/x$ gives
+\[
+ w_i=\delta^{-1}\log U_i,\qquad
+ (Lw)_i\le\frac{(LU)_i}{\delta U_i}\le-\frac1{\delta C_2}.
+\]
+Use the same definition for $w_1$. This proves \eqref{weight} with $C_0=\delta^{-1}\log C_2$.
+\end{proof}
+
+\subsection{The shift and the boundary}
+Set $A=2C_0+2$. We will choose $J>C_0+1$ sufficiently large and then $N>2(J+A+C_0+1)$ sufficiently large, both independent of $n\ge N$. Define
+\[
+ V_i=\begin{cases}w_i-A,&i\ge N,\\0,&i<N.\end{cases}
+\]
+On active indices $i\ge N$, $i/2\le V_i\le i$. If $i\ge N$ splits into $k\ge j>J$, we have $V_k+V_j\le V_i$. For two active daughters this follows from $A\ge2C_0$, for one from $j>C_0$, and for none from positivity. Hence the same holds after applying any nonnegative increasing superadditive function $F$ vanishing at zero, in the sense
+\begin{equation}\label{split}
+ F(V_k)+F(V_j)-F(V_i)\le0 .
+\end{equation}
+For a split with $j\le J$ the smaller daughter is inactive. In an upper estimate for the change we can replace $V_{i-j}$ by $w_{i-j}-A$, since this is positive even if $i-j<N$. Thus short moves can use the drift of \eqref{chain} exactly, including at $i=n$.
+
+
+\section{Splitting the population}\label{marking}
+At a time $s=s_n$ from Lemma \ref{entrylemma} define marked and unmarked densities
+\begin{equation}\label{label}
+ r_i(s)=\ind_{\{i\ge N\}}(c_i^{(n)}(s)-q_i)_+,\qquad
+ g_i(s)=c_i^{(n)}(s)-r_i(s).
+\end{equation}
+We use marks only to analyze the original solution. The following finite reaction rules give an exact decomposition at future times.
+\begin{itemize}
+\item Two unmarked clusters merge to an unmarked cluster. Every merger involving a marked cluster has a marked product.
+\item An unmarked parent has unmarked daughters. On splitting a marked parent, precisely those daughters of size at least $N$ remain marked.
+\end{itemize}
+The rates are those of \eqref{eq}. In ordered sums, same-label pairs carry factor $1/2$, mixed pairs are counted once with the marked cluster first, and all splits have factor $1/2$. The finite polynomial system is nonnegative and conserves total mass, so it is global. Summing the two colors recovers \eqref{weak} because the two mixed products together form the cross terms of $c_i c_j$. By uniqueness of the finite system $c^{(n)}=g+r$ exactly. In particular $r_i=0$ for $i<N$.
+
+For a smooth time-dependent function $F$ of size, write $f_i=F(V_i)$, $F(0)=0$ and $Y_F=\sum_i f_i r_i$. In the next formulas all indices run through the finite system, with $i+j\le n$ for pair sums. The mark rules give
+\begin{align}
+ Y_F'={}&\sum_i \dot f_i r_i
+ +\sum_{i,j}a_{ij}r_i g_j(f_{i+j}-f_i)\nonumber\\
+ &+\tfrac12\sum_{i,j}a_{ij}r_i r_j(f_{i+j}-f_i-f_j)
+ +\tfrac12\sum_{i,j} b_{ij}r_{i+j}(f_i+f_j-f_{i+j}).\label{marked}
+\end{align}
+Here time dependence of $F$ is suppressed in $f_i$. The unmarked density solves the original finite coagulation--fragmentation system at $g$ with extra terms
+\begin{equation}\label{extra}
+ R_i=-g_i\sum_{j\le n-i}a_{ij}r_j+
+ \ind_{\{i<N\}}\sum_{j\le n-i} b_{ij}r_{i+j}.
+\end{equation}
+Both identities include the equal-daughter case. These are auxiliary labels, with no alteration of a rate or of the equation for the total density.
+
+\subsection{A family of moment tests}
+For a fixed $p\ge p_0$ take
+\begin{equation}\label{family}
+ F(x)=x,\qquad F(x)=x^p,\qquad
+ F(x)=F_L(x)=\frac{x^{p+1}}{L+x}\quad(L\ge1).
+\end{equation}
+The last family detects uniform integrability of the $p$th moment. All these functions vanish at zero and have increasing $F(x)/x$ in the weak sense, hence are superadditive. For $x>0$ they satisfy
+\begin{equation}\label{calculus}
+ 1\le\frac{xF'(x)}{F(x)}\le p+1,\qquad
+ |F''(x)|\le C_p F'(x)/x .
+\end{equation}
+For $F_L$ the first ratio is $p+1-x/(L+x)$ with derivative $-L/(L+x)^2$, which gives the second bound as well. In particular for $u\ge x>0$,
+$F'(u)\le(p+1)(u/x)^p F'(x)$, and $F'$ is comparable to $F'(x)$ on $[x/2,2x]$. All constants are independent of $L$.
+
+\begin{lemma}[Marked drift]\label{drift}
+There are $J,N$ as above and $\epsilon_*>0$, $\kappa>0$ independent of $n,L$ such that, whenever
+\[
+ H=\sum_{i\le n}(g_i-q_i)^2/q_i\le\epsilon_*,
+ \qquad M_1(r)\le\epsilon_* ,
+\]
+the tests in \eqref{family} satisfy
+\begin{equation}\label{Y}
+ Y_F'\le-\kappa\sum_{i\ge N}i^\lambda F'(V_i)r_i .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Group the fragmentation sum by the smaller daughter $j$. For a marked parent $i$ and $j\le J$ the other daughter has size $i-j>j$, so the two orderings cancel the factor $1/2$. Use the replacement following \eqref{split}. All other splits are nonpositive. First take the mixed coagulations with $j\le J$ and replace $g_j$ by $q_j$. Together with short splits the change per marked parent is at most
+\[
+ i^\lambda F'(V_i)(Lw)_i+C_J i^{\lambda-1}F'(V_i).
+\]
+Indeed the displacements $w_{i\pm j}-w_i$ have absolute value at most $J+C_0$. Taylor's formula with \eqref{calculus} bounds the remainder uniformly for $N$ large, and the total rate of these short reactions is at most $C_J i^\lambda$. The linear term is the generator in \eqref{chain} with exactly the permitted upward moves. The replacement of $g_j$ contributes an additional error at most $C_J\sqrt H\,i^\lambda F'(V_i)$ since $|g_j-q_j|\le\sqrt{q_jH}$.
+
+For $j>J$ the positive part of the increment $f_{i+j}-f_i$ is at most
+\[
+ C_p j(1+j/i)^p F'(V_i),
+\]
+using $V_{i+j}-V_i\le j+C_0$, $V_i\ge i/2$ and \eqref{calculus}. As $g_j\le q_j+\sqrt{Hq_j}$, the long mixed coagulations per marked parent cost at most
+\[
+ C_p i^\lambda F'(V_i)\sum_{j>J} j(1+j)^{p+\lambda}(q_j+\sqrt{q_j})
+\]
+for $H\le1$. This tail tends to zero by \eqref{ratios}. In marked--marked collisions take $i\ge j$ and omit $-f_j$ in the increment. The same bound with $j/i\le1$ shows that their total upper contribution is at most
+\[
+ C_p M_1(r)\sum_{i\ge N}i^\lambda F'(V_i)r_i .
+\]
+The constants in these last two estimates use the bound $C_0$ independent of $J$.
+
+Choose $J$ to make the long mixed coefficient at most $v/8$, then $N$ for the Taylor coefficient to be at most $v/8$. Finally take $\epsilon_*$ small for the two remaining errors, each at most $v/8$ in the same units. By Lemma \ref{corr} this gives \eqref{Y} with $\kappa=v/2$.
+\end{proof}
+
+
+\section{The unmarked population}\label{bath}
+Set $h_i=g_i/q_i-1$, $H_\sigma=\sum_{i\le n} i^\sigma q_i h_i^2$, $H=H_0$, and
+\[
+ \mathcal D=\sum_{i+j\le n}a_{ij}q_iq_j(h_i+h_j-h_{i+j})^2,\qquad
+ m_n=\rho_n-\sum_{i\le n}i q_i .
+\]
+Here $\mathcal D$ is a quadratic expression in $h$. The mass discrepancy $m_n$ stays constant and tends to zero with the cutoff.
+
+\begin{lemma}\label{Hlemma}
+There exist $\epsilon_H>0$, $b_0>0$ and $C_N<\infty$ independent of $n\ge N$ such that while $H\le\epsilon_H$,
+\begin{equation}\label{Hbound}
+ H'\le-b_0 H+C_N\big(M_1(r)^2+m_n^2\big).
+\end{equation}
+\end{lemma}
+\begin{proof}
+The monomer terms of $\mathcal D$ control
+$\sum_{i<n}i^\lambda q_i(h_{i+1}-h_i-h_1)^2$ by Hypothesis 5. Since $h_i-ih_1$ is the sum of these first differences without the squares, the geometric convolution in Lemma \ref{corr} gives
+\[
+ \sum_{i\le n} i^\lambda q_i(h_i-ih_1)^2\le C\mathcal D .
+\]
+Now $\sum i q_i h_i=m_n-M_1(r)$, and $\sum_{i\le n} i^2 q_i\ge q_1>0$. Cauchy--Schwarz first bounds $|h_1|$ by $C(\sqrt{\mathcal D}+|m_n|+M_1(r))$, then
+\begin{equation}\label{gap}
+ H_\lambda\le C\big(\mathcal D+m_n^2+M_1(r)^2\big).
+\end{equation}
+All powers of $i$ multiplied by $q_i$ are summable. In particular the constants in this estimate are uniform in $n$.
+
+Write $D_{ij}=h_i+h_j-h_{i+j}$. Detailed balance gives $W_{ij}(g)=a_{ij}q_iq_j(D_{ij}+h_i h_j)$. Testing the unmarked equation by $2h$ yields
+\[
+ H'=-\mathcal D-\sum_{i+j\le n} a_{ij}q_i q_j D_{ij}h_i h_j+2\sum_{i\le n}h_i R_i .
+\]
+The cross term has magnitude at most $\sqrt{\mathcal D}\sqrt{2K H_\lambda H}$. By \eqref{gap} and Young's inequality it costs at most $\mathcal D/2+C(m_n^2+M_1(r)^2)$ for small $H$.
+
+For the first term of \eqref{extra} only $h_i<0$ can give a positive contribution. There $g_i\le q_i$, so this contribution is bounded by $C\sqrt H\, M_1(r)$ using Cauchy--Schwarz and Hypothesis 1. The fragment input in \eqref{extra} concerns only $i<N$. Each such sum is at most $C_N M_\lambda(r)$, and $|h_i|\le\sqrt{H/q_i}$. Thus the combined cost is at most $C_N\sqrt H\,M_1(r)$. Use \eqref{gap} again to convert half the dissipation into a negative multiple of $H$ plus the stated mass errors, and absorb the mixed term. This proves \eqref{Hbound}.
+\end{proof}
+
+\subsection{Closing the two estimates}
+Fix $J,N$ and the smallness thresholds of the preceding lemmas. At the time $s=s_n$ from Lemma \ref{entrylemma}, with distance less than $\epsilon$, the clipping in \eqref{label} gives
+\begin{equation}\label{clip}
+ M_1(r(s))\le\epsilon,\qquad H(s)\le C_N\epsilon^2+\epsilon/N,\qquad
+ |m_n|\le\epsilon .
+\end{equation}
+Indeed for $i\ge N$, $g_i=\min(c_i,q_i)$ at this instant and $(q_i-g_i)^2/q_i\le |q_i-c_i|$. For $i<N$ use the finite set of strictly positive $q_i$.
+
+While the smallness hypotheses hold, \eqref{Y} with $F(x)=x$ implies that $Y_x=\sum V_i r_i$ is nonincreasing. Therefore $M_1(r(t))\le2\epsilon$. Consequently
+\[
+ H(t)\le H(s)\e^{-b_0(t-s)}+5 C_N\epsilon^2/b_0 .
+\]
+Choose $\epsilon$ so small that these bounds lie strictly below all thresholds. Continuity rules out a first exit. This choice precedes the choice of $T$ in Lemma \ref{entrylemma} and is uniform in $n$. In particular the unmarked moments of any fixed order $k\ge0$ stay bounded, by
+\begin{equation}\label{gbound}
+ \sum_{i\le n}i^k g_i\le\sum_i i^k q_i+\sqrt{H}\left(\sum_i i^{2k}q_i\right)^{1/2}.
+\end{equation}
+
+\section{Sharp decay in the mass norm}\label{upper}
+The drift estimate for $x^p$ and $V_i\ge i/2$ on the marked range give
+\[
+ M_p(r(t))\le2^p M_p(c^{(n)}(s))\le C(B,T),\qquad t\ge s .
+\]
+With \eqref{rough} up to time $T$ and \eqref{gbound} this gives a global moment bound independent of $n$. For any $s\le u<t$ let $B_u=2^pM_p(r(u))$. The same drift gives $M_p(r(v))\le B_u$ for $v\ge u$. By H\"older,
+\[
+ Y_x\le M_1(r)
+ \le M_\lambda(r)^{(p-1)/(p-\lambda)}M_p(r)^{d/(p-\lambda)}.
+\]
+If $B_u=0$, the marked population is zero forever. Otherwise
+\[
+ Y_x'\le-\kappa B_u^{-1/\alpha_p} Y_x^{1+1/\alpha_p}.
+\]
+Integrating, with the zero case understood by monotonicity, gives
+\begin{equation}\label{restart}
+ M_1(r(t))\le C_p B_u(1+t-u)^{-\alpha_p}.
+\end{equation}
+For $t-u<1$ use monotonicity and $M_1(r(u))\le M_p(r(u))$. Taking $u=s$ and using \eqref{Hbound} then gives
+\begin{equation}\label{finalfin}
+ H(t)\le C(1+t-s)^{-2\alpha_p}+C m_n^2 .
+\end{equation}
+For example split the exponential convolution at $(s+t)/2$ and use integrability of the exponential on the late part. Finally,
+\begin{equation}\label{massfin}
+ \sum_{i\le n}i|c_i^{(n)}(t)-q_i|
+ \le M_1(r(t))+\left(\sum_i i^2 q_i\right)^{1/2}\sqrt{H(t)} .
+\end{equation}
+Pass to the limit using $s_n\le T$, $m_n\to0$ and Section \ref{cap}. For $t\le2T+1$ use the bound $2\rho$ in the mass norm. Fatou gives the uniform moment estimate. This proves \eqref{mainbound}.
+
+\subsection{The improvement for each fixed datum}
+We need uniform integrability of the marked $p$th moment over time and the truncation parameter. Before entry use $F_L$ from \eqref{family} on the uncolored population. For $i\ge j$, \eqref{calculus} gives
+\[
+ 0\le F_L(i+j)-F_L(i)-F_L(j)\le C_p F_L(i)j/i .
+\]
+By \eqref{weak}, dropping fragmentation and using $i^{\lambda-1}\le1$,
+\[
+ \sum_{i\le n} F_L(i)c_i^{(n)}(s_n)
+ \le \e^{C_p\rho T}\sum_{i\ge1} F_L(i)c_i^0 .
+\]
+The last sum tends to zero as $L\to\infty$ by dominated convergence for this fixed datum. Since $V_i\le i$ and $Y_{F_L}$ is nonincreasing after entry, and since $F_L(V_i)\ge 2^{-p-1} i^p$ for active $i\ge2L$, we obtain
+\begin{equation}\label{UI}
+ \lim_{L\to\infty}\sup_{n,\ t\ge s_n}\sum_{i\ge2L} i^p r_i(t)=0 ,
+\end{equation}
+where $n$ runs over all sufficiently large cutoffs. On $i<2L$ the $p$th moment is at most $(2L)^{p-1} M_1(r(t))$. Hence $M_p(r(t))\to0$ uniformly in those cutoffs by \eqref{restart}. Restart \eqref{restart} at $u=t/2$ for $t>2T$. This gives $M_1(r(t))=o(t^{-\alpha_p})$ uniformly. Equation \eqref{Hbound} gives $H(t)\le o(t^{-2\alpha_p})+C m_n^2$, with the little-oh term uniform by the same split convolution. Take $n\to\infty$ at each $t$ in \eqref{massfin}. This proves \eqref{little} and completes Theorem \ref{main}.\hfill$\square$
+
+\subsection{An entropy consequence}
+Let $\mathcal F(c\mid q)=\sum_i[c_i\log(c_i/q_i)-c_i+q_i]$. The finite sum at $g$ is at most $H$ by $\log x\le x-1$. Adding $r_i$ costs at most $C i r_i$, because the increasing derivative $\log(x/q_i)$ is bounded above by $C i$ for $x\le\rho$ by \eqref{ratios}. Thus Fatou gives the same polynomial upper rate and fixed-data little-oh for $\mathcal F(c\mid q)$. The mass estimate came directly from \eqref{massfin}, avoiding the square-root loss in deducing it from entropy.
+
+
+\section{Stronger tails and the travel time}\label{exponential}
+We prove the upper bound of Theorem \ref{exp}. The size-dependent speed in \eqref{Y} is of order $i^\lambda$. For $d=1-\lambda$ this makes $i^d$ the relevant time scale. We detail the argument because a mere sequence of high-moment estimates would require control of the constants as the moment order grows.
+
+\subsection{Propagation to the entry time}
+Let $0<\nu\le d$ and $\sum i\e^{\sigma i^\nu}c_i^0\le B$. A uniform bound for $M_{p_0}$ follows. On a finite time interval $[0,T]$ set
+\[
+ Z(t)=\sum_{i\le n} i(\e^{\beta(t)i^\nu}-1)c_i^{(n)}(t) .
+\]
+For fixed $\beta>0$ the test is superadditive. For $i\ge j$ its increment is at most $C\beta j i^\nu \e^{\beta i^\nu}\e^{\beta j^\nu}$ by the mean value theorem, $\e^u-1\le u\e^u$ and $(i+j)^\nu\le i^\nu+j^\nu$. Thus
+\[
+ Z'\le\left[\beta'+C\beta(\rho+Z)\right]
+ \sum_{i\le n}i^{1+\nu}\e^{\beta i^\nu}c_i^{(n)} .
+\]
+We used $i^\lambda\le i$. Taking $\beta(t)=\sigma\exp[-C(\rho+B+1)t]$ with $C$ large enough gives $Z(t)\le B$ by a first-crossing argument. Consequently there is $\sigma_T>0$ with
+\begin{equation}\label{expstart}
+ \sup_{n,\ 0\le t\le T}\sum_{i\le n} i\e^{\sigma_T i^\nu} c_i^{(n)}(t)\le B+\rho .
+\end{equation}
+
+\subsection{Moving weights after entry}
+Use $\tau=t-s_n$, $r_*=\nu/d\in(0,1]$. For small $\alpha>0$ and $\omega>0$ set
+\[
+ F_\tau(x)=x\exp\{\alpha(x^d+\omega\tau)^{r_*}\},\qquad x\ge0.
+\]
+We show that the marked moment for this test is nonincreasing after entry. Write $S=x^d+\omega\tau$ and $B_x=\alpha\nu x^d S^{r_*-1}$. For $x>0$,
+\begin{align}
+ F_\tau'(x)&=\e^{\alpha S^{r_*}}(1+B_x),&
+ \partial_\tau F_\tau(x)&\le(\omega/d)x^\lambda F_\tau'(x),\label{clock}\\
+ 0\le(\log F_\tau')'(x)&\le\alpha\nu x^{\nu-1}+d/x,&
+ \frac{F_\tau'(x+y)}{F_\tau'(x)}
+ &\le(1+y/x)^d\e^{\alpha y^\nu}\quad(y\ge0).\label{clock2}
+\end{align}
+Indeed $0\le B_x'\le dB_x/x$, and subadditivity of the powers $d,r_*$ bounds the exponential ratio. Also $F_\tau(x)/x$ is increasing, so \eqref{split} applies.
+
+We specify the order of all choices. Initially restrict $0<\alpha\le\alpha_0$ with $\alpha_0$ small enough that $\sum j^{3+\lambda}\e^{\alpha_0 j}\sqrt{q_j}<\infty$. With $J>C_0+1$ the positive increment for $j>J$ is bounded by
+\[
+ C j(1+j/i)^d \e^{\alpha j^\nu}F_\tau'(V_i)
+\]
+by \eqref{clock2}, $V_i\ge i/2$ and $V_{i+j}\le V_i+j+C_0$. Here $\e^{\alpha(j+C_0)^\nu}\le\e^{\alpha_0 C_0^\nu}\e^{\alpha j^\nu}$ by subadditivity, so the constant is uniform in $\alpha$. Hence for $H\le1$ the long mixed cost per unit of $i^\lambda F_\tau'(V_i)r_i$ is bounded by
+\[
+ C\sum_{j>J} j(1+j)^{d+\lambda}\e^{\alpha_0 j}(q_j+\sqrt{q_j}).
+\]
+Choose $J$ so large that this is at most $v/8$, also meeting Lemma \ref{drift} for $p=p_0$. The marked--marked upper cost in the same units, summed as in that lemma with $i\ge j$, is at most
+\[
+ C\sum_{j\ge N} j\e^{\alpha j^\nu} r_j\le C'Y_{F_\tau}.
+\]
+Indeed $j\le V_j+A$ implies $j^\nu\le V_j^\nu+A^\nu$ and $V_j\ge j/2$.
+
+For the short moves, \eqref{clock2} bounds the logarithmic variation of $F_\tau'$ over a displacement at most $J+C_0$ by $C_J(\alpha+1/N)$ for $i\ge N$ large enough. The Taylor error in units of $i^\lambda F_\tau'(V_i)$ is at most $C_J(\alpha+1/N)$ after decreasing the allowed upper bound for $\alpha$ and increasing $N$. This follows by integrating $F_\tau'$ over the displacement and using $|\e^u-1|\le2|u|$ for $|u|\le1$. Choose $N$ and this upper bound so the cost is at most $v/8$. The short bath error is at most $C_J\sqrt H$ in these units. Finally choose $\omega$ with $\omega/d\le v/8$ for the time derivative in \eqref{clock}. These choices work also when $\nu=d=1$.
+
+We have proved that $Y_{F_\tau}'\le0$ whenever $H$ and $Y_{F_\tau}$ are sufficiently small, with thresholds independent of the final $\alpha$. Choose the entry tolerance in \eqref{clip} so that the polynomial estimates with $p_0$ keep $H$ below its new threshold and $M_1(r(s_n))$ below half the required threshold for $Y_{F_\tau}$. This fixes $T$ by Lemma \ref{entrylemma}. Use \eqref{expstart} and then decrease $\alpha$ once more to ensure
+\[
+ Y_{F_0}(s_n)\le M_1(r(s_n))+
+ \sum_{i\le n} i(\e^{\alpha i^\nu}-1)c_i^{(n)}(s_n)
+\]
+is below the threshold. For $\alpha\le\sigma_T$ the sum is at most $(\alpha/\sigma_T)(B+\rho)$ by convexity in the exponent. Thus no circular dependence of $T$ on the final $\alpha$ is needed.
+
+By continuity the moving marked moment stays bounded by its initial value. Since $F_\tau(V_i)\ge(i/2)\e^{\alpha(\omega\tau)^{r_*}}$ on active indices, $M_1(r)$ decays at least as fast as $C\e^{-\alpha(\omega\tau)^{r_*}}$. Convolving in \eqref{Hbound}, splitting at the midpoint once again, and applying \eqref{massfin} proves the upper assertion of Theorem \ref{exp} after passage to the limit. If the initial exponent exceeds $d$, one can first reduce it to $d$.
+
+
+\section{Lower bounds with all rates positive}\label{obstructions}
+Fix $0\le\lambda<1$ and take
+\begin{equation}\label{example}
+ a_{ij}=i^\lambda+j^\lambda,\qquad Q_i=i^{-3},\qquad
+ b_{ij}=a_{ij}\left(\frac1i+\frac1j\right)^3.
+\end{equation}
+Here $z_s=1$, $\rho_s=\sum i^{-2}=\zeta(2)$, and detailed balance and the monomer condition are immediate. For $1\le j\le n/2$, $b_{j,n-j}\le16n^\lambda j^{-3}$. Consequently the sum in Hypothesis 1 is $O(n^\lambda)$, so we may use any $\gamma\ge\lambda$. Moreover,
+\begin{equation}\label{splitcost}
+ \tfrac12\sum_{i+j=n}\min(i,j)b_{ij}\le D_* n^\lambda,\qquad D_*=16\zeta(2).
+\end{equation}
+
+\subsection{A moving threshold}
+For $L>0$ let $P_L(c)=\sum_i(i-L)_+ c_i$. The increment for a merger is between zero and $\min(i,j)\ind_{\{i+j>L\}}$, by considering which sizes exceed $L$. Start $L(0)=N/2$ and solve $L'=-D_*L^\lambda$ until $L=N/4$. The terminal time is
+\begin{equation}\label{time}
+ t_N=\kappa_* N^d,\qquad
+ \kappa_*=\frac{2^{-d}-4^{-d}}{dD_*}.
+\end{equation}
+In conservative finite systems \eqref{weak} and \eqref{splitcost} give for a.e. time
+\[
+ \frac{\dd}{\dd t}P_{L(t)}(c)\ge
+ -D_*\sum_{i>L(t)}(i^\lambda-L(t)^\lambda)c_i
+ \ge -D_* L(t)^{\lambda-1}P_{L(t)}(c).
+\]
+The last estimate uses concavity of $x^\lambda$, including the constant case. The coefficient on the right is $L'/L$. Thus $P_{L(t)}(c(t))\ge P_{N/2}(c^0)L(t)/L(0)$, first for each finite system with its own initial restriction and then in the limit. For $0\le t\le t_N$ it follows that
+\begin{equation}\label{pulse}
+ \qnorm{c(t)-q}\ge\frac14\sum_{i\ge N}i c_i^0-C\e^{-aN}
+\end{equation}
+for some $a>0$. The error comes from $P_{N/4}(q)$ and \eqref{ratios}. This estimate uses the nonlinear equations with no sign-changing initial data.
+
+\subsection{Moment balls and individual data}
+Fix $0<\rho<\zeta(2)$ and $B>\rho$. For large $N$ put
+\[
+ c_N^0=\frac{B-\rho}{N^p-N},\qquad c_1^0=\rho-N c_N^0 ,
+\]
+and set all other entries to zero. This is nonnegative, has exactly mass $\rho$ and $M_p=B$, and meets Hypothesis 6 even for $p<\mu$. In \eqref{pulse} choose $N=\lceil(t/\kappa_*)^{1/d}\rceil$ for large $t$. Then $t\le t_N$ and $N^{1-p}$ has order $t^{-\alpha_p}$. This is the asserted lower bound for the supremum.
+
+For a fixed datum take $p\ge\mu$. Given $r(t)=o(t^{-\alpha_p})$ positive, choose increasing integers $N_k$ so large that $t_{N_k}^{\alpha_p}r(t_{N_k})\le k^{-4}$ and $C\e^{-aN_k}\le b N_k^{1-p}/(8k^2)$ for a fixed small $b>0$. Put $c^0_{N_k}=b N_k^{-p}/k^2$ and supply the rest of the mass in monomers. This meets Hypothesis 6 and $M_p<\infty$. By \eqref{pulse} the error divided by $r(t_{N_k})$ grows at least as a positive multiple of $k^2$. This proves Theorem \ref{lower}. In particular, for $p<\mu$ the moment-ball lower bound and the faster fixed-data upper bound at $\mu$ are consistent.
+
+\subsection{Stretched exponential order}
+Fix $\sigma>0$, $0<\nu\le d$. First suppose $\nu<1$ and $B>\rho\e^\sigma$. Choose a fixed datum with $c^0_{2^k}=b\,2^{-k}\e^{-2\sigma 2^{k\nu}}$ for $k\ge1$ and the remaining mass in monomers, for small $b>0$. Its weighted moment at exponent $\sigma$ tends to $\rho\e^\sigma$ as $b\downarrow0$, so it can be made at most $B$. For large $t$ choose the first $N=2^k$ with $t\le t_N$. Then $N\le2(t/\kappa_*)^{1/d}$ and \eqref{pulse} yields a lower bound $c'\exp(-C' t^{\nu/d})$. This excludes a larger power in the exponential.
+
+The only remaining endpoint is $\nu=d=1$. In \eqref{example} with $\lambda=0$ the coagulation rates are bounded and the total fragmentation rate is uniformly bounded. The vector field is Lipschitz in the mass norm on each mass ball. Indeed the absolute weighted sum of the three stoichiometric entries for a pair is at most $2(i+j)$, and one expands the product difference into two terms and uses the mass bounds. The linear part is bounded by $\sup_k\sum_{i+j=k}b_{ij}$ times the mass norm. The integral equation therefore holds in that norm by absolute summability. Gronwall applied backward from $t$ gives $\qnorm{c(t)-q}\ge\e^{-Ct}\qnorm{c^0-q}$. Monomer data are distinct from $q$ and have every exponential moment. This completes Theorem \ref{exp}.\hfill$\square$
+
+\newpage
+\subsection{Which systems attain the polynomial obstruction?}
+In fact the proof of \eqref{pulse} applies to every admissible system satisfying \eqref{splitcost} with some finite $D_*>0$. Only that estimate, the positivity of coagulation, and the exponential tail of $q$ entered the argument. Consequently both polynomial lower bounds hold for each such system, with its own subcritical mass range and value of $\mu$.
+
+This includes the physical family in equations (3)--(4) of \cite{C} in the range $\lambda<1$. For $C,\tau>0$ and $0<\beta<1$ set
+\[
+ a_{ij}=C(i^\lambda+j^\lambda),\qquad Q_i=\exp\{\tau(i-i^\beta)\}.
+\]
+Then $z_s=\e^{-\tau}$ and $Q_i z_s^i=\e^{-\tau i^\beta}$, so the critical mass is finite. By detailed balance, for $i\ge j$,
+\[
+ b_{ij}=a_{ij}\exp\{-\tau(i^\beta+j^\beta-(i+j)^\beta)\}
+ \le 2C(i+j)^\lambda \e^{-\tau(2-2^\beta)j^\beta}.
+\]
+Indeed $u^\beta+1-(u+1)^\beta$ increases on $u\ge1$. Summing the bound with weights one and $j$ gives Hypothesis 1 with $\gamma=\lambda$ and \eqref{splitcost}. The other coefficient hypotheses follow directly.
+
+The same polynomial obstruction holds for relative entropy. For a small $h>0$ put $\psi_i=h(i-N/4)_+$. Minimization in each $c_i\ge0$ gives
+\[
+ \mathcal F(c\mid q)\ge\sum_i\psi_i c_i-\sum_i q_i(\e^{\psi_i}-1).
+\]
+The last sum is $O(\e^{-a'N})$ for some $a'>0$ by \eqref{ratios} if $\theta\e^h<1$. For $t\le t_N$, $P_{N/4}(c(t))\ge P_{L(t)}(c(t))$. Thus the first sum is at least $(h/4)\sum_{i\ge N}i c_i^0$. The two moment constructions above now show sharpness of the entropy estimates in Section \ref{upper} as well.
+
+
+\section{What the coordinate definition permits}\label{entrance}
+The fixed-mass hypothesis deserves explicit attention. Section 4 of \cite{C} takes the conservative solution of Proposition 2.2. Definition 2.1, read on its own, only requires bounded mass and the coordinate equations. Entrance from infinity is a genuine issue in this theory. Ball and Carr \cite[Example 6.2]{BC} exhibited it for pure fragmentation. Here we give a classification for an example satisfying all the detailed-balance hypotheses, with all rates strictly positive.
+
+\begin{theorem}[Attainable mass curves]\label{masscurves}
+Every coordinate solution under Hypothesis 1 has a nondecreasing mass function, left-continuous at positive times. For the coefficients
+\begin{equation}\label{entrates}
+ a_{ij}=1,\qquad Q_i=i^{-1/2},\qquad b_{ij}=(1/i+1/j)^{1/2},
+\end{equation}
+and initial data consisting of mass $m\ge0$ in monomers, every bounded nondecreasing function $R:[0,\infty)\to[0,\infty)$ with $R(0)=m$ and left-continuity on $(0,\infty)$ occurs as the mass of a coordinate solution. Here $\rho_s=\infty$, so every such mass is subcritical.
+\end{theorem}
+\begin{proof}
+For the necessary condition take $h_i=\min(i,N)\ind_{\{i\le L\}}$, $L>N$. This sequence is subadditive. Fragmentation therefore contributes nonnegatively to the finite-support test on the infinite system. Integrate on $[s,t]$, drop that term and let $L\to\infty$. The coagulation contribution is dominated for fixed $N$ by a constant times $N M_1(c)^2$. For the limiting test $\min(i,N)$ the subadditivity defect is at most $\min(i,j)\ind_{\{i+j>N\}}$. If $i\ge j$ and $i+j>N$, then
+\[
+ a_{ij}\min(i,j)\le2K i^\lambda j\le 2K(N/2)^{\lambda-1}ij .
+\]
+Thus the limiting coagulation loss vanishes as $N\to\infty$. We obtain $M_1(c(t))\ge M_1(c(s))$. The mass is lower semicontinuous as a supremum of continuous partial sums. Together these facts give left-continuity for $t>0$.
+
+For \eqref{entrates}, detailed balance holds exactly. Hypotheses 1--5 hold with $\lambda=0,\gamma=1/2,z_s=1$, since $b_{ij}\le i^{-1/2}+j^{-1/2}$ and $\sum_{j<k}b_{j,k-j}=O(\sqrt k)$. Initial data supported at one satisfy Hypothesis 6.
+
+Extend $R$ by $m$ on negative times and put
+\[
+ R_n(t)=n\int_{t-1/n}^t R(s)\,\dd s.
+\]
+These are absolutely continuous nondecreasing functions, $R_n(0)=m$, $R_n\le R(\infty)$ and $R_n(t)\to R(t)$ everywhere. In the finite system of size $n$ with the given monomer data add $R_n'(t)/n$ to the last coordinate equation. Its mass is exactly $R_n(t)$. The finite solutions exist globally by positivity and this bound.
+
+For each fixed $i$ and $n>i$, the coordinate derivatives are uniformly bounded by the bounded rates, the mass bound and fixed $i$. Pass to a diagonal subsequence converging locally uniformly in every coordinate. For $i$ fixed the added source vanishes identically once $n>i$. Tails of the two sums in its equation vanish uniformly by bounded rates and mass. We obtain a solution of the unforced coordinate equations with the original data. Its mass is at most $R(t)$ by Fatou.
+
+To identify the mass, test the finite equations with $i^u$, $u=3/4$. The coagulation loss is bounded by a constant depending only on $R(\infty)$, since the concavity defect is at most $\min(i,j)^u\le ij$. The source contributes nonnegatively. For each parent $k\ge2$ keep the splits $k/3\le j\le2k/3$. There are at least a fixed positive multiple of $k$ such integers, the concavity defect is at least $c k^u$ by strict concavity on this range, and $b_{j,k-j}\ge2/\sqrt{k}$. Hence fragmentation contributes at least $c'\sum_{k\ge2} k^{5/4} c_k^{(n)}$. Since $M_u\le R(\infty)$ this yields
+\[
+ \int_0^T M_{5/4}(c^{(n)}(s))\,\dd s\le C_T .
+\]
+Consequently the integrated tail mass above $L$ is at most $C_T L^{-1/4}$. Passing through finite partial sums and then sending $L\to\infty$ gives equality of the limiting mass and $R$ almost everywhere, by dominated convergence of $R_n$ and the pointwise upper bound already proved. Both sides are left-continuous at positive times. They agree everywhere, including at zero by the initial data.
+\end{proof}
+
+If $R$ increases, the solution cannot converge in the mass norm to the initial-mass equilibrium. Even relative to the final-mass equilibrium the norm error is at least $R(\infty)-R(t)$, which can decay arbitrarily slowly. Continuous increasing choices are allowed. Thus the coordinate-only reading provides no universal rate, whereas the fixed-mass reading has the sharp rate in Theorems \ref{main} and \ref{lower}. This distinction does not require changing any coefficient hypothesis.
+
+\subsection{A criterion for automatic conservation}
+We give a short proof of a case of Ball and Carr \cite[Theorem 3.6]{BC}. Define
+\[
+ S_k=\tfrac12\sum_{i+j=k}\min(i,j)b_{ij}.
+\]
+Under Hypothesis 1, if $S_k\le Ck$ then every coordinate solution conserves mass. To see this, use the finite test $h_i=i\min(1,(2-i/N)_+)$, which equals $i$ up to $N$, vanishes beyond $2N$ and has Lipschitz constant two. Consequently
+\[
+ |h_{i+j}-h_i-h_j|\le3\min(i,j)\ind_{\{i+j>N\}}.
+\]
+The coagulation contribution vanishes as in Theorem \ref{masscurves}. The fragmentation contribution has magnitude at most $3C\sum_{k>N}k c_k$. Its time integral on any compact interval tends to zero by dominated convergence. Passing to the limit gives conservation. In particular the examples satisfying \eqref{splitcost}, including the physical family above, have the sharp uniform rate for every coordinate solution with the stated data.
+
+\begin{corollary}[A threshold in the power family]
+Let $a_{ij}=i^\lambda+j^\lambda$, $Q_i=i^{-\beta}$, $0\le\lambda<1$ and $\beta>0$, and take $b_{ij}=a_{ij}(1/i+1/j)^\beta$. For $\beta\ge1+\lambda$ all coordinate solutions conserve mass. For $\beta<1+\lambda$ all the mass curves of Theorem \ref{masscurves} occur for the same monomer initial condition.
+\end{corollary}
+\begin{proof}
+Hypotheses 1--5 hold with $z_s=1$ and, for instance, $\gamma=1+\lambda$. If $\beta\ge1+\lambda$, then
+\[
+ S_k\le C k^\lambda\sum_{j\le k/2} j^{1-\beta}
+ \le C k^\lambda\sum_{j\le k/2}j^{-\lambda}\le C'k .
+\]
+Otherwise take $\max(0,\beta-\lambda)<u<1$ and repeat the construction of Theorem \ref{masscurves}. The fixed-coordinate compactness and tail estimates follow from Hypothesis 1 as in Section \ref{cap}. The coagulation loss in $M_u$ is bounded since for $i\ge j$, $a_{ij}j^u\le2ij$. On the central splits $b_{j,k-j}\ge c k^{\lambda-\beta}$, so the integrated moment now has order $1+u+\lambda-\beta>1$. This suffices for the identical mass identification. In this range $\beta<2$ and $\rho_s=\infty$.
+\end{proof}
+
+
+\newpage
+\section{How the result compares with prior work}
+\subsection{The full discrete system}
+Ca\~nizo \cite[Theorem 1.2 and p.~5 of the preprint]{C} gives a bound of order $[1+\log(1+t)]^{-1/2}$ in the mass norm under Hypotheses 1--6. The stated dependencies are the coefficients, mass and initial $M_{2-\lambda}$. The discussion mentions a possible stretched exponential by analogy with stronger moment assumptions. The pulse estimate \eqref{pulse} rules this out under a finite polynomial moment alone. Theorem \ref{exp} describes the effect of a stronger tail.
+
+The method of bounding the full dissipation from below by the monomer terms is prior. Ca\~nizo, Einav and Lods \cite[Theorem 1.5, Section 5 and Remarks 5.2--5.3]{CEL} use it to obtain logarithmic powers for relative entropy in a full system with $a_{ij}=i^\lambda+j^\lambda$ and further hypotheses. The lack of a uniform moment estimate is important there. Our proof uses monomer dissipation for entry and for the unmarked component. It obtains a uniform moment estimate by following the marked clusters.
+
+Fournier and Mischler \cite{FM} obtained exponential relaxation under strong fragmentation and smallness conditions without imposing detailed balance. Such results help explain why a lower obstruction for every individual coefficient system would be inappropriate. Our example \eqref{example} has a controlled cost of splitting off the smaller daughter.
+
+\subsection{The Becker--D\"oring subclass}
+In the monomer-only system there are already powerful algebraic and exponential convergence results. Murray and Pego \cite{MP1} use weighted dissipation and interpolation. Their cutoff analysis \cite{MP2} exhibits persistence on the scale $N^{1-\lambda}$ for linearized perturbations under their hypotheses. The nonlinear lower bound here uses positive densities, a moving convex test and a fixed system with all binary rates strictly positive.
+
+Theorem 1.3(ii) of \cite{CEL} gives the polynomial exponent for Becker--D\"oring relative entropy in its range. Uniform moment propagation by a maximum principle for that system is due to \cite{mom}. The exponent, the monomer comparison and the idea of interpolating moments all have precedents. The contribution claimed here is a proof for the full discrete class in the original mass norm, with the stated dependence of constants, arbitrary allowed oscillation and matching lower bounds.
+
+
+\newpage
+\section{Reproducible checks}\label{checks}
+Run the two listings in order in Python 3 with SymPy 1.14.0. The assertions use exact rational arithmetic. The only rounding occurs in reporting one ratio. They check examples and algebra independently of the limiting arguments.
+
+\subsection{A chain with oscillatory monomer rates}
+Use $Q_i=i^{-3}$, $z=1/3$, $\lambda=0$, $n=24$, $J=4$. The monomer rate is ten on even larger partners and one on odd partners. Other rates are one. The test uses $\e^\delta=4/3$. We compute the resolvent in Lemma \ref{corr} as $(-L)^{-1}$ and check the upper drift bound before taking logarithms.
+
+\begin{lstlisting}
+import sympy as S
+F = S.Rational
+n, J = 24, 4
+def a(i,j):
+    return 1 + 9*int(min(i,j)==1 and max(i,j)%2==0)
+def q(i):
+    return F(1,3**i*i**3)
+def b(i,j):
+    return a(i,j)*(F(1,i)+F(1,j))**3
+L = S.zeros(n)
+for i in range(1,n+1):
+    for j in range(1,J+1):
+        if i+j <= n:
+            rate = a(i,j)*q(j)
+            L[i-1,i+j-1] += rate
+            L[i-1,i-1] -= rate
+        if j < i:
+            rate = b(i-j,j)
+            L[i-1,i-j-1] += rate
+            L[i-1,i-1] -= rate
+L[0,0] -= 1
+D = S.diag(*[q(i+1) for i in range(n)])
+assert D*L == L.T*D
+f = S.Matrix([F(4,3)**i for i in range(1,n+1)])
+C1 = 10*sum(q(j)*(F(4,3)**j-1) for j in range(1,J+1))
+U = f+(1+C1)*(-L).inv()*f
+assert min(U-f) >= 0 and max(L*U+f) <= 0
+raw = L*S.Matrix(list(range(1,n+1)))
+LU = L*U
+drift = [LU[i]/U[i] for i in range(1,n)]
+assert max(raw[1:]) > 0 and max(drift) < 0
+print("states with positive raw drift",sum(1 for x in raw[1:] if x>0))
+print("max LU/U away from killing",round(float(max(drift)),8))
+\end{lstlisting}
+
+The raw size coordinate has positive drift at eight states. The inequality $LU\le-f$ is verified in every row, including the row at the upper cutoff. Concavity converts the check on $LU/U$ into a strict negative upper bound for the logarithmic drift away from killing.
+\newpage
+\subsection{Mark accounting and fragmentation cost}
+The second listing enumerates the labeled reactions, checks that the two-color derivative sums to the original one and checks total mass conservation. It also tests \eqref{splitcost} for $\lambda=0$ and parents through size 128.
+
+\begin{lstlisting}
+# Enumerate unordered reactions, including equal daughters.
+from fractions import Fraction as R
+M, cut = 14, 6
+g = [R(0)]+[R(1,i+2) for i in range(1,M+1)]
+r = [R(int(i>=cut),2*i+1) for i in range(M+1)]
+c = [u+v for u,v in zip(g,r)]
+dg, dr, dc = [[R(0)]*(M+1) for _ in range(3)]
+def frag(i,j):
+    return a(i,j)*(R(1,i)+R(1,j))**3
+for i in range(1,M+1):
+    for j in range(i,M-i+1):
+        k = i+j
+        w0 = R(1,1+int(i==j))
+        A, B = w0*a(i,j), w0*frag(i,j)
+        flux = A*c[i]*c[j]-B*c[k]
+        dc[k] += flux
+        dc[i] -= flux
+        dc[j] -= flux
+        for x,dx in [(g,dg),(r,dr)]:
+            for y,dy in [(g,dg),(r,dr)]:
+                z = dg if x is g and y is g else dr
+                t = A*x[i]*y[j]
+                dx[i] -= t
+                dy[j] -= t
+                z[k] += t
+            t = B*x[k]
+            dx[k] -= t
+            for l in (i,j):
+                dest = dr if x is r and l>=cut else dg
+                dest[l] += t
+assert all(x+y==z for x,y,z in zip(dg,dr,dc))
+assert not any(dr[:cut]) and sum(i*v for i,v in enumerate(dc))==0
+print("label identities OK",M)
+
+# Check the split-cost estimate for lambda=0 on a finite range.
+for n in range(2,129):
+    S1 = sum(min(i,n-i)*2*(R(1,i)+R(1,n-i))**3
+             for i in range(1,n))/2
+    assert S1 < 16
+print("split checks OK",127)
+\end{lstlisting}
+\kicker{OUTPUT FROM BOTH LISTINGS}
+\begin{lstlisting}[language={}]
+states with positive raw drift 8
+max LU/U away from killing -0.24362016
+label identities OK 14
+split checks OK 127
+\end{lstlisting}
+
+
+\newpage
+\section{Scope and evaluation}
+\kicker{V9 \quad / \quad ACTIVE POSITION 985 OF 1,745 \quad / \quad M2016 \quad / \quad V5-C122}
+\smallskip
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.24\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\lab{Question}&\lab{Result in this manuscript}\\ \midrule
+Fixed-mass rate & A proposed full answer in the uniform sense of the source theorem. The sharp rate is $(1+t)^{-1}$ with only $M_{2-\lambda}$ bounded numerically.\\[3pt]
+Fixed datum & Little-oh at the moment exponent. At the highest required moment no prescribed faster modulus works for every datum, even allowing a datum-dependent prefactor.\\[3pt]
+Stronger assumptions & Additional sharp rate classes for higher polynomial and stretched exponential tails.\\[3pt]
+Bare definition & Arbitrary bounded nondecreasing left-continuous mass curves are possible for the example in Section \ref{entrance}. A universal fixed-mass rate fails under that reading.\\[3pt]
+Outside the claim & No individual leading constant or classification of the fastest rate for each coefficient system. No rate at or above critical density.\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Research criteria}
+\lab{G1.} Satisfied. The public question is on p.~5 of the source preprint and appears in the supplied active catalogue.
+
+\lab{G2.} Satisfied for the stated readings. We keep the six hypotheses, mass norm, coefficient conventions and source dependence of constants. The finite approximation and mark identities preserve the target equations. The broader coordinate definition is addressed explicitly.
+
+\lab{G3.} Provisional. Searches for full discrete detailed-balance convergence, polynomial rates, moment propagation and cutoff estimates located no established matching resolution. The source itself calls the optimal rate open.
+
+\lab{G4.} The manuscript presents complete, unconditional proofs for the original uniform-rate question and the fixed-datum threshold. External confirmation is pending.
+
+\lab{G5.} The bounded drift correction and marked evolution control all binary collisions. The example and cutoff estimates give substantive sharpness information.
+
+\lab{G6.} Pending. The comparison in Section 11 supports scrutiny of the new arguments. Search coverage cannot establish priority or exclude an equivalent earlier proof.
+
+
+\newpage
+\section{Collaboration and references}
+The tool catalogue listed \texttt{gpt-6.3-astra} with \texttt{ultra} effort. Six research tasks were launched with those settings. The limit was four active agents including the coordinator. Three researchers started first, then the next three as slots became free. Follow-up reviews reused existing tasks.
+
+{\linespread{1.06}\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+\lab{Researcher}&\lab{Work returned}\\\midrule
+Keio&Reversible-chain correction by a logarithmic resolvent and analysis of moment estimates.\\
+Meiji&Marked and unmarked population estimates, an independent stopping argument and review of Sections 4--7.\\
+Heisei&Nonlinear pulse lower bounds, fully positive example and comparison of moment quantifiers.\\
+Showa&Literature review distinguishing full discrete and monomer systems, entropy bounds and linearized cutoff results.\\
+Taisho&Coordinate solution class, prescribed mass curves and review of Sections 1--3 and 9--10.\\
+Reiwa&Weighted Hilbert estimate, fixed-data uniform integrability and review of Sections 8--9.\\
+\bottomrule
+\end{tabularx}}
+The coordinator combined the proofs, developed the moving weights, comparison and family applications, wrote the paper and ran the checks. The reviews are internal to the AI team. External peer review and formal verification remain pending.
+
+{\linespread{1.00}\fontsize{10.1}{11.7}\selectfont
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}\raggedright
+\bibitem{V9} \emph{Open Problems Universe}, V9, 28 December 2026. Entry M2016, stable ID V5-C122, position 985, printed p.~394, catalogue TeX lines 9442--9447.
+\bibitem{C} J.~A. Ca\~nizo. \emph{Convergence to equilibrium for the discrete coagulation-fragmentation equations with detailed balance}. J. Stat. Phys. 129 (2007), 1--26. \arx{math-ph/0702090}. The numbering and page references in the text use preprint version 2.
+\bibitem{BC} J.~M. Ball and J. Carr. \emph{The discrete coagulation-fragmentation equations: existence, uniqueness, and density conservation}. J. Stat. Phys. 61 (1990), 203--234. \href{https://people.maths.ox.ac.uk/~ball/Papers/Ball\%20\%26\%20Carr\%201990.pdf}{Author copy}.
+\bibitem{CEL} J.~A. Ca\~nizo, A. Einav and B. Lods. \emph{Trend to equilibrium for the Becker--D\"oring equations: an analogue of Cercignani's conjecture}. Anal. PDE 10 (2017), 1663--1708. \href{https://msp.org/apde/2017/10-7/apde-v10-n7-p04-s.pdf}{Published version}.
+\bibitem{mom} J.~A. Ca\~nizo, A. Einav and B. Lods. \emph{Uniform moment propagation for the Becker--D\"oring equation}. \arx{1706.03524}.
+\bibitem{MP1} R.~W. Murray and R.~L. Pego. \emph{Algebraic decay to equilibrium for the Becker--D\"oring equations}. SIAM J. Math. Anal. 48 (2016), 2819--2842. \href{https://doi.org/10.1137/15M1038578}{doi:10.1137/15M1038578}.
+\bibitem{MP2} R.~W. Murray and R.~L. Pego. \emph{Cutoff estimates for the Becker--D\"oring equations}. Commun. Math. Sci. 15 (2017), 1685--1702. \arx{1609.07965}.
+\bibitem{FM} N. Fournier and S. Mischler. \emph{Exponential trend to equilibrium for discrete coagulation equations with strong fragmentation and without a balance condition}. Proc. R. Soc. Lond. A 460 (2004), 2477--2486. \href{https://doi.org/10.1098/rspa.2004.1294}{doi:10.1098/rspa.2004.1294}.
+\end{thebibliography}}
+
+\end{document}
